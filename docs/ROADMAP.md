@@ -377,3 +377,103 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] priorizar SSO avançado, isolamento dedicado, governança multinível e SLA customizado somente com demanda e contrato que justifiquem o investimento.
 
 **Critério:** o produto deve ser vendável e operável para PMEs antes de investir em complexidade Enterprise, mantendo arquitetura capaz de evoluir.
+
+
+## 14. Workforce, acessos profissionais e rede de relacionamentos
+**Prioridade:** fundação P0; experiência e expansão P1  
+**Objetivo:** permitir que uma organização distribua acessos profissionais individuais e mantenha relacionamentos digitais contínuos com seus clientes.
+
+### Fundação — incorporar à Fase 1
+- [ ] modelar organizações, unidades, memberships, profissionais e vínculos com escopos;
+- [ ] separar identidade de autenticação, perfil profissional e vínculo institucional;
+- [ ] implementar papéis e permissões por módulo, recurso, ação e unidade;
+- [ ] criar entitlements para franquia de acessos, categorias de usuário e adicionais;
+- [ ] suportar convite, ativação, suspensão, revogação e desligamento;
+- [ ] garantir que a conta principal não receba acesso irrestrito a dados privados por padrão;
+- [ ] criar testes negativos de isolamento entre organizações, profissionais e clientes.
+
+**Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
+
+### Experiência — incorporar às Fases 4 e 5
+- [ ] painel institucional para convidar e administrar profissionais;
+- [ ] ambiente profissional individual dentro da mesma aplicação;
+- [ ] carteira de clientes por profissional e por organização;
+- [ ] identidade pessoal única com vínculos isolados a múltiplas organizações;
+- [ ] convites por link e QR Code com token individual, expiração, revogação e confirmação;
+- [ ] conta pessoal gratuita para clientes convidados;
+- [ ] área do cliente com lista de vínculos, documentos, solicitações, mensagens e status;
+- [ ] notificações contextuais que abrem o relacionamento/atendimento correto após autorização;
+- [ ] mensagens e interações vinculadas a um relacionamento específico;
+- [ ] preferências, consentimentos quando aplicáveis e encerramento de vínculos;
+- [ ] indicadores de convites, aceitação, ativação, recorrência e continuidade.
+
+**Gate:** uma organização-piloto consegue convidar profissionais e clientes; os clientes aceitam o vínculo; profissionais atendem solicitações no contexto correto; testes comprovam que outros profissionais e organizações não acessam dados sem autorização.
+
+### Monetização
+- [ ] definir franquia de profissionais por plano;
+- [ ] definir preço de acessos adicionais e perfis limitados;
+- [ ] definir recursos premium por organização para acompanhamento, comunicação, automação e analytics;
+- [ ] manter contas pessoais básicas gratuitas;
+- [ ] validar disposição a pagar e elasticidade de expansão por profissional;
+- [ ] medir custo de servir por usuário ativo, mensagem, armazenamento e acompanhamento.
+
+### Métricas
+- profissionais ativos por organização;
+- convites enviados e taxa de aceitação;
+- clientes ativados e usuários ativos mensais;
+- tempo entre convite e primeira interação;
+- solicitações respondidas e tempo de resposta;
+- continuidade e retorno por coorte;
+- expansão de acessos e receita por organização;
+- custo de comunicação e suporte por usuário.
+
+## 15. Continuidade de acompanhamento e coordenação de jornadas
+**Prioridade:** P1  
+**Objetivo:** permitir que organizações e profissionais mantenham acompanhamento após atendimento, compra, serviço ou participação em programa.
+
+Entregas:
+- [ ] planos/ciclos de acompanhamento configuráveis;
+- [ ] check-ins e formulários;
+- [ ] tarefas, lembretes e retornos;
+- [ ] registro de ausências, solicitações e pedidos de contato;
+- [ ] alertas operacionais configuráveis;
+- [ ] filas de trabalho e atribuição de responsáveis;
+- [ ] histórico de intervenções e desfechos;
+- [ ] indicadores de continuidade, resposta e abandono;
+- [ ] regras de comunicação operacional separadas de marketing;
+- [ ] controles para que alertas não sejam apresentados como diagnóstico ou decisão clínica.
+
+**Gate:** pilotos demonstram melhoria mensurável em continuidade, tempo de resposta ou redução de retrabalho, sem aumento inaceitável de carga para as equipes.
+
+## 16. Trilha futura — setor público e saúde institucional
+**Prioridade:** descoberta P2; pilotos somente após gates de segurança, produto e conformidade  
+**Objetivo:** avaliar a Bortys como infraestrutura de relacionamento e continuidade de acompanhamento para órgãos públicos, unidades de saúde e programas institucionais.
+
+A Bortys poderá apoiar programas como cessação do tabagismo, diabetes, hipertensão, saúde mental, nutrição e grupos de acompanhamento, organizando convites, vínculos, check-ins, solicitações, ausências, retornos e filas de trabalho para equipes. Não substituirá prontuários oficiais, sistemas do SUS, protocolos, regulação ou decisões clínicas.
+
+### Descoberta e validação
+- [ ] entrevistar gestores públicos, equipes de UBS, profissionais e cidadãos;
+- [ ] mapear fluxos reais de programas e pontos de abandono;
+- [ ] quantificar faltas, perda de seguimento, retrabalho e tempo de busca ativa;
+- [ ] identificar sistemas oficiais e padrões de interoperabilidade aplicáveis;
+- [ ] mapear requisitos de contratação pública, proteção de dados e governança;
+- [ ] avaliar inclusão digital, acessibilidade e canais alternativos para pessoas sem smartphone;
+- [ ] definir responsabilidades de controlador, operador e fornecedores;
+- [ ] avaliar necessidade de relatório de impacto à proteção de dados;
+- [ ] estabelecer indicadores e desenho de piloto com avaliação ética e institucional.
+
+### Condições para piloto
+- [ ] parecer jurídico e regulatório aplicável;
+- [ ] autorização institucional e contratos necessários;
+- [ ] análise de segurança e privacidade aprovada;
+- [ ] interoperabilidade e fonte oficial de dados claramente definidas;
+- [ ] governança clínica e responsáveis profissionais definidos;
+- [ ] suporte, disponibilidade, SLA, continuidade e plano de saída definidos;
+- [ ] fluxo alternativo para usuários sem acesso digital;
+- [ ] avaliação de resultados antes de ampliar.
+
+**Gate:** piloto autorizado e acompanhado por instituição responsável, com segurança demonstrada e evidência de melhoria em continuidade ou eficiência operacional. Não iniciar pelo setor público antes de validar o núcleo multi-tenant, os relacionamentos, a auditoria e a operação comercial em ambientes menos complexos.
+
+## 17. Princípio de distribuição orgânica
+
+Convites enviados por profissionais e organizações são um canal de distribuição do produto, não uma autorização para marketing. Medir o funil de convite até uso recorrente, manter conta pessoal básica gratuita e respeitar finalidade, preferências e revogação. Não contabilizar convites enviados ou cadastros inativos como aquisição efetiva.
