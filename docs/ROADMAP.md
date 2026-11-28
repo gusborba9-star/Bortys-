@@ -477,3 +477,152 @@ A Bortys poderá apoiar programas como cessação do tabagismo, diabetes, hipert
 ## 17. Princípio de distribuição orgânica
 
 Convites enviados por profissionais e organizações são um canal de distribuição do produto, não uma autorização para marketing. Medir o funil de convite até uso recorrente, manter conta pessoal básica gratuita e respeitar finalidade, preferências e revogação. Não contabilizar convites enviados ou cadastros inativos como aquisição efetiva.
+
+
+## 18. Evolução transversal da plataforma — reaproveitamento de capacidades Tysvora
+
+**Prioridade:** P1/P2, conforme dependências  
+**Objetivo:** elevar a Bortys com mecanismos transversais já especificados no Tysvora, sem fundir os produtos nem ampliar desnecessariamente o MVP.
+
+### Trilha A — contratos e arquitetura compartilhável
+- [ ] inventariar capacidades equivalentes nos dois Blueprints;
+- [ ] classificar cada item como Core Universal, Shared Capability, Bortys Composition ou Domain Extension;
+- [ ] definir ownership, contratos, eventos, schemas, permissões e versionamento;
+- [ ] identificar duplicidades em identidade, relacionamentos, workflow, tarefas, comunicação, integração, auditoria, documentos e analytics;
+- [ ] decidir o nível correto de reutilização: especificação, biblioteca, pacote ou serviço;
+- [ ] manter bancos, tenants, deploys e dados separados salvo decisão arquitetural explícita;
+- [ ] criar testes de compatibilidade e isolamento.
+
+**Gate:** nenhuma capacidade compartilhada possui semântica ambígua, dependência circular ou acesso transversal não autorizado. Reutilização não exige microserviços.
+
+### Trilha B — Context Graph, Data Quality e Reconciliation
+- [ ] mapear entidades e relações entre cliente, organização, unidade, profissional, conversa, solicitação, catálogo, agenda, pedido, execução e sistema externo;
+- [ ] definir proveniência, temporalidade e autoridade por entidade/atributo/operação;
+- [ ] preservar source data, normalized data e canonical domain data;
+- [ ] implementar deduplicação governada e resolução explícita de conflitos;
+- [ ] expor contexto somente após autorização server-side.
+
+**Gate:** divergências entre fontes são detectáveis e auditáveis; correções não destroem o valor original; o grafo não contorna permissões.
+
+### Trilha C — Operations Hub, Capacity e Workforce
+- [ ] consolidar tarefas, solicitações, atrasos, filas, reservas e falhas de integração em uma superfície operacional;
+- [ ] modelar competência, recurso, disponibilidade, escala, ausência, alocação e capacidade;
+- [ ] calcular disponibilidade com duração, buffers, recursos, unidade, território e restrições;
+- [ ] implementar prevenção transacional de dupla reserva;
+- [ ] sugerir alocação e horários sem confirmar operações fora das regras;
+- [ ] distinguir colaborador, profissional, vínculo e credencial.
+
+**Gate:** pilotos executam fluxos sem conflito de agenda; fila operacional tem responsável, próxima ação e histórico; dados e permissões permanecem segregados.
+
+### Trilha D — Sentinela operacional
+- [ ] definir catálogo inicial de sinais: atraso, ausência de resposta, proposta parada, agendamento não confirmado, serviço sem responsável, recorrência interrompida, sobrecarga e falha de integração;
+- [ ] especificar origem, regra/modelo, versão, justificativa, prioridade, destinatário e ação esperada;
+- [ ] criar deduplicação, supressão, limites de frequência e contestação;
+- [ ] medir precisão, falsos positivos/negativos, ações tomadas e desfechos;
+- [ ] separar sinais operacionais de qualquer sinal clínico ou regulado.
+
+**Gate:** alertas geram ações úteis sem fadiga excessiva; desempenho e limitações são mensurados e explicáveis.
+
+### Trilha E — Program & Journey Engine
+- [ ] criar templates/playbooks versionados e clonáveis;
+- [ ] suportar etapas, estados, formulários, tarefas, papéis, mensagens, metas, prazos e critérios;
+- [ ] definir migração/versionamento para jornadas em andamento;
+- [ ] entregar playbooks iniciais de pós-venda, retorno, recorrência, orçamento parado e satisfação.
+
+**Gate:** uma jornada pode ser configurada e alterada sem fork de código; histórico e versão aplicada são rastreáveis.
+
+### Trilha F — AI Gateway e Operational Copilot
+- [ ] criar camada de provedores substituíveis, quotas, orçamento e telemetria;
+- [ ] limitar contexto por tenant, usuário, função, relacionamento e finalidade;
+- [ ] implementar busca fundamentada em fontes autorizadas e ferramentas internas;
+- [ ] suportar resumo, extração, classificação, rascunho e sugestão de tarefas;
+- [ ] exigir confirmação para ações de impacto e registrar autoria/execução;
+- [ ] testar prompt injection, vazamento entre tenants, alucinação e comportamento de fallback.
+
+**Gate:** respostas factuais são fundamentadas; ações respeitam permissões; custos, qualidade e incidentes são observáveis.
+
+### Trilha G — infraestrutura documental
+- [ ] padronizar metadados, classificação, versões, integridade e proveniência;
+- [ ] aplicar autorização, retenção, exportação e auditoria por tipo documental;
+- [ ] manter políticas específicas para documentos comerciais, operacionais e sensíveis.
+
+**Gate:** documentos não são anexos opacos e não podem ser acessados fora do escopo autorizado.
+
+## 19. Customer Channel — atendimento, autoatendimento e contratação contínua
+
+**Prioridade:** fundação P1; expansão P1/P2  
+**Objetivo:** transformar a conta pessoal e o relacionamento Bortys em um canal permanente pelo qual clientes possam iniciar e concluir novas jornadas com empresas.
+
+O Customer Channel não é um chatbot independente. É a interface conversacional e transacional conectada ao Customer Relationships, Customer Portal, catálogo, agenda, disponibilidade, pedidos, serviços, pagamentos, Operations Hub e atendimento humano.
+
+### Etapa 1 — canal e atendimento contextual
+- [ ] unificar conversa e histórico por empresa/relacionamento;
+- [ ] oferecer entrada por portal, link, QR Code e site público;
+- [ ] permitir solicitações e mensagens vinculadas a cliente, empresa, unidade e profissional;
+- [ ] criar fila de atendimento humano, atribuição, SLA, transferência e encerramento;
+- [ ] apresentar ao atendente contexto e resumo para evitar repetição de informações;
+- [ ] registrar eventos transacionais derivados da conversa, não apenas mensagens.
+
+**Gate:** cliente consegue iniciar contato e acompanhar uma solicitação; equipe recebe contexto, responsável e próxima ação; conversas de tenants distintos permanecem isoladas.
+
+### Etapa 2 — assistente baseada em dados reais
+- [ ] configurar identidade, tom, idiomas, escopo, horários e regras da assistente;
+- [ ] conectar fontes autorizadas: perfil, unidades, catálogo, preços, políticas e perguntas frequentes;
+- [ ] consultar agenda, capacidade, status de pedidos e dados do próprio cliente por ferramentas autenticadas;
+- [ ] fundamentar respostas em dados atuais, com indicação de indisponibilidade ou incerteza;
+- [ ] transferir para humano quando não houver fonte confiável, permissão ou confiança suficiente;
+- [ ] impedir invenção de preços, estoque, horários, prazos, políticas e compromissos;
+- [ ] medir resolução correta, transferência, conversão, satisfação e custo por interação.
+
+**Gate:** testes com perguntas reais demonstram respostas fundamentadas; nenhuma informação privada é exposta; a assistente não confirma ações sem transação válida.
+
+### Etapa 3 — agenda global e reservas
+- [ ] modelar calendários de unidade, profissional, recurso e equipe;
+- [ ] configurar horários, feriados, exceções, duração, buffers, capacidade e bloqueios;
+- [ ] considerar competências, requisitos, território e deslocamento quando aplicável;
+- [ ] consultar disponibilidade atualizada e revalidar no commit;
+- [ ] implementar reserva temporária, expiração, confirmação, remarcação, cancelamento e lista de espera;
+- [ ] prevenir dupla reserva com consistência transacional;
+- [ ] suportar sincronização externa sem abdicar da definição de fonte de verdade.
+
+**Gate:** testes concorrentes não geram dupla reserva; disponibilidade respeita todos os recursos e regras; confirmação só ocorre após persistência válida.
+
+### Etapa 4 — catálogo, orçamento, pedido e contratação
+- [ ] conectar assistente e portal ao catálogo real de produtos/serviços;
+- [ ] suportar compra direta, orçamento, solicitação, reserva sujeita à aprovação e atendimento humano;
+- [ ] selecionar unidade, modalidade, endereço, horário e requisitos;
+- [ ] criar pedido, proposta, reserva ou ordem de serviço com vínculo à conversa;
+- [ ] integrar pagamento apenas por provedor aprovado e quando necessário;
+- [ ] apresentar status e próximos passos ao cliente.
+
+**Gate:** conversa gera entidade operacional consistente e rastreável; preços e condições são validados no servidor; nenhuma cobrança ocorre sem confirmação e integração adequada.
+
+### Etapa 5 — coexistência omnicanal e canal próprio
+- [ ] mapear canais externos prioritários e APIs oficiais disponíveis;
+- [ ] centralizar interações suportadas sem violar políticas dos fornecedores;
+- [ ] permitir continuidade no canal Bortys por link, portal e notificações;
+- [ ] manter telefone, e-mail e mensageiros externos como canais complementares;
+- [ ] separar aquisição, atendimento, continuidade e marketing;
+- [ ] medir migração voluntária para o canal próprio, recorrência e custo por canal.
+
+**Gate:** coexistência funciona sem perda de histórico ou duplicidade; limites das integrações estão documentados; o canal próprio demonstra conveniência e retorno sem exigir encerramento prematuro de canais existentes.
+
+### Regras de escopo e prioridade
+- Não incluir assistente autônoma, omnicanal completo ou checkout universal no MVP inicial.
+- Entregar primeiro fluxo operacional confiável, relacionamento e solicitações; evoluir para atendimento assistido, agenda e contratação em etapas.
+- O mesmo motor deve atender clínica, pet shop, veterinária, lavanderia, oficina, prestador e comércio por configuração e extensões justificadas.
+- Domínios regulados exigem regras, permissões, governança e validação próprias; a assistente não substitui profissionais habilitados.
+- Comunicação operacional solicitada pelo cliente é distinta de marketing e exige tratamento próprio de preferências e bases legais.
+
+## 20. Métricas adicionais para as novas capacidades
+
+- Customer Channel: primeira resposta, resolução correta, transferência, abandono, satisfação e custo por conversa.
+- Conversão: conversa → solicitação → orçamento → reserva/pedido → conclusão → recompra.
+- Agenda: ocupação, utilização por recurso, dupla reserva (meta zero), cancelamento, no-show e antecedência.
+- Assistente: precisão factual, taxa de resposta sem fonte, taxa de escalonamento, ações confirmadas e custo por resolução.
+- Operations Hub: pendências sem responsável, SLA, tempo em fila, reabertura e resolução.
+- Sentinela: precisão, falsos positivos/negativos, alertas úteis e ações decorrentes.
+- Integração e reconciliação: atraso, falhas, duplicidade, conflitos, reprocessamento e cobertura de proveniência.
+- Customer Continuity: retorno, recorrência, retenção e conclusão de jornadas por coorte.
+
+**Regra:** métricas devem ser definidas com denominadores, janelas e eventos explícitos. Não otimizar volume de mensagens, automações ou alertas sem medir resolução e resultado para cliente e empresa.
