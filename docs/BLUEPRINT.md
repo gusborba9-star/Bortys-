@@ -412,3 +412,79 @@ O roadmap detalha sequência e critérios de passagem. Nenhuma fase deve ser con
 
 ---
 **Próxima revisão:** após seleção dos segmentos-piloto e decisão de stack/MVP.
+
+
+## 17. Princípio estrutural: plataforma horizontal e adaptativa
+
+Esta seção complementa e prevalece sobre qualquer interpretação de que a Bortys deva ser arquitetada para apenas um conjunto pequeno de segmentos.
+
+### 17.1 Ambição arquitetural
+
+A Bortys será concebida como uma plataforma horizontal, multiatividade e adaptativa. Seu core não será verticalizado para um grupo fixo de nichos. A arquitetura deverá permitir que empresas de diferentes portes, segmentos e modelos operacionais configurem a plataforma para sua realidade.
+
+A ambição é suportar, entre outros:
+- comércio e varejo;
+- clínicas e serviços profissionais;
+- pet shops e serviços veterinários;
+- lavanderias;
+- alimentação e delivery;
+- manutenção, assistência técnica e oficinas;
+- limpeza, jardinagem, dedetização e serviços de campo;
+- consultores, profissionais independentes e autônomos.
+
+Essa lista é ilustrativa, não uma lista fechada de segmentos suportados.
+
+### 17.2 Core universal, não modelo de negócio universal
+
+Universalidade não significa presumir que todos os negócios funcionam da mesma maneira. Significa oferecer primitivas e capacidades comuns que possam ser compostas em diferentes operações.
+
+O core deve fornecer capacidades como:
+- pessoas, organizações e relacionamentos;
+- catálogo de produtos e serviços;
+- recursos, equipes e permissões;
+- agenda, disponibilidade e reservas;
+- solicitações, oportunidades, propostas e vendas;
+- pedidos, tarefas, processos e ordens de serviço;
+- pagamentos e registros financeiros operacionais;
+- estoque, ativos e movimentações;
+- documentos, formulários e anexos;
+- comunicação, notificações e automações;
+- relatórios, indicadores e auditoria.
+
+Nem toda empresa usará todas as capacidades. A composição deve ser configurável e orientada por módulos.
+
+### 17.3 Adaptabilidade em camadas
+
+A adaptação deve ocorrer por camadas, evitando tanto a rigidez vertical quanto um sistema genérico sem semântica:
+
+1. **Core compartilhado:** identidade, tenants, usuários, permissões, clientes, catálogo, atividades, arquivos, notificações, auditoria e direitos de uso.
+2. **Capacidades de negócio:** agenda, vendas, pedidos, execução, estoque, financeiro, equipe, documentos, comunicação e analytics.
+3. **Modelos de processo configuráveis:** estados, etapas, formulários, campos, regras, automações, responsáveis e SLAs.
+4. **Presets por atividade:** configurações iniciais para pet shop, clínica, lavanderia, varejo, autônomo e outros; presets aceleram o onboarding, mas não criam produtos separados.
+5. **Extensões de domínio:** estruturas específicas quando a semântica, rastreabilidade ou regulação exigir dados e regras próprios.
+6. **Experiência e identidade:** interface, navegação, nomenclatura, dashboards, módulos e identidade visual por empresa.
+
+### 17.4 Limites necessários
+
+A Bortys deve buscar amplitude sem prometer que qualquer operação especializada será atendida apenas com configuração.
+
+Quando um domínio exigir invariantes próprios — por exemplo, rastreabilidade de peças em lavanderias, controle clínico e proteção de dados sensíveis, cadeia de custódia, fiscalidade ou logística complexa — deverá existir uma extensão de domínio bem delimitada, integrada ao core por contratos estáveis.
+
+A extensão não deve contaminar o núcleo comum nem criar um fork do produto por cliente.
+
+### 17.5 Princípio de produto
+
+**Projetar para amplitude desde o início; validar a profundidade por etapas.**
+
+A seleção de empresas-piloto é um mecanismo de teste da adaptabilidade do core, não uma restrição de mercado ou arquitetura. Os pilotos devem ser escolhidos para desafiar o modelo com operações diferentes e revelar lacunas estruturais.
+
+### 17.6 Teste de universalidade
+
+Antes de considerar o core suficientemente adaptativo, demonstrar que diferentes tipos de empresa conseguem configurar e operar seus fluxos sem:
+- criar uma versão separada da aplicação;
+- duplicar entidades centrais;
+- introduzir exceções específicas no core para cada cliente;
+- depender de alterações manuais no código para operações comuns;
+- comprometer isolamento, segurança ou consistência de dados.
+
+A validação deve medir o que é resolvido por configuração, o que exige extensão e o custo de manutenção de cada extensão.
