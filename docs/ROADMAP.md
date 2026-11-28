@@ -172,26 +172,31 @@ Gate de saída:
 - custo de IA é mensurável e controlável;
 - recomendações não executam decisões críticas sem aprovação.
 
-## Fase 7 — Integrações e ecossistema
-**Prioridade:** P2  
-**Objetivo:** reduzir fricção de adoção e conectar sistemas existentes.
+## Fase 7 — Bortys Connect: conectividade SaaS e sistemas existentes
+**Prioridade:** P1/P2  
+**Objetivo:** permitir que a Bortys opere como sistema principal, conectado ou híbrido, sem obrigar a empresa a substituir imediatamente seus sistemas atuais.
 
 Entregas:
-- [ ] API pública versionada;
-- [ ] webhooks assinados;
+- [ ] definir contratos internos de integração e modelo de fonte de verdade por entidade/domínio;
+- [ ] API pública versionada e webhooks assinados;
 - [ ] OAuth e gestão segura de credenciais;
-- [ ] importadores adicionais;
-- [ ] conectores priorizados por demanda real;
-- [ ] sincronização idempotente e observável;
-- [ ] registry de conectores;
+- [ ] importadores adicionais e sincronização incremental;
+- [ ] Unified API Layer para categorias prioritárias, sem ocultar diferenças dos fornecedores;
+- [ ] adaptadores nativos priorizados por demanda real;
+- [ ] Connector Registry com capacidades, versões e compatibilidade;
+- [ ] mapeamento, validação, normalização e proveniência dos dados;
+- [ ] sincronização idempotente, reprocessamento e resolução de conflitos;
+- [ ] logs, métricas, alertas, quotas e monitoramento por tenant;
 - [ ] documentação e sandbox para parceiros;
-- [ ] limites, quotas e monitoramento por tenant.
+- [ ] avaliar componentes open-source e licenças antes de incorporá-los.
 
 Gate de saída:
-- integrações têm contratos e versionamento;
-- falhas podem ser diagnosticadas e reprocessadas;
-- segredos não são expostos;
-- conectores têm testes de compatibilidade.
+- integrações têm contratos, versionamento e capacidades documentadas;
+- fonte de verdade e direção de sincronização estão definidas por domínio;
+- falhas podem ser diagnosticadas e reprocessadas sem duplicidade;
+- segredos não são expostos e o isolamento multi-tenant é testado;
+- conectores têm testes de compatibilidade;
+- o core da Bortys continua operando mesmo quando uma integração externa está indisponível.
 
 ## Fase 8 — Consumer Marketplace
 **Prioridade:** P2/P3  
@@ -307,3 +312,68 @@ O core será considerado validado em amplitude quando empresas de perfis operaci
 
 A estratégia comercial pode começar por segmentos ou regiões com maior potencial de aquisição. Isso é uma decisão de go-to-market, não uma limitação da arquitetura.
 
+
+
+## 11. Trilha técnica transversal — agente local e CDC
+
+Esta trilha complementa a Fase 7 e só deve avançar após a camada central de conectividade, segurança e sincronização estar estável. O agente local não é requisito para o MVP nem para empresas que adotarem a Bortys como sistema principal.
+
+### Etapa A — Descoberta e prova técnica
+- [ ] mapear bancos e sistemas legados relevantes entre clientes e pilotos;
+- [ ] avaliar suporte CDC, permissões, logs transacionais e impacto operacional por banco;
+- [ ] comparar componentes open-source (por exemplo, Debezium, motores de streaming e mensageria), licenças, maturidade e custo de operação;
+- [ ] definir arquitetura do agente, protocolo de comunicação e modelo de atualização;
+- [ ] definir threat model, escopo mínimo de acesso e política de dados locais;
+- [ ] construir prova de conceito de leitura CDC em ambiente controlado.
+
+**Gate:** demonstrar captura confiável, retomada após interrupção, checkpoint, ordenação necessária, idempotência e impacto aceitável no sistema de origem.
+
+### Etapa B — Local Connector Agent v1
+- [ ] agente instalável e registrado por tenant/ambiente;
+- [ ] comunicação outbound-only com TLS e autenticação forte do dispositivo;
+- [ ] armazenamento protegido de credenciais;
+- [ ] configuração de fontes, tabelas, filtros e escopos autorizados;
+- [ ] buffer local e checkpoints para indisponibilidade;
+- [ ] telemetria de atraso, saúde, volume e falhas;
+- [ ] atualização assinada, versionamento e revogação remota;
+- [ ] execução inicialmente read-only;
+- [ ] documentação de instalação, atualização e desinstalação.
+
+**Gate:** agente recupera a operação após queda de rede sem perda ou duplicação lógica, respeita o escopo autorizado e pode ser revogado sem acesso físico.
+
+### Etapa C — CDC e adaptadores de legado
+- [ ] conectores CDC para bancos priorizados pela demanda real;
+- [ ] polling incremental quando CDC não for suportado;
+- [ ] importação/exportação de arquivos como alternativa;
+- [ ] adaptadores locais específicos quando necessário;
+- [ ] prevenção de loops de sincronização;
+- [ ] política de conflitos, exclusões e reprocessamento;
+- [ ] escrita controlada somente após validação de segurança e integridade.
+
+**Gate:** sincronização testada em ambiente representativo, com auditoria, limites de carga, plano de rollback e procedimentos de recuperação.
+
+### Regra de seleção tecnológica
+
+Open-source será preferido quando oferecer maturidade, licença compatível, segurança, comunidade e custo total favorável. Não adotar múltiplos motores para a mesma função sem justificativa. A camada de abstração da Bortys deve permitir substituir componentes sem alterar a experiência do cliente ou os contratos dos módulos centrais.
+
+## 12. Estratégia de adoção: sistema principal, conectado ou híbrido
+
+- [ ] validar onboarding de uma empresa que utilize somente módulos nativos Bortys;
+- [ ] validar uma empresa que mantenha um sistema externo e conecte um fluxo;
+- [ ] validar um cenário híbrido com fontes de verdade diferentes por domínio;
+- [ ] documentar migração gradual de dados e coexistência;
+- [ ] garantir que falha de integração não interrompa funções nativas não dependentes dela.
+
+**Critério de saída:** demonstrar os três modelos sem duplicar a aplicação, sem ambiguidade sobre propriedade dos dados e sem tornar o core dependente de terceiros.
+
+## 13. Critérios comerciais para PMEs e evolução Enterprise
+
+A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favorecer implantação simples, configuração autônoma, templates úteis, suporte eficiente e custo previsível.
+
+- [ ] validar preço, onboarding e tempo até primeiro valor em PMEs;
+- [ ] medir custo de implantação e suporte por perfil;
+- [ ] evitar exigir agente local ou integrações complexas para ativar o produto;
+- [ ] registrar requisitos Enterprise sem antecipar sua implementação;
+- [ ] priorizar SSO avançado, isolamento dedicado, governança multinível e SLA customizado somente com demanda e contrato que justifiquem o investimento.
+
+**Critério:** o produto deve ser vendável e operável para PMEs antes de investir em complexidade Enterprise, mantendo arquitetura capaz de evoluir.
