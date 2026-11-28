@@ -52,15 +52,15 @@ A Bortys deverá reduzir essa fragmentação sem impor a todas as empresas o mes
 - oficinas e serviços automotivos;
 - empresas locais de atendimento, comércio e serviços.
 
-A plataforma será horizontal, mas **não será lançada para todos os segmentos simultaneamente**. A entrada no mercado deve escolher poucos segmentos-piloto com processos suficientemente próximos para compartilhar o primeiro conjunto de funcionalidades.
+A plataforma será horizontal e deverá atender diferentes atividades e portes. A entrada comercial será gradual, priorizando pequenas e médias empresas e validando o produto com operações diversas. Os pilotos não limitam a arquitetura nem obrigam a escolher segmentos com processos semelhantes.
 
 ### Estratégia de entrada recomendada
 
-1. Validar um núcleo operacional para negócios de serviços.
-2. Selecionar de dois a três segmentos-piloto.
+1. Validar o núcleo universal com pequenas e médias empresas.
+2. Selecionar empresas-piloto com modelos operacionais diferentes, sem restringir o escopo arquitetural.
 3. Implantar com empresas reais e acompanhar tarefas, frequência de uso, retenção e disposição a pagar.
-4. Expandir para segmentos adjacentes por meio de presets e extensões de domínio.
-5. Só depois ampliar marketplace, transações e ecossistema de terceiros.
+4. Aprimorar presets, configurações e extensões a partir das diferenças observadas.
+5. Expandir gradualmente aquisição, marketplace, transações e ecossistema de terceiros.
 
 A escolha final dos segmentos-piloto permanece pendente de validação comercial.
 
@@ -234,7 +234,9 @@ Planejar uma camada de integração versionada:
 - API Connector: API, OAuth, webhooks;
 - Database Connector: leitura autorizada e limitada;
 - File Connector: CSV, XLSX, XML, JSON e documentos;
-- Local Connector Agent: opção futura para sistemas locais;
+- Unified API Layer: contratos internos padronizados para integrar categorias de SaaS, preservando diferenças e limitações de cada fornecedor;
+- Native Connector Registry: catálogo, versões, capacidades, compatibilidade e ciclo de vida dos conectores;
+- Local Connector Agent: agente instalável para sistemas e bancos locais;
 - Connector Registry;
 - autenticação e gestão de segredos;
 - descoberta de capacidades;
@@ -243,7 +245,40 @@ Planejar uma camada de integração versionada:
 - orquestração e sincronização;
 - logs, métricas, alertas e rollback.
 
-Não desenvolver todos os conectores no MVP. Começar com importação/exportação estruturada e API/webhooks essenciais.
+**A Bortys poderá ser o sistema principal da empresa ou coexistir com sistemas externos.** No modo principal, seus módulos nativos mantêm os cadastros, processos e transações centrais; integrações são opcionais e adicionadas conforme a necessidade. No modo conectado, a Bortys integra sistemas já existentes, definindo explicitamente qual sistema é fonte de verdade para cada entidade e fluxo. Também será possível operar em modelo híbrido, no qual alguns domínios são nativos e outros permanecem em sistemas externos.
+
+A arquitetura híbrida de conectividade terá dois caminhos complementares:
+
+1. **SaaS/cloud:** APIs nativas, APIs unificadas quando fizerem sentido, OAuth, webhooks e adaptadores individuais.
+2. **Sistemas locais/legados:** Local Connector Agent, CDC quando suportado pelo banco, além de polling incremental, arquivos ou adaptadores especializados quando CDC não for viável.
+
+Todos os caminhos convergem para uma camada de ingestão, mapeamento, validação, normalização, eventos, sincronização e governança. A normalização não deve apagar campos, semântica ou capacidades específicas do fornecedor.
+
+### 8.1 Bortys como sistema principal, conectado ou híbrido
+
+- **Modo principal:** a empresa adota a Bortys para gerir seus processos e dados operacionais; não precisa possuir outro ERP/CRM para começar.
+- **Modo conectado:** a empresa mantém seu sistema atual e conecta os domínios necessários à Bortys.
+- **Modo híbrido:** a Bortys é fonte de verdade para alguns domínios e consome ou sincroniza outros de sistemas externos.
+
+A fonte de verdade deve ser definida por entidade e, quando necessário, por campo ou operação. Evitar sincronização bidirecional indiscriminada. Toda integração precisa definir direção, propriedade dos dados, resolução de conflitos, frequência, política de exclusão, idempotência e tratamento de falhas.
+
+### 8.2 APIs unificadas e conectores
+
+APIs unificadas podem abstrair fornecedores de uma mesma categoria, como CRM, comércio eletrônico ou pagamentos, mas não garantem cobertura funcional idêntica. O Bortys Connect deverá expor capacidades suportadas, limitações e diferenças do fornecedor. Adaptadores específicos continuam necessários quando houver recursos exclusivos ou cobertura insuficiente.
+
+### 8.3 Agente local e CDC
+
+O agente local deverá operar com comunicação outbound, conexão criptografada, autenticação forte do dispositivo, credenciais protegidas, escopo mínimo de leitura/escrita, buffer local, checkpoints, reprocessamento, idempotência, atualização assinada, revogação remota e telemetria. CDC será utilizado somente quando o banco e sua configuração oferecerem suporte seguro e confiável. A primeira implementação deve priorizar leitura; escrita em legado exige adaptadores, validação, autorização e proteção contra loops e corrupção.
+
+Quando CDC não estiver disponível, usar alternativas ordenadas por confiabilidade: API, webhook, polling incremental, exportação de arquivos ou adaptador local específico. RPA deve ser último recurso, não fundamento da arquitetura.
+
+### 8.4 Open-source e propriedade arquitetural
+
+A Bortys deverá avaliar e incorporar componentes open-source maduros quando reduzirem custo, risco e tempo de desenvolvimento. A interface, experiência de configuração, modelo de permissões, governança multi-tenant, registry, contratos internos e experiência do Bortys Connect permanecem sob controle da Bortys. Cada dependência exige avaliação de licença, segurança, manutenção, custo de operação, dependência de serviços proprietários e possibilidade de substituição. Evitar acoplamento irreversível a um único motor externo.
+
+### 8.5 Bortys Connect como produto modular
+
+O Connect será uma capacidade nativa da plataforma e poderá, futuramente, ser comercializado como módulo independente. Essa possibilidade não deve desviar a prioridade inicial de entregar a plataforma Bortys como sistema principal para PMEs.
 
 ## 9. Segurança, privacidade e conformidade
 
@@ -488,3 +523,49 @@ Antes de considerar o core suficientemente adaptativo, demonstrar que diferentes
 - comprometer isolamento, segurança ou consistência de dados.
 
 A validação deve medir o que é resolvido por configuração, o que exige extensão e o custo de manutenção de cada extensão.
+
+
+## 18. Modelo de adoção: sistema principal, conectado ou híbrido
+
+A Bortys não é apenas uma camada de integração sobre softwares de terceiros. Ela própria deve oferecer os módulos necessários para uma empresa operar sua gestão e seus processos, podendo ser adotada como sistema principal. A conectividade amplia a adoção, mas não é pré-requisito para o funcionamento do core.
+
+Os três modelos de adoção são:
+- **Bortys como sistema principal:** a empresa utiliza os módulos nativos para gerir clientes, catálogo, agenda, vendas, pedidos, execução, equipe, estoque e demais capacidades contratadas.
+- **Bortys conectada:** a empresa mantém sistemas externos como sistemas principais e integra à Bortys os dados e processos necessários.
+- **Bortys híbrida:** a empresa utiliza a Bortys como fonte de verdade para alguns domínios e mantém sistemas externos para outros.
+
+A arquitetura deve permitir transição gradual entre esses modelos sem exigir migração total no primeiro dia.
+
+### Regras de integridade para coexistência
+- Definir fonte de verdade por entidade/domínio e direção de sincronização.
+- Evitar escrita bidirecional por padrão.
+- Definir resolução de conflitos, idempotência, ordenação e tratamento de exclusões.
+- Preservar dados originais, identificadores externos e proveniência.
+- Manter histórico de sincronização, erros e reprocessamentos.
+- Permitir desligar/revogar uma integração sem corromper os dados nativos.
+- Não tornar o funcionamento do core dependente da disponibilidade de sistemas externos.
+
+## 19. Interface universal e personalização white label
+
+A Bortys terá uma interface proprietária e universal. Estrutura de navegação, módulos, ferramentas, componentes, telas e subtelas serão comuns à plataforma. A personalização por empresa altera a identidade e a configuração da experiência, não cria uma aplicação independente.
+
+A empresa poderá personalizar, conforme plano e permissões:
+- nome público, logotipo, cores, tipografia e elementos visuais;
+- textos, descrições, imagens e nomenclaturas exibidas;
+- páginas de divulgação e presença institucional;
+- páginas de produtos e serviços;
+- landing pages e formulários de captação;
+- chamadas para ação, destinos dos leads e automações posteriores;
+- portal do cliente, domínio e elementos de marca.
+
+A interface administrativa mantém padrões de usabilidade e componentes compartilhados. A configuração operacional adapta campos, rótulos, processos, regras, indicadores e presets ao contexto da atividade. Módulos podem ser habilitados por plano, função e necessidade; não é necessário exibir todas as ferramentas simultaneamente a todos os usuários.
+
+O editor white label deverá ser visual e controlado por componentes, responsividade, acessibilidade e regras de publicação. Não deve permitir código arbitrário nem alterações que comprometam segurança, desempenho ou integridade.
+
+## 20. Estratégia de mercado e porte
+
+A prioridade de validação e entrada comercial é atender pequenas e médias empresas, com onboarding simples, implantação de baixo atrito, preço acessível e valor operacional claro. Isso não limita a arquitetura.
+
+A fundação deverá preservar evolução para organizações maiores, mas recursos Enterprise complexos — como SSO avançado, segregação dedicada, governança multinível, SLA customizado e recuperação de desastre ampliada — serão implementados conforme demanda e viabilidade comercial. Não antecipar complexidade corporativa sem evidência.
+
+**Princípio:** produto e arquitetura preparados para crescer; implantação e estratégia comercial compatíveis com o estágio atual.
