@@ -569,3 +569,141 @@ A prioridade de validação e entrada comercial é atender pequenas e médias em
 A fundação deverá preservar evolução para organizações maiores, mas recursos Enterprise complexos — como SSO avançado, segregação dedicada, governança multinível, SLA customizado e recuperação de desastre ampliada — serão implementados conforme demanda e viabilidade comercial. Não antecipar complexidade corporativa sem evidência.
 
 **Princípio:** produto e arquitetura preparados para crescer; implantação e estratégia comercial compatíveis com o estágio atual.
+
+
+## 21. Bortys Workforce — estrutura organizacional e acessos profissionais
+
+A Bortys deverá suportar organizações que contratam a plataforma e distribuem acessos individuais a profissionais, colaboradores e equipes. Essa capacidade é transversal e não exclusiva da saúde.
+
+### Modelo organizacional
+- **Organization/Tenant:** conta institucional contratante e responsável pela configuração da organização na plataforma.
+- **OrganizationUnit:** unidade, filial, departamento ou equipe.
+- **ProfessionalAccount:** identidade individual e perfil profissional/operacional.
+- **Membership:** vínculo entre uma identidade e uma organização, com função, escopo, estado e período de validade.
+- **Role/Permission/AccessPolicy:** permissões por módulo, recurso, ação, unidade e contexto.
+- **CustomerRelationship:** vínculo entre cliente e organização e, quando aplicável, entre cliente e profissional.
+- **Entitlement/Seat/Usage:** direitos contratados, franquias, acessos adicionais e consumo.
+
+### Administração institucional
+A conta principal poderá:
+- convidar, ativar, suspender e desligar usuários;
+- atribuir profissionais a unidades, departamentos e equipes;
+- configurar funções, módulos, limites e permissões;
+- estabelecer franquias de acessos e adquirir acessos adicionais;
+- acompanhar indicadores administrativos e operacionais compatíveis com sua função;
+- administrar convites e relacionamentos institucionais.
+
+A contratação institucional não concede, por si só, acesso irrestrito a todo conteúdo privado ou sensível dos profissionais e clientes. A visibilidade administrativa deve ser definida por finalidade, função, base legal e política de acesso.
+
+### Ambientes profissionais
+Cada profissional terá uma experiência de trabalho individual, dentro da identidade e estrutura da organização, com acesso aos clientes, agenda, tarefas, atendimentos, documentos, interações e ferramentas autorizadas. A interface será a mesma plataforma Bortys, adaptada por função e permissões, e não uma aplicação independente por profissional.
+
+Uma identidade profissional poderá manter vínculos com mais de uma organização. Cada vínculo terá contexto, permissões e dados segregados. A identidade única não concede compartilhamento automático de dados entre organizações.
+
+### Regras de ciclo de vida
+Convites, ativação, suspensão, revogação, substituição e desligamento devem preservar trilhas de auditoria, integridade dos registros e continuidade operacional. A saída de um profissional não pode apagar registros institucionais legítimos nem transferir automaticamente dados privados sem regra e autorização aplicáveis.
+
+## 22. Bortys Relationships — rede bilateral de relacionamento
+
+A Bortys deverá permitir que organizações e profissionais convidem seus clientes, pacientes, tutores ou consumidores para uma conta pessoal gratuita, criando vínculos digitais explícitos e contextualizados.
+
+### Jornada de vínculo
+1. O profissional ou organização seleciona um cliente já cadastrado ou inicia um convite.
+2. A Bortys gera link ou QR Code individual, com token seguro, validade configurável, uso controlado e possibilidade de revogação.
+3. A pessoa abre o convite, autentica-se ou cria uma conta pessoal e confirma o vínculo.
+4. O sistema estabelece a relação com a organização e, quando aplicável, com o profissional específico.
+5. A pessoa passa a acessar uma área pessoal com informações, documentos, solicitações, comunicações e funcionalidades disponibilizadas.
+6. Mensagens e solicitações ficam vinculadas ao relacionamento e ao contexto correspondente.
+7. O profissional recebe uma notificação contextual e, após autorização, pode abrir diretamente o cliente, atendimento ou solicitação relacionada.
+
+### Conta pessoal e relacionamentos múltiplos
+- Uma pessoa deve poder utilizar uma única identidade Bortys para se relacionar com diferentes profissionais e organizações.
+- Cada relacionamento mantém contexto, histórico, permissões e finalidade próprios.
+- Um cliente pode estar vinculado a vários profissionais da mesma organização ou de organizações distintas.
+- O vínculo com um profissional não concede acesso aos dados de outros profissionais.
+- Dados e mensagens de uma organização não são compartilhados automaticamente com outra.
+- Seguir uma empresa, ser cliente, aceitar acompanhamento e aceitar marketing são estados e permissões distintos.
+
+### Área do cliente
+Conforme os recursos habilitados, a pessoa poderá:
+- visualizar profissionais e organizações com os quais possui vínculo;
+- consultar orientações, documentos, pedidos, serviços e informações disponibilizadas;
+- enviar mensagens e solicitações contextualizadas;
+- informar dificuldades, ocorrências, dúvidas ou necessidade de contato;
+- acompanhar status, retornos, tarefas e agendamentos;
+- controlar preferências de comunicação e encerrar vínculos conforme regras aplicáveis.
+
+### Área profissional
+O profissional poderá:
+- visualizar sua carteira de clientes vinculados;
+- consultar histórico e contexto autorizado;
+- receber solicitações e alertas;
+- registrar atendimentos, orientações e ações;
+- organizar retornos e acompanhamentos;
+- criar tarefas e planos de acompanhamento;
+- acompanhar pendências e indicadores compatíveis com sua função.
+
+### Privacidade e governança
+- O convite não substitui autenticação, verificação de identidade ou autorização quando necessárias.
+- O vínculo não equivale a consentimento universal nem concede acesso irrestrito a todos os dados.
+- Registrar finalidade, escopo, base legal, versão de termos/consentimentos quando aplicável, data, origem e revogação.
+- Implementar autorização server-side, isolamento multi-tenant, auditoria de leitura e alteração e controles por relacionamento.
+- Dados sensíveis exigem classificação e políticas adicionais.
+- A conta institucional somente poderá visualizar conteúdo individual quando houver finalidade, atribuição, base legal e permissão adequadas.
+- O cliente deve conseguir entender com quem está vinculado e quais informações são compartilhadas.
+- Mensagens e interações devem ter política de retenção, exportação e encerramento de vínculo.
+
+### Aquisição orgânica e distribuição
+Convites enviados por profissionais e organizações podem funcionar como canal de aquisição orgânica de contas pessoais. A conta pessoal básica e o recebimento de convites devem ser gratuitos para reduzir barreiras. A aquisição não autoriza marketing indiscriminado, compartilhamento comercial de dados ou contato sem base legal e preferência adequada. Medir convites enviados, aceitação, ativação e uso recorrente, sem tratar cadastros convidados como clientes pagantes.
+
+## 23. Continuidade de acompanhamento e coordenação de jornadas
+
+A Bortys deverá suportar jornadas que continuam após uma venda, atendimento, consulta, serviço ou participação em programa. O objetivo é organizar comunicação, pendências, retornos e ações de acompanhamento, não substituir a decisão profissional.
+
+Capacidades:
+- planos e ciclos de acompanhamento configuráveis;
+- tarefas, lembretes e retornos;
+- check-ins e formulários de acompanhamento;
+- comunicação contextual entre cliente e profissional;
+- alertas operacionais por ausência, atraso, solicitação ou evento;
+- filas de trabalho para profissionais e equipes;
+- registro de intervenções e desfechos;
+- indicadores de adesão, continuidade, resposta e abandono, com definições transparentes.
+
+Alertas devem indicar fatos operacionais observáveis e não inferir diagnóstico ou risco clínico sem validação apropriada. Em áreas reguladas, decisões e recomendações clínicas permanecem sob responsabilidade dos profissionais habilitados.
+
+## 24. Possibilidade futura de atuação no setor público
+
+A arquitetura horizontal da Bortys poderá, futuramente, atender órgãos e serviços públicos, inclusive unidades de saúde e programas de acompanhamento, sem criar um fork do produto. Essa possibilidade é uma direção estratégica futura, não uma afirmação de prontidão regulatória, clínica, contratual ou de interoperabilidade.
+
+### Caso de uso ilustrativo: continuidade de programas de saúde
+Uma UBS ou instituição pública poderá organizar participantes vinculados a programas como cessação do tabagismo, diabetes, hipertensão, saúde mental, nutrição e acompanhamento de grupos. Após o atendimento inicial, a pessoa poderá ser convidada a utilizar sua conta pessoal Bortys para receber informações, registrar solicitações e manter contato com a equipe autorizada.
+
+A equipe poderá visualizar pendências operacionais, ausências, pedidos de contato e necessidade de retorno, avaliar o contexto e decidir a intervenção adequada. A Bortys não substitui prontuário oficial, protocolos do SUS, sistemas nacionais, regulação, decisão clínica ou responsabilidade profissional.
+
+### Requisitos adicionais antes de qualquer implantação pública ou de saúde
+- análise jurídica, regulatória, de contratação pública e de proteção de dados;
+- definição formal de controlador, operador, suboperadores e responsabilidades;
+- avaliação de impacto à proteção de dados quando aplicável;
+- controles reforçados de identidade, acesso, auditoria, retenção e resposta a incidentes;
+- acessibilidade, inclusão digital e alternativas para cidadãos sem smartphone ou conectividade;
+- interoperabilidade com padrões e sistemas oficiais aplicáveis, mediante autorização e contratos;
+- exportação, portabilidade, continuidade de serviço e plano de saída do fornecedor;
+- disponibilidade, recuperação, suporte, SLA e evidências de segurança;
+- governança clínica e validação por profissionais e gestores públicos;
+- separação entre comunicação operacional, informação clínica e mensagens de saúde pública.
+
+Não presumir que um órgão público possa contratar a Bortys diretamente ou que uma integração seja permitida apenas por existir API. Cada implantação depende de requisitos legais, técnicos, administrativos e de contratação específicos.
+
+## 25. Princípios de monetização de acessos e relacionamentos
+
+- A organização contrata uma franquia de acessos profissionais por plano.
+- Acessos profissionais adicionais podem ser cobrados individualmente ou por faixas.
+- Planos superiores podem incluir maior franquia, hierarquia, unidades, governança e analytics.
+- Perfis de acesso limitado podem ter uma categoria de preço própria, desde que seus limites sejam claros.
+- Contas pessoais de clientes/pacientes/tutores devem ser gratuitas para aceitar convites e utilizar funcionalidades básicas de relacionamento.
+- Recursos premium de acompanhamento, automação, comunicação e analytics podem ser contratados pela organização.
+- Profissionais independentes poderão contratar um plano próprio, sem exigir vínculo institucional.
+- Direitos, limites e consumo devem ser aplicados no backend e apresentados com transparência.
+
+A política comercial não pode incentivar coleta excessiva de dados ou dificultar o acesso do titular às próprias informações.
