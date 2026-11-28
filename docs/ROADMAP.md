@@ -286,3 +286,24 @@ Não avançar de fase apenas porque o código foi escrito. Avançar quando os cr
 
 ---
 **Próxima revisão:** depois da seleção de segmentos-piloto, definição do MVP e decisão da stack.
+
+
+## 10. Diretriz transversal: validar amplitude, não escolher um nicho para a arquitetura
+
+A Bortys deve ser arquitetada desde o início como plataforma horizontal e adaptativa. A escolha de pilotos não significa verticalizar o produto nem restringir sua capacidade a 2–3 segmentos.
+
+### Estratégia correta de validação
+
+- [ ] Definir um conjunto diversificado de empresas-piloto, com operações materialmente diferentes.
+- [ ] Testar ao menos um negócio baseado em agenda/atendimento, um baseado em pedidos/estoque e um baseado em execução/serviço de campo, quando viável.
+- [ ] Demonstrar que todos usam o mesmo core e a mesma aplicação, com configurações e módulos distintos.
+- [ ] Registrar quais necessidades são resolvidas por configuração, quais exigem preset e quais justificam extensão de domínio.
+- [ ] Medir o custo de implantação e manutenção de cada perfil.
+- [ ] Rejeitar customizações que criem forks ou exceções permanentes no núcleo sem justificativa arquitetural.
+
+### Critério de saída adicional
+
+O core será considerado validado em amplitude quando empresas de perfis operacionais distintos conseguirem concluir seus fluxos principais na mesma plataforma, sem duplicação do produto e sem comprometer segurança, integridade ou usabilidade.
+
+A estratégia comercial pode começar por segmentos ou regiões com maior potencial de aquisição. Isso é uma decisão de go-to-market, não uma limitação da arquitetura.
+
