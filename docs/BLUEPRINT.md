@@ -707,3 +707,243 @@ Não presumir que um órgão público possa contratar a Bortys diretamente ou qu
 - Direitos, limites e consumo devem ser aplicados no backend e apresentados com transparência.
 
 A política comercial não pode incentivar coleta excessiva de dados ou dificultar o acesso do titular às próprias informações.
+
+
+## 26. Shared Platform Capabilities — evolução transversal inspirada na arquitetura Tysvora
+
+**Status:** direção arquitetural planejada; não representa implementação concluída.
+
+A Bortys deverá incorporar capacidades transversais já amadurecidas conceitualmente no Blueprint Tysvora, sem importar semântica clínica para o domínio empresarial e sem criar subsistemas paralelos. O objetivo é elevar a capacidade do Core existente, não multiplicar funcionalidades ou serviços sem necessidade.
+
+### 26.1 Fundação compartilhável
+
+As seguintes capacidades devem ser tratadas como infraestrutura reutilizável entre módulos:
+
+- **Identity & Access:** identidade, memberships, papéis, permissões, escopo, finalidade e contexto.
+- **Organization & Relationship:** organizações, unidades, equipes, pessoas, vínculos e ciclo de vida dos relacionamentos.
+- **Workflow & Task Engine:** estados, transições, filas, tarefas, atribuição, prazos, escalonamentos e histórico.
+- **Events & Notifications:** eventos de domínio, outbox transacional, notificações contextualizadas, preferências e entrega observável.
+- **Communication Infrastructure:** canais e conversas associados a uma organização, relacionamento, solicitação, pedido, agendamento ou execução.
+- **Integration Platform / Bortys Connect:** registry, contratos, adaptadores, APIs, webhooks, arquivos, agente local, sincronização, checkpoints, idempotência, proveniência e reconciliação.
+- **Data Context & Quality:** contexto navegável, qualidade, deduplicação governada, linhagem, origem, temporalidade e autoridade dos dados.
+- **Audit & Governance:** trilha de acesso e alteração, políticas, retenção, consentimentos e controles de finalidade.
+- **Workforce & Capacity:** pessoas, vínculos profissionais, competências, disponibilidade, escalas, alocação e capacidade operacional.
+- **Program / Journey Engine:** templates e playbooks versionados, configuráveis e reutilizáveis para jornadas comerciais e operacionais.
+- **Sentinela Infrastructure:** detecção e gestão explicável de sinais operacionais, com priorização, responsável e desfecho.
+- **AI Gateway / Operational Copilot:** acesso governado a modelos, ferramentas, contexto autorizado, limites de custo, avaliação e rastreabilidade.
+- **Document Infrastructure:** arquivos e documentos classificados, versionados, íntegros, com políticas de acesso, retenção e auditoria.
+- **Commerce & Entitlements:** planos, direitos, limites, franquias, medição de uso e cobrança de capacidades.
+
+Essas fronteiras representam responsabilidades lógicas. Não obrigam a adoção de microserviços. A implementação inicial deve permanecer modular e coesa, extraindo serviços separados apenas quando escala, isolamento, disponibilidade ou ownership justificarem.
+
+### 26.2 Context Graph, reconciliação e autoridade dos dados
+
+A Bortys deverá manter uma camada lógica de contexto capaz de relacionar, conforme permissões:
+
+- pessoa/cliente, organização, unidade e profissional;
+- relacionamento, consentimento e canal de comunicação;
+- lead, conversa, solicitação, orçamento e proposta;
+- catálogo, disponibilidade, agendamento e reserva;
+- pedido, pagamento, execução, entrega e pós-venda;
+- tarefa, programa, jornada, alerta, documento e desfecho;
+- registros nativos e referências a sistemas externos.
+
+O grafo é uma estrutura de navegação e contexto, não uma autorização de acesso. Toda leitura continua sujeita a políticas server-side e isolamento por tenant, unidade, relacionamento, finalidade e papel.
+
+A reconciliação deve preservar:
+- valor original e valor normalizado;
+- sistema de origem, identificador externo e proveniência;
+- autoria e instante de criação/atualização;
+- qualidade e confiança da informação;
+- autoridade definida por entidade, atributo ou operação;
+- conflitos, decisões, correções e histórico não destrutivo.
+
+Não executar sincronização bidirecional indiscriminada nem escolher silenciosamente um valor concorrente.
+
+### 26.3 Operations Hub e Capacity Engine
+
+O **Operations Hub** será a superfície unificada de trabalho: o que precisa ser feito, por quem, em qual contexto, até quando e com qual resultado.
+
+Deverá consolidar solicitações, conversas que exigem ação, reservas, tarefas, atrasos, ordens de serviço, visitas, documentos pendentes, falhas de integração e sinais da Sentinela. Cada item deve ter origem, prioridade e justificativa, responsável/fila, SLA quando aplicável, estado, próxima ação e histórico.
+
+O **Capacity Engine** avaliará se existem recursos para atender a demanda, considerando:
+- horários e disponibilidade;
+- competências, serviços habilitados e restrições;
+- unidade, território e deslocamento quando houver atendimento externo;
+- duração estimada, buffers e capacidade simultânea;
+- jornada, escalas, ausências, carga e recursos necessários;
+- regras específicas da atividade e preferências configuradas.
+
+O motor poderá sugerir horários, alocação ou redistribuição. Não deve confirmar compromissos que violem regras, nem sobrepor reservas concorrentes. Restrições legais, de segurança e de adequação do serviço prevalecem sobre otimização de ocupação.
+
+### 26.4 Sentinela — inteligência de sinais operacionais
+
+A Bortys deverá reutilizar a infraestrutura de detecção e gestão de sinais, adaptada ao domínio empresarial. Exemplos:
+
+- cliente aguardando resposta além do SLA;
+- proposta sem evolução;
+- agendamento sem confirmação;
+- serviço atrasado ou sem responsável;
+- recorrência esperada interrompida;
+- unidade ou equipe com sobrecarga;
+- queda anormal de conversão ou aumento de cancelamentos;
+- sincronização ou conector interrompido.
+
+Cada sinal deverá informar fato observado, origem, regra/modelo e versão, dados considerados, atualização, justificativa, prioridade, destinatário, ação esperada e desfecho. Deve haver supressão de duplicatas, limites de frequência, contestação e medição de falsos positivos/negativos. A Sentinela não deve transformar correlações em afirmações causais nem disparar ações de alto impacto sem autorização.
+
+### 26.5 Program & Journey Engine
+
+Um runtime comum deverá executar modelos versionados de jornadas e playbooks. Cada modelo pode definir etapas, estados, formulários, tarefas, responsáveis, prazos, mensagens, critérios, indicadores e regras de transição.
+
+Exemplos empresariais: pós-venda, retorno de manutenção, revisão periódica, recorrência de serviços, recuperação de orçamento, onboarding de cliente e acompanhamento de satisfação.
+
+Templates são configurações governadas, não código arbitrário. Alterações devem ser versionadas; jornadas em andamento precisam ter política explícita de migração ou permanência na versão original.
+
+### 26.6 Workforce e documentos
+
+O modelo de equipe deverá distinguir identidade, perfil profissional, colaborador, vínculo institucional, função, credencial, competência, unidade, escala, ausência, apontamento e alocação. Nem todo profissional é empregado e nem todo colaborador é profissional habilitado. A Bortys não se torna automaticamente um sistema de folha, contabilidade ou RH jurídico.
+
+A infraestrutura documental será compartilhada, mas classificação, finalidade, retenção e autorização variam por domínio. Documentos comerciais, operacionais, contratuais e eventualmente sensíveis não devem ser tratados como anexos indiferenciados.
+
+### 26.7 Operational Copilot e AI Gateway
+
+O Copiloto deverá operar sobre contexto autorizado da organização e executar tarefas assistivas, tais como:
+- resumir histórico de relacionamento, conversa, solicitação ou serviço;
+- localizar clientes que precisam de retorno;
+- identificar propostas paradas, atrasos e gargalos;
+- extrair dados de documentos e mensagens;
+- preparar respostas, propostas, relatórios e tarefas;
+- consultar disponibilidade e catálogo;
+- orientar o atendente durante um fluxo.
+
+Toda resposta factual deve priorizar dados atuais da fonte autorizada e indicar quando não há informação suficiente. O modelo não pode inventar preço, política, estoque, horário, disponibilidade ou condição comercial.
+
+Ações que criem compromissos, alterem registros, enviem comunicações em massa, concedam descontos, movimentem valores ou modifiquem dados sensíveis exigem permissão específica e, conforme regra da empresa, confirmação humana. Aplicar proteção contra prompt injection, segregação de contexto entre tenants, minimização de dados, logs, limites de custo, avaliação, fallback e substituição de provedores.
+
+### 26.8 Regra de reutilização entre Tysvora e Bortys
+
+Compartilhar especificações, contratos, bibliotecas ou infraestrutura somente quando houver compatibilidade semântica, operacional, de segurança e de ciclo de vida. Manter composições de produto e extensões de domínio separadas.
+
+A Bortys reutiliza mecanismos transversais — integração, contexto, workflow, workforce, capacidade, alertas, IA e documentos — mas não importa entidades, protocolos, regras ou decisões clínicas do Tysvora. Dados, bancos, tenants e deploys não devem ser compartilhados automaticamente. Toda reutilização precisa de ownership, versionamento, testes de compatibilidade, isolamento e plano de evolução independente.
+
+## 27. Bortys Customer Channel — canal permanente de atendimento, contratação e relacionamento
+
+**Status:** capacidade estratégica planejada; implementação sujeita aos gates do roadmap.
+
+O relacionamento digital não deve terminar no convite, no pós-venda ou no acompanhamento. A conta pessoal Bortys deverá oferecer um canal permanente para que o cliente retorne à empresa e inicie novas interações: agendar serviços, consultas, visitas, coletas, compras, orçamentos, retornos e solicitações.
+
+O Customer Channel será uma experiência unificada, integrada ao portal do cliente e às ferramentas operacionais da empresa. Não será apenas um chat nem um aplicativo de mensagens genérico.
+
+### 27.1 Experiência do cliente
+
+A partir de um vínculo confirmado, link público, QR Code, site ou outro canal autorizado, a pessoa poderá:
+- iniciar ou retomar uma conversa com a empresa;
+- consultar informações públicas e informações privadas às quais tenha direito;
+- descobrir serviços e produtos disponíveis;
+- consultar horários e opções de atendimento;
+- solicitar orçamento, visita, coleta, retorno ou novo serviço;
+- reservar, confirmar, remarcar ou cancelar conforme políticas;
+- iniciar ou acompanhar pedidos e ordens de serviço;
+- enviar documentos, fotos e informações pertinentes;
+- consultar status, orientações operacionais, histórico e próximos passos;
+- receber lembretes transacionais e atualizações;
+- solicitar atendimento humano ou escalonamento.
+
+O usuário deverá reconhecer claramente qual empresa, unidade ou profissional está atendendo. Conversas e dados de empresas diferentes permanecem segregados, mesmo quando a pessoa utiliza uma única conta Bortys.
+
+### 27.2 Assistente de atendimento com dados reais da empresa
+
+A assistente deverá responder com base em fontes autorizadas e atualizadas da própria organização:
+- perfil institucional, unidades, contatos e políticas;
+- catálogo de serviços, produtos, descrições e preços vigentes;
+- horários de funcionamento e regras de atendimento;
+- agenda, capacidade e disponibilidade em tempo real ou com atualização explicitamente informada;
+- áreas atendidas, condições, prazos e requisitos;
+- status de pedidos, solicitações e serviços do próprio cliente;
+- perguntas frequentes e conteúdo aprovado pela empresa.
+
+A assistente deve consultar ferramentas e serviços internos com autorização, em vez de depender apenas de texto estático ou conhecimento genérico do modelo. Toda resposta sobre preço, estoque, agenda, prazo ou política deve estar ancorada em dado vigente. Se não houver fonte confiável, deve declarar a limitação e oferecer encaminhamento humano.
+
+A empresa poderá configurar identidade, tom, idioma, escopo, horário de atendimento, regras, perguntas frequentes, limites e critérios de transferência para humano. A assistente não poderá criar políticas ou promessas por conta própria.
+
+### 27.3 Agenda global configurável e disponibilidade
+
+A agenda será uma capacidade transversal, não uma agenda isolada por segmento. Deve combinar:
+- horários de funcionamento por unidade e exceções;
+- serviços, duração, buffers e requisitos;
+- profissionais, recursos, salas, equipamentos ou veículos necessários;
+- horários individuais, escalas, ausências e bloqueios;
+- capacidade simultânea e limites por faixa;
+- território e deslocamento para visitas/coletas;
+- antecedência mínima, janela máxima e regras de cancelamento;
+- reservas temporárias, confirmação, expiração e lista de espera;
+- sincronização externa quando houver integração habilitada.
+
+A disponibilidade apresentada ao cliente deve ser calculada a partir das regras e recursos aplicáveis, com prevenção de dupla reserva e revalidação transacional no momento da confirmação. A assistente não deve afirmar que um horário está reservado antes de a transação ser confirmada.
+
+A mesma infraestrutura atende consulta clínica, banho e tosa, lavanderia, revisão automotiva, visita técnica, instalação ou qualquer serviço configurado. Regras especializadas permanecem em extensões de domínio quando necessário.
+
+### 27.4 Catálogo, pedidos e contratação
+
+O canal deverá conectar catálogo e operação. Conforme a configuração da empresa, poderá permitir:
+- seleção de produto ou serviço;
+- composição de carrinho ou solicitação;
+- orçamento e aprovação;
+- escolha de unidade, horário, endereço ou modalidade;
+- aplicação de regras comerciais autorizadas;
+- confirmação de pedido, reserva ou ordem de serviço;
+- pagamento por provedor integrado, quando habilitado;
+- acompanhamento de execução, entrega ou conclusão.
+
+Nem todo negócio precisa de checkout. A jornada deve suportar contratação imediata, solicitação de orçamento, agendamento sujeito à aprovação e atendimento humano. O fluxo correto é determinado pelo tipo de item, política comercial, capacidade e configuração da organização.
+
+### 27.5 Canal próprio e substituição gradual de canais externos
+
+A Bortys poderá se tornar o canal digital próprio de relacionamento da empresa, reduzindo a dependência de mensageiros externos e centralizando histórico, solicitações e execução. Isso não significa eliminar imediatamente telefone, e-mail ou mensageiros populares.
+
+A estratégia recomendada é coexistência e migração gradual:
+1. unificar as interações recebidas nos canais habilitados;
+2. oferecer portal/canal Bortys com link, QR Code, site e notificações;
+3. permitir continuidade da conversa e do serviço dentro da conta pessoal;
+4. incentivar retorno direto ao canal próprio por conveniência, histórico e autoatendimento;
+5. manter conectores externos quando agregarem aquisição ou conveniência.
+
+A Bortys deve distinguir canal de aquisição, canal de atendimento e canal de continuidade. Integrações com plataformas externas dependem de APIs, permissões e políticas dos respectivos fornecedores. Não prometer substituição universal nem acesso a conversas externas sem suporte oficial.
+
+### 27.6 Atendimento humano e operação omnicanal
+
+O canal precisa oferecer fila de atendimento, atribuição por equipe/profissional, horário de cobertura, prioridade, SLA, transferência entre assistente e humano, histórico contextual e encerramento com desfecho. O atendente deve receber o resumo e os dados já coletados, evitando que o cliente repita tudo.
+
+Mensagens não substituem registros transacionais. Uma conversa que gera agendamento, orçamento, pedido ou tarefa deve criar/atualizar a entidade operacional correspondente e manter vínculo rastreável entre conversa e operação.
+
+### 27.7 Segurança, privacidade e limites
+
+- autenticar o cliente antes de expor dados privados ou permitir operações em seu nome;
+- separar informações públicas, dados do relacionamento e dados internos;
+- validar autorização por organização, unidade, profissional, cliente e finalidade;
+- aplicar consentimentos e preferências por finalidade, sem confundir atendimento solicitado com marketing;
+- permitir opt-out de comunicações não essenciais e respeitar retenção;
+- proteger anexos, dados pessoais e dados sensíveis;
+- registrar origem, conteúdo relevante, ações executadas e identidade do agente;
+- limitar taxa, abuso, spam, fraude e tentativas de enumeração;
+- manter transferência humana e canal alternativo para casos não suportados.
+
+Em saúde e outros domínios regulados, a assistente deve limitar-se ao escopo autorizado. Não diagnostica, prescreve ou decide conduta; questões clínicas são encaminhadas ao profissional responsável.
+
+### 27.8 Monetização e métricas
+
+Possíveis componentes comerciais, sujeitos a validação:
+- Customer Channel por organização/unidade;
+- assistente de atendimento com franquia de interações ou consumo de IA;
+- automações e jornadas avançadas;
+- agenda, reservas e recursos avançados conforme plano;
+- comunicação multicanal e conectores externos;
+- pagamentos/transações quando efetivamente intermediados.
+
+Medir: conversas iniciadas, resolução sem humano, taxa de transferência, tempo de primeira resposta, conversão em agendamento/pedido, comparecimento, cancelamento, abandono, recompra, recorrência, custo por atendimento, custo de IA e satisfação. Não otimizar apenas a taxa de automação: resolução correta e experiência do cliente são métricas centrais.
+
+## 28. Princípios de maturidade e evidência
+
+Todas as capacidades descritas neste Blueprint são planejadas até que exista evidência de implementação, testes, segurança e operação. Para cada capacidade, manter estado explícito: proposta, especificada, em desenvolvimento, implementada, testada, homologada e disponível comercialmente.
+
+Não vender como disponível uma assistente conectada a dados reais, agenda global, integração, Sentinela, Copiloto ou automação que ainda não tenha passado pelos respectivos gates. A documentação arquitetural não equivale a software entregue.
