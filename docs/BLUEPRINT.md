@@ -2786,3 +2786,167 @@ No separate CRM, storefront engine, customer database or parallel transaction sy
 **Architecture decision:** Bortys is both business-owned commercial infrastructure and an optional network distribution channel. A business can capture value from its own channels without joining the Marketplace, and can activate Marketplace distribution without surrendering its own channels, customer relationships or data control.
 
 **Status:** strategic architecture specified. Independent channel operation, cross-channel attribution, Marketplace liquidity and commercial outcomes require implementation and pilot validation; they are not claims of current production capability.
+
+
+## 42. Bortys Start & Guide — Zero-Blocker Adoption, Guided Setup and White-Label Governance
+
+### 42.1 Product objective and adoption principle
+
+Bortys Start is the unified onboarding and activation experience that takes a newly contracted business from account creation to its first useful operational outcome. Bortys Guide is the persistent guidance capability that helps administrators, managers, professionals, employees and, where applicable, consumers understand and use the platform throughout its lifecycle.
+
+The two capabilities are complementary but distinct:
+- **Bortys Start:** orchestrates organization provisioning, initial configuration, data onboarding, integration and progressive activation.
+- **Bortys Guide:** provides contextual explanations, interactive walkthroughs, role-specific learning, recommendations and ongoing assistance after onboarding.
+
+**Zero-Blocker Adoption:** a business must be able to contract and begin using the native Bortys capabilities included in its plan without first integrating an external system, migrating all historical data, installing a local agent or completing every optional setup task. Security, authorization, data integrity and legal requirements remain mandatory and cannot be bypassed to reduce friction.
+
+### 42.2 Contract-to-first-value journey
+
+The default customer journey is:
+
+1. **Contract:** select plan, modules, limits, units, users and applicable add-ons with transparent entitlements.
+2. **Create organization:** verify account ownership, create tenant and initial administrator membership.
+3. **Provision environment:** automatically create the tenant workspace, baseline configuration, permissions, module entitlements and audit context.
+4. **Configure business:** collect only missing information such as activity, locations, operating model, identity and relevant preferences; recommend a suitable preset.
+5. **Prepare team:** invite staff, assign roles and scopes, and allow nonessential invitations to be deferred.
+6. **Configure services and processes:** guide the business through relevant catalog, workflows, forms, schedules and operational rules using segment presets and reusable templates.
+7. **Connect or import data:** offer supported SaaS connectors, APIs, files, databases or Local Connector Agent as appropriate; allow the business to skip this step and begin natively.
+8. **Review and activate:** show readiness, unresolved issues, permissions, data authority and module-level activation choices; activate independently where dependencies permit.
+9. **Operate and improve:** retain setup history, surface next steps and transition from Start into persistent Guide assistance.
+
+Provisioning and configuration must reuse existing Tenant/Organization, Module Catalog and Entitlements, Business Identity, Process Studio, Integration Setup Assistant, Adaptive Data Onboarding, Integration Fabric and permission/audit foundations. Do not create duplicate tenant provisioning, connector, mapping or workflow engines.
+
+### 42.3 Adaptive six-stage setup experience
+
+The customer-facing setup should present a clear, resumable journey:
+
+1. **Create your organization.**
+2. **Configure your business.**
+3. **Prepare your team.**
+4. **Configure your services and processes.**
+5. **Connect or import your data.**
+6. **Activate your operation.**
+
+The progress indicator must reflect actual persisted state, not tutorial views or clicks. Each stage contains required, recommended and optional tasks. The system may mark a stage as not applicable when the business does not need that capability. Users can pause, resume, delegate permitted tasks and skip optional work. The experience must clearly explain dependencies and the operational consequences of deferring a task.
+
+The six stages are a user-facing navigation model, not a rigid technical pipeline. A business may activate a ready module while another stage remains incomplete.
+
+### 42.4 Automatic provisioning and guided configuration
+
+Automate wherever safe and deterministic:
+- Tenant workspace and baseline resources.
+- Initial administrator membership and secure access.
+- Contracted module entitlements and navigation.
+- Default roles and permission templates, subject to administrator review.
+- Segment-relevant presets, sample configuration and empty states.
+- Initial dashboards and task lists.
+- Setup progress persistence and notifications.
+
+Do not ask the customer to re-enter information already collected during checkout or verified account setup. Do not create fictitious business records or activate permissions beyond the selected plan and authorized roles. Presets are editable starting points, not assumptions that override the customer's actual operating rules.
+
+### 42.5 Adaptive onboarding and installation paths
+
+Bortys Start recommends the lowest-friction supported path based on the customer's environment:
+
+- **Native start:** no external system; use Bortys modules directly.
+- **SaaS connection:** official API/OAuth or supported connector, with explicit scopes and source-of-truth choices.
+- **Event-based connection:** webhooks or event subscriptions when supported.
+- **Database/legacy connection:** authorized database access, CDC or Local Connector Agent where technically and contractually permitted.
+- **File onboarding:** CSV, XLSX, XML, JSON and supported document formats with profiling, mapping and reconciliation.
+- **Hybrid adoption:** activate selected Bortys domains while other domains remain authoritative in external systems.
+- **Migration:** phased migration with coexistence, validation, reconciliation and rollback planning.
+
+The hierarchy of preferred methods remains official API/OAuth, webhooks/events, supported CDC, incremental polling, structured files, specialized local adapter/agent and RPA only as a last resort. The guide must not imply universal compatibility or instant integration. Unsupported systems, vendor restrictions, poor data quality and regulated environments may require specialist work.
+
+### 42.6 Local Agent installation experience
+
+When a local component is required, the setup assistant must:
+- Explain why the agent is needed and which specific capability depends on it.
+- Detect or ask for supported operating system, runtime and deployment prerequisites.
+- Provide a signed, versioned installer from an authenticated source.
+- Guide installation with least-privilege service identity and explicit system/data scopes.
+- Establish outbound encrypted communication; do not expose an unrestricted inbound network port.
+- Pair the device securely with the tenant and allow revocation.
+- Test connectivity, permissions, source compatibility and synchronization before activation.
+- Show health, version, last successful sync, pending work and actionable errors.
+- Support safe upgrades, rollback, credential rotation and uninstall/revocation.
+
+Installation must be optional unless a selected integration genuinely requires it. A local agent failure must not stop unrelated native Bortys modules.
+
+### 42.7 Progressive activation and readiness
+
+Activation is capability- and module-aware, not a single all-or-nothing launch. A module can become operational when its own required dependencies, permissions, data and configuration are valid, even if unrelated onboarding tasks remain incomplete.
+
+Before activation, show:
+- What is ready and what remains incomplete.
+- Which data will be read, created, changed or written back.
+- Source of truth by entity, field and operation where applicable.
+- Mapping confidence, unresolved conflicts and data-quality warnings.
+- Required permissions, external dependencies and known limitations.
+- Which capabilities will remain unavailable if a task is deferred.
+
+No critical mapping, destructive operation, external write-back or bidirectional synchronization may be silently activated. Require explicit approval for sensitive or consequential changes. Preserve a reversible activation path where technically possible.
+
+### 42.8 Bortys Guide — persistent, role-aware assistance
+
+Bortys Guide is available throughout the product and has five connected capabilities:
+
+1. **Step-by-step orientation:** explain tasks, prerequisites, outcomes and next actions.
+2. **Contextual guidance:** provide in-product explanations, walkthroughs and help at the point of need.
+3. **Contextual recommendations:** identify relevant missing configuration, underused contracted capabilities, integration problems and operational improvement opportunities.
+4. **Assisted execution:** prepare or execute authorized configuration actions through deterministic services and existing module APIs, with confirmation for consequential actions.
+5. **Continuous support:** answer product questions, diagnose setup issues, link to versioned documentation and escalate to human support when necessary.
+
+Guide behavior must be grounded in the tenant's actual plan, enabled modules, user role, permissions, product version and current system state. It must not present unavailable features as active, invent configuration state or pressure customers to purchase add-ons.
+
+### 42.9 Role-specific and segment-aware experience
+
+Guidance adapts to the user's role and the business context:
+- Administrators: organization, modules, team, permissions, integrations, security and billing.
+- Managers: workflows, operational controls, indicators and exceptions.
+- Professionals and employees: assigned work, customer interactions, schedules and task execution.
+- Consumers: instructions for using the business's customer-facing channels, where applicable.
+
+Segment presets may provide relevant examples and recommended setup paths for clinics, retail, field services, workshops, professional services and other validated segments. They must not create separate product forks or force irrelevant fields and steps.
+
+### 42.10 White-label identity and Bortys attribution policy
+
+White label is a configurable presentation and distribution capability, not a transfer of ownership of Bortys software or intellectual property. Each tenant controls its own brand presentation within its plan and contractual rights; Bortys retains its platform, software, trademarks and underlying technology rights. Customer data ownership, processing roles, export and permitted use remain governed separately by contract and applicable law.
+
+Support plan-governed attribution modes:
+- **Standard attribution:** discreet “Tecnologia Bortys” or “Powered by Bortys” identification in approved surfaces such as footer, login or selected customer-facing pages.
+- **Advanced attribution:** configurable placement and presentation, with approved surfaces and brand rules.
+- **Enterprise white label:** contractual option to remove visible Bortys attribution from agreed surfaces, without removing required legal notices, security disclosures, processor/controller information, contractual notices or technical identifiers required for support and compliance.
+
+The exact surfaces, default visibility, domain behavior, email sender identity, mobile/PWA presentation, support branding and removal rights must be explicit in plan entitlements and contract. Do not insert Bortys branding into customer communications or domains where it would mislead recipients about who provides the service. Conversely, do not promise complete invisibility where infrastructure, app-store, payment, legal or regulatory disclosures require identification.
+
+Recommended default wording in Brazil is **“Tecnologia Bortys”**: concise, understandable and less intrusive than a prominent co-brand. “Todos os direitos reservados” identifies the relevant rights holder for the specific content or brand; it must not imply that Bortys owns the customer's content, customer data or business brand. Use separate, accurate notices, for example: “© [ano] [Empresa]. Todos os direitos reservados.” and, where applicable, “Tecnologia Bortys.” Contractual terms should identify Bortys' software/IP rights independently.
+
+### 42.11 Analytics, quality and acceptance criteria
+
+Measure the onboarding and guidance system by outcomes:
+- Contract-to-workspace provisioning time and failure rate.
+- Time to first useful operational outcome and first completed business workflow.
+- Completion and abandonment by stage, role, segment and deployment mode.
+- Percentage of customers starting without human implementation assistance.
+- Connector setup success, time to connection, mapping review and reconciliation errors.
+- Local Agent installation success, health and recovery time.
+- Number of support interventions and support hours per onboarding.
+- Activation and adoption of contracted modules.
+- Guide usefulness, task completion, escalation and repeated confusion.
+- Retention and customer outcomes by onboarding cohort.
+
+Acceptance requirements:
+- A business can start using eligible native capabilities without an external integration.
+- Setup state persists and can be resumed or delegated with proper permissions.
+- Optional and inapplicable tasks do not block activation.
+- A ready module can be activated independently of unrelated incomplete modules.
+- No unauthorized data access, write-back, destructive change or critical low-confidence mapping.
+- A local agent is only requested when a selected integration requires it.
+- All guide actions are permission-checked server-side and auditable.
+- White-label presentation follows tenant entitlements and contractual attribution rules.
+- No implementation, ease-of-use, time-to-value or integration-coverage claim is considered proven without real-user tests and measured evidence.
+
+**Architecture decision:** Bortys Start orchestrates the path from contract to first operational value; Bortys Guide remains the persistent orientation and adoption layer. Both reuse the existing platform foundations and preserve native, connected and hybrid deployment choices.
+
+**Status:** product and architecture requirements specified. UI, provisioning automation, guided installation, role-aware assistance, attribution entitlements and measured onboarding outcomes require implementation and validation; this section does not imply production availability.
