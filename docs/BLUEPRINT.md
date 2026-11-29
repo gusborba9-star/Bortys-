@@ -947,3 +947,114 @@ Medir: conversas iniciadas, resolução sem humano, taxa de transferência, temp
 Todas as capacidades descritas neste Blueprint são planejadas até que exista evidência de implementação, testes, segurança e operação. Para cada capacidade, manter estado explícito: proposta, especificada, em desenvolvimento, implementada, testada, homologada e disponível comercialmente.
 
 Não vender como disponível uma assistente conectada a dados reais, agenda global, integração, Sentinela, Copiloto ou automação que ainda não tenha passado pelos respectivos gates. A documentação arquitetural não equivale a software entregue.
+
+
+## 29. Bortys Assistant — produto comercial, franquias e consumo de IA
+
+**Definição:** Bortys Assistant é a capacidade conversacional e operacional da plataforma. Não é apenas um chatbot: atua como interface para descoberta, atendimento, consulta de informações autorizadas e execução de jornadas por meio dos módulos nativos e integrações habilitadas.
+
+A assistente deve operar sobre o Customer Channel, Discovery, Booking & Commerce, catálogo, agenda, relacionamentos, pedidos, Operations Hub e AI Gateway. Sua capacidade depende dos módulos, permissões, fontes de dados e regras configuradas para cada organização.
+
+### 29.1 Formas de contratação
+
+A oferta comercial terá três modalidades complementares:
+
+1. **Incluída nos planos Bortys:** cada plano poderá conceder uma franquia mensal de créditos de atendimento da assistente.
+2. **Bortys Assistant independente:** contratação do módulo por empresas que desejem usar a assistente sem adotar toda a plataforma como sistema principal. A disponibilidade de recursos dependerá das integrações e permissões concedidas.
+3. **Enterprise:** franquias personalizadas, múltiplas unidades, políticas centralizadas, governança, integrações, relatórios e condições comerciais próprias.
+
+A contratação independente não deve criar um produto técnico separado: utiliza o mesmo AI Gateway, modelo de identidade, isolamento, billing, permissões, observabilidade e contratos da Bortys.
+
+### 29.2 Franquias e packs — hipótese comercial inicial
+
+Franquias mensais de referência para planos ou níveis do módulo:
+
+| Nível | Franquia mensal de referência |
+|---|---:|
+| Essential | 1.000 créditos |
+| Plus | 2.000 créditos |
+| Pro | 3.000 créditos |
+| Business | 4.000 créditos |
+| Enterprise | Personalizada |
+
+Packs adicionais propostos:
+
+| Pack | Preço de referência |
+|---|---:|
+| 200 créditos | R$ 49,90 |
+| 400 créditos | R$ 89,90 |
+| 800 créditos | R$ 149,90 |
+
+Esses valores e franquias registram a proposta comercial inicial, não preços definitivamente validados. A assinatura dos planos Bortys e o preço-base do módulo independente permanecem sujeitos a pesquisa de mercado, custo total de servir e testes de disposição a pagar.
+
+A franquia incluída renova conforme o ciclo contratual. Packs são saldo adicional separado. Validade, rollover, reembolso, chargeback e ordem de consumo dos saldos devem ser definidos na política comercial antes do lançamento. O sistema deve exibir saldo, origem, expiração quando aplicável e histórico de consumo.
+
+### 29.3 Unidade de consumo e cobrança justa
+
+A interface comercial poderá chamar a unidade de "mensagem", mas o sistema deve manter um conceito interno de **crédito de atendimento**.
+
+Regra inicial recomendada:
+- uma resposta da assistente efetivamente entregue ao usuário consome um crédito;
+- mensagens internas entre modelo e ferramentas, chamadas auxiliares, retries técnicos e etapas de orquestração da mesma resposta não geram cobranças separadas;
+- mensagens do usuário sem resposta entregue não consomem crédito;
+- falhas técnicas que impeçam a entrega não devem debitar o cliente;
+- tarefas especiais que tenham custo materialmente diferente só poderão usar multiplicadores ou créditos adicionais após definição explícita, comunicação prévia e aprovação do cliente.
+
+A definição de crédito não pode ser confundida com token, chamada de API ou número de chamadas de ferramentas. O consumo comercial deve ser previsível e independente do fornecedor de IA.
+
+### 29.4 Usage & AI Metering Engine
+
+Implementar um motor central de medição e direitos, integrado a Commerce & Entitlements e ao AI Gateway, com:
+- franquias por tenant, unidade, módulo e ciclo de cobrança;
+- ledger imutável de concessões, reservas, débitos, estornos e ajustes;
+- contabilização idempotente por interação e identificador de execução;
+- reserva e liquidação atômica de crédito para evitar consumo duplicado em concorrência;
+- separação entre franquia incluída, packs comprados e créditos promocionais;
+- limites, alertas configuráveis e painel de consumo;
+- trilha de auditoria com tenant, usuário, canal, tarefa, modelo, versão, tokens, custo estimado/real e resultado;
+- reconciliação entre consumo comercial e custo efetivo dos provedores;
+- proteção contra abuso, loops, automações descontroladas e estouro de orçamento.
+
+Ordem de consumo recomendada: franquia mensal incluída primeiro, depois packs válidos. Ao esgotar o saldo, não gerar cobrança excedente automática sem autorização contratual explícita. Informar o usuário, permitir aquisição de pack ou upgrade e oferecer transferência para atendimento humano ou fluxo alternativo quando possível.
+
+### 29.5 AI Gateway, roteamento e independência de fornecedor
+
+O AI Gateway deverá permitir múltiplos provedores e modelos intercambiáveis, selecionados por tarefa, qualidade, latência, custo, disponibilidade, privacidade e requisitos de dados.
+
+A estratégia inicial poderá avaliar Claude Haiku e modelos GPT disponíveis e contratualmente acessíveis no momento da implementação. Os nomes comerciais mencionados durante o planejamento — incluindo "Claude Haiku 5.5" e "GPT-6 Luna" — são referências a validar: não devem ser tratados como IDs de API, disponibilidade ou preço confirmados sem verificação na documentação oficial e na conta do fornecedor.
+
+Requisitos:
+- roteamento por classe de tarefa e política de tenant;
+- fallback controlado e circuit breaker;
+- limites de tokens, contexto, tempo e orçamento;
+- versionamento de prompts, ferramentas e configurações;
+- avaliação comparativa contínua com conjuntos de testes representativos;
+- telemetria de latência, qualidade, custo e taxa de resolução;
+- política de dados e retenção compatível com cada fornecedor;
+- capacidade de substituir modelos sem alterar a experiência, os contratos de crédito ou os módulos consumidores.
+
+Modelos de menor custo podem atender tarefas rotineiras; tarefas complexas podem usar modelos alternativos quando a melhoria de qualidade justificar o custo. A seleção não será fixa por marca: deverá ser orientada por avaliação e evidência.
+
+### 29.6 Governança, segurança e qualidade
+
+- A assistente só consulta dados acessíveis ao usuário, organização, unidade e finalidade da interação.
+- Ferramentas transacionais revalidam autorização e estado no servidor.
+- Agendamentos, pedidos, pagamentos, alterações cadastrais e outras ações relevantes exigem confirmação adequada e persistência válida.
+- A assistente não inventa preços, estoque, horários, políticas, disponibilidade ou compromissos.
+- Quando faltar fonte confiável, permissão ou confiança suficiente, informa a limitação e encaminha para humano.
+- Conversas, fontes consultadas, ações, versões de modelo e resultados são auditáveis conforme política de retenção.
+- Dados sensíveis e domínios regulados exigem controles adicionais; a assistente não substitui profissionais habilitados nem toma decisões clínicas ou de alto impacto autonomamente.
+
+### 29.7 Métricas e economia unitária
+
+Acompanhar por tenant, plano, canal, tarefa e modelo:
+- créditos concedidos, consumidos, expirados e comprados;
+- custo real e estimado por resposta entregue e por resolução;
+- margem bruta da assistente e margem por pack;
+- tokens de entrada/saída, chamadas auxiliares e custo de ferramentas;
+- latência, disponibilidade e taxa de fallback;
+- resolução correta, transferência humana, abandono e satisfação;
+- conversão de conversa em solicitação, reserva, pedido e conclusão;
+- consumo anômalo, abuso e tentativas de esgotamento de franquia.
+
+**Princípio comercial:** vender capacidade de atendimento e execução operacional, não tokens ou chamadas de API. O preço deve cobrir o custo total de servir, manter margem e ser previsível para o cliente.
