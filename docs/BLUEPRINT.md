@@ -2460,3 +2460,232 @@ Otherwise classify it as a preset, optional module, connector, partner integrati
 Measure complete outcomes, not module counts: time from request to confirmed commitment; quote conversion; booking/dispatch conflict rate; on-time completion; first-time resolution; repeat contact and rework; customer effort; payment-to-settlement reconciliation; manual data re-entry; connector freshness/error recovery; customer retention; gross margin and support cost per tenant.
 
 **Decision:** Bortys competes through cross-domain continuity and execution, not by claiming parity with every specialist vendor. Product scope must remain evidence-led and commercially staged.
+## 40. Bortys Modular Operations, Adaptive Data Onboarding & Agent Event Network
+
+### 40.1 Strategic product definition
+
+Bortys Modules is the commercial and runtime model for activating reusable business capabilities inside a tenant. Modules are not independent applications or thin UI wrappers. Each module packages a governed business domain: data model, lifecycle, operations, permissions, workflows, events, integrations, reports, audit, APIs and support boundaries.
+
+The platform must support three adoption modes without creating separate products or code forks:
+
+1. **Native mode:** Bortys owns the relevant operational records and executes the module's workflows.
+2. **Connected mode:** an external system remains authoritative; Bortys reads, interprets, orchestrates and selectively writes through explicitly authorized operations.
+3. **Hybrid mode:** authority is assigned by entity, field and operation. Bortys may own operational tasks while an ERP owns accounting balances, or own customer requests while an external system owns inventory.
+
+The same module can operate in all three modes. Its capabilities must be declared per operation, not inferred from a connector or vendor name.
+
+### 40.2 Universal module catalog and domain boundaries
+
+The catalog is intentionally extensible. Initial capability families include:
+
+- Finance and financial operations: receivables, payables, cash visibility, payment references, expenses, budgets, reconciliation cases and exports. Statutory accounting, tax determination, banking rails and regulated financial services remain integrated specialist domains unless separately validated.
+- People and HR operations: employee/contractor records, onboarding tasks, documents, absence, leave, skills, operational time and approved payroll variables. Statutory payroll and labor compliance remain specialist-authoritative by default.
+- Inventory: products/materials, SKU, barcode, lot, serial number, expiry, locations, available/reserved/quarantined quantities, receipts, issues, transfers, counts, adjustments and reorder policies.
+- Sales and commercial operations: leads, offers, quotes, orders, discounts, approvals, returns, commissions and customer lifecycle.
+- Procurement: requisitions, supplier catalog, quote comparison, purchase orders, receipts, invoice references and supplier performance.
+- Assets and property: asset register, ownership, custody, location, condition, warranty, maintenance, depreciation reference and disposal workflow.
+- Teams and workforce: skills, availability, assignment, shifts, workload, tasks, time evidence and operational performance.
+- Materials and consumables: requisition, reservation, consumption, waste, job costing and replenishment.
+- Contracts: parties, versions, obligations, milestones, renewal windows, approvals, amendments and evidence.
+- Analytics and performance: governed metrics, targets, variance, cohorts, operational scorecards and explainable recommendations.
+- Additional extensible families: logistics, maintenance, quality, facilities, supplier portals, customer support, franchise operations and vertical extensions.
+
+A module may be universal in its primitives while adapting labels, units, states, policies, forms, dashboards and workflows to a business segment. Presets accelerate onboarding; they must not fork the shared core.
+
+### 40.3 Module package contract
+
+Every installable module must publish a versioned Module Manifest with:
+
+- Stable module ID, name, owner, version, lifecycle status and compatibility range.
+- Declared entities, fields, identifiers, relationships and data classification.
+- Commands/actions, queries, events emitted and events consumed.
+- Permission scopes, actor types, approval requirements and segregation-of-duties constraints.
+- Dependencies, optional capabilities, feature flags and conflicts.
+- UI routes, navigation contributions, dashboards and configurable terminology.
+- Workflow definitions, timers, SLAs, exception paths and compensation rules.
+- Integration adapters, source-of-truth expectations and operation-level capability matrix.
+- Usage dimensions, resource budgets, support tier and operational SLO.
+- Migration, rollback, export, retention and deactivation behavior.
+- Automated contract, security, migration and compatibility test suites.
+
+The Module Catalog, Entitlement Manager, Module Runtime, UI Extension Framework, Permission Contract, Event Contract Registry, Integration Fabric, Usage Metering and Lifecycle Manager are shared platform services. A module must not create its own tenant identity, billing ledger, event bus, credential vault or authorization bypass.
+
+### 40.4 Shared business context and canonical data mapping
+
+Context Graph and Schema Registry provide shared identity and relationship context. They do not force every industry into one flat universal schema.
+
+- Canonical primitives cover party, organization, location, product/service, offer, request, quote, order, booking, work item, payment reference, asset, inventory movement, contract, conversation and external-system link.
+- Domain-specific entities retain their own semantics and invariants.
+- External IDs are namespaced by tenant, provider, connection, entity type and source scope.
+- Each field or operation has an explicit authority policy: Bortys authoritative, external authoritative, shared with conflict policy, derived/read-only, or manually governed.
+- Mapping preserves source values, units, timezone, currency, status codes, provenance and transformation version.
+- Unknown fields and source extensions are retained safely or quarantined; they are not silently discarded.
+- Data lineage must identify source record, connector, mapping version, import/sync run and subsequent transformation.
+
+### 40.5 Adaptive Data Onboarding and Time-to-Value
+
+Bortys must turn an export or authorized connection into useful operational insight through a repeatable pipeline:
+
+1. **Acquire:** upload file, connect API/database, receive webhook or use approved Local Connector Agent.
+2. **Profile:** detect format, schema, volume, nulls, duplicates, distributions, date/unit/currency patterns and candidate identifiers.
+3. **Classify:** infer likely entities and segment patterns using evidence from data, user-provided context and approved reference catalogs.
+4. **Map:** propose source-to-canonical mappings, field transformations, relationship links and source-of-truth policies.
+5. **Validate:** run quality checks, sample previews, totals/count reconciliation, ambiguity detection and permission checks.
+6. **Approve:** require human confirmation for low-confidence mappings, destructive changes, financial/stock opening balances, sensitive data and write-back.
+7. **Activate:** load or synchronize into the selected module mode, preserving import batch and source lineage.
+8. **Analyze:** produce a baseline, anomalies, missing-data report, operational indicators and prioritized opportunities.
+9. **Operate:** schedule incremental sync, process webhooks, reconcile gaps and monitor freshness.
+
+The onboarding assistant may suggest mappings and explain anomalies, but may not invent missing values or silently alter authoritative source records. Confidence is field- and mapping-specific, with explainable evidence and a review queue.
+
+**Time-to-value target:** simple, clean, well-described files should be eligible for first useful profile and preliminary insights within minutes. This is a product objective, not a universal SLA. Complex schemas, poor-quality data, large migrations, regulated records and ambiguous ownership require staged validation and may take longer.
+
+### 40.6 Bortys Event Fabric and cross-module coordination
+
+Modules coordinate through versioned domain events and commands, not direct table access or unstructured agent-to-agent conversation.
+
+Each event contract includes:
+- event ID, event type, schema version, source, tenant and subject;
+- occurred-at and recorded-at timestamps;
+- correlation ID, causation ID, workflow ID and idempotency key where applicable;
+- actor/delegated actor or service identity;
+- entity identifiers and relevant version/sequence;
+- data classification and minimal payload;
+- schema reference, provenance and trace context.
+
+Events represent facts that have occurred (for example, SaleConfirmed, InventoryReserved, StockMovementPosted, PaymentCaptured, GoodsReceived, ContractRenewalDue). Commands request an action and may be rejected; events record accepted facts. A command must never be represented as a completed event before its domain transaction commits.
+
+Core delivery behavior:
+- Transactional outbox at the source domain and durable inbox at each consumer.
+- At-least-once delivery with consumer-side deduplication and idempotent handlers.
+- Per-entity ordering/version checks where ordering matters; no global ordering assumption.
+- Retry with bounded exponential backoff and jitter, rate limits and circuit breakers.
+- Dead-letter/quarantine with owner, reason, replay controls and alerting.
+- Replay from retained event history or source reconciliation; replay must not duplicate financial or inventory effects.
+- Schema compatibility rules, deprecation windows and contract tests.
+- Backpressure, tenant-aware quotas, priority classes and workload isolation.
+- Event retention and payload minimization according to data classification and legal retention.
+
+Do not promise end-to-end exactly-once delivery. Aim for effectively-once business effects through durable records, idempotency, constraints and reconciliation.
+
+### 40.7 Cross-module agent network
+
+Agents are specialized operators over approved module capabilities. They are not autonomous database writers and do not own authoritative business state.
+
+**Domain agents** may include Sales, Inventory, Procurement, Finance, Workforce, Contracts, Customer Service, Assets, Analytics and Performance agents.
+
+**Cross-cutting agents** may include Anomaly Detection, Opportunity Discovery, Compliance/Obligation Monitoring and Operational Coordination.
+
+Each agent version must declare owner, purpose, audience, model, prompt/instruction version, knowledge sources, tools, permissions, data classifications, budget, evaluation suite, escalation policy and rollback version.
+
+Execution pattern:
+1. A domain event or explicit user request triggers an eligible agent/workflow.
+2. Context Graph resolves authorized context and source-of-truth policy.
+3. Agent interprets and proposes a typed action or recommendation.
+4. Policy and permission services validate actor, tenant, resource, action, state and approval requirements.
+5. Deterministic module service executes the accepted operation.
+6. Result emits a new domain event and updates the workflow.
+7. Audit captures input references, decision, tool call, version, approval, outcome, cost and trace.
+8. Evaluation measures correctness, completion, latency, cost, handoff and downstream impact.
+
+Agents may coordinate through workflow state, typed messages, commands and events. They must not negotiate business truth through free-form messages. Conflicting proposals are resolved by domain authority and explicit policy, not by model confidence alone.
+
+### 40.8 Example: pharmacy sale across Sales, Inventory, Finance and Procurement
+
+1. Sales validates product, price, customer/channel policy and stock availability.
+2. Inventory reserves the required quantity atomically. If reservation fails, the sale follows an out-of-stock or alternative workflow.
+3. The order confirmation and stock reservation are committed under a defined transaction boundary. Where domains are separate, a durable workflow coordinates the steps and uses compensation if a later step fails.
+4. SaleConfirmed and InventoryReserved events are published through the outbox.
+5. Inventory posts the stock movement once, producing the new balance (for example, 60 to 59) and preserving lot/expiry/location where applicable.
+6. Finance creates the correct receivable/payment reference and later processes payment, receipt and settlement as distinct states; a sale does not automatically mean funds have settled.
+7. Analytics updates sales, margin and stock-turn metrics from validated domain events.
+8. Procurement evaluates reorder point, lead time, supplier constraints, demand and budget. It may draft a purchase requisition; purchase approval and order submission remain permission- and policy-controlled.
+9. Reversal, cancellation, return, refund, damaged goods and inventory correction are explicit compensating or follow-up transactions, never silent deletion.
+
+If an external ERP is authoritative for stock, Bortys must either reserve/confirm through a supported external operation or clearly label the local view as pending/stale. It must not show an unverified local decrement as authoritative inventory.
+
+### 40.9 Performance, consistency and service objectives
+
+Performance is defined by operation class, not one global latency promise.
+
+- **Synchronous critical path:** validation, authorization, price/availability checks, reservations and commit. Keep it deterministic and small; no LLM call is required to commit a standard sale.
+- **Near-real-time propagation:** committed events update subscribed modules and operational screens. Define tenant- and connector-specific freshness targets.
+- **Analytical path:** aggregates, forecasts and large reports run asynchronously and expose data freshness.
+- **AI path:** recommendations and complex interpretation run asynchronously when possible, with explicit pending/completed/failed states and cost budgets.
+
+Measure separately:
+- API and command latency (p50/p95/p99);
+- event publish-to-consumer lag and end-to-end propagation time;
+- queue depth, retry rate, dead-letter count and replay age;
+- transaction conflicts, duplicate suppression and reconciliation differences;
+- import throughput, mapping review rate, quality score and time-to-first-insight;
+- agent task completion, factual/tool accuracy, handoff, cost per outcome and regression rate;
+- module activation time, migration duration, availability and support incidents;
+- tenant-level CPU, storage, event volume, AI consumption and gross margin.
+
+Initial SLO values must be set after workload baselines and pilot measurements. Do not publish arbitrary universal latency or uptime claims before load testing.
+
+### 40.10 Failure isolation and recovery
+
+- Failure of an AI provider must not stop deterministic sales, stock movements or basic module operations.
+- Failure of one module consumer must not block unrelated event subscribers.
+- External connector outages must expose last successful sync, stale-data warning, pending writes and recovery state.
+- Critical events must persist before acknowledgment; exhausted retries enter a durable dead-letter/quarantine path.
+- Reconciliation compares Bortys records with authoritative sources and creates cases rather than silently overwriting discrepancies.
+- Compensation is domain-specific: cancel reservation, release stock, reverse accrual or create refund request; never assume every action can be physically undone.
+- Circuit breakers and tenant-aware backpressure prevent one failing integration from exhausting shared capacity.
+- Rollback of a module/agent release must preserve in-flight workflow compatibility and data migration safety.
+
+### 40.11 Module lifecycle, subscription and economics
+
+Module lifecycle: Available → Trial/Provisioning → Active → Suspended → Deactivation Pending → Inactive/Archived, with explicit upgrade/downgrade and reactivation paths.
+
+- Entitlements are distinct from platform plan, user role and technical feature flag.
+- Bundles may include modules, quotas and support rights; no double-charge for shared Core, Assistant, connector or storage capabilities already included in a plan.
+- Meter by attributable dimensions: users, locations, records, operations, storage, sync volume, agent outcomes or premium capabilities.
+- Usage ledger is immutable and idempotent; technical retries and failed non-delivered operations do not create duplicate commercial charges.
+- Deactivation stops new module operations but preserves records, audit and legally required retention; export, deletion and reactivation follow contract and policy.
+- Migrations are versioned, tenant-safe, resumable and reversible where feasible.
+- Price tiers must reflect support, complexity, volume and variable infrastructure cost, not only the number of screens.
+
+### 40.12 Performance intelligence and operational outcomes
+
+Analytics and Performance are cross-module capabilities, not merely report screens. They consume governed events and authoritative snapshots to calculate metrics with a documented formula, owner, unit, time window, freshness and lineage.
+
+Examples:
+- Finance: cash commitments, overdue receivables, expense variance, gross margin and reconciliation exceptions.
+- Inventory: stockout risk, turnover, expiry exposure, dead stock, shrinkage and reorder quality.
+- Sales: conversion, average order value, discount leakage, repeat purchase and pipeline aging.
+- Procurement: supplier lead time, price variance, fulfillment rate and emergency purchases.
+- Workforce: capacity utilization, on-time work, workload balance, skill coverage and approved productivity measures.
+- Assets: utilization, downtime, maintenance compliance, lifecycle cost and warranty recovery.
+- Contracts: renewal exposure, missed obligations, value at risk and approval delays.
+
+Recommendations must show the metric, source records, time period, assumptions, confidence, expected impact and required approval. Performance scores must not become opaque employee surveillance or be used for high-impact employment decisions without appropriate legal, human and governance review.
+
+### 40.13 Security, privacy and regulated-domain safeguards
+
+- Tenant isolation applies to records, events, search, embeddings, agent memory, caches, analytics and replay.
+- Least-privilege scopes are enforced at every tool/action boundary.
+- Agents inherit no authority from the user prompt; permissions are resolved server-side at execution time.
+- Sensitive fields are minimized, classified, masked and excluded from model context unless approved and necessary.
+- Customer-specific credentials remain in the credential vault and never enter prompts, event payloads or logs.
+- Human approval is required for configured high-impact actions: payments, purchase commitments, payroll changes, destructive inventory adjustments, contract execution and external write-back.
+- Regulated domains use specialized extensions, professional authority and institution-specific controls; generic adaptation does not confer legal or regulatory compliance.
+
+### 40.14 Implementation boundary and reuse rule
+
+Before adding a new service, determine whether the requirement is already covered by:
+- Universal Core / Context Graph / Schema Registry;
+- Process Studio / Durable Orchestration / Human Work Items;
+- Event Fabric / Inbox-Outbox / Reconciliation;
+- Integration Fabric / Local Connector Agent;
+- AI Gateway / Agent Lifecycle / Usage Metering;
+- Tenant Isolation / Permission Engine / Audit / Observability;
+- Module Catalog / Entitlements / Lifecycle Manager.
+
+Prefer extending an existing contract over creating a parallel subsystem. Introduce a new component only when it has a distinct lifecycle, scaling boundary, security boundary or independently measurable responsibility.
+
+**Architecture decision:** Bortys evolves as a composable business operating layer: adaptive data onboarding feeds governed modules; modules emit domain events; durable workflows coordinate operations; specialized agents interpret and recommend; deterministic services enforce business truth; analytics measures outcomes. All capabilities remain available in native, connected and hybrid adoption modes.
+
+**Status:** architecture and acceptance requirements specified. Module implementations, agent behavior, performance targets, cross-module reliability and time-to-value remain to be validated through executable pilots.
