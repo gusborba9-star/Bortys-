@@ -44,9 +44,9 @@ def test_every_undeclared_transition_is_refused(db, a, machine):
         if (origin, target) in allowed:
             continue
         with db.connect() as conn:
-            conn.execute("set session_replication_role = replica")  # posiciona o estado de partida
+            conn.execute(f"alter table public.{machine} disable trigger user")  # posiciona o estado de partida
             conn.execute(f"update public.{machine} set status = %s where id = %s", [origin, row])
-            conn.execute("set session_replication_role = origin")
+            conn.execute(f"alter table public.{machine} enable trigger user")
             with pytest.raises(psycopg.errors.CheckViolation):
                 conn.execute(f"update public.{machine} set status = %s where id = %s", [target, row])
 
