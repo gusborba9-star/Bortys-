@@ -8,6 +8,7 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 - [Master Product Blueprint](docs/BLUEPRINT.md)
 - [Product Roadmap](docs/ROADMAP.md)
+- [Execution Plan in Waves (proposal)](docs/ROADMAP_ONDAS.md)
 
 ## Current status
 
