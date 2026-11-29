@@ -1733,3 +1733,46 @@ This scorecard is intentionally not a numeric vendor ranking. “Specified” me
 10. Deep trade-specific features (truck replenishment, equipment service history, advanced routing), vertical domain presets and public-sector protocol adapters, activated only when a validated customer or contract requires them.
 
 **Status:** comparative functional audit completed for the documented workflows above. No claim is made that Bortys currently matches or exceeds these products in production. Next evidence required is executable scenario testing, customer/operator usability studies, connector sandboxes and measured unit economics.
+
+
+## 20. Strategic Relevance Filter — What Bortys Should Build, Integrate or Defer
+
+### 20.1 Core conclusion
+
+The competitive audit spans markets that Bortys cannot and should not reproduce in full. The relevant competitive opening is the gap between customer-facing discovery/relationship, internal business execution and external systems. Bortys should own the connective lifecycle and integrate mature specialist capabilities where replacement would add cost, regulatory exposure or inferior depth.
+
+### 20.2 Build in shared core
+
+| Capability | Why it matters to Bortys | Required proof |
+|---|---|---|
+| Customer/commercial lifecycle | Connects discovery, request, quote, commitment and status | End-to-end conversion without duplicate entry |
+| Service/operations execution | Turns a sale into assigned, evidenced and completed work | Resource conflicts, multi-visit, costs and exceptions handled |
+| Customer channel and retention | Makes the business accessible before, during and after service | Self-service completion, consent and recovery metrics |
+| Integration/orchestration | Allows primary, connected and hybrid adoption | Reliable sync, authority mapping and replay/reconciliation |
+| Financial/entitlement integrity | Prevents false payment, balance, commission and benefit states | Ledger and provider reconciliation tests |
+| Governed intelligence | Reduces operator work without unsafe autonomous authority | Evaluated agent actions, permission tests and rollback |
+
+### 20.3 Integrate or partner instead of rebuilding
+
+- Accounting, tax and statutory fiscal issuance: integrate established providers and official services; Bortys may orchestrate documents and status but must not imply broad fiscal compliance without certification and coverage.
+- Payroll, eSocial and statutory HR: integrate specialist systems; Bortys owns operational workforce context and validated input/output reconciliation.
+- Payment processing, acquiring, banking and regulated financial rails: use licensed providers and validate Bortys' legal role in each funds flow, especially marketplace split/escrow-like patterns.
+- Government identity, signature, protocol and records: institution-led integration with authorization and homologation.
+- Clinical records and clinical decisions: preserve specialized clinical systems and professional authority; Bortys can coordinate administrative and customer continuity within lawful scope.
+- Mature vertical ERP, WMS, MES, PMS, LMS/SIS and recruiting: connector or vertical extension only when a validated customer case justifies deeper ownership.
+
+### 20.4 Defer until a paying use case proves value
+
+Full general-ledger accounting; statutory payroll engine; universal tax engine; full warehouse/manufacturing execution; advanced fleet optimization; broad ad-tech/marketing automation; full education information system; full clinical record; generic public-sector process replacement; and a universal marketplace launched without local supply/demand density.
+
+These are not declared unimportant. They are excluded from the initial shared-core scope because they require deep domain rules, regulatory obligations, network effects or sustained specialist support.
+
+### 20.5 Decision framework
+
+Evaluate every candidate on cross-segment reuse, frequency/severity of customer pain, revenue/retention impact, defensibility, implementation/support cost and compliance/operational risk. Security, legal authority, source-of-truth clarity and recoverability are mandatory gates, not tradeable score components.
+
+### 20.6 Competitive implication
+
+Bortys should not claim to be a better ERP than an ERP specialist, a better payroll engine than a payroll specialist or a better clinical system than a clinical vendor. Its defensible target is to make those systems work together around a coherent business/customer lifecycle, while providing a capable operational core where customers lack one.
+
+**Conclusion:** the most relevant market opportunities are those that strengthen lifecycle continuity, execution, integration reliability, financial truth and governed automation. Feature breadth without operational depth is not a competitive advantage.
