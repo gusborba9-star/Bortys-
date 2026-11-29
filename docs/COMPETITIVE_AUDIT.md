@@ -236,3 +236,140 @@ P0 significa especificar contratos e decisões antes de congelar a fundação; n
 - Segmentos-piloto para validar diferentes presets.
 
 **Conclusão:** a Bortys já tem uma arquitetura com potencial para integrar boa parte dessas capacidades. A oportunidade agora é transformar conceitos genéricos em processos completos e interligados, priorizados por impacto econômico e comprovados em empresas reais.
+
+## 10. Deep dive — Vagaro, Trinks e Mindbody
+
+Esta rodada aprofunda três concorrentes com perfis complementares. A análise usa documentação oficial, páginas de produto e materiais de suporte dos próprios fornecedores. Alegações de volume, desempenho ou resultados comerciais são identificadas como declarações do fornecedor, não como validação independente.
+
+### 10.1 Vagaro — gestão de capacidade, proteção de receita e distribuição
+
+**Padrões observados**
+- Lista de espera com quatro modos divulgados: escolha manual, prioridade por maior valor de serviço compatível, ordem de entrada e notificação simultânea com reserva pelo primeiro que confirmar.
+- Depósitos fixos ou percentuais para reservas online e registro de no-show com possibilidade de cobrança conforme regras.
+- Histórico de no-show no perfil do cliente e possibilidade de exigir aprovação ou depósito em casos configurados.
+- Memberships, pacotes, gift certificates, fidelidade, inventário, marketplace e calendário/recursos.
+- APIs/webhooks e acesso a Data Lake como recursos pagos; integração com sistemas contábeis.
+- Vera Receptionist para responder perguntas e conversas relacionadas à empresa/agendamentos, com escalonamento humano.
+
+**Aprendizados para Bortys**
+1. A lista de espera deve ser um motor de alocação de capacidade, com critérios selecionáveis, janela de aceite, reserva temporária, expiração e reoferta.
+2. Política de reserva é parte do motor transacional: depósito, cancelamento, no-show, reembolso, aceite e trilha de evidência.
+3. Recorrência, pacotes e gift cards precisam compartilhar um motor de direitos de consumo e ledger.
+4. API/webhooks, dados analíticos e integrações devem ser produtos comercializáveis e governados, não apenas detalhes técnicos.
+5. A IA deve consultar o estado real da agenda e da conta do cliente e encaminhar para humano quando necessário.
+
+**Melhoria proposta**
+Criar Booking & Capacity Intelligence sobre agenda, recursos e regras canônicas. A priorização da lista de espera deve admitir ordem de chegada, compatibilidade, preferência, SLA e prioridade comercial configurável; não impor maximização de preço como padrão universal. Qualquer critério deve ser transparente, auditável e compatível com políticas de justiça, contrato e legislação aplicável.
+
+### 10.2 Trinks — profundidade operacional vertical e ciclo de vida comercial
+
+**Padrões observados**
+- Gestão vertical para salão, barbearia, clínica de estética, studios e redes/franquias.
+- Clube de assinaturas com itens de serviço/produto, quantidades limitadas ou ilimitadas, limites por mês/período, contrato de adesão, venda online, renovação, status de pagamento e consumo.
+- Distinção explícita entre pacote (venda única) e assinatura (recorrência).
+- Estados de assinatura que cobrem contrato pendente, aguardando pagamento, ativa, atrasada, suspensa, cancelada, cancelada com consumo ativo e encerrada.
+- Relatórios de pagamentos confirmados, assinaturas ativas, pagamentos previstos, inadimplência e consumo de benefícios.
+- Comissão que considera vendas, serviços, produtos, pacotes, consumo de pacote, descontos, custo operacional e participação de assistente.
+- Programa de fidelidade que pode compartilhar pontos entre unidades da mesma rede.
+- Área do profissional com transparência de comissão/rateio e histórico.
+- Importação de clientes e trilhas de onboarding na central de ajuda.
+
+**Aprendizados para Bortys**
+1. Assinatura não é só cobrança recorrente: é contrato versionado, direito de consumo, ciclo de vida, inadimplência, suspensão, renovação e comunicação.
+2. Pacote e assinatura devem ser entidades/produtos distintos, mas suportados pelo mesmo motor de saldo e consumo.
+3. Comissão precisa de memória de cálculo e regras versionadas. Mudança futura não pode alterar comissões históricas.
+4. Benefícios podem ter escopo por unidade, rede ou parceiros, com ledger e liquidação entre entidades quando necessário.
+5. Transparência para profissionais reduz disputas e retrabalho administrativo.
+6. Onboarding e importação são capacidades de produto e devem ser medidas.
+
+**Melhoria proposta**
+Criar Subscription & Entitlement Engine e Commission & Compensation Engine como capacidades compartilhadas. O primeiro controla contratos, cobranças, direitos, saldos e consumo; o segundo calcula remuneração variável com proveniência, versões, ajustes, estornos e demonstrativos. Não confundir comissão com folha legal; integrar sistemas especializados quando necessário.
+
+**Limitação observada que a Bortys pode evitar**
+A documentação da Trinks informa que o fluxo de recorrência é integrado principalmente ao Pagar.me e que pagamentos externos podem exigir importação para manter status sincronizados; também descreve ausência de comunicação automática ao cliente em certos fluxos de inadimplência. A Bortys deve priorizar conectores de pagamento desacoplados e jornadas de cobrança/recuperação configuráveis, com notificações consentidas e estados reconciliados.
+
+### 10.3 Mindbody — marketplace, monetização de capacidade e IA executora
+
+**Padrões observados**
+- Marketplace/app de consumidores com busca por categoria/palavra-chave, localização, filtros por data/horário/distância, ofertas e reservas.
+- Compra de serviços, passes, memberships e gift cards; histórico de agenda e passes no app.
+- Dynamic pricing para preencher capacidade ociosa dentro de limites definidos pela empresa.
+- AI Concierge para chamadas perdidas, mensagens e webchat, com respostas, agendamentos, follow-ups e lembretes.
+- AI Insights para resumir mudanças, sinalizar clientes em risco e oportunidades comerciais.
+- Gestão de salas, equipamentos, posições e recursos.
+- Marketing automatizado, pipeline de leads, analytics e integrações.
+- A oferta comercial separa recursos por planos e add-ons; a página oficial indica preço inicial publicado de US$79/local/mês, sujeito a condições e contato comercial.
+
+**Aprendizados para Bortys**
+1. Marketplace deve converter intenção em reserva e compra, e não apenas gerar visualização.
+2. Aquisição, agenda, pagamento e histórico precisam compartilhar identidade e contexto.
+3. Precificação dinâmica pode melhorar utilização, mas deve começar como recomendação e respeitar limites aprovados pela empresa.
+4. IA deve recuperar chamadas perdidas e concluir tarefas reais com confirmação, não apenas responder FAQs.
+5. Insights úteis identificam risco/oportunidade e recomendam ação, medindo o resultado.
+6. Recursos físicos precisam participar do mesmo mecanismo de disponibilidade que profissionais e equipes.
+
+**Melhoria proposta**
+Criar Revenue Optimization Engine em modo recomendação inicialmente: detectar baixa ocupação, estimar demanda, sugerir ofertas/ajustes de preço e medir margem incremental. Autonomia de preço só deve ser considerada depois de pilotos, limites configuráveis, explicabilidade e aprovação explícita do negócio.
+
+### 10.4 Novas capacidades identificadas para a arquitetura Bortys
+
+- **Subscription & Entitlement Engine:** contratos, recorrência, direitos de uso, créditos, saldo, validade, consumo, suspensão, renovação e cancelamento.
+- **Commission & Compensation Engine:** regras versionadas, rateios, custo operacional, descontos, assistentes, ajustes, estornos e memória de cálculo.
+- **Customer Benefits Network:** pontos, créditos e benefícios compartilháveis entre unidades/grupos/parceiros, com escopo e liquidação.
+- **Booking & Capacity Intelligence:** lista de espera, alocação de recursos, depósitos, no-show e otimização de capacidade.
+- **Revenue Optimization Engine:** recomendações de preço/oferta e recuperação de capacidade ociosa, inicialmente sem alteração autônoma.
+- **AI Recovery & Conversion:** recuperação de chamadas/mensagens perdidas, consulta de contexto e conversão de conversa em operação.
+- **Customer Marketplace Distribution:** distribuição controlada do catálogo e disponibilidade por marketplace, site, busca e canais afiliados, com atribuição.
+- **Professional Earnings Transparency:** painel de execução, comissões, ajustes, pagamentos e memória de cálculo.
+
+Estas capacidades devem compor os módulos e serviços existentes, não formar silos paralelos.
+
+### 10.5 Fontes primárias consultadas
+
+**Vagaro**
+- https://www.vagaro.com/pro/pricing
+- https://support.vagaro.com/hc/en-us/articles/22781768988187-Vagaro-Plans-Pricing-and-Premium-Features
+- https://support.vagaro.com/hc/en-us/articles/17733255383707-Require-a-Customer-Deposit-for-Online-Booking
+- https://support.vagaro.com/hc/en-us/articles/360003362734-Mark-Your-Customer-s-Appointment-as-No-Show-and-Charge-a-Fee
+- https://support.vagaro.com/hc/en-us/articles/360010609213-Set-Up-the-Waitlist-Feature
+- https://support.vagaro.com/hc/en-us/articles/24205102514971-Book-and-Manage-Customers-on-Your-Waitlist
+
+**Trinks**
+- https://negocios.trinks.com/solucoes/
+- https://ajuda.trinks.com/clube-de-assinaturass
+- https://ajuda.trinks.com/faq-clube-de-assinaturas-central-de-ajuda-do-trinks
+- https://ajuda.trinks.com/comissao
+- https://ajuda.trinks.com/comissionamento-de-pacotes
+- https://ajuda.trinks.com/programa-de-fidelidade-na-rede
+- https://ajuda.trinks.com/configuracoes-0
+
+**Mindbody**
+- https://www.mindbodyonline.com/business/pricing
+- https://www.mindbodyonline.com/business/mindbody-app
+- https://www.mindbodyonline.com/business/education/blog/ai-concierge-your-24-7-ai-front-desk-assistant
+- https://www.mindbodyonline.com/business/education/blog/meet-the-team-you-didnt-have-to-hire-3-AI-tools
+- https://support.mindbodyonline.com/s/article/MINDBODY-consumer-website?language=en_US
+- https://support.mindbodyonline.com/s/article/Wait-List-Settings?language=en_US
+- https://support.mindbodyonline.com/s/article/203961876-How-can-I-set-up-cancellation-restrictions-for-my-appointments?language=en_US
+
+## 11. Síntese comparativa e decisões
+
+| Capacidade | Vagaro | Trinks | Mindbody | Direção Bortys |
+|---|---|---|---|---|
+| Lista de espera | Modos de prioridade e oferta | Fluxo de agenda vertical | Waitlist por aulas/appointments | Motor configurável com reserva temporária e reoferta |
+| Depósitos/no-show | Depósitos e histórico de ausências | Sinal e regras por serviço | Pré-pagamento e restrições | Policy Engine transacional |
+| Assinaturas/pacotes | Memberships e pacotes | Ciclo de vida e consumo detalhados | Memberships e passes | Subscription & Entitlement Engine |
+| Comissões | Gestão de equipe/payroll add-on | Regras detalhadas e rateios | Gestão de equipe/planos | Commission Engine auditável |
+| Fidelidade | Programa de loyalty | Pontos compartilháveis em rede | Reviews, offers e membership | Customer Benefits Network |
+| Marketplace | Marketplace de serviços | Aquisição vertical | Marketplace de descoberta e compra | Consumer Marketplace multissegmento |
+| IA executora | Recepção e respostas | Automação/marketing | Atendimento, reserva e recuperação | Bortys Assistant com ferramentas transacionais governadas |
+| Analytics | Relatórios e Data Lake | Relatórios operacionais | Analytics, risco e benchmarks | Decision Support conectado ao Context Graph |
+| Recursos físicos | Calendário e recursos | Recursos por vertical | Salas/equipamentos/posições | Capacity Engine universal |
+
+### Decisões de produto recomendadas
+1. Incorporar os motores de assinatura/direitos de consumo, comissão, benefícios e lista de espera ao desenho da arquitetura.
+2. Priorizar no MVP os contratos e estados essenciais, mesmo que a interface avançada venha depois.
+3. Fazer IA operar sobre ferramentas canônicas de reserva, cobrança, pacotes e atendimento.
+4. Manter precificação dinâmica em modo recomendação até haver evidência de qualidade e margem.
+5. Permitir benefícios compartilhados entre unidades com regras de escopo, autorização e reconciliação.
+6. Não restringir o marketplace a fitness/beleza; esses concorrentes validam mecanismos, não o limite de mercado da Bortys.
