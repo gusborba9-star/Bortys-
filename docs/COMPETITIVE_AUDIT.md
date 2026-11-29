@@ -1922,3 +1922,69 @@ The defensible proof points are:
 **Audit decision:** prioritize the shared module contract, adaptive onboarding and Event Fabric, then prove Sales + Inventory + Finance + Procurement as one complete workflow. Expand the catalog only after this architecture is tested under real data, concurrency, failures and customer operations.
 
 **Status:** strategic and technical assessment completed at specification level. This is not evidence that the modules, agent network or performance claims are implemented or production-proven.
+
+## 22. Independent Business Infrastructure & Marketplace Network Effects
+
+### 22.1 Strategic distinction
+
+Bortys should not be designed as a Marketplace that happens to provide business tools. It should provide valuable business-owned commercial infrastructure independently, with Marketplace distribution as an optional network advantage.
+
+This produces two complementary value propositions:
+
+1. **Business-owned infrastructure:** a company uses Bortys Modules, its own branded presence, pages/storefront, domain options, customer channel, customer relationships, campaigns, links/QR codes and operational workflows to serve customers it acquires through any source.
+2. **Network distribution:** the company optionally publishes selected business information, offers and availability to Bortys Marketplace to reach consumers searching across participating businesses.
+
+This distinction expands the addressable customer base beyond companies interested in joining a marketplace. It also avoids making the SaaS value proposition dependent on Marketplace scale.
+
+### 22.2 Competitive implications
+
+- Business-management and vertical SaaS products commonly provide websites, booking pages, customer portals, campaigns or direct communication; these capabilities alone are not a defensible differentiator.
+- Consumer marketplaces provide discovery and lead/transaction distribution, but may not own or deeply connect the seller's operational lifecycle.
+- Bortys' opportunity is to connect business-owned channels and shared Marketplace distribution to the same governed operational foundation: identity, catalog, price policy, availability, customer relationship, quote, booking/order, execution and outcome.
+- The advantage is a hypothesis until direct-channel adoption, Marketplace incrementality, retention and unit economics are demonstrated.
+
+### 22.3 Required product capabilities
+
+| Capability | Strategic purpose | Validation evidence |
+|---|---|---|
+| Business-owned storefront/pages | Let a company acquire and serve customers independently | Direct visitor-to-contact/transaction conversion |
+| Customer Channel and relationships | Preserve continuity across acquisition and service | Resolution, repeat use, consent and retention |
+| Shareable links and QR codes | Make every business and offer distributable outside Marketplace | Attributed visits and completed journeys |
+| Channel-aware catalog and availability | Reuse operational truth across direct and Marketplace channels | Freshness, correctness and source reconciliation |
+| Campaign and attribution controls | Distinguish direct, referral, external and Marketplace demand | Incremental conversions and CAC by source |
+| Optional Marketplace publication | Add network discovery without forced exclusivity | Incremental qualified demand and seller retention |
+| Data portability and permissions | Preserve business/customer control and trust | Export, revocation, access and privacy tests |
+
+### 22.4 Network effects: measure liquidity, not registrations
+
+The relevant unit is not total businesses or accounts. It is useful supply and fulfilled demand for a particular geography, category, service and time window.
+
+Measure:
+- supply coverage and genuinely available offers;
+- search success and no-result rate;
+- search-to-contact and search-to-transaction conversion;
+- business response time and fulfillment quality;
+- cancellation, no-show, dispute and refund rates;
+- repeat use and consumer/business cohort retention;
+- incremental customers and revenue attributable to Marketplace;
+- acquisition cost, support burden and contribution margin.
+
+Marketplace expansion should follow local/category liquidity. Initial seeding can come from businesses adopting Bortys SaaS, their existing customer bases, direct channels, QR codes and shareable links. The platform must not count a business's pre-existing direct customers as Marketplace-acquired demand.
+
+### 22.5 Channel independence, data ownership and monetization
+
+- Marketplace participation is optional; disabling or withdrawing a listing must not disable a business's own pages, links, customer channel or subscribed modules.
+- Businesses control their content, publication, authorized customer communications and export of their business data and relationships, subject to applicable law and customer rights.
+- Marketplace receives only the public/authorized data required for discovery and transactions.
+- Channel attribution must preserve source distinctions and applicable consent/purpose limitations.
+- Plans/modules monetize operational capabilities; optional storefront, domain, campaign, analytics and Marketplace distribution may be packaged separately.
+- Lead or transaction fees require demonstrable incremental value and explicit legal, payment and dispute responsibilities.
+- Sponsored placement must be labeled and separated from organic relevance; basic discoverability should not become pay-to-win.
+
+### 22.6 Strategic decision
+
+Bortys should operate as **business-owned commercial infrastructure plus an optional shared distribution network**. The same company can use its own site, customer channel, links, campaigns and modules without joining Marketplace, then activate Marketplace distribution when it offers incremental reach. Conversely, Marketplace participation must not require surrendering existing channels, customer relationships or data control.
+
+This is a coherent extension of Business Web Engine, Customer Channel, Customer Relationships, Growth, Booking & Commerce and Consumer Marketplace—not a new standalone CRM, storefront or customer database.
+
+**Status:** competitive and strategic rationale documented. No claim of competitive superiority, network effects or commercial traction is valid until measured in real deployments.
