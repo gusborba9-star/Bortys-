@@ -2689,3 +2689,100 @@ Prefer extending an existing contract over creating a parallel subsystem. Introd
 **Architecture decision:** Bortys evolves as a composable business operating layer: adaptive data onboarding feeds governed modules; modules emit domain events; durable workflows coordinate operations; specialized agents interpret and recommend; deterministic services enforce business truth; analytics measures outcomes. All capabilities remain available in native, connected and hybrid adoption modes.
 
 **Status:** architecture and acceptance requirements specified. Module implementations, agent behavior, performance targets, cross-module reliability and time-to-value remain to be validated through executable pilots.
+
+## 41. Bortys Network Effects, Independent Business Channels & Marketplace Distribution
+
+### 41.1 Strategic principle: two complementary distribution environments
+
+Bortys must create value for a business even when that business does not participate in the public Bortys Marketplace. The platform provides both:
+
+1. **Business-owned commercial infrastructure:** the company's own public presence, storefront/pages, domain options, customer channel, customer relationships, catalog, campaigns, shareable links, booking/quote/order flows and operational modules.
+2. **Bortys network distribution:** optional discovery and acquisition through the shared Marketplace, where consumers can find, compare, contact and contract participating businesses.
+
+These are complementary channels, not mutually dependent products. Marketplace participation must not be a prerequisite for using Bortys Modules, Business Web Engine, Customer Channel or business-owned customer relationships.
+
+### 41.2 One operational foundation, multiple acquisition channels
+
+Both environments should reuse the same authorized business data and operational services wherever applicable:
+- Business identity, locations, catalog, offers, pricing policies and service areas.
+- Inventory, schedule, capacity and availability, with explicit source-of-truth and freshness.
+- Customer identity, consent, preferences, relationship history and communication permissions.
+- Quote, booking, order, payment reference, service execution and after-sales lifecycle.
+- Campaigns, attribution, analytics, reputation and customer recovery.
+
+A business may publish different subsets of its catalog or availability by channel. Channel-specific rules, pricing, eligibility, capacity and campaign settings must be explicit and auditable. Public pages and Marketplace listings are projections of authorized source data, not independent copies that silently drift from operational truth.
+
+### 41.3 Business-owned channel capabilities
+
+A company using Bortys should be able to operate:
+- A branded public profile, website/storefront and, where supported by plan and configuration, a custom domain.
+- Public service/product pages and location pages suitable for search indexing.
+- Direct contact, customer portal and Customer Channel.
+- Shareable links and QR codes for a specific product, service, quote request, booking or order.
+- Campaigns and promotions with defined audience, consent, budget, duration and attribution.
+- Its own customer relationship history, follow-up, service status and retention workflows.
+- Its own operational modules and connected systems, whether or not the company is listed in Marketplace.
+
+The business controls publication, content, channel availability and authorized customer communications. Bortys must not imply that it owns the business's customer relationships or may use them for unrelated marketplace marketing.
+
+### 41.4 Marketplace as an optional distribution network
+
+Marketplace participation adds:
+- Cross-business discovery by category, intent, location, service area, availability and other relevant filters.
+- Comparison of public offers and transparent business information.
+- Contact, quote, booking, order or purchase journeys appropriate to each category.
+- Verified reputation and eligible transaction feedback.
+- Clearly labeled sponsored placement, separated from organic relevance.
+- Attribution that distinguishes Marketplace-originated demand from the business's direct, external, referral and campaign traffic.
+
+A business may participate in Marketplace while continuing to use its own site, social channels, messaging providers, existing CRM and other acquisition sources. No artificial exclusivity or forced migration is required.
+
+### 41.5 Identity, attribution and data boundaries
+
+- Maintain channel/source attribution across impression, click, contact, quote, booking/order, completion, payment state and repeat purchase, subject to consent and applicable privacy requirements.
+- Distinguish a customer's direct relationship with a business from a Marketplace-discovered relationship.
+- Share with Marketplace only the business and offer information authorized for public distribution.
+- Do not expose private customer lists, internal notes, staff data, confidential pricing or operational records to other businesses.
+- Provide business-level controls for data export, channel connection, campaign participation, listing publication and revocation.
+- Respect customer consent, communication preferences, opt-out and purpose limitation.
+- Support multi-location and enterprise ownership boundaries without cross-unit leakage.
+
+### 41.6 Commercial model and packaging
+
+Business-owned infrastructure and Marketplace distribution are separate sources of value:
+- Bortys Modules and platform plans monetize operational capability, seats, locations, limits, support and integrations.
+- Optional premium storefront, domain, campaign, analytics and distribution capabilities may be packaged separately.
+- Marketplace transaction or lead fees may be considered only where Bortys creates measurable value and the commercial, payment and legal responsibilities are explicit.
+- Sponsored placements must be labeled and must not silently override organic relevance.
+- Basic discoverability should not become a pay-to-win ranking system.
+- Avoid duplicate charges for shared Core, identity, catalog, customer channel or capabilities already included in a plan.
+
+### 41.7 Network liquidity and launch discipline
+
+Network effects are not established by registered businesses or consumer accounts alone. Measure liquidity at the level of geography, category, service and time:
+- Relevant and actually available supply for a consumer's search.
+- Search success and no-result rate.
+- Search-to-contact and search-to-transaction conversion.
+- Response time and fulfillment quality.
+- Cancellation, no-show, dispute and refund rates.
+- Repeat use and consumer/business cohort retention.
+- Incremental customers and revenue attributable to Marketplace.
+- Acquisition cost, support cost and contribution margin by segment.
+
+Launch with sufficient supply and demand in selected category/region combinations. Use businesses already adopting Bortys SaaS, their own customer channels, QR codes and shareable links as distribution seeds. Expand only when liquidity, trust, service quality and unit economics support it.
+
+### 41.8 Architecture reuse and implementation boundary
+
+This strategy extends, rather than duplicates:
+- Business Identity and Business Web Engine;
+- Consumer Marketplace and Discovery;
+- Customer Channel and Customer Relationships;
+- Catalog, Booking & Commerce and Operations Hub;
+- Growth, Campaigns, Attribution and Analytics;
+- Integration Fabric, Context Graph, permissions, consent and audit.
+
+No separate CRM, storefront engine, customer database or parallel transaction system should be created solely for this strategy. Implement channel-aware publication, attribution and permission contracts on the existing shared foundation.
+
+**Architecture decision:** Bortys is both business-owned commercial infrastructure and an optional network distribution channel. A business can capture value from its own channels without joining the Marketplace, and can activate Marketplace distribution without surrendering its own channels, customer relationships or data control.
+
+**Status:** strategic architecture specified. Independent channel operation, cross-channel attribution, Marketplace liquidity and commercial outcomes require implementation and pilot validation; they are not claims of current production capability.
