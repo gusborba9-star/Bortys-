@@ -1536,3 +1536,141 @@ A auditoria multissetorial só será considerada concluída quando houver:
 7. registro de lacunas e perguntas pendentes aos fornecedores.
 
 **Regra:** amplitude de cobertura não significa construir todos os conectores. A Bortys precisa ser universal na capacidade de integração e seletiva na execução do portfólio.
+
+
+## 30. Cross-Ecosystem Market Audit — Capability Validation & Delivery
+
+This section operationalizes Blueprint section 37. The broad market audit identifies reusable capability patterns; it does not authorize building every module or connector. Work must be sequenced by validated customer demand, reuse, transaction criticality, compliance, delivery effort and support economics.
+
+### 30.1 Audit completion and evidence classification
+
+- [x] Map eight connected ecosystems: ERP/business management; CRM/marketing/customer service; vertical service operations/workforce; commerce/marketplaces; payments/finance/settlement; integration/automation; AI agents; public-sector/institutional interoperability.
+- [x] Extend adjacent-domain coverage to education, construction, real estate, logistics, HR, healthcare and digital signatures.
+- [x] Review official product/technical evidence for representative providers and identify transferable capabilities.
+- [x] Record access boundaries for public APIs, partner APIs, government APIs, institutional credentials and regulated domains.
+- [ ] Validate actual customer demand through interviews, pilot workflows and willingness-to-pay evidence.
+- [ ] Complete endpoint-level capability matrices for selected integrations.
+- [ ] Validate commercial terms, API quotas, pricing, legal roles and production access for each target account.
+
+Evidence states must remain distinct: Discovered → Documented → Designed → Implemented → Tested → Certified/Homologated → Production. A category-level audit does not move any connector to Implemented.
+
+### 30.2 P0 — Universal Service Execution
+
+- [ ] Define canonical lifecycle for request, qualification, quote, revision, approval, booking, work order, assignment, resource reservation, execution, evidence, completion, invoice/payment and warranty.
+- [ ] Support appointment, field-service, project-based and quote-first service models.
+- [ ] Model teams, technicians, skills, equipment, rooms, vehicles, materials, travel buffers and capacity.
+- [ ] Support change orders, customer approval, partial completion, rework, cancellation and no-show policies.
+- [ ] Connect execution to customer history, costs, commissions, payment and follow-up.
+- [ ] Validate with at least three materially different service scenarios before implementation is considered reusable.
+
+**Gate:** no generic form-only implementation; lifecycle, invariants, resource concurrency, permissions, audit and recovery must be specified.
+
+### 30.3 P0 — Financial lifecycle and settlement correctness
+
+- [ ] Define provider-neutral payment/settlement state machine: order, charge, authorization, capture, confirmation, receipt, settlement, split, refund, chargeback and reconciliation.
+- [ ] Implement durable webhook inbox, authentication, deduplication, idempotency, replay, unknown-field tolerance and reconciliation.
+- [ ] Model recipient-level split allocation and settlement evidence.
+- [ ] Separate Bortys commercial ledger from payment provider ledger and accounting ledger.
+- [ ] Specify refund/chargeback effects on orders, entitlements, commissions and marketplace participants.
+- [ ] Validate Asaas and Mercado Pago sandbox flows before production.
+- [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
+
+**Gate:** no financial state may be inferred solely from request success; settlement and recipient payout must be evidenced.
+
+### 30.4 P0 — Customer engagement, service and recovery
+
+- [ ] Separate engagement campaigns, support tickets/conversations and sales/recovery workflows.
+- [ ] Define shared customer context, consent, channel identity, contact preferences and suppression rules.
+- [ ] Specify inbox, queues, assignment, SLA, escalation, human handoff and conversation/ticket linkage.
+- [ ] Add abandoned quote, missed call, canceled booking, inactive customer, failed renewal and payment recovery use cases.
+- [ ] Define AI evaluation: resolution, accuracy, escalation appropriateness, customer experience, conversion, latency and cost.
+- [ ] Ensure outbound communication complies with channel policies, opt-in, templates and applicable privacy requirements.
+
+**Gate:** automation must respect consent and customer state; AI actions require server-side authorization and auditable outcomes.
+
+### 30.5 P1 — Subscription, entitlement, commission and benefits
+
+- [ ] Consolidate subscription, package, prepaid balance, credit, voucher, gift card and benefit rights under a governed entitlement model.
+- [ ] Define lifecycle, validity, renewal, consumption, pause, delinquency, cancellation, transferability and refund rules.
+- [ ] Define commission rules with versioned formulas, split, assistant participation, discounts, cost basis and calculation memory.
+- [ ] Define loyalty points, tiers, partner benefits, eligibility and redemption ledger.
+- [ ] Validate across beauty/wellness, education, service providers and multi-unit networks.
+
+**Gate:** separate commercial contract, payment status and right-to-consume; do not represent them as a single status field.
+
+### 30.6 P1 — Workforce and operational profitability
+
+- [ ] Define workforce availability, skill, assignment, shift, attendance evidence, absence, overtime reference and variable compensation.
+- [ ] Integrate specialist HR/payroll systems rather than reproducing statutory payroll calculations prematurely.
+- [ ] Define cost and profitability by service, work order, professional, team, customer and unit.
+- [ ] Include labor, material, travel, commission, discounts, acquisition and overhead allocation with transparent calculation lineage.
+- [ ] Test with field services, clinics/professional offices and multi-unit businesses.
+
+**Gate:** calculations must disclose assumptions, source records, versioned rules and reconciliation differences.
+
+### 30.7 P1 — Commerce and marketplace models
+
+- [ ] Support direct checkout, reservation/booking and quote-request/negotiation as separate transaction patterns.
+- [ ] Define seller onboarding, catalog ownership, availability, ranking, sponsored placement, dispute, cancellation, refund and attribution.
+- [ ] Map Shopify, VTEX, WooCommerce and Mercado Livre operations, auth, webhooks, quotas and data rights.
+- [ ] Separate product fulfillment/shipping from service execution and appointment capacity.
+- [ ] Validate whether a marketplace category has sufficient local supply, demand density and transaction economics before expansion.
+
+**Gate:** no marketplace launch without seller quality, dispute operations, consumer protection, payment responsibility and liquidity plan.
+
+### 30.8 P1 — Integration portfolio validation
+
+- [ ] Update Capability Matrix for Omie, Bling, Conta Azul, TOTVS, Senior, Asaas, Mercado Pago, RD Station, WhatsApp, Google Calendar, Microsoft Graph, Shopify, VTEX, WooCommerce, Mercado Livre, Correios and selected vertical platforms.
+- [ ] Include endpoint-level CRUD, bulk, events, polling, CDC, scopes, rate limits, sandbox, commercial plan, data model, failure semantics and production approval.
+- [ ] Assess Unified API coverage and provider-specific gaps; do not assume common models preserve all source capabilities.
+- [ ] Assess local agents for legacy/on-prem systems, including credential isolation, outbound connectivity, update signing, revocation and audit.
+- [ ] Keep RPA as a controlled temporary exception, not the preferred integration contract.
+- [ ] Re-evaluate external runtime licenses and hosted-service restrictions before embedding.
+
+**Gate:** build only connectors with validated demand and sustainable support economics.
+
+### 30.9 P1 — Public-sector and regulated institutional readiness
+
+- [ ] Create separate deployment and authorization patterns for public bodies, private suppliers and citizen-facing applications.
+- [ ] Map Conecta gov.br, Compras.gov.br, Transferegov, SEI/Barramento, SIAFIC, NFS-e Nacional, RNDS and GOV.BR identity/signature access boundaries.
+- [ ] Define tenant/institution segregation, named identities, segregation of duties, evidence retention, immutable audit, data lineage and formal approvals.
+- [ ] Maintain environment-specific credentials and homologation evidence.
+- [ ] Treat public datasets as read/analysis sources unless a separate authorization grants transactional operations.
+- [ ] Validate each integration with the responsible institution and applicable legal/technical authority.
+
+**Gate:** no production claim before formal authorization, homologation and institution-approved operating model.
+
+### 30.10 P2 — Adjacent vertical presets and extensions
+
+- [ ] Education: enrollment, class, schedule, contract, tuition, attendance, student/guardian communication and retention.
+- [ ] Construction: project, worksite, procurement, contract, measurement, inventory, budget and post-sale.
+- [ ] Real estate: property inventory, lead distribution, visits, proposals, contracts and rental lifecycle.
+- [ ] Logistics: shipment, route, carrier, warehouse, tracking, proof of delivery and freight reconciliation.
+- [ ] Healthcare: administrative continuity and integrations separated from clinical records and clinical decision-making.
+- [ ] Build presets only after common primitives and at least one validated customer workflow exist.
+
+### 30.11 Prioritization scorecard
+
+Score each capability or connector from 1–5, with documented evidence:
+- Customer pain and willingness to pay — 20%.
+- Reuse across segments — 20%.
+- Revenue/retention or measurable operational impact — 15%.
+- Transaction criticality and strategic fit — 15%.
+- Implementation and maintenance feasibility — 10%.
+- Integration access, API maturity and vendor stability — 10%.
+- Compliance/security risk (inverse score) — 10%.
+
+A high total score is not sufficient if authorization, legal feasibility, data protection or unit economics fail. Any critical gate failure blocks production delivery.
+
+### 30.12 Completion criteria
+
+The cross-ecosystem audit is considered complete at the market/category level. The program is not complete for delivery until:
+1. target customer workflows are validated;
+2. selected capabilities have canonical contracts and lifecycle definitions;
+3. integration candidates have endpoint-level matrices;
+4. licensing, legal role, security and access have been validated;
+5. implementation effort, support cost and expected value are estimated;
+6. pilots demonstrate reliability and measurable customer outcomes;
+7. the production gate and rollback plan are passed.
+
+**Principle:** audit broadly, design reusable foundations, implement selectively, and certify only what has been tested in the real operating conditions of the customer.
