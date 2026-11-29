@@ -21,7 +21,7 @@ begin
         'platform_replay_event', 'create_unit', 'invite_member', 'accept_invitation', 'set_membership_status',
         'save_role', 'platform_set_limits', 'platform_usage', 'create_legal_entity', 'update_legal_entity',
         'set_unit_tax_id', 'platform_schedule_reduction', 'platform_apply_reduction', 'platform_cancel_reduction',
-        'account_capacity', 'start_unit_closing', 'reopen_unit', 'platform_extend_unit_closing',
+        'account_capacity', 'start_unit_closing', 'reopen_unit', 'reopen_unit_for_closing', 'platform_extend_unit_closing',
         'platform_release_unit_slot', 'regularize_self_employed', 'platform_set_entity_kind',
         'platform_correct_unit_tax_id', 'platform_correct_tax_root', 'unit_pendings', 'close_unit',
         'platform_close_unit', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',

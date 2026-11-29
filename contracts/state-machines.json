@@ -72,5 +72,18 @@
         {"from": "closed", "to": "open", "permission": "conversations.write"}
       ]
     }
+  },
+  "unitLifecycle": {
+    "initial": ["active"],
+    "resolutionOnlyAlsoRefuses": ["work_orders:insert"],
+    "transitions": [
+      {"from": "active", "to": "closing", "function": "start_unit_closing", "permission": "units.manage", "actor": "tenant"},
+      {"from": "closing", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant"},
+      {"from": "closing", "to": "closed", "function": "close_unit", "permission": "units.manage", "actor": "tenant"},
+      {"from": "active", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
+      {"from": "closing", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
+      {"from": "closed", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant"},
+      {"from": "closed", "to": "closing", "function": "reopen_unit_for_closing", "permission": "units.manage", "actor": "tenant", "resolutionOnly": true}
+    ]
   }
 }

@@ -797,7 +797,10 @@ begin
     when 'payment_references' then  -- conciliação de um lançamento que já existe
       return p_new ->> 'ledger_entry_id' is not null;
     when 'work_orders' then  -- executar o aprovado que ainda não teve ordem, dentro do prazo
-      return not p_overdue and exists (select 1 from public.quotes q where q.tenant_id = v_tenant
+      -- nunca em unidade reaberta só para resolver pendências
+      return not p_overdue and not exists (select 1 from public.units u where u.tenant_id = v_tenant
+          and u.id = v_unit and u.resolution_only)
+        and exists (select 1 from public.quotes q where q.tenant_id = v_tenant
           and q.unit_id = v_unit and q.id = (p_new ->> 'quote_id')::uuid and q.status = 'approved')
         and not exists (select 1 from public.work_orders w where w.tenant_id = v_tenant
           and w.quote_id = (p_new ->> 'quote_id')::uuid and w.id <> (p_new ->> 'id')::uuid);

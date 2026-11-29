@@ -85,10 +85,13 @@ create table public.units (
   closing_deadline   timestamptz,
   closed_at          timestamptz,
   retain_until       timestamptz,  -- vaga contratada retida após o encerramento efetivo
+  -- reaberta de "encerrada" só para resolver pendências: nem orçamento aprovado ganha ordem nova
+  resolution_only    boolean not null default false,
   created_at      timestamptz not null default now(),
   check (state <> 'closing' or (closing_started_at is not null and closing_deadline is not null)),
   check ((state = 'closed') = (closed_at is not null)),
   check ((state = 'closed') = (retain_until is not null)),
+  check (not resolution_only or state = 'closing'),
   primary key (tenant_id, id),
   unique (tenant_id, legal_entity_id, id),
   unique (tenant_id, tax_id),
@@ -607,11 +610,17 @@ begin
     new.closed_at := null; new.retain_until := null;
     return new;
   end if;
-  if new.state = old.state then return new; end if;
-  if old.state = 'closed' and new.state <> 'active' then
-    raise exception 'closed unit can only be reopened' using errcode = '23514';
+  if new.state = old.state then
+    new.resolution_only := old.resolution_only;
+    return new;
   end if;
-  if new.state = 'closing' then
+  new.resolution_only := old.state = 'closed' and new.state = 'closing';
+  if new.resolution_only then
+    -- o prazo não recomeça; quem nunca esteve em encerramento reabre com o prazo já vencido
+    new.closing_started_at := coalesce(old.closing_started_at, old.closed_at);
+    new.closing_deadline := coalesce(old.closing_deadline, old.closed_at);
+    new.closed_at := null; new.retain_until := null;
+  elsif new.state = 'closing' then
     new.closing_started_at := clock_timestamp();
     new.closing_deadline := new.closing_started_at + app.unit_closing_period();
     new.closed_at := null; new.retain_until := null;
@@ -1277,6 +1286,20 @@ begin
   update public.units set state = 'active' where tenant_id = p_tenant and id = p_unit;
 end $$;
 
+-- Encerrada volta para "em encerramento": resolve pendências sem voltar a vender. Mantém o prazo
+-- anterior (vencido, só a Bortys prorroga) e ocupa vaga como qualquer unidade não encerrada.
+create function public.reopen_unit_for_closing(p_tenant uuid, p_unit uuid) returns timestamptz
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.units := app.require_unit_manager(p_tenant, p_unit); v_deadline timestamptz;
+begin
+  if v.state <> 'closed' then raise exception 'unit is not closed' using errcode = '55000'; end if;
+  perform app.require_active_entity(p_tenant, v.legal_entity_id);
+  update public.units set state = 'closing' where tenant_id = p_tenant and id = p_unit
+    returning closing_deadline into v_deadline;
+  return v_deadline;
+end $$;
+
 create function public.platform_extend_unit_closing(p_tenant uuid, p_unit uuid, p_deadline timestamptz,
                                                     p_reason text) returns void
 language plpgsql security definer set search_path = '' as
@@ -1875,7 +1898,7 @@ grant execute on function
   public.platform_provision_tenant(text, text, uuid, int, int, int, text, text),
   public.platform_schedule_reduction(uuid, int, int, int, timestamptz, text),
   public.platform_apply_reduction(uuid), public.platform_cancel_reduction(uuid, text),
-  public.account_capacity(uuid), public.start_unit_closing(uuid, uuid), public.reopen_unit(uuid, uuid),
+  public.account_capacity(uuid), public.start_unit_closing(uuid, uuid), public.reopen_unit(uuid, uuid), public.reopen_unit_for_closing(uuid, uuid),
   public.platform_extend_unit_closing(uuid, uuid, timestamptz, text),
   public.platform_release_unit_slot(uuid, uuid, text), public.regularize_self_employed(uuid, uuid, text),
   public.platform_set_entity_kind(uuid, uuid, text, text, text, boolean),

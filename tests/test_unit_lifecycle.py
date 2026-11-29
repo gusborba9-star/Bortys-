@@ -10,7 +10,7 @@ import psycopg
 import pytest
 
 from conftest import NEW_UNIT, PLATFORM, SUPPORT, insert, uid
-from test_organization_limits import CLOSE, FORCE, REOPEN, SET_LIMITS, START, limits, race
+from test_organization_limits import CLOSE, FORCE, REOPEN, RESUME, SET_LIMITS, START, limits, race
 
 COUNT = "select count(*) from public.{} where tenant_id = %s"
 ROOT = Path(__file__).resolve().parents[1]
@@ -196,7 +196,11 @@ def test_state_and_dates_are_not_writable_by_the_customer(db, a):
                 "update app.closing_transitions set after_deadline = true"]:
         db.fails("42501", a["owner"], sql)
     db.admin("update public.units set state = 'closed' where id = %s", [a["unit2"]])
-    db.admin_fails("23514", "update public.units set state = 'closing' where id = %s", [a["unit2"]])
+    # por qualquer caminho, sair de "encerrada" para "em encerramento" vem com a marca e sem prazo novo
+    db.admin("""update public.units set state = 'closing', closing_deadline = now() + interval '900 days'
+                where id = %s""", [a["unit2"]])
+    assert db.admin("""select resolution_only, closing_deadline <= clock_timestamp() from public.units
+                       where id = %s""", [a["unit2"]]) == [(True, True)]
 
 
 def test_lifecycle_steps_follow_the_order(db, a):
@@ -562,3 +566,233 @@ def test_closing_status_change_carries_no_other_edit(db, a):
         db.run(a["owner"], "update public.service_requests set status = 'cancelled', summary = 'outra' "
                            "where id = %s", [a["request"]])
     status(db, a, "service_requests", a["request"], "cancelled")
+
+
+# ───────────────────────── reabrir só para resolver pendências ─────────────────────────
+
+DATES = """select state, resolution_only, closing_started_at, closing_deadline, closed_at, retain_until
+           from public.units where id = %s"""
+EXTEND = "select public.platform_extend_unit_closing(%s, %s, clock_timestamp() + interval '10 days', 'acerto')"
+
+
+def row(db, unit):
+    return db.admin(DATES, [unit])[0]
+
+
+def test_resume_keeps_identity_history_and_the_deadline(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    identity = "select id, legal_entity_id, name, tax_id, created_at from public.units where id = %s"
+    db.run(owner, START, [t, unit])
+    _, _, started, deadline, _, _ = row(db, unit)
+    db.run(owner, CLOSE, [t, unit])
+    before = db.admin(identity, [unit])
+    money = db.admin(COUNT.format("ledger_entries"), [t])
+    assert db.one(owner, RESUME, [t, unit]) == deadline
+    assert row(db, unit) == ("closing", True, started, deadline, None, None)
+    assert db.admin(identity, [unit]) == before
+    assert db.admin(COUNT.format("ledger_entries"), [t]) == money
+    assert db.admin("select count(*) from public.unit_closures where unit_id = %s", [unit])[0][0] == 1
+    audited = db.admin("""select count(*) from public.audit_events where tenant_id = %s and entity_type = 'units'
+                          and entity_id = %s and actor_user_id = %s""", [t, unit, owner])[0][0]
+    assert audited >= 3  # encerrar, fechar e reabrir
+
+
+def test_resume_after_a_forced_closure_starts_expired_until_bortys_extends(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit"]
+    record = order(db, a, None, [])
+    db.platform(FORCE, [t, unit])
+    closed_at = row(db, unit)[4]
+    db.run(owner, RESUME, [t, unit])
+    assert row(db, unit)[:4] == ("closing", True, closed_at, closed_at)
+    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):
+        status(db, a, "work_orders", record, "in_progress")  # vencido: não avança
+    db.fails("42501", owner, EXTEND, [t, unit])
+    db.fails("42501", SUPPORT, EXTEND, [t, unit], aal="aal2")
+    db.platform(EXTEND, [t, unit])
+    status(db, a, "work_orders", record, "in_progress")
+    assert row(db, unit)[1] is True  # prorrogar não libera pedido novo
+
+
+def test_resume_never_restarts_an_expired_deadline(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    db.run(owner, START, [t, unit])
+    overdue(db, unit)
+    expired = row(db, unit)[3]
+    db.run(owner, CLOSE, [t, unit])
+    for _ in range(3):
+        assert db.one(owner, RESUME, [t, unit]) == expired
+        db.run(owner, CLOSE, [t, unit])
+
+
+def test_resume_forgets_the_deadline_of_a_closing_that_was_abandoned(db, a):
+    """Prazo de um encerramento desistido não vale para o encerramento forçado posterior."""
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    db.run(owner, START, [t, unit])
+    db.run(owner, REOPEN, [t, unit])
+    db.platform(FORCE, [t, unit])
+    closed_at = row(db, unit)[4]
+    assert db.one(owner, RESUME, [t, unit]) == closed_at
+
+
+@pytest.mark.parametrize("late", [False, True])
+def test_resumed_unit_starts_nothing_new(db, a, late):
+    from test_organization_limits import attempts_on_unit
+    t, owner, unit = a["tenant"], a["owner"], a["unit"]
+    item = insert(db, owner, "catalog_items", {"tenant_id": t, "kind": "product", "name": "p3", "price_cents": 1})
+    quote = approved_quote(db, a)
+    db.platform(FORCE, [t, unit])
+    db.run(owner, RESUME, [t, unit])
+    if not late:
+        db.platform(EXTEND, [t, unit])
+    attempts = attempts_on_unit(a)
+    attempts["stock_items"]["catalog_item_id"] = item
+    attempts["work_orders"] = {**attempts["work_orders"], "quote_id": quote}  # nem a ordem aprovada
+    for table in NEW_COMMERCIAL + ["stock_movements"]:
+        with pytest.raises(psycopg.Error) as err:
+            insert(db, owner, table, attempts[table])
+        assert err.value.sqlstate == "55000", f"{table}: {err.value}"
+    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState):
+        order(db, a, quote)
+
+
+def test_resumed_unit_resolves_pendings_and_closes_again_with_new_retention(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit"]
+    quote = approved_quote(db, a)
+    record = order(db, a, quote, ["in_progress"])
+    db.platform(FORCE, [t, unit])
+    first = row(db, unit)[5]
+    db.run(owner, RESUME, [t, unit])
+    db.platform(EXTEND, [t, unit])
+    status(db, a, "work_orders", record, "done")
+    ledger(db, a, amount_cents=7000, source_type="work_order", source_id=record)
+    leftovers = db.admin("select app.unit_pending_items(%s, %s)", [t, unit])[0][0]
+    for item in leftovers["service_requests"]:
+        status(db, a, "service_requests", item["id"], "cancelled")
+    for item in leftovers["quotes"]:
+        status(db, a, "quotes", item["id"], "cancelled")
+    for item in leftovers["bookings"]:
+        status(db, a, "bookings", item["id"], "cancelled")
+    for item in leftovers["conversations"]:
+        status(db, a, "conversations", item["id"], "closed")
+    for item in leftovers["work_orders"]:
+        status(db, a, "work_orders", item["id"], "cancelled")
+    for item in leftovers["stock_items"]:
+        stock_out(db, a, -item["on_hand"], "adjustment", "closing", item["id"])
+    db.run(owner, CLOSE, [t, unit])
+    state_, only, _, _, _, retained = row(db, unit)
+    assert (state_, only) == ("closed", False)
+    assert retained > first
+
+
+def test_resumed_unit_occupies_its_own_retained_slot_once(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    limits(db, t, units=2)
+    close(db, a, unit)
+    assert capacity(db, owner, t) == (2, 1, 1, 0)
+    db.run(owner, RESUME, [t, unit])
+    assert capacity(db, owner, t) == (2, 2, 0, 0)
+    db.fails("53400", owner, NEW_UNIT, db.unit_args(t))
+
+
+def test_resume_after_the_slot_was_released_needs_free_capacity(db, a):
+    t, owner = a["tenant"], a["owner"]
+    limits(db, t, units=2)
+    close(db, a, a["unit2"])
+    expire_retention(db, a["unit2"])
+    other = db.new_unit(t, owner, "no lugar")
+    db.fails("53400", owner, RESUME, [t, a["unit2"]])
+    close(db, a, other)
+    db.fails("53400", owner, RESUME, [t, a["unit2"]])  # a vaga da outra está retida
+    expire_retention(db, other)
+    db.run(owner, RESUME, [t, a["unit2"]])
+
+
+def test_resume_cannot_get_around_a_reduced_contract(db, a):
+    t, owner = a["tenant"], a["owner"]
+    limits(db, t, units=2)
+    db.platform(FORCE, [t, a["unit"]])
+    close(db, a, a["unit2"])
+    db.platform(SET_LIMITS, [t, 1, 10, 3])
+    db.fails("53400", owner, RESUME, [t, a["unit"]])
+    expire_retention(db, a["unit2"])
+    db.run(owner, RESUME, [t, a["unit"]])
+    db.fails("53400", owner, RESUME, [t, a["unit2"]])
+
+
+def test_only_closed_units_can_be_resumed_by_who_manages_units(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    db.fails("55000", owner, RESUME, [t, unit])
+    db.run(owner, START, [t, unit])
+    db.fails("55000", owner, RESUME, [t, unit])
+    db.run(owner, CLOSE, [t, unit])
+    reader, _, _ = db.member(t, owner, 640, ["catalog.read", "finance.read"])
+    db.fails("42501", reader, RESUME, [t, unit])
+    db.fails("42501", None, RESUME, [t, unit])
+    db.run(owner, RESUME, [t, unit])
+    db.fails("55000", owner, RESUME, [t, unit])
+
+
+def test_resumed_unit_returns_to_a_normal_state_when_it_leaves_closing(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    close(db, a, unit)
+    db.run(owner, RESUME, [t, unit])
+    db.admin("update public.units set resolution_only = false where id = %s", [unit])
+    assert row(db, unit)[1] is True  # a marca só muda junto com o estado
+    db.run(owner, REOPEN, [t, unit])
+    assert row(db, unit)[:4] == ("active", False, None, None)
+    db.run(owner, START, [t, unit])
+    assert row(db, unit)[1] is False  # encerramento comum volta a valer a lista comum
+    db.admin("update public.units set resolution_only = true where id = %s", [unit])
+    assert row(db, unit)[1] is False
+    db.fails("42501", owner, "update public.units set resolution_only = true where id = %s", [unit])
+
+
+def test_normal_closing_still_opens_the_order_of_an_approved_quote(db, a):
+    quote = approved_quote(db, a)
+    db.run(a["owner"], START, [a["tenant"], a["unit"]])
+    order(db, a, quote)
+
+
+@pytest.mark.parametrize("isolation", ["read committed", "repeatable read", "serializable"])
+def test_concurrent_resumptions_cannot_exceed_the_limit(db, a, isolation):
+    t, owner = a["tenant"], a["owner"]
+    limits(db, t, units=2)
+    db.platform(FORCE, [t, a["unit"]])
+    close(db, a, a["unit2"])
+    db.platform(SET_LIMITS, [t, 1, 10, 3])
+    for unit in (a["unit"], a["unit2"]):
+        expire_retention(db, unit)
+    results = race(db, [(owner, RESUME, [t, unit]) for unit in (a["unit"], a["unit2"])], isolation)
+    assert sorted(r == "ok" for r in results) == [False, True], results
+    assert capacity(db, owner, t) == (1, 1, 0, 0)
+
+
+@pytest.mark.parametrize("origin", ["active", "closing", "closed"])
+def test_unit_functions_follow_the_declared_lifecycle(db, a, origin):
+    """Cada função, a partir de cada estado, faz o que o contrato declara, ou é recusada."""
+    declared = json.loads((ROOT / "contracts" / "state-machines.json").read_text())["unitLifecycle"]["transitions"]
+    t, owner = a["tenant"], a["owner"]
+    calls = {"start_unit_closing": START, "close_unit": CLOSE, "reopen_unit": REOPEN,
+             "reopen_unit_for_closing": RESUME, "platform_close_unit": FORCE}
+    assert {d["function"] for d in declared} == set(calls)
+    for function, sql in calls.items():
+        unit = db.new_unit(t, owner, f"{origin}-{function}")
+        if origin != "active":
+            db.run(owner, START, [t, unit])
+        if origin == "closed":
+            db.run(owner, CLOSE, [t, unit])
+        actors = {d["actor"] for d in declared if d["function"] == function}
+        assert len(actors) == 1
+        platform = actors == {"platform"}
+        target = [d["to"] for d in declared if d["function"] == function and d["from"] == origin]
+        run = (lambda: db.platform(sql, [t, unit])) if platform else (lambda: db.run(owner, sql, [t, unit]))
+        if target:
+            run()
+            assert [state(db, unit)] == target, function
+        else:
+            with pytest.raises(psycopg.Error) as err:
+                run()
+            assert err.value.sqlstate in ("55000", "22023"), f"{function}: {err.value}"
+            assert state(db, unit) == origin
+        if platform:  # o cliente nunca encerra à força
+            db.fails("42501", owner, sql, [t, unit])

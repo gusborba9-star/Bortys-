@@ -1,11 +1,13 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
+- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1 e reabertura para resolver pendências); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
 `ativa (active) → em encerramento (closing) → encerrada (closed)`
+
+As voltas possíveis e a função que faz cada passagem estão em `unitLifecycle`, em [`state-machines.json`](../../../contracts/state-machines.json); um teste compara o contrato com o banco.
 
 | Estado | Ocupa vaga | O que aceita |
 |---|---|---|
@@ -25,7 +27,19 @@
 - O registro de encerramento, que tem valores, exige gestão de unidades **e** leitura financeira. A auditoria guarda só os nomes dos campos.
 
 ### Reabertura
-Preserva identificador, histórico e transações. Dentro da retenção usa a própria vaga; depois, precisa de vaga livre. Exige permissão de gestão de unidades e fica auditada.
+Há duas saídas de "encerrada". As duas preservam identificador, histórico e transações, exigem permissão de gestão de unidades e empresa legal ativa, e ficam auditadas. Dentro da retenção a unidade usa a própria vaga, contada uma única vez; depois, precisa de vaga livre.
+
+| Saída | Função | Para quê |
+|---|---|---|
+| Encerrada → Ativa | `reopen_unit` | voltar a operar |
+| Encerrada → Em encerramento | `reopen_unit_for_closing` | resolver pendências sem voltar a vender |
+
+Na reabertura **para resolver pendências**:
+- vale a lista fechada de "em encerramento", sem venda, solicitação, orçamento, reserva, ordem ou conversa nova;
+- **nem o orçamento aprovado sem ordem ganha ordem** (no encerramento comum ganha, dentro do prazo);
+- o prazo **não recomeça**: continua o do encerramento anterior; se a unidade foi encerrada à força sem estar em encerramento, o prazo nasce vencido. Vencido, só a Bortys prorroga, com motivo e auditoria;
+- a marca (`resolution_only`) é gravada pelo banco e só muda junto com o estado;
+- ao encerrar de novo, começa uma nova retenção de 30 dias.
 
 Após uma redução, a unidade só reabre se **unidades em operação mais vagas retidas** couberem no novo limite. Sem essa regra, uma conta poderia revezar mais lojas do que contratou.
 
@@ -75,6 +89,13 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 | Redução agendada não apaga nada | R `scheduled_reduction_never_removes_anything` |
 | Reabertura mantém identidade, sem vaga extra | L `reopening_within_retention_uses_the_same_slot_and_keeps_identity`, `closing_and_reopening_never_creates_an_extra_slot` |
 | Reabertura após a liberação exige capacidade | L `reopening_after_the_slot_was_released_needs_free_capacity` |
+| Reabrir para resolver pendências preserva identidade, histórico, auditoria e prazo | L `resume_keeps_identity_history_and_the_deadline`, `resume_never_restarts_an_expired_deadline` |
+| Forçado sem encerramento anterior reabre com prazo vencido; só a Bortys prorroga | L `resume_after_a_forced_closure_starts_expired_until_bortys_extends`, `resume_forgets_the_deadline_of_a_closing_that_was_abandoned` |
+| Nada de novo na unidade reaberta, com ou sem prazo | L `resumed_unit_starts_nothing_new` |
+| Resolve o que existia e encerra de novo, com nova retenção | L `resumed_unit_resolves_pendings_and_closes_again_with_new_retention` |
+| Vaga retida reaproveitada uma única vez; sem retenção, exige capacidade | L `resumed_unit_occupies_its_own_retained_slot_once`, `resume_after_the_slot_was_released_needs_free_capacity` |
+| Não contorna limites, nem em disputa | L `resume_cannot_get_around_a_reduced_contract`, `concurrent_resumptions_cannot_exceed_the_limit` |
+| Só quem gerencia unidades, só a partir de encerrada | L `only_closed_units_can_be_resumed_by_who_manages_units`; O `unit_state_is_not_revealed_to_outsiders` |
 | Encerramento forçado com autorização, motivo, auditoria e pendências | L `forced_closure_is_restricted_and_records_every_pending_item` |
 | Autônomo limitado a uma unidade | C `self_employed_has_exactly_one_unit_whatever_was_contracted` |
 | CNPJ alfanumérico validado | C `database_agrees_with_an_independent_implementation` |
@@ -85,7 +106,8 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 
 ## Limitações conhecidas
 - Estorno só pelo valor integral; reembolso parcial não existe.
-- Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir, o que precisa de vaga.
+- Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir (de preferência para resolver pendências), o que precisa de vaga.
+- Na unidade reaberta para resolver pendências, um orçamento aprovado que nunca teve ordem não tem saída: orçamento aprovado não pode ser cancelado e a ordem é recusada. O encerramento comum fica impedido; resta o forçado pela Bortys. Ver decisão em aberto.
 - O recebimento de ordem não tem vínculo formal obrigatório: um recebimento lançado antes de forma solta não impede o registro por ordem.
 - Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
 - A validação por um serviço de aplicação (assinatura de provedor, conferência de valores externos) entra na Onda 2; hoje a validação é a do banco.
@@ -93,5 +115,9 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Fechar unidade exige isolamento `read committed`.
 - Não há avisos de prazo nem de fim de retenção.
 
-## Proposta aguardando decisão
-Permitir reabrir uma unidade encerrada direto em **Em encerramento**, para resolver pendências sem voltar a vender. Ocuparia vaga normalmente. Não implementada.
+## Decisões em aberto
+Nada abaixo está implementado de outra forma sem aprovação.
+
+1. **Volta à operação depois de encerramento forçado.** Hoje quem gerencia unidades reabre direto para "ativa" uma unidade que a Bortys encerrou à força, e pode então abrir um encerramento comum, com prazo novo. Proposta: depois de um encerramento forçado, a conta só reabre para resolver pendências; voltar a operar exige liberação da Bortys.
+2. **Orçamento aprovado sem ordem em unidade reaberta.** Hoje fica pendente (leitura literal de "sem ordens novas"). Alternativas: permitir cancelar o orçamento aprovado, ou permitir essa única ordem.
+3. **Retenção ao encerrar de novo.** Hoje começa outra retenção de 30 dias. Alternativa: manter a data do primeiro encerramento quando a unidade não voltou a operar. A atual é a que menos facilita rodízio de unidades.

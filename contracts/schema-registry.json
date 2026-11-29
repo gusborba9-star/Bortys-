@@ -495,6 +495,7 @@
         "closing_deadline": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "retain_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "resolution_only": {"type": "boolean", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },

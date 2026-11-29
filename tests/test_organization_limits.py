@@ -13,6 +13,7 @@ SET_LIMITS = "select public.platform_set_limits(%s, %s, %s, %s, 'contrato de tes
 START = "select public.start_unit_closing(%s, %s)"
 CLOSE = "select public.close_unit(%s, %s)"
 REOPEN = "select public.reopen_unit(%s, %s)"
+RESUME = "select public.reopen_unit_for_closing(%s, %s)"
 FORCE = "select public.platform_close_unit(%s, %s, 'encerramento de teste')"
 
 
@@ -454,6 +455,7 @@ def test_inactive_legal_entity_stops_new_records_but_not_revocation(db, a):
     db.fails("55000", owner, "update public.customer_assets set label = 'x' where id = %s", [a["asset"]])
     db.fails("22023", owner, NEW_UNIT, db.unit_args(t, entity=entity))
     db.fails("22023", owner, REOPEN, [t, a["unit"]])
+    db.fails("22023", owner, RESUME, [t, a["unit"]])
 
 
 def test_unit_state_is_not_revealed_to_outsiders(db, a, b):
@@ -467,7 +469,7 @@ def test_unit_state_is_not_revealed_to_outsiders(db, a, b):
                        [a["tenant"], unit])
             answers.append((err.value.sqlstate, err.value.diag.message_primary))
         assert len(set(answers)) == 1 and answers[0][0] == "42501", answers
-    for sql in (START, CLOSE, REOPEN, "select public.unit_pendings(%s, %s)"):
+    for sql in (START, CLOSE, REOPEN, RESUME, "select public.unit_pendings(%s, %s)"):
         for unit in (a["unit"], str(uuid.uuid4())):
             db.fails("42501", b["owner"], sql, [a["tenant"], unit])
             db.fails("42501", outsider, sql, [a["tenant"], unit])

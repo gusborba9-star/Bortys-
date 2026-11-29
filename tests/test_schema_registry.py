@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+import remote
+
 import schema_check
 from conftest import ROOT, SQL_FILES, Db, sql_text
 
@@ -115,8 +117,11 @@ def test_impact_reaches_every_kind_of_consumer():
 
 def test_rollback_removes_everything_and_the_model_applies_again(db):
     name = "rollback_check"
-    Db("postgres").admin(f"create database {name} template molde")
-    target = Db(name)
+    if remote.ENABLED:  # no projeto real o próprio banco é revertido e reinstalado
+        target = db
+    else:
+        Db("postgres").admin(f"create database {name} template molde")
+        target = Db(name)
     try:
         with target.connect(autocommit=False) as conn:
             conn.execute(sql_text("down.sql"))
@@ -128,4 +133,5 @@ def test_rollback_removes_everything_and_the_model_applies_again(db):
                 conn.execute(sql_text(file))
         assert target.admin("select count(*) from public.permissions")[0][0] > 0
     finally:
-        Db("postgres").admin(f"drop database {name} with (force)")
+        if not remote.ENABLED:
+            Db("postgres").admin(f"drop database {name} with (force)")

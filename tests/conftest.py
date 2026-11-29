@@ -1,8 +1,11 @@
 """Banco descartável por teste, clonado de um molde já semeado.
 
 Os testes agem como o cliente real: papel `authenticated` com claims JWT.
-A conexão de superusuário serve só para preparar cenários e para ataques
+A conexão administrativa serve só para preparar cenários e para ataques
 "por dentro" (por exemplo, tentar violar chaves estrangeiras sem RLS).
+
+Com BORTYS_REMOTE=1 os testes rodam num projeto Supabase descartável: cada teste
+apaga e reinstala o modelo no banco `postgres`. Ver `tests/remote.py`.
 """
 import contextlib
 import itertools
@@ -13,6 +16,8 @@ import uuid
 
 import psycopg
 import pytest
+
+import remote
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SQL_FILES = ["0001_foundation.sql", "0002_operations_contracts.sql"]
@@ -50,12 +55,22 @@ class Db:
     def connect(self, autocommit=True):
         return psycopg.connect(
             host=os.environ["BORTYS_PGHOST"], port=os.environ["BORTYS_PGPORT"],
-            user="postgres", dbname=self.name, autocommit=autocommit)
+            user=os.environ.get("BORTYS_PGUSER", "postgres"), dbname=self.name, autocommit=autocommit)
+
+    @contextlib.contextmanager
+    def pooled(self):
+        """Conexão em modo de confirmação automática; no remoto é reaproveitada, pelo custo de abrir."""
+        if not remote.ENABLED:
+            with self.connect() as conn:
+                yield conn
+        else:
+            with remote.reused(self) as conn:
+                yield conn
 
     @contextlib.contextmanager
     def session(self, user=None, role="authenticated", aal="aal1"):
         """Uma transação com o papel do cliente; confirma se não houver erro."""
-        with self.connect() as conn, conn.transaction():
+        with self.pooled() as conn, conn.transaction():
             conn.execute(f"set local role {role}")
             claims = {"sub": user, "aal": aal} if user else {}
             conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims)])
@@ -73,7 +88,7 @@ class Db:
         return self.run(PLATFORM, sql, params, aal="aal2")
 
     def admin(self, sql, params=None):
-        with self.connect() as conn:
+        with self.pooled() as conn:
             cur = conn.execute(sql, params)
             return cur.fetchall() if cur.description else cur.rowcount
 
@@ -171,40 +186,64 @@ def release(db, module, rollout="general"):
     db.platform("select public.platform_set_module_rollout(%s, %s, false, 'teste de liberação')", [module, rollout])
 
 
-@pytest.fixture(scope="session")
-def template():
-    root = Db("postgres")
-    root.admin("create database molde")
-    db = Db("molde")
+def install(db):
     with db.connect(autocommit=False) as conn:
         for name in SQL_FILES:
             conn.execute(sql_text(name))
+
+
+def seed(db):
     db.admin("insert into public.platform_staff (user_id, role) values (%s, 'owner'), (%s, 'support')",
              [PLATFORM, SUPPORT])
     for module in MODULE_ORDER:
         release(db, module)
-    world = {"A": seed_company(db, "a", OWNER_A), "B": seed_company(db, "b", OWNER_B)}
-    return world
+    return {"A": seed_company(db, "a", OWNER_A), "B": seed_company(db, "b", OWNER_B)}
+
+
+@pytest.fixture(scope="session")
+def template():
+    """Local: um banco molde, instalado e semeado uma vez. Remoto: nada a preparar."""
+    if remote.ENABLED:
+        yield None
+        remote.wipe(Db("postgres"), sql_text("down.sql"))
+        return
+    Db("postgres").admin("create database molde")
+    db = Db("molde")
+    install(db)
+    yield seed(db)
 
 
 _counter = [0]
 
 
 @pytest.fixture
-def db(template):
+def prepared(template):
+    """(banco do teste, cenário semeado)."""
+    if remote.ENABLED:
+        db = Db("postgres")
+        remote.wipe(db, sql_text("down.sql"))
+        install(db)
+        remote.allow_test_roles(db)
+        yield db, seed(db)
+        return
     _counter[0] += 1
     name = f"t{_counter[0]}"
     root = Db("postgres")
     root.admin(f"create database {name} template molde")
-    yield Db(name)
+    yield Db(name), template
     root.admin(f"drop database {name} with (force)")
 
 
 @pytest.fixture
-def a(template):
-    return template["A"]
+def db(prepared):
+    return prepared[0]
 
 
 @pytest.fixture
-def b(template):
-    return template["B"]
+def a(prepared):
+    return prepared[1]["A"]
+
+
+@pytest.fixture
+def b(prepared):
+    return prepared[1]["B"]

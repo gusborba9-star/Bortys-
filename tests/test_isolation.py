@@ -81,7 +81,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage",
         "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_tax_id",
         "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
-        "account_capacity", "start_unit_closing", "reopen_unit", "unit_pendings", "close_unit",
+        "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",
         "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
         "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
         "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
