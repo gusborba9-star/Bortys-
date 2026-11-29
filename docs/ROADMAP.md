@@ -777,3 +777,57 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 
 ### Regra de execução
 P0 significa especificar antes de congelar decisões estruturais, não antecipar a implementação completa para o MVP. Priorizar por evidência de demanda, frequência, impacto em receita/custo, risco, dependências e esforço. Toda capacidade precisa de Definition of Done, piloto e métricas antes de ser considerada entregue.
+
+
+## 23. Deep dive competitivo — Vagaro, Trinks e Mindbody
+
+Referência: `docs/COMPETITIVE_AUDIT.md`, seções 10 e 11.
+
+### Etapa I — motores comerciais e direitos de consumo
+- [ ] definir Subscription & Entitlement Engine com contratos, ciclos, benefícios, saldo, consumo, validade, inadimplência, suspensão, renovação e cancelamento;
+- [ ] distinguir pacote pré-pago de assinatura recorrente;
+- [ ] definir ledger para créditos, gift cards, pontos e benefícios;
+- [ ] suportar compartilhamento entre unidades/redes com escopo e reconciliação;
+- [ ] criar regras versionadas de comissão/rateio e demonstrativo profissional;
+- [ ] definir notificações de cobrança e recuperação de inadimplência.
+
+**Gate:** ciclo completo de assinatura e pacote é testável, conciliável e auditável; direitos de consumo não são duplicados nem perdidos; alterações contratuais preservam histórico.
+
+### Etapa J — lista de espera e capacidade
+- [ ] lista de espera por serviço, profissional, unidade, data e recurso;
+- [ ] políticas de prioridade configuráveis e transparentes;
+- [ ] oferta sequencial/simultânea com prazo de aceite;
+- [ ] reserva temporária, expiração e reoferta;
+- [ ] depósitos, pré-pagamento, cancelamento e no-show;
+- [ ] recursos físicos e humanos no mesmo motor de disponibilidade.
+
+**Gate:** nenhuma dupla reserva sob concorrência; expiração e reoferta são idempotentes; políticas são apresentadas ao consumidor antes da confirmação.
+
+### Etapa K — IA de recuperação e conversão
+- [ ] integrar chamadas perdidas, mensagens e webchat ao Customer Channel;
+- [ ] consultar disponibilidade, saldo, pacotes, assinatura, preço e regras autorizadas;
+- [ ] transformar intenção em reserva/orçamento/pedido com confirmação;
+- [ ] detectar necessidade de compra/renovação sem pressão ou cobrança indevida;
+- [ ] transferência humana com contexto e trilha de auditoria.
+
+**Gate:** transações exigem autorização e confirmação; IA não inventa estado/preço; todas as ações têm idempotência e registro.
+
+### Etapa L — marketplace e otimização de receita
+- [ ] filtros por categoria, intenção, localização, horário e disponibilidade;
+- [ ] ofertas introdutórias, promoções e atribuição de origem;
+- [ ] avaliações verificadas e moderação;
+- [ ] recomendações de preenchimento de capacidade ociosa;
+- [ ] modo de recomendação para preço/oferta com limites aprovados;
+- [ ] medir conversão, margem incremental, retenção e custo de aquisição.
+
+**Gate:** atribuição é auditável; ofertas respeitam preço/políticas publicados; recomendações demonstram ganho de margem ou ocupação sem degradar retenção.
+
+### Etapa M — transparência profissional
+- [ ] painel de serviços/vendas executados;
+- [ ] memória de cálculo de comissão, rateio, custos e descontos;
+- [ ] ajustes, estornos e valores pagos/pendentes;
+- [ ] permissões por papel e unidade.
+
+**Gate:** profissional e administrador veem os mesmos valores-base autorizados; divergências têm trilha de resolução.
+
+A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, Customer Channel, Growth e Connect. Não criar módulos isolados apenas para reproduzir recursos concorrentes.
