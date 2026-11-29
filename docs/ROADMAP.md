@@ -399,13 +399,16 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] controlar sessões e dispositivos, para tratar login compartilhado;
 - [ ] medir volume por unidade, para detectar várias lojas lançando em uma só;
 - [ ] validar no serviço de aplicação as operações financeiras de unidade encerrada (autenticidade do provedor e valores externos);
+- [x] bloquear o retorno à operação depois de encerramento forçado, com liberação própria da Bortys ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
+- [ ] decidir se o bloqueio do encerramento forçado alcança outras unidades da mesma empresa;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
 - [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
 - [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
-- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação e encerramento forçado (Blueprint §44);
+- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado e liberação ou revogação do retorno à operação (Blueprint §44);
 - [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
@@ -1599,8 +1602,9 @@ Evidence states must remain distinct: Discovered → Documented → Designed →
 - [ ] Support partial and full refunds: several per transaction, cumulative limit, idempotency, provider reconciliation, financial history and audit (provider reconciliation depends on provider integration).
 - [ ] **Required before any real financial operation:** allocate receipts explicitly to obligations (never by matching equal amounts); allocated value may exceed neither the receipt nor the open balance; keep the history of allocations, reversals and reconciliation; cover concurrency and duplication with tests.
 - [x] Resolve what a closed unit left pending by reopening it only for resolution, without new sales or orders (ADR-0009).
-- [ ] Decide whether the account may return a force-closed unit to operation without a Bortys release.
-- [ ] Decide how an approved quote without an order is resolved in a unit reopened for resolution.
+- [x] A force-closed unit returns to operation only after an explicit, separate release by the Bortys owner (ADR-0009).
+- [x] In a unit reopened for resolution, an approved quote that never originated a work order can be cancelled; approval and financial records are preserved (ADR-0009).
+- [ ] Decide how a normal closing past its deadline resolves an approved quote without an order, without depending on Bortys.
 - [ ] Validate Asaas and Mercado Pago sandbox flows before production.
 - [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
 

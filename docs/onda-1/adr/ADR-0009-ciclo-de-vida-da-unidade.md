@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1 e reabertura para resolver pendências); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
+- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1, reabertura para resolver pendências e as três brechas sobre encerramento forçado, orçamento aprovado e novos ciclos); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
@@ -17,6 +17,7 @@ As voltas possíveis e a função que faz cada passagem estão em `unitLifecycle
 
 - Datas de início, prazo, encerramento e retenção são gravadas pelo banco.
 - Em encerramento, a lista permitida é fechada: mudanças de estado marcadas com `closing` em [`state-machines.json`](../../../contracts/state-machines.json); retirada ou consumo de estoque; estorno; recebimento de ordem concluída no valor aprovado; referência de pagamento ligada a lançamento existente; mensagem em conversa aberta; uma ordem de serviço para orçamento aprovado que nunca teve ordem. O que não está na lista é recusado.
+- A ordem de serviço guarda o orçamento que a originou: o vínculo, depois de gravado, não muda nem é desfeito.
 - **Prazo de encerramento:** 30 dias; só a Bortys prorroga (até 365 dias). Vencido, restam cancelar, concluir o que está em execução, encerrar conversa e acertar valores. Nada fecha nem é apagado sozinho.
 - Quem atua só na unidade em encerramento lê os cadastros da empresa legal, sem alterá-los. Na unidade encerrada perde esse acesso.
 
@@ -26,20 +27,53 @@ As voltas possíveis e a função que faz cada passagem estão em `unitLifecycle
 - O **forçado** é só da Bortys (equipe autorizada, com MFA e justificativa). Grava cada pendência, valores, data, responsável e motivo em registro somente de inclusão. Não extingue obrigações, direitos de terceiros nem contestações.
 - O registro de encerramento, que tem valores, exige gestão de unidades **e** leitura financeira. A auditoria guarda só os nomes dos campos.
 
+### Cada encerramento efetivo é um ciclo
+- Cada encerramento efetivo abre uma **nova retenção de 30 dias**, contada da data em que ele acontece, não da solicitação.
+- O registro do ciclo (somente inclusão) guarda início e prazo do encerramento, data efetiva, fim da retenção, se encerrou uma reabertura para pendências, se foi forçado, pendências, responsável e motivo. Liberar a vaga depois não reescreve o registro.
+- Reaberturas, prorrogações, liberações e revogações ficam na auditoria, com responsável, data e, nos atos da Bortys, motivo.
+- A unidade conta uma única vez nos limites, em qualquer ciclo.
+
+### Retorno à operação depois de encerramento forçado
+Decisão aprovada: a conta não volta a operar sozinha.
+
+| Ato | Quem | Efeito |
+|---|---|---|
+| Encerramento forçado (`platform_close_unit`) | proprietário ou operador da Bortys | grava `operation_release = required` |
+| Reabrir para pendências (`reopen_unit_for_closing`) | conta, `units.manage` | em encerramento, **com o prazo vencido** |
+| Prorrogar o prazo (`platform_extend_unit_closing`) | proprietário ou operador da Bortys | permite resolver pendências; não libera operação; vale só até o próximo encerramento |
+| Liberar o retorno (`platform_release_unit_operation`) | **só o proprietário** da Bortys, com MFA e motivo | `granted`; não reativa nem dá prazo |
+| Revogar liberação não usada (`platform_revoke_unit_operation_release`) | só o proprietário da Bortys | volta a `required` |
+| Reativar (`reopen_unit`) | conta, `units.manage` | exige a liberação e a consome; limites e empresa ativa continuam valendo |
+
+- O bloqueio atravessa novos ciclos até ser liberado; um novo encerramento forçado anula liberação não usada; liberar a vaga retida não libera a operação.
+- O gatilho do banco recusa a reativação por qualquer caminho, não só pelas funções.
+- **Autônomo** tem uma só operação: com unidade bloqueada, também não cria outra, não reativa outra mais antiga e não se regulariza sozinho como empresa. A Bortys continua podendo corrigir o tipo.
+
 ### Reabertura
 Há duas saídas de "encerrada". As duas preservam identificador, histórico e transações, exigem permissão de gestão de unidades e empresa legal ativa, e ficam auditadas. Dentro da retenção a unidade usa a própria vaga, contada uma única vez; depois, precisa de vaga livre.
 
 | Saída | Função | Para quê |
 |---|---|---|
-| Encerrada → Ativa | `reopen_unit` | voltar a operar |
+| Encerrada → Ativa | `reopen_unit` | voltar a operar (depois de encerramento forçado, só com liberação) |
 | Encerrada → Em encerramento | `reopen_unit_for_closing` | resolver pendências sem voltar a vender |
 
 Na reabertura **para resolver pendências**:
 - vale a lista fechada de "em encerramento", sem venda, solicitação, orçamento, reserva, ordem ou conversa nova;
 - **nem o orçamento aprovado sem ordem ganha ordem** (no encerramento comum ganha, dentro do prazo);
-- o prazo **não recomeça**: continua o do encerramento anterior; se a unidade foi encerrada à força sem estar em encerramento, o prazo nasce vencido. Vencido, só a Bortys prorroga, com motivo e auditoria;
+- o prazo **não recomeça**: continua o do encerramento anterior; depois de encerramento forçado, o prazo vem sempre vencido, ainda que houvesse um em andamento. Vencido, só a Bortys prorroga, com motivo e auditoria;
+- **orçamento aprovado sem ordem pode ser cancelado** (abaixo);
 - a marca (`resolution_only`) é gravada pelo banco e só muda junto com o estado;
 - ao encerrar de novo, começa uma nova retenção de 30 dias.
+
+#### Cancelamento de orçamento aprovado
+`cancel_approved_quote` é o único caminho de "aprovado" para "cancelado":
+- só em unidade reaberta para pendências, com ou sem prazo;
+- só orçamento aprovado que nunca teve ordem de serviço, nem cancelada;
+- permissão `quotes.approve` na unidade, módulo de vendas ativo e motivo obrigatório;
+- registro próprio, somente de inclusão (`quote_cancellations`), com responsável e data;
+- a aprovação original continua no orçamento (`approved_at`, `approved_by`, gravados pelo banco);
+- nenhum lançamento, pagamento ou registro financeiro é criado, alterado ou apagado;
+- cancelado é estado final: não volta a aprovado nem vira ordem, mesmo com a unidade operando de novo.
 
 Após uma redução, a unidade só reabre se **unidades em operação mais vagas retidas** couberem no novo limite. Sem essa regra, uma conta poderia revezar mais lojas do que contratou.
 
@@ -72,7 +106,7 @@ A conta distingue **contratado, em uso, retido e disponível**.
 Cada uma exige módulo financeiro ativo, permissão `finance.post_closure`, escrita financeira (e estorno quando for o caso) na unidade, motivo e chave de idempotência; confere a autorização antes de consultar qualquer registro. Repetir o mesmo pedido devolve o mesmo resultado sem novo efeito; a mesma chave para outro pedido é recusada. Não existe escrita genérica: o gatilho da unidade só aceita a gravação autorizada pela própria operação, uma única vez.
 
 ## Critérios de aceitação e testes
-Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `test_post_closure.py`, `R` = `test_limit_reductions.py`, `C` = `test_cnpj.py`, `O` = `test_organization_limits.py`.
+Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `test_post_closure.py`, `R` = `test_limit_reductions.py`, `C` = `test_cnpj.py`, `O` = `test_organization_limits.py`, `F` = `test_forced_closure.py`.
 
 | Critério | Teste |
 |---|---|
@@ -97,6 +131,12 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 | Não contorna limites, nem em disputa | L `resume_cannot_get_around_a_reduced_contract`, `concurrent_resumptions_cannot_exceed_the_limit` |
 | Só quem gerencia unidades, só a partir de encerrada | L `only_closed_units_can_be_resumed_by_who_manages_units`; O `unit_state_is_not_revealed_to_outsiders` |
 | Encerramento forçado com autorização, motivo, auditoria e pendências | L `forced_closure_is_restricted_and_records_every_pending_item` |
+| Depois do forçado a conta não volta a operar nem ganha prazo | F `customer_cannot_return_a_force_closed_unit_to_operation`, `forced_closure_leaves_no_open_deadline_for_the_customer`, `no_path_changes_the_block_without_the_named_function` |
+| Liberação separada, só do proprietário da Bortys, com motivo e auditoria | F `release_is_a_separate_action_of_the_bortys_owner_only`, `released_unit_returns_once_and_the_release_is_consumed`, `release_can_be_revoked_before_it_is_used`, `revocation_and_return_cannot_both_win` |
+| Autônomo não contorna o bloqueio | F `self_employed_cannot_replace_a_force_closed_unit`, `self_employed_cannot_return_through_an_older_unit` |
+| Cancelar aprovado sem ordem, preservando aprovação e valores | F `cancelling_ends_the_pending_item_and_keeps_approval_and_money`, `cancelled_quote_never_becomes_an_order_again`, `the_approval_record_cannot_be_forged_or_edited` |
+| Cancelamento só na reabertura para pendências e sem ordem | F `cancellation_exists_only_in_a_unit_reopened_for_pendings`, `quote_that_originated_an_order_is_not_cancelled`, `work_order_keeps_the_quote_that_originated_it` |
+| Cada ciclo com retenção e histórico próprios, uma vaga só | F `each_effective_closure_opens_its_own_window_and_keeps_its_history`, `authorizations_between_cycles_stay_audited` |
 | Autônomo limitado a uma unidade | C `self_employed_has_exactly_one_unit_whatever_was_contracted` |
 | CNPJ alfanumérico validado | C `database_agrees_with_an_independent_implementation` |
 | Correção preserva histórico, com auditoria | C `unit_correction_keeps_the_old_value_and_the_history` |
@@ -107,7 +147,9 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 ## Limitações conhecidas
 - Estorno só pelo valor integral; reembolso parcial não existe.
 - Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir (de preferência para resolver pendências), o que precisa de vaga.
-- Na unidade reaberta para resolver pendências, um orçamento aprovado que nunca teve ordem não tem saída: orçamento aprovado não pode ser cancelado e a ordem é recusada. O encerramento comum fica impedido; resta o forçado pela Bortys. Ver decisão em aberto.
+- No encerramento **comum** com prazo vencido, um orçamento aprovado sem ordem não tem saída pela conta: a ordem é recusada e o cancelamento só existe na reabertura para pendências. Resta a Bortys prorrogar ou encerrar à força.
+- O bloqueio do encerramento forçado é **da unidade**. Uma empresa (com CNPJ) ainda pode abrir ou reativar outro estabelecimento dentro do contratado; o banco valida os dígitos do CNPJ, não a existência dele. Para impedir a conta inteira, a Bortys a suspende.
+- A liberação de retorno não expira; vale até ser usada, revogada ou anulada por novo encerramento forçado.
 - O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
 - Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
 - A validação por um serviço de aplicação (assinatura de provedor, conferência de valores externos) entra na Onda 2; hoje a validação é a do banco.
@@ -116,8 +158,5 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Não há avisos de prazo nem de fim de retenção.
 
 ## Decisões em aberto
-Nada abaixo está implementado de outra forma sem aprovação.
-
-1. **Volta à operação depois de encerramento forçado.** Hoje quem gerencia unidades reabre direto para "ativa" uma unidade que a Bortys encerrou à força, e pode então abrir um encerramento comum, com prazo novo. Proposta: depois de um encerramento forçado, a conta só reabre para resolver pendências; voltar a operar exige liberação da Bortys.
-2. **Orçamento aprovado sem ordem em unidade reaberta.** Hoje fica pendente (leitura literal de "sem ordens novas"). Alternativas: permitir cancelar o orçamento aprovado, ou permitir essa única ordem.
-3. **Retenção ao encerrar de novo.** Hoje começa outra retenção de 30 dias. Alternativa: manter a data do primeiro encerramento quando a unidade não voltou a operar. A atual é a que menos facilita rodízio de unidades.
+1. **Alcance do bloqueio em empresas.** Hoje vale para a unidade encerrada à força (e, no autônomo, para a conta). Estender a outras unidades da mesma empresa é decisão comercial.
+2. **Encerramento comum vencido com orçamento aprovado sem ordem.** Hoje depende de a Bortys prorrogar ou encerrar à força. Dar uma saída à própria conta (por exemplo, o mesmo cancelamento com motivo) muda a regra aprovada e precisa de decisão.

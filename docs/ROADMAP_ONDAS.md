@@ -15,8 +15,8 @@ Seguindo a seção 44.4 do [Blueprint](BLUEPRINT.md), cada módulo tem estado pr
 | Onda | Concluídos | Situação |
 |---|---|---|
 | 1 — Definições | 29 de 33 | 4 itens e parte do gate dependem de conversas com empresas ([evidências](onda-1/README.md)) |
-| 2 — Fundação | 1 de 181 | próxima |
-| 3 — Núcleo operacional | 1 de 123 | não iniciada |
+| 2 — Fundação | 3 de 184 | próxima |
+| 3 — Núcleo operacional | 3 de 124 | não iniciada |
 | 4 — Pilotos | 0 de 37 | não iniciada |
 | 5 — Expansão | 0 de 314 | não iniciada |
 | 6 — Ecossistema | 0 de 339 | não iniciada |
@@ -30,20 +30,20 @@ Resolver os conflitos entre documentos; confirmar nichos, empresas e stack; mode
 - **Sai:** gate da Fase 0, ajustado às decisões abaixo.
 - **Blocos:** Fase 0 · §18-A · §22-A · §24-A · §32.2
 
-## Onda 2 — Fundação (181 itens)
+## Onda 2 — Fundação (184 itens)
 
 Empresas isoladas, login, permissões, auditoria, painel admin com ativação de módulos, eventos, observabilidade, temas e idiomas.
 
-- **Concluídos:** 1 de 181
+- **Concluídos:** 3 de 184
 - **Entra:** definições da Onda 1 que não dependem de empresas; as entrevistas seguem em paralelo.
 - **Sai:** gate da Fase 1: dois tenants de teste isolados, permissões no servidor, backup restaurado e CI bloqueando falhas. Um módulo de exemplo ativa e desativa sem vazamento nem perda de histórico.
 - **Blocos:** Fase 1 · §14 (fundação) · §18-B · §18-G · §24-B · §25-C · §25-E · §26.1 · §26.5 · §26.6 · §27.6 · §33.1 · §33.3 · §35.1 · §35.2 · §36.1 · §36.2 · §36.3 · §37.1 · §37.2 · §37.3 · §37.4 · §37.7 · §32.2 (runtime de integração)
 
-## Onda 3 — Núcleo operacional (123 itens)
+## Onda 3 — Núcleo operacional (124 itens)
 
 Clientes, catálogo, agenda, orçamento, ordem de serviço, estoque, financeiro básico e importação de dados, link seguro de aprovação e status e perfil público básico.
 
-- **Concluídos:** 1 de 123
+- **Concluídos:** 3 de 124
 - **Entra:** saída da Onda 2.
 - **Sai:** os dois fluxos dos nichos funcionam de ponta a ponta em teste; zero dupla reserva sob concorrência; evento repetido não duplica estoque nem lançamento. Aqui os estados financeiros (§30.3, §31.3) são só registro; provedores e split entram na Onda 5.
 - **Blocos:** Fase 2 · §18-C · §19-3 · §22-C · §23-J · §24-E · §25-A · §25-B · §30.2 · §30.3 · §31.1 · §31.2 · §31.3 · §32.1 · §33.2 · §33.4 · §32.2 (canal do cliente)
@@ -81,7 +81,7 @@ Integrações, agente local, low-code avançado, marketplace, escala Enterprise 
 - Também valem as regras, métricas, riscos, critérios de priorização e sequências recomendadas sem itens marcáveis.
 - Testes de isolamento, autorização, concorrência e falha fazem parte de cada onda.
 
-**Cobertura:** 1027 itens nas ondas + 37 transversais = 1064 itens do Roadmap.
+**Cobertura:** 1031 itens nas ondas + 37 transversais = 1068 itens do Roadmap.
 
 ## Decisões aprovadas em 2026-11-29
 

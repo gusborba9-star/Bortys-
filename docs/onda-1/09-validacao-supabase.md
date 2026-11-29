@@ -7,26 +7,26 @@
 |---|---|
 | Instalação, reversão e reinstalação no banco `postgres` do projeto | aprovado |
 | Privilégios e superfície de funções no banco `postgres` (9 testes, modo `reset`) | 9 de 9 |
-| Suíte completa no servidor do projeto (modo `clone`) | 357 de 357 |
+| Suíte completa no servidor do projeto (modo `clone`) | 404 de 404 |
 | Reversão ao final | nenhum objeto em `public` nem schema `app` |
 | Avisos de segurança do Supabase | nenhum erro |
 
-Privilégios efetivos com o modelo instalado (40 tabelas, todas com RLS; nenhuma função privilegiada sem `search_path`):
+Privilégios efetivos com o modelo instalado (41 tabelas, todas com RLS; nenhuma função privilegiada sem `search_path`):
 
 | Papel | Tabelas alcançadas | Sequências | Funções em `public` |
 |---|---|---|---|
 | `anon` | 0 | 0 | 0 |
 | `service_role` | 0 | 0 | 0 |
 | `bortys_worker` | 0 | 0 | 4 |
-| `authenticated` | 35 (sob RLS) | 0 | 43 |
+| `authenticated` | 36 (sob RLS) | 0 | 46 |
 
 ## Falha encontrada e corrigida
 O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso, `service_role` (que ignora RLS) alcançava todas as tabelas do modelo, `anon` e `authenticated` alcançavam sequências internas, e objetos criados depois nasciam concedidos. O modelo agora revoga esses padrões; a reversão os devolve. O banco local de testes reproduz os padrões do Supabase, para a falha não voltar sem ser notada.
 
 ## Avisos que permanecem, e por quê
-- **Funções privilegiadas executáveis por usuário autenticado (43):** são a interface do modelo. Cada uma autoriza antes de agir, e um teste fixa a lista exata.
+- **Funções privilegiadas executáveis por usuário autenticado (46):** são a interface do modelo. Cada uma autoriza antes de agir, e um teste fixa a lista exata.
 - **RLS sem política (5 tabelas internas):** intencional; ninguém acessa essas tabelas diretamente.
-- **Desempenho:** 39 relacionamentos sem índice de cobertura (informativo) e índices ainda sem uso num banco vazio. Fica no Roadmap para a Onda 2.
+- **Desempenho:** 39 relacionamentos sem índice de cobertura (informativo; contagem repetida por consulta ao catálogo) e índices ainda sem uso num banco vazio. Fica no Roadmap para a Onda 2.
 
 ## Diferenças em relação a produção
 - A instalação foi feita por um papel de teste sem superusuário (`createrole`, `bypassrls`), que passou a ser dono dos objetos; não por `postgres`, cuja senha não se define por SQL. Os privilégios padrão desse papel foram igualados aos de `postgres`.

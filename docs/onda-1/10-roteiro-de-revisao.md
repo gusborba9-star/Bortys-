@@ -18,6 +18,8 @@ tools/test_db.sh -c tests/pytest.ini
 | Elevação de acesso e funções privilegiadas | Alguma função `security definer` age antes de autorizar? Um gestor alcança poder maior que o seu? | `0001_foundation.sql`; `test_authorization.py` |
 | Limites e concorrência | Dá para passar do contratado com chamadas simultâneas ou outro nível de isolamento? | gatilhos de vaga; `test_organization_limits.py`, `test_limit_reductions.py` |
 | Encerramento e reabertura | Unidade encerrada ou reaberta aceita algo novo? Rodízio de lojas? | `closing_allows`; `test_unit_lifecycle.py`, [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md) |
+| Encerramento forçado | Algum caminho devolve a operação ou um prazo sem a liberação? Outra unidade, mudança de tipo ou corrida entre liberar, revogar e reativar? | `app.unit_lifecycle`, `app.set_operation_release`; `test_forced_closure.py` |
+| Cancelamento de aprovado | Dá para cancelar fora da reabertura, com ordem, ou transformar o cancelado em ordem? | `cancel_approved_quote`, `app.enforce_state`; `test_forced_closure.py` |
 | Integridade financeira | Efeito duplicado, valor sem origem, vínculo reescrito? | operações `post_closure_*`; `test_post_closure.py` |
 | Reversão e reinstalação | Sobra objeto ou privilégio? A reinstalação difere? | `down.sql`; `test_schema_registry.py` |
 
