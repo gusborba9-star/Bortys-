@@ -104,7 +104,7 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     expected = {t: read for t in ["tenants", "units", "memberships", "permissions", "roles", "role_permissions",
                 "role_assignments", "audit_events", "modules", "module_dependencies", "tenant_entitlements",
                 "tenant_modules", "legal_entities", "tenant_limits", "quota_events", "limit_changes",
-                "unit_closures", "post_closure_operations"]}
+                "unit_closures", "post_closure_operations", "quote_cancellations"]}
     append = {"select", "insert"}
     for t in ["consent_records", "messages", "stock_items", "stock_movements", "ledger_entries"]:
         expected[t] = append
@@ -131,6 +131,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
         "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",
         "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
+        "platform_release_unit_operation", "platform_revoke_unit_operation_release", "cancel_approved_quote",
         "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
         "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
         "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",

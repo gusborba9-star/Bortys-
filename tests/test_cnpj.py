@@ -159,7 +159,8 @@ def test_expansion_requires_regularization(db):
 def test_unit_closed_as_self_employed_needs_a_number_to_reopen_as_a_company(db):
     owner, t, entity = self_employed(db, 956)
     old = db.one(owner, NEW_UNIT, [t, "Antiga", None, None])
-    db.platform(FORCE, [t, old])
+    db.run(owner, START, [t, old])
+    db.run(owner, CLOSE, [t, old])
     db.run(owner, REGULARIZE, [t, entity, cnpj("77777777")])
     db.fails("23514", owner, REOPEN, [t, old])
     db.run(owner, SET_TAX, [t, old, cnpj("77777777", "0002")])
@@ -202,7 +203,8 @@ def test_releasing_a_wrong_association_requires_a_closed_company_unit(db, a):
     t, unit = a["tenant"], a["unit2"]
     old = cnpj(a["tax_root"], "0002")
     db.fails("23514", PLATFORM, CORRECT_UNIT, [t, unit, None, "associação errada"], aal="aal2")
-    db.platform(FORCE, [t, unit])
+    db.run(a["owner"], START, [t, unit])
+    db.run(a["owner"], CLOSE, [t, unit])
     db.platform(CORRECT_UNIT, [t, unit, None, "associação errada"])
     db.platform("select public.platform_release_unit_slot(%s, %s, 'associação errada')", [t, unit])
     db.run(a["owner"], NEW_UNIT, [t, "Correta", None, old])  # o número não ficou preso

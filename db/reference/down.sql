@@ -1,7 +1,7 @@
 -- Reverte o modelo de referência. Apaga dados: usar só em banco descartável.
 drop table if exists
   public.external_links, public.consent_records, public.messages, public.conversations,
-  public.post_closure_operations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,
+  public.post_closure_operations, public.quote_cancellations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,
   public.work_orders, public.bookings, public.resources, public.quote_lines, public.quotes,
   public.service_requests, public.catalog_items, public.customer_assets, public.customers,
   public.tenant_modules, public.tenant_entitlements, public.module_allowlist, public.module_dependencies,
@@ -24,7 +24,8 @@ begin
         'account_capacity', 'start_unit_closing', 'reopen_unit', 'reopen_unit_for_closing', 'platform_extend_unit_closing',
         'platform_release_unit_slot', 'regularize_self_employed', 'platform_set_entity_kind',
         'platform_correct_unit_tax_id', 'platform_correct_tax_root', 'unit_pendings', 'close_unit',
-        'platform_close_unit', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',
+        'platform_close_unit', 'platform_release_unit_operation', 'platform_revoke_unit_operation_release',
+        'cancel_approved_quote', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',
         'post_closure_register_payment', 'post_closure_settle_payment', 'post_closure_link_payment', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event')
   loop

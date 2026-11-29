@@ -15,6 +15,7 @@ CLOSE = "select public.close_unit(%s, %s)"
 REOPEN = "select public.reopen_unit(%s, %s)"
 RESUME = "select public.reopen_unit_for_closing(%s, %s)"
 FORCE = "select public.platform_close_unit(%s, %s, 'encerramento de teste')"
+RELEASE = "select public.platform_release_unit_operation(%s, %s, 'liberação de teste')"
 
 
 def limits(db, tenant, units=10, members=60, entities=3):
@@ -397,6 +398,7 @@ def test_closed_unit_accepts_no_write_by_any_path(db, a):
     # histórico continua legível
     for table in UNIT_TABLES:
         assert db.one(owner, f"select count(*) from public.{table} where unit_id = %s", [a["unit"]]) >= 1, table
+    db.platform(RELEASE, [t, a["unit"]])
     db.run(owner, REOPEN, [t, a["unit"]])
     insert(db, owner, "service_requests", attempts["service_requests"])
 
@@ -407,7 +409,8 @@ def test_every_table_with_a_unit_is_guarded(db):
         where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'unit_id'
           and not a.attisdropped
           -- registros sobre o próprio encerramento, gravados só por funções do banco
-          and c.relname not in ('role_assignments', 'unit_closures', 'post_closure_operations')
+          and c.relname not in ('role_assignments', 'unit_closures', 'post_closure_operations',
+                                'quote_cancellations')
           and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'q_unit_state'
                           and g.tgenabled = 'O')""")
     assert rows == []

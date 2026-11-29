@@ -9,7 +9,7 @@ import psycopg
 import pytest
 
 from conftest import PLATFORM, insert, uid
-from test_organization_limits import CLOSE, FORCE, REOPEN, START, UNIT_TABLES, attempts_on_unit, race
+from test_organization_limits import CLOSE, FORCE, RELEASE, REOPEN, START, UNIT_TABLES, attempts_on_unit, race
 from test_unit_lifecycle import approved_quote, ledger, order, status
 
 REVERSE = "select public.post_closure_reverse(%s, %s, %s, %s, 'acerto de teste', %s)::text"
@@ -240,6 +240,7 @@ def test_replay_still_answers_after_the_unit_reopens(db, a):
     closed(db, a)
     params = [t, u, a["ledger"], "refund", key()]
     first = db.one(owner, REVERSE, params)
+    db.platform(RELEASE, [t, u])
     db.run(owner, REOPEN, [t, u])
     assert db.one(owner, REVERSE, params) == first
     db.fails("55000", owner, REGISTER, [t, u, a["ledger"], "n", key()])
@@ -355,6 +356,7 @@ def test_concurrent_requests_produce_one_effect(db, a, isolation, same_key):
 def test_reopening_waits_for_a_settlement_in_progress(db, a):
     t, u, owner = a["tenant"], a["unit"], a["owner"]
     closed(db, a)
+    db.platform(RELEASE, [t, u])
     outcome = []
 
     def reopen():

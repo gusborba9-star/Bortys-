@@ -10,7 +10,7 @@ import psycopg
 import pytest
 
 from conftest import NEW_UNIT, PLATFORM, SUPPORT, insert, uid
-from test_organization_limits import CLOSE, FORCE, REOPEN, RESUME, SET_LIMITS, START, limits, race
+from test_organization_limits import CLOSE, FORCE, RELEASE, REOPEN, RESUME, SET_LIMITS, START, limits, race
 
 COUNT = "select count(*) from public.{} where tenant_id = %s"
 ROOT = Path(__file__).resolve().parents[1]
@@ -111,17 +111,17 @@ def test_retained_slot_cannot_be_used_by_a_substitute_until_it_expires(db, a):
 def test_reopening_within_retention_uses_the_same_slot_and_keeps_identity(db, a):
     t = a["tenant"]
     limits(db, t, units=2)
-    before = db.admin("select id, name, tax_id, created_at from public.units where id = %s", [a["unit"]])
+    before = db.admin("select id, name, tax_id, created_at from public.units where id = %s", [a["unit2"]])
     history = db.admin(COUNT.format("ledger_entries"), [t])
-    db.platform(FORCE, [t, a["unit"]])
-    db.run(a["owner"], REOPEN, [t, a["unit"]])
-    assert db.admin("select id, name, tax_id, created_at from public.units where id = %s", [a["unit"]]) == before
+    close(db, a, a["unit2"])
+    db.run(a["owner"], REOPEN, [t, a["unit2"]])
+    assert db.admin("select id, name, tax_id, created_at from public.units where id = %s", [a["unit2"]]) == before
     assert db.admin(COUNT.format("ledger_entries"), [t]) == history
     assert capacity(db, a["owner"], t) == (2, 2, 0, 0)
     assert db.admin("""select closed_at, retain_until, closing_deadline from public.units
-                       where id = %s""", [a["unit"]]) == [(None, None, None)]
+                       where id = %s""", [a["unit2"]]) == [(None, None, None)]
     # o encerramento anterior continua registrado
-    assert db.admin("select count(*) from public.unit_closures where unit_id = %s", [a["unit"]])[0][0] == 1
+    assert db.admin("select count(*) from public.unit_closures where unit_id = %s", [a["unit2"]])[0][0] == 1
 
 
 def test_reopening_after_the_slot_was_released_needs_free_capacity(db, a):
@@ -163,6 +163,7 @@ def test_reduction_ignores_retained_slots_but_they_cannot_rotate(db, a):
         db.fails("53400", owner, REOPEN, [t, unit])
     for unit in units[1:]:
         expire_retention(db, unit)
+    db.platform(RELEASE, [t, a["unit"]])   # foi encerramento forçado
     db.run(owner, REOPEN, [t, a["unit"]])  # a própria vaga retida, agora que cabe
 
 

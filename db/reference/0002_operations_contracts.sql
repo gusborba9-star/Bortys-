@@ -90,6 +90,8 @@ create table public.quotes (
   currency    text not null default 'BRL' check (currency ~ '^[A-Z]{3}$'),
   total_cents bigint not null default 0 check (total_cents >= 0),
   valid_until timestamptz,
+  approved_at timestamptz,  -- gravados pelo banco na aprovação; nunca mudam depois
+  approved_by uuid,
   created_at  timestamptz not null default now(),
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, id),
@@ -281,6 +283,21 @@ create table public.post_closure_operations (
   foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
 );
 
+-- Cancelamento de orçamento aprovado que nunca virou ordem, em unidade reaberta para pendências.
+-- A aprovação continua registrada no orçamento; valores já lançados não mudam.
+create table public.quote_cancellations (
+  tenant_id   uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  unit_id     uuid not null,
+  quote_id    uuid not null,
+  reason      text not null check (length(btrim(reason)) >= 5),
+  actor_id    uuid not null,
+  occurred_at timestamptz not null default clock_timestamp(),
+  primary key (tenant_id, id),
+  unique (tenant_id, quote_id),
+  foreign key (tenant_id, unit_id, quote_id) references public.quotes (tenant_id, unit_id, id)
+);
+
 -- ───────────────────────── relacionamento e integração ─────────────────────────
 
 create table public.conversations (
@@ -426,6 +443,10 @@ begin
   if new.status = old.status then return new; end if;
   select permission into v_perm from app.state_transitions
   where machine = tg_table_name and from_state = old.status and to_state = new.status;
+  -- única exceção às transições declaradas: a função que cancela orçamento aprovado deixa a autorização
+  if v_perm is null and tg_table_name = 'quotes' and old.status = 'approved' and new.status = 'cancelled' then
+    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;
+  end if;
   if v_perm is null then
     raise exception '% cannot go from % to %', tg_table_name, old.status, new.status using errcode = '23514';
   end if;
@@ -496,6 +517,21 @@ begin
     if new.status = 'expired' and old.valid_until > now() then
       raise exception 'quote is still valid' using errcode = '23514';
     end if;
+  end if;
+  return new;
+end $$;
+
+-- Quem aprovou e quando. Roda depois das conferências de permissão sobre o que o cliente enviou.
+create function app.stamp_approval() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if tg_op = 'INSERT' then
+    new.approved_at := null; new.approved_by := null;
+  elsif new.status = 'approved' and old.status <> 'approved' then
+    new.approved_at := clock_timestamp(); new.approved_by := app.uid();
+  else
+    new.approved_at := old.approved_at; new.approved_by := old.approved_by;
   end if;
   return new;
 end $$;
@@ -596,6 +632,10 @@ begin
   perform app.require_write(new.tenant_id, 'workorders.write', new.unit_id);
   if tg_op = 'UPDATE' and old.status in ('done', 'cancelled') and to_jsonb(new) is distinct from to_jsonb(old) then
     raise exception 'finished work order is frozen' using errcode = '23514';
+  end if;
+  -- o vínculo prova que o orçamento já virou ordem: depois de gravado, não muda nem é desfeito
+  if tg_op = 'UPDATE' and old.quote_id is not null and new.quote_id is distinct from old.quote_id then
+    raise exception 'work order keeps the quote that originated it' using errcode = '23514';
   end if;
   if new.quote_id is not null
      and (tg_op = 'INSERT' or new.quote_id is distinct from old.quote_id)
@@ -894,6 +934,8 @@ create trigger a_immutable before update on public.conversations for each row ex
 create trigger a_immutable before update on public.external_links for each row execute function app.guard_immutable();
 
 create trigger b_guard before insert or update on public.quotes for each row execute function app.guard_quote();
+create trigger e_approval before insert or update on public.quotes
+  for each row execute function app.stamp_approval();
 create trigger b_guard before insert or update or delete on public.quote_lines
   for each row execute function app.guard_quote_line();
 create trigger c_total after insert or update or delete on public.quote_lines
@@ -947,7 +989,7 @@ begin
                     for each row execute function app.enforce_state()', t);
   end loop;
   foreach t in array array['stock_movements', 'ledger_entries', 'messages', 'consent_records',
-                           'post_closure_operations'] loop
+                           'post_closure_operations', 'quote_cancellations'] loop
     execute format('create trigger append_only before update or delete on public.%I
                     for each row execute function app.forbid_change()', t);
     execute format('create trigger no_truncate before truncate on public.%I
@@ -956,7 +998,8 @@ begin
   -- dados de negócio: a auditoria guarda quais colunas mudaram, não os valores
   foreach t in array array['customers', 'customer_assets', 'catalog_items', 'service_requests', 'quotes',
     'quote_lines', 'resources', 'bookings', 'work_orders', 'stock_items', 'stock_movements', 'ledger_entries',
-    'payment_references', 'post_closure_operations', 'conversations', 'messages', 'consent_records',
+    'payment_references', 'post_closure_operations', 'quote_cancellations', 'conversations', 'messages',
+    'consent_records',
     'external_links'] loop
     execute format('create trigger zz_audit after insert or update or delete on public.%I
                     for each row execute function app.audit_row(''keys'')', t);
@@ -1061,6 +1104,12 @@ create policy read on public.post_closure_operations for select to authenticated
   using (app.has_perm(tenant_id, 'finance.read', unit_id));
 grant select on public.post_closure_operations to authenticated;
 
+alter table public.quote_cancellations enable row level security;
+revoke all on public.quote_cancellations from public, anon, authenticated, bortys_worker;
+create policy read on public.quote_cancellations for select to authenticated
+  using (app.has_perm(tenant_id, 'quotes.read', unit_id));
+grant select on public.quote_cancellations to authenticated;
+
 -- ───────────────────────── encerramento de unidade ─────────────────────────
 
 -- Retrato do que falta resolver na unidade, item a item, com os valores envolvidos.
@@ -1139,16 +1188,23 @@ create function app.close_now(p_tenant uuid, p_unit uuid, p_forced boolean, p_pe
 returns void
 language plpgsql security definer set search_path = '' as
 $$
-declare v_closed timestamptz;
+declare v public.units; v_resolution boolean;
 begin
   -- o retrato das pendências precisa enxergar tudo o que foi confirmado antes da trava da unidade
   if current_setting('transaction_isolation') <> 'read committed' then
     raise exception 'closing a unit requires read committed isolation' using errcode = '0A000';
   end if;
-  update public.units set state = 'closed' where tenant_id = p_tenant and id = p_unit
-    returning closed_at into v_closed;
-  insert into public.unit_closures (tenant_id, unit_id, closed_at, forced, pendings, closed_by, reason)
-  values (p_tenant, p_unit, v_closed, p_forced, p_pendings, app.uid(), p_reason);
+  select resolution_only into v_resolution from public.units
+  where tenant_id = p_tenant and id = p_unit for update;
+  -- encerramento forçado exige, daqui em diante, liberação para voltar a operar
+  if p_forced then perform app.grant_write('units', p_unit, 'operation_release'); end if;
+  update public.units set state = 'closed',
+    operation_release = case when p_forced then 'required' else operation_release end
+  where tenant_id = p_tenant and id = p_unit returning * into v;
+  insert into public.unit_closures (tenant_id, unit_id, closing_started_at, closing_deadline, closed_at,
+    retain_until, resolution_only, forced, pendings, closed_by, reason)
+  values (p_tenant, p_unit, v.closing_started_at, v.closing_deadline, v.closed_at, v.retain_until,
+    v_resolution, p_forced, p_pendings, app.uid(), p_reason);
 end $$;
 
 create function public.unit_pendings(p_tenant uuid, p_unit uuid) returns jsonb
@@ -1193,6 +1249,46 @@ begin
   perform app.close_now(p_tenant, p_unit, true, app.unit_pending_items(p_tenant, p_unit), p_reason);
   perform app.audit(p_tenant, 'force_close', 'units', p_unit::text, jsonb_build_object('state', v_state),
     jsonb_build_object('state', 'closed'), p_reason);
+end $$;
+
+-- ───────────────────────── orçamento aprovado sem ordem de serviço ─────────────────────────
+
+-- Só em unidade reaberta para resolver pendências. Encerra a pendência operacional: não apaga a
+-- aprovação nem toca em lançamentos ou pagamentos, e o orçamento cancelado nunca vira ordem.
+create function public.cancel_approved_quote(p_tenant uuid, p_unit uuid, p_quote uuid, p_reason text)
+returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare v_state text; v_resolution boolean; v_status text; v_id uuid;
+begin
+  perform app.lock_tenant(p_tenant);
+  if p_unit is null or not (app.module_enabled(p_tenant, 'sales')
+      and app.has_perm(p_tenant, 'quotes.approve', p_unit)) then
+    raise exception 'permission quotes.approve required' using errcode = '42501';
+  end if;
+  perform app.require_reason(p_reason);
+  select state, resolution_only into v_state, v_resolution from public.units
+  where tenant_id = p_tenant and id = p_unit for update;
+  if v_state is null then raise exception 'unknown unit' using errcode = '22023'; end if;
+  if v_state <> 'closing' or not v_resolution then
+    raise exception 'only a unit reopened to resolve pending items cancels an approved quote'
+      using errcode = '55000';
+  end if;
+  select status into v_status from public.quotes
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_quote for update;
+  if v_status is distinct from 'approved' or exists (select 1 from public.work_orders
+       where tenant_id = p_tenant and quote_id = p_quote) then
+    raise exception 'quote is not an approved quote without work order' using errcode = '22023';
+  end if;
+  perform app.grant_write('quotes', p_quote, 'cancel_approved');
+  perform app.grant_write('quotes', p_quote, 'update');
+  update public.quotes set status = 'cancelled'
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_quote;
+  perform app.require_grant_used('quotes', p_quote, 'cancel_approved');
+  perform app.require_grant_used('quotes', p_quote, 'update');
+  insert into public.quote_cancellations (tenant_id, unit_id, quote_id, reason, actor_id)
+  values (p_tenant, p_unit, p_quote, p_reason, app.uid()) returning id into v_id;
+  return v_id;
 end $$;
 
 -- ───────────────────────── acertos pós-encerramento ─────────────────────────
@@ -1397,6 +1493,7 @@ revoke execute on all functions in schema app from public;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.unit_pendings(uuid, uuid), public.close_unit(uuid, uuid),
   public.platform_close_unit(uuid, uuid, text),
+  public.cancel_approved_quote(uuid, uuid, uuid, text),
   public.post_closure_reverse(uuid, uuid, uuid, text, text, text),
   public.post_closure_restore(uuid, uuid, uuid, text, text),
   public.post_closure_record_receipt(uuid, uuid, uuid, text, text),

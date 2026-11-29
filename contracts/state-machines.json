@@ -28,6 +28,9 @@
         {"from": "sent", "to": "rejected", "permission": "quotes.approve", "closing": "always"},
         {"from": "sent", "to": "expired", "permission": "quotes.write", "closing": "always"},
         {"from": "sent", "to": "cancelled", "permission": "quotes.write", "closing": "always"}
+      ],
+      "namedTransitions": [
+        {"from": "approved", "to": "cancelled", "function": "cancel_approved_quote", "permission": "quotes.approve", "unit": "closing_resolution_only", "requires": "no_work_order"}
       ]
     },
     "bookings": {
@@ -78,12 +81,21 @@
     "resolutionOnlyAlsoRefuses": ["work_orders:insert"],
     "transitions": [
       {"from": "active", "to": "closing", "function": "start_unit_closing", "permission": "units.manage", "actor": "tenant"},
-      {"from": "closing", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant"},
+      {"from": "closing", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant", "refusedWhile": "operation_release_required"},
       {"from": "closing", "to": "closed", "function": "close_unit", "permission": "units.manage", "actor": "tenant"},
       {"from": "active", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
       {"from": "closing", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
-      {"from": "closed", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant"},
+      {"from": "closed", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant", "refusedWhile": "operation_release_required"},
       {"from": "closed", "to": "closing", "function": "reopen_unit_for_closing", "permission": "units.manage", "actor": "tenant", "resolutionOnly": true}
-    ]
+    ],
+    "forcedClosure": {
+      "column": "units.operation_release",
+      "values": ["required", "granted"],
+      "setBy": "platform_close_unit",
+      "release": {"function": "platform_release_unit_operation", "platformRoles": ["owner"]},
+      "revoke": {"function": "platform_revoke_unit_operation_release", "platformRoles": ["owner"]},
+      "consumedBy": "reopen_unit",
+      "selfEmployedAlsoRefuses": ["create_unit", "regularize_self_employed", "reopen_unit:another_unit"]
+    }
   }
 }

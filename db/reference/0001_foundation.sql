@@ -92,11 +92,15 @@ create table public.units (
   retain_until       timestamptz,  -- vaga contratada retida após o encerramento efetivo
   -- reaberta de "encerrada" só para resolver pendências: nem orçamento aprovado ganha ordem nova
   resolution_only    boolean not null default false,
+  -- encerramento forçado: 'required' impede voltar a operar; 'granted' é a liberação expressa
+  -- da Bortys, consumida na reativação. Nulo: sem bloqueio.
+  operation_release  text check (operation_release in ('required', 'granted')),
   created_at      timestamptz not null default now(),
   check (state <> 'closing' or (closing_started_at is not null and closing_deadline is not null)),
   check ((state = 'closed') = (closed_at is not null)),
   check ((state = 'closed') = (retain_until is not null)),
   check (not resolution_only or state = 'closing'),
+  check (operation_release is null or state <> 'active'),
   primary key (tenant_id, id),
   unique (tenant_id, legal_entity_id, id),
   unique (tenant_id, tax_id),
@@ -133,12 +137,16 @@ create table public.limit_changes (
 );
 create unique index limit_changes_one_pending on public.limit_changes (tenant_id) where status = 'pending';
 
--- Cada encerramento efetivo, com o que ficou pendente.
+-- Cada encerramento efetivo é um ciclo: datas, janela de retenção e o que ficou pendente.
 create table public.unit_closures (
   tenant_id uuid not null,
   id        uuid not null default gen_random_uuid(),
   unit_id   uuid not null,
-  closed_at timestamptz not null,
+  closing_started_at timestamptz,   -- nulo no encerramento forçado direto
+  closing_deadline   timestamptz,
+  closed_at    timestamptz not null,
+  retain_until timestamptz not null, -- janela deste ciclo, como nasceu
+  resolution_only boolean not null,  -- encerrou uma reabertura só para pendências
   forced    boolean not null,
   pendings  jsonb not null,
   closed_by uuid not null,
@@ -612,18 +620,40 @@ begin
       raise exception 'unit must start active' using errcode = '23514';
     end if;
     new.closing_started_at := null; new.closing_deadline := null;
-    new.closed_at := null; new.retain_until := null;
+    new.closed_at := null; new.retain_until := null; new.operation_release := null;
+    -- autônomo tem uma só operação: outra unidade seria voltar a operar sem a liberação
+    if app.is_self_employed(new.tenant_id) and exists (select 1 from public.units
+         where tenant_id = new.tenant_id and operation_release is not null) then
+      raise exception 'self employed account requires Bortys release' using errcode = '55000';
+    end if;
     return new;
+  end if;
+  -- o bloqueio só muda com a autorização de uso único deixada pela função que decide
+  if not app.consume_grant('units', new.id, 'operation_release') then
+    new.operation_release := old.operation_release;
   end if;
   if new.state = old.state then
     new.resolution_only := old.resolution_only;
     return new;
+  end if;
+  if new.state = 'active' then
+    -- autônomo tem uma só operação: outra unidade antiga também não serve de atalho
+    if new.operation_release = 'required' or (new.operation_release is null
+        and app.is_self_employed(new.tenant_id) and exists (select 1 from public.units
+          where tenant_id = new.tenant_id and id <> new.id and operation_release is not null)) then
+      raise exception 'return to operation requires Bortys release' using errcode = '55000';
+    end if;
+    new.operation_release := null;
   end if;
   new.resolution_only := old.state = 'closed' and new.state = 'closing';
   if new.resolution_only then
     -- o prazo não recomeça; quem nunca esteve em encerramento reabre com o prazo já vencido
     new.closing_started_at := coalesce(old.closing_started_at, old.closed_at);
     new.closing_deadline := coalesce(old.closing_deadline, old.closed_at);
+    -- depois de um encerramento forçado, o cliente nunca recebe prazo em aberto
+    if new.operation_release is not null then
+      new.closing_deadline := least(new.closing_deadline, old.closed_at);
+    end if;
     new.closed_at := null; new.retain_until := null;
   elsif new.state = 'closing' then
     new.closing_started_at := clock_timestamp();
@@ -1325,6 +1355,42 @@ begin
 end $$;
 
 -- Erro de cadastro: libera a vaga retida de uma unidade encerrada.
+-- Retorno à operação comercial depois de um encerramento forçado. É uma decisão própria, só do
+-- proprietário da plataforma: não se confunde com a reabertura para pendências nem com a prorrogação
+-- do prazo. Não reativa a unidade; quem reativa é o cliente, dentro das regras de sempre.
+create function app.set_operation_release(p_tenant uuid, p_unit uuid, p_from text, p_to text,
+                                          p_action text, p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_current text;
+begin
+  perform app.require_platform(array['owner']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  select operation_release into v_current from public.units
+  where tenant_id = p_tenant and id = p_unit for update;
+  if v_current is distinct from p_from then
+    raise exception 'unit release is not in the expected situation' using errcode = '22023';
+  end if;
+  perform app.grant_write('units', p_unit, 'operation_release');
+  update public.units set operation_release = p_to where tenant_id = p_tenant and id = p_unit;
+  perform app.require_grant_used('units', p_unit, 'operation_release');
+  perform app.audit(p_tenant, p_action, 'units', p_unit::text,
+    jsonb_build_object('operation_release', p_from), jsonb_build_object('operation_release', p_to), p_reason);
+end $$;
+
+create function public.platform_release_unit_operation(p_tenant uuid, p_unit uuid, p_reason text)
+returns void
+language sql security definer set search_path = '' as
+$$ select app.set_operation_release(p_tenant, p_unit, 'required', 'granted', 'release_operation', p_reason) $$;
+
+-- Desfaz uma liberação ainda não usada.
+create function public.platform_revoke_unit_operation_release(p_tenant uuid, p_unit uuid, p_reason text)
+returns void
+language sql security definer set search_path = '' as
+$$ select app.set_operation_release(p_tenant, p_unit, 'granted', 'required', 'revoke_operation_release',
+                                    p_reason) $$;
+
 create function public.platform_release_unit_slot(p_tenant uuid, p_unit uuid, p_reason text) returns void
 language plpgsql security definer set search_path = '' as
 $$
@@ -1391,6 +1457,11 @@ $$
 begin
   perform app.lock_tenant(p_tenant);
   if not app.is_owner(p_tenant) then raise exception 'owner required' using errcode = '42501'; end if;
+  -- virar empresa abriria caminho para outra unidade enquanto o bloqueio existe
+  if app.is_self_employed(p_tenant) and exists (select 1 from public.units
+       where tenant_id = p_tenant and operation_release is not null) then
+    raise exception 'self employed account requires Bortys release' using errcode = '55000';
+  end if;
   perform app.make_company(p_tenant, p_entity, p_tax_id);
 end $$;
 
@@ -1906,6 +1977,8 @@ grant execute on function
   public.account_capacity(uuid), public.start_unit_closing(uuid, uuid), public.reopen_unit(uuid, uuid), public.reopen_unit_for_closing(uuid, uuid),
   public.platform_extend_unit_closing(uuid, uuid, timestamptz, text),
   public.platform_release_unit_slot(uuid, uuid, text), public.regularize_self_employed(uuid, uuid, text),
+  public.platform_release_unit_operation(uuid, uuid, text),
+  public.platform_revoke_unit_operation_release(uuid, uuid, text),
   public.platform_set_entity_kind(uuid, uuid, text, text, text, boolean),
   public.platform_correct_unit_tax_id(uuid, uuid, text, text, boolean),
   public.platform_correct_tax_root(uuid, uuid, text, jsonb, text, boolean),
