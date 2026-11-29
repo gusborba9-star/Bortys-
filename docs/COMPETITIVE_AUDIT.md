@@ -373,3 +373,205 @@ Estas capacidades devem compor os módulos e serviços existentes, não formar s
 4. Manter precificação dinâmica em modo recomendação até haver evidência de qualidade e margem.
 5. Permitir benefícios compartilhados entre unidades com regras de escopo, autorização e reconciliação.
 6. Não restringir o marketplace a fitness/beleza; esses concorrentes validam mecanismos, não o limite de mercado da Bortys.
+
+
+## 12. Deep dive — Zoho One, HubSpot, Bitrix24 e Odoo
+
+**Escopo e método:** análise baseada prioritariamente em páginas oficiais e documentação de produto/suporte disponíveis em 28/11/2026. Recursos, limites e disponibilidade variam por plano, região e edição. A existência de uma funcionalidade no concorrente não prova que seja adequada para todos os clientes Bortys.
+
+### 12.1 Zoho One — suíte integrada, criação de aplicações e automação de processos
+
+**Capacidades observadas**
+- Portfólio integrado que cobre vendas, marketing, atendimento, produtividade, finanças, RH, operações e ferramentas para desenvolvedores.
+- Zoho Creator para aplicações personalizadas, modelos de dados e interfaces low-code; Zoho Flow para integrações visuais; DataPrep para preparação e qualidade de dados; RPA para tarefas repetitivas.
+- Zoho Analytics para análises transversais e painéis; busca unificada e administração centralizada.
+- Blueprints para representar estágios e transições de processos, com regras de entrada/saída e aprovações.
+- Conectores, chamadas externas, custom functions e limites de execução por plano/licença.
+- Onboarding com importação, configuração, gestão de acessos e ecossistema de extensões.
+
+**O que isso prova**
+A oportunidade não está em oferecer apenas muitos módulos. O valor está na composição entre aplicativos nativos, construtor de aplicações, automação, integração e administração central. O cliente consegue cobrir processos específicos sem necessariamente esperar uma nova aplicação oficial.
+
+**Oportunidades para Bortys**
+1. **Bortys Process Studio:** construtor visual para formular processos de negócio completos sobre entidades e capacidades canônicas, sem criar um aplicativo isolado para cada cliente.
+2. **Process Blueprint / State Machine:** estágios, transições, condições, responsáveis, prazos, aprovações, ações de entrada/saída e exceções, com histórico de cada transição.
+3. **Bortys App Composer:** formulários, páginas operacionais, listas, painéis e portais configuráveis que reutilizam o modelo de dados, permissões e design system da plataforma.
+4. **Bortys Flow:** integrações e automações visuais entre módulos internos e conectores externos, com mapeamento, filtros, ramificações e tratamento de falhas.
+5. **Data Quality Workbench:** deduplicação, validação, enriquecimento autorizado, reconciliação e linhagem de dados antes/depois da migração.
+6. **Administração central de organização:** usuários, unidades, papéis, dispositivos/sessões, políticas, provisionamento e auditoria.
+
+**O que não copiar**
+- Não replicar um catálogo de dezenas de aplicativos independentes como primeira estratégia.
+- Não criar um editor de scripts irrestrito para todo usuário. Começar com ações declarativas, expressões limitadas e extensões isoladas.
+- Não confundir a presença de muitos conectores com integração confiável: cada conector precisa declarar operações suportadas, direção, limites, latência e política de conflito.
+
+**Fontes primárias**
+- https://www.zoho.com/one/
+- https://www.zoho.com/one/resources.html
+- https://www.zoho.com/one/platform.html
+- https://www.zoho.com/one/overview.html
+- https://www.zoho.com/one/plan-details.html
+- https://www.zoho.com/one/whats-new.html
+
+### 12.2 HubSpot — modelo de dados, jornada do cliente, automação e governança
+
+**Capacidades observadas**
+- Smart CRM como base compartilhada para marketing, vendas, atendimento, conteúdo, dados e receita.
+- Objetos padrão e objetos customizados com propriedades, associações, pipelines e uso em workflows, relatórios e ferramentas de marketing.
+- Data Sync com direção unidirecional ou bidirecional, mapeamento de campos, filtros e resolução de conflitos por sistema prioritário.
+- Propriedades sincronizadas entre objetos associados, com origem rastreável; sincronização desse tipo é unidirecional.
+- Permissões granulares para visualizar, criar, editar, excluir e comunicar por objeto, equipe, proprietário e ferramenta; controles específicos para importação/exportação e layout.
+- Workflows capazes de criar registros e acionar tarefas de negócio; automação programável e webhooks em ofertas/níveis específicos.
+- Produtos de dados, qualidade, datasets e conexão com plataformas analíticas; recursos de IA para atendimento e operações.
+
+**O que isso prova**
+O CRM ganha valor quando o modelo de dados expressa relações reais e essas relações alimentam processos, automações, relatórios e permissões. Customização sem governança pode, porém, gerar objetos redundantes, associações frágeis e dependência de recursos premium.
+
+**Oportunidades para Bortys**
+1. **Canonical Context Graph:** relações tipadas entre pessoa, organização, unidade, profissional, serviço, ativo, contrato, reserva, pedido, atendimento, pagamento e execução. Relações devem ter cardinalidade, papel, validade temporal, origem e autorização.
+2. **Schema & Relationship Studio:** permitir campos, tipos, associações e entidades de extensão quando o domínio exigir, mas sugerir reutilização de entidades existentes e bloquear duplicações perigosas.
+3. **Property Provenance:** todo dado sincronizado ou derivado deve indicar fonte, data, regra, sistema proprietário e histórico de alteração.
+4. **Field-level governance:** permissões de leitura/edição por campo, objeto, relação, finalidade, unidade, equipe e titular; restrições devem valer em API, busca, exportação, automação e IA.
+5. **Sync Policy Manager:** direção por entidade/campo, filtros, mapeamento, precedência, resolução de conflito, reconciliação e tratamento de exclusões; não assumir que sincronização bidirecional é segura.
+6. **Customer Timeline unificada:** interações, tarefas, propostas, reservas, compras, pagamentos, solicitações e eventos em uma linha do tempo com visibilidade contextual.
+7. **Data Model Impact Analyzer:** antes de alterar um objeto/campo, mostrar workflows, relatórios, integrações, formulários e telas que dependem dele.
+
+**Limitação importante observada**
+A documentação de sincronização de objetos customizados do HubSpot informa que associações entre registros não são mantidas nesse fluxo específico. A Bortys deve tratar sincronização de relações como requisito explícito, com mapeamento e reconciliação próprios, em vez de presumir que sincronizar registros preserva o grafo de contexto.
+
+**O que não copiar**
+- Não transformar cada variação de processo em objeto customizado.
+- Não permitir que propriedades duplicadas se tornem fontes de verdade concorrentes.
+- Não limitar governança fundamental a planos premium de forma que o cliente perca segurança básica ao mudar de plano.
+
+**Fontes primárias**
+- https://www.hubspot.com/products
+- https://knowledge.hubspot.com/object-settings/create-custom-objects
+- https://knowledge.hubspot.com/integrations/sync-custom-objects-between-hubspot-and-data-sync-apps
+- https://knowledge.hubspot.com/properties/create-sync-properties
+- https://knowledge.hubspot.com/user-management/hubspot-user-permissions-guide
+- https://knowledge.hubspot.com/workflows/create-records-with-workflows
+- https://www.hubspot.com/hubfs/Agency/GTM%20-%20Product%20Resources%20%28Justin%29/Operations%20Hub/%5BPartner%5D%20Reference%20Guide_%20Programmable%20Automation.pdf
+
+### 12.3 Bitrix24 — automação operacional, processos inteligentes e colaboração
+
+**Capacidades observadas**
+- CRM conectado a canais de entrada, histórico de contato, atividades, documentos, tarefas, faturamento e relatórios.
+- Regras e gatilhos que atribuem tarefas, enviam comunicações, geram documentos e movem registros entre estágios.
+- Smart Process Automation para modelar processos e entidades além do CRM tradicional.
+- Tarefas e projetos com Kanban, Gantt, Scrum, checklists, subtarefas, apontamento de tempo e carga de trabalho.
+- Ferramentas de colaboração, calendário, documentos, sites/lojas, inventário, contact center e aplicativo móvel.
+- CoPilot para transcrição/resumo de chamadas, preenchimento de campos e geração de tarefas/checklists.
+- BI Builder, permissões customizadas e controles administrativos variam por plano.
+
+**O que isso prova**
+Processos comerciais e internos não terminam no CRM. Um lead pode gerar tarefa, aprovação, documento, pedido, execução e análise de produtividade. A operação precisa preservar o vínculo entre esses artefatos.
+
+**Oportunidades para Bortys**
+1. **Universal Work Item:** entidade operacional transversal para tarefa, solicitação, aprovação, incidente, pendência e atividade, com tipo, estado, responsável, prioridade, prazo, SLA e vínculo a entidades de negócio.
+2. **Workload & Dispatch Engine:** distribuição por capacidade, competência, unidade, território, turno e carga de trabalho, com possibilidade de reatribuição e escalonamento.
+3. **Process Automation Triggers:** gatilhos por evento de domínio, mudança de estado, prazo, condição, entrada de canal e webhook; ações com idempotência e limites.
+4. **Operations Board:** vistas Kanban, lista, calendário e linha do tempo sobre o mesmo processo, não quadros desconectados.
+5. **AI-to-Action:** converter chamadas, mensagens e documentos em resumo, tarefas e campos sugeridos; a criação/alteração de registros críticos exige validação e confirmação conforme risco.
+6. **Unified Activity Timeline:** associar tarefas, chamadas, reuniões, notas, mensagens e documentos ao cliente e à operação, respeitando escopo de acesso.
+7. **Capacity & Team Analytics:** carga, tempo em fila, tarefas vencidas, produtividade e cumprimento de SLA sem incentivar métricas individuais distorcidas.
+
+**O que não copiar**
+- Não sobrecarregar a interface com feed, chat interno, documentos e colaboração antes de validar os fluxos operacionais centrais.
+- Não medir produtividade por quantidade bruta de tarefas concluídas; medir qualidade, complexidade, SLA e resultado.
+- Não deixar automações criarem loops ou duplicarem tarefas quando o mesmo evento é processado novamente.
+
+**Fontes primárias**
+- https://helpdesk.bitrix24.com/open/21761828/
+- https://helpdesk.bitrix24.com/open/25766191/
+- https://www.bitrix24.com/tools/
+- https://www.bitrix24.com/solutions/
+- https://www.bitrix24.com/prices/
+
+### 12.4 Odoo — modularidade de domínio, Studio, aprovações e multiempresa
+
+**Capacidades observadas**
+- Aplicativos integrados para vendas, CRM, contabilidade, estoque, compras, projetos, serviços, RH, e-commerce e operações.
+- Odoo Studio permite adicionar/modificar campos, widgets, views, modelos, aplicações, regras de automação, webhooks, relatórios PDF, aprovações e regras de segurança.
+- Regras de automação podem ser acionadas por criação, edição, exclusão, mudança de interface, data ou webhook externo, com condições e múltiplas ações.
+- Aprovações podem ser adicionadas a ações/botões, com aprovadores individuais ou grupos, ordem, condições e etapas exclusivas.
+- Multiempresa com dados compartilhados ou restritos, campos dependentes de empresa, regras de consistência e transações intercompany.
+- API e ecossistema de módulos/extensões; alguns recursos de personalização e multiempresa dependem de plano/edição.
+
+**O que isso prova**
+A personalização realmente útil ocorre dentro do domínio operacional: adicionar um campo, uma tela, uma regra, uma aprovação ou um relatório no contexto do processo existente. A Bortys deve permitir isso sem perder consistência entre módulos e sem transformar a configuração em código inseguro.
+
+**Oportunidades para Bortys**
+1. **In-context Studio:** configurar campos, formulários, views, botões, validações, documentos e painéis diretamente na tela/processo em que serão usados.
+2. **Approval Engine:** aprovações condicionais e multinível para descontos, despesas, compras, reembolsos, alterações contratuais, publicação e ações sensíveis.
+3. **Business Rules Engine:** condições declarativas e ações pré-definidas, com limites de execução, prevenção de loops, idempotência, simulação e histórico.
+4. **Multi-organization governance:** separar tenant, grupo econômico, empresa legal e unidade operacional; compartilhar catálogo/contatos quando autorizado e manter dados financeiros/operacionais segregados quando necessário.
+5. **Intercompany workflow:** transferências e operações entre empresas relacionadas com documentos espelhados, contrapartidas, reconciliação e autorização.
+6. **Document & Report Composer:** documentos e relatórios gerados a partir de dados autorizados, templates versionados e registro de versão entregue.
+7. **Extension lifecycle:** instalação, atualização, dependências, migração, rollback e compatibilidade de extensões.
+
+**Risco/limitação observada**
+A documentação do Odoo alerta que webhooks mal configurados podem afetar a base e recomenda testes em banco duplicado. A Bortys deve impor sandbox, validação de payload, assinatura/segredo rotacionável, limites, observabilidade e política de rollback antes de ativar automações externas. Código arbitrário não deve ser executado no processo principal.
+
+**O que não copiar**
+- Não reproduzir complexidade de ERP completo antes de validar a necessidade.
+- Não assumir que multiempresa equivale a multi-tenant SaaS: os modelos de isolamento e as ameaças são diferentes.
+- Não permitir customizações que contornem RLS, RBAC, auditoria ou regras de integridade.
+
+**Fontes primárias**
+- https://www.odoo.com/documentation/19.0/applications/studio.html
+- https://www.odoo.com/documentation/19.0/applications/studio/automated_actions.html
+- https://www.odoo.com/documentation/19.0/applications/studio/approval_rules.html
+- https://www.odoo.com/documentation/19.0/applications/general/multi_company.html
+- https://www.odoo.com/documentation/19.0/developer/howtos/company.html
+- https://www.odoo.com/documentation/19.0/applications/studio/automated_actions/webhooks.html
+
+### 12.5 Síntese comparativa
+
+| Dimensão | Zoho One | HubSpot | Bitrix24 | Odoo | Direção Bortys |
+|---|---|---|---|---|---|
+| Aplicações personalizadas | Creator | Objetos e extensões | Smart Process Automation | Studio | App Composer sobre Core canônico |
+| Modelagem de dados | Aplicativos e Creator | Objetos, propriedades e associações | Entidades/processos CRM | Modelos e módulos | Context Graph + Schema Studio |
+| Fluxos e estados | Blueprints | Pipelines/workflows | SPA e automações | Regras e estágios | Process Studio + State Machine |
+| Integração | Flow e conectores | Data Sync e APIs | API, webhooks e apps | API/webhooks | Connect + Sync Policy Manager |
+| Aprovação | Workflows/approvals | Workflows e permissões | Processos/automação | Approval Rules | Approval Engine transversal |
+| Dados/BI | Analytics/DataPrep | Data Hub/datasets | BI Builder | Relatórios e apps | Decision Support + lineage |
+| Permissões | Administração central | Granular por objeto/equipe | Papéis/permissões customizadas | Grupos/regras multiempresa | RBAC/ABAC, escopo e campo |
+| Operação da equipe | RH/projetos | Tarefas e serviços | Tasks/Flows | Projetos/serviços | Workforce + Universal Work Item |
+
+### 12.6 Capacidades novas a incorporar
+
+**P0 — decisões estruturais e contratos antes de congelar o Core**
+1. Context Graph tipado, com relações, cardinalidade, validade temporal, origem e autorização.
+2. Schema Registry e extensão controlada de entidades/campos, com verificação de redundância.
+3. Workflow/State Machine declarativa, com eventos, transições, condições, responsáveis, prazos, aprovações e exceções.
+4. RBAC + ABAC e permissões por objeto, campo, relação, unidade, equipe, finalidade e ação.
+5. Sync Policy Manager, com fonte de verdade por entidade/campo, precedência, conflitos, exclusões e reconciliação.
+6. Automation Runtime com idempotência, prevenção de loops, limites, retry, dead-letter, auditoria e observabilidade.
+7. Versionamento de processos, schemas, regras, formulários e integrações, com migração e rollback.
+8. Hierarquia organizacional que distinga tenant, grupo econômico, empresa legal, unidade e equipe.
+
+**P1 — experiência configurável e produtividade**
+1. Bortys Process Studio visual.
+2. In-context App Composer para formulários, páginas, views, documentos e painéis.
+3. Approval Engine multinível e condicional.
+4. Universal Work Item e Operations Board.
+5. Workload & Dispatch Engine.
+6. Data Quality Workbench e Data Model Impact Analyzer.
+7. Timeline transversal de relacionamento e operação.
+8. Intercompany workflows para grupos empresariais.
+9. AI-to-Action com revisão humana e trilha de evidência.
+
+**P2 — ecossistema**
+1. SDK e APIs de extensão versionados.
+2. Marketplace de extensões/conectores com revisão, sandbox, escopo de permissões e ciclo de vida.
+3. Biblioteca de templates de processos por atividade, avaliados por uso e taxa de sucesso.
+4. Componentes avançados de BI/datasets e benchmarking com agregação e proteção contra reidentificação.
+
+### 12.7 Decisão estratégica
+
+A Bortys não deve competir com Zoho pela quantidade de aplicativos, com HubSpot pela profundidade de CRM, com Bitrix24 pelo pacote de colaboração ou com Odoo pela amplitude de ERP. Deve aproveitar os padrões comprovados e construir uma experiência unificada em que uma empresa configure sua operação sem fragmentar dados, permissões, processos e relacionamento com o consumidor.
+
+A vantagem potencial está na composição de cinco elementos: **modelo contextual comum + processos configuráveis + execução operacional + conectividade governada + canal do consumidor**. Essa vantagem só estará comprovada quando clientes criarem e alterarem processos sem desenvolvimento sob demanda, com segurança, tempo de implantação menor e resultado operacional mensurável.
+
+**Princípio de incorporação:** nenhuma capacidade será considerada entregue por constar no Blueprint. Cada uma precisa de contrato, implementação, testes de isolamento/concorrência/falha, piloto, adoção e resultado mensurável.
