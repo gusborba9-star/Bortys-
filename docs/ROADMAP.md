@@ -626,3 +626,70 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 - Customer Continuity: retorno, recorrência, retenção e conclusão de jornadas por coorte.
 
 **Regra:** métricas devem ser definidas com denominadores, janelas e eventos explícitos. Não otimizar volume de mensagens, automações ou alertas sem medir resolução e resultado para cliente e empresa.
+
+
+## 21. Bortys Assistant — produto, franquias, packs e economia de IA
+
+**Prioridade:** fundação de medição e governança P1; comercialização progressiva P1/P2  
+**Objetivo:** transformar a assistente do Customer Channel em módulo monetizável, incluído nos planos ou contratado separadamente, com consumo transparente e custo controlado.
+
+### Etapa A — especificação comercial e unidade de consumo
+- [ ] validar níveis de franquia de referência: 1.000, 2.000, 3.000 e 4.000 créditos/mês;
+- [ ] validar os packs propostos: 200 por R$ 49,90; 400 por R$ 89,90; 800 por R$ 149,90;
+- [ ] definir preço-base do módulo independente e quais recursos entram em cada nível;
+- [ ] definir ciclo de renovação, validade de packs, rollover, ordem de consumo, reembolso e chargeback;
+- [ ] definir claramente a unidade comercial "crédito de atendimento" e sua apresentação como mensagem;
+- [ ] estabelecer política de não cobrança por falha técnica ou resposta não entregue;
+- [ ] validar margem com custo total de servir, não apenas custo de tokens.
+
+**Gate:** tabela comercial aprovada, regras compreensíveis, simulações de margem por perfil e política de consumo publicada antes da cobrança real.
+
+### Etapa B — Usage & AI Metering Engine
+- [ ] criar ledger de concessões, reservas, débitos, estornos e ajustes;
+- [ ] vincular créditos a tenant, ciclo, módulo, canal e execução;
+- [ ] implementar idempotência e liquidação atômica sob concorrência;
+- [ ] separar franquia incluída, packs adquiridos e créditos promocionais;
+- [ ] aplicar franquia incluída antes dos packs, conforme política aprovada;
+- [ ] bloquear excedente automático sem autorização explícita;
+- [ ] criar alertas de consumo e painel com saldo, histórico e origem dos créditos;
+- [ ] integrar billing, entitlements, auditoria e suporte;
+- [ ] reconciliar créditos consumidos com tokens, chamadas, ferramentas e custos dos provedores.
+
+**Gate:** testes concorrentes não geram débitos duplicados; saldo e ledger são reconciliáveis; falhas de entrega não cobram; esgotamento segue a política sem cobranças surpresa.
+
+### Etapa C — AI Gateway e roteamento de modelos
+- [ ] abstrair provedores e modelos por contratos internos;
+- [ ] avaliar modelos Claude Haiku e GPT disponíveis no momento da implementação, validando IDs, preços, disponibilidade, termos e política de dados;
+- [ ] criar roteamento por tarefa, qualidade, latência, custo e política de dados;
+- [ ] implementar fallback, circuit breaker, limites de contexto, tokens e orçamento;
+- [ ] versionar prompts, ferramentas, configurações e avaliações;
+- [ ] montar conjunto de testes com solicitações reais de diferentes atividades;
+- [ ] medir qualidade, custo por resposta, custo por resolução e taxa de transferência;
+- [ ] garantir substituição de fornecedor sem alteração da unidade comercial de crédito.
+
+**Gate:** o roteador demonstra qualidade mínima por tarefa, fallback funcional, custos rastreáveis e ausência de dependência irreversível de fornecedor.
+
+### Etapa D — experiência e lançamento comercial
+- [ ] permitir ativar a assistente por tenant, unidade e canal;
+- [ ] disponibilizar contratação independente com direitos e limites próprios;
+- [ ] incluir franquias nos planos Bortys conforme tabela comercial aprovada;
+- [ ] disponibilizar compra de packs e confirmação clara antes da cobrança;
+- [ ] informar saldo, consumo, ciclo e alertas no painel;
+- [ ] permitir upgrade, aquisição de pack e transferência para humano ao esgotar créditos;
+- [ ] documentar recursos, limites, responsabilidades e tratamento de dados;
+- [ ] testar atendimento, descoberta, agenda, catálogo, orçamento e contratação em perfis operacionais diferentes.
+
+**Gate:** empresa consegue ativar, configurar, acompanhar consumo e contratar expansão; consumidor conclui uma jornada real; cobrança corresponde ao ledger e aos direitos contratados.
+
+### Métricas de saída e operação
+- margem bruta por plano, módulo e pack;
+- custo por resposta entregue e por resolução concluída;
+- créditos utilizados sobre créditos concedidos;
+- taxa de compra de packs e upgrade;
+- consumo excedente bloqueado sem autorização;
+- latência, disponibilidade e fallback;
+- resolução correta e transferência humana;
+- conversão de conversa em solicitação, reserva, pedido e conclusão;
+- incidentes de cobrança, divergência de ledger e consumo anômalo.
+
+**Regra de lançamento:** começar com franquias e packs limitados em piloto, observar distribuição de consumo e margem por segmento e só então consolidar preços e limites. Não assumir que o custo baixo de tokens, isoladamente, garante margem sustentável.
