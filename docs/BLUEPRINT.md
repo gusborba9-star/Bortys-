@@ -1135,3 +1135,22 @@ P0 significa especificar e proteger decisões estruturais, não implementar todo
 Receita recuperada; conversão e recompra; churn e LTV; ocupação e receita por hora disponível; margem por serviço/equipe/unidade; redução de no-show; tempo de ativação e migração; resolução no primeiro contato; cumprimento de SLA; conciliação automática; retrabalho e erros; adoção e resultado de recomendações.
 
 **Princípio:** incorporar o que o mercado já provou que precisa, executar com profundidade e integração superiores e validar o ganho em operações reais. Não confundir amplitude de catálogo com excelência de produto.
+
+
+### 30.11 Evidências aprofundadas — Vagaro, Trinks e Mindbody
+
+A primeira rodada de deep dive identificou capacidades de alto valor documentadas por concorrentes e detalhadas em `docs/COMPETITIVE_AUDIT.md`, seções 10 e 11.
+
+Incorporar à arquitetura, como capacidades compostas e compartilhadas:
+- Subscription & Entitlement Engine: contratos, cobrança recorrente, direitos de uso, créditos, saldo, validade, consumo, suspensão, renovação e cancelamento.
+- Commission & Compensation Engine: regras versionadas, rateios, custos, descontos, assistentes, ajustes, estornos e memória de cálculo.
+- Customer Benefits Network: benefícios e pontos com escopo por unidade, rede ou parceiro, ledger e reconciliação.
+- Booking & Capacity Intelligence: lista de espera com regras, janela de aceite, reserva temporária, expiração, reoferta, depósitos e recursos físicos.
+- Revenue Optimization Engine: recomendações de ocupação, preço e oferta, inicialmente sem alteração autônoma.
+- AI Recovery & Conversion: recuperação de chamadas/mensagens perdidas e conversão autorizada em reservas, compras ou solicitações.
+- Customer Marketplace Distribution: distribuição de catálogo/disponibilidade em canais e atribuição de origem.
+- Professional Earnings Transparency: painel de comissões, ajustes, pagamentos e memória de cálculo.
+
+Não criar silos: reutilizar Core, ledger, Context Graph, Customer Channel, Booking, Billing/Payments, Growth, Workforce e Connect. Regras de preço, cobrança, cancelamento e remuneração devem ser versionadas e auditáveis. Recursos de alto impacto financeiro exigem confirmação, idempotência e reconciliação.
+
+A precificação dinâmica deve começar como recomendação controlada pela empresa. Prioridade em lista de espera deve ser configurável e transparente, sem presumir que maior valor sempre deve prevalecer. A IA não pode efetuar cobranças ou alterar reservas sem autorização e confirmação adequadas.
