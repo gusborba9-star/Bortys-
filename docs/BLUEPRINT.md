@@ -2405,3 +2405,58 @@ Bortys should aim to outperform competitors through:
 - Microsoft Copilot Studio's governance/evaluation lifecycle is a reference for agent operations; Bortys must implement equivalent controls before positioning its Assistant for enterprise-critical execution.
 
 **Status:** functional contracts specified at architecture level. Implementation, usability validation, automated acceptance tests and commercial superiority remain to be demonstrated.
+
+
+## 39. Strategic Relevance Filter — Core Product, Commercial Leverage and Scope Boundaries
+
+### 39.1 Product decision
+
+Bortys must not attempt to reproduce every capability found across ERP, CRM, vertical SaaS, commerce, iPaaS, HR, public-sector and AI vendors. The product advantage is the coordinated lifecycle across business operations, customer relationships and external systems. Build the shared capabilities that make this lifecycle work; integrate or defer specialist functions.
+
+### 39.2 Six capabilities that define the product
+
+1. **Customer and Commercial Lifecycle:** identity/context, discovery, lead/request, quote, approval, contract/order, booking and customer-visible status. Support direct purchase, capacity reservation and quote negotiation as distinct transaction patterns.
+2. **Operations and Service Execution:** work item/job, visits/tasks, resource and workforce assignment, execution evidence, materials/costs, completion, return work and aftercare. Keep domain extensions for regulated or technically specialized operations.
+3. **Customer Channel and Retention:** self-service, communication preferences/consent, conversations, support tickets, SLA/escalation, approvals, payment/status visibility, follow-up and recovery opportunities.
+4. **Integration and Orchestration:** Integration Fabric, Context Graph, durable workflows, event handling, human work items, source-of-truth policies, idempotency, reconciliation and controlled local connectivity.
+5. **Financial and Entitlement Integrity:** commercial order vs charge vs receipt vs settlement; subscription/package rights; consumption ledger; commissions and adjustments; exports/reconciliation with specialist finance providers.
+6. **Governed Intelligence:** Bortys Assistant and agents using authorized tools, versioned knowledge/prompts, evaluations, budgets, audit, human handoff, staged rollout and rollback.
+
+These are capabilities over shared entities and services, not six isolated applications or mandatory menu items.
+
+### 39.3 Shared foundation required across all six
+
+- Tenant/institution isolation, identity, RBAC/ABAC and action-level authorization.
+- Canonical identity and relationship graph with external identifiers and provenance.
+- Versioned schema, process, policy and configuration contracts.
+- Durable event inbox/outbox, idempotency, replay, retry and reconciliation.
+- Audit trail for actor, delegated actor, service identity, decision, data and outcome.
+- Observability, SLO, cost attribution and operational support tooling.
+- Customer-facing responsive web/PWA and secure deep links; native app is not a prerequisite for initial customer access.
+
+### 39.4 Commercially relevant but not universal core
+
+Provide as configurable capabilities, add-ons or domain extensions when a validated segment requires them: advanced field dispatch/route optimization; equipment and vehicle maintenance history; procurement and supplier portals; advanced loyalty/partner benefits; vertical catalog and domain-specific pricing; advanced marketing campaign automation; specialist analytics; education, construction, real estate, logistics and healthcare administration extensions; public-sector protocol adapters.
+
+### 39.5 Integrate rather than rebuild prematurely
+
+Keep specialist systems authoritative where regulation, established network effects or deep domain logic make replacement uneconomic: statutory accounting/tax and payroll; banking and payment processing; government identity/signature and official protocol systems; clinical records and clinical decision-making; mature e-commerce fulfillment networks; specialized HR/recruiting; sector-specific ERP/MES/WMS/PMS where the customer already depends on them.
+
+Bortys may own selected operational records and orchestrate across these systems, but authority must be defined per entity/field and operation. Never imply that a connector makes Bortys the legal or authoritative system of record.
+
+### 39.6 Scope admission test
+
+A proposed capability enters shared core only when it satisfies all of the following:
+- Reused by multiple materially different segments or essential to platform safety/reliability.
+- Solves a demonstrated high-frequency, high-cost or high-risk problem.
+- Has a clear owner, lifecycle, permission model and source-of-truth policy.
+- Can be measured by customer outcome and operating cost.
+- Does not duplicate a mature specialist service without a defensible reason.
+
+Otherwise classify it as a preset, optional module, connector, partner integration or deferred vertical extension.
+
+### 39.7 Product success measures
+
+Measure complete outcomes, not module counts: time from request to confirmed commitment; quote conversion; booking/dispatch conflict rate; on-time completion; first-time resolution; repeat contact and rework; customer effort; payment-to-settlement reconciliation; manual data re-entry; connector freshness/error recovery; customer retention; gross margin and support cost per tenant.
+
+**Decision:** Bortys competes through cross-domain continuity and execution, not by claiming parity with every specialist vendor. Product scope must remain evidence-led and commercially staged.
