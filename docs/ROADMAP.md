@@ -1853,3 +1853,138 @@ Score each proposal 1–5 on: cross-segment reuse (20%), customer pain/frequency
 - [ ] Comparison against at least two relevant alternatives using the same scenario.
 
 **Operating rule:** do not expand the product surface faster than the team can implement, support, secure and measure it. The next release should deepen the first complete lifecycle before adding unrelated modules.
+## 33. Modular Operations, Adaptive Onboarding & Agent Network
+
+**Objective:** prove that existing Bortys foundations can support installable universal modules, rapid data onboarding and coordinated agents without parallel infrastructure or premature vertical forks.
+
+### 33.1 P0 — Shared module contracts and commercial entitlements
+
+- [ ] Define Module Manifest, module ID/version/compatibility, dependencies, capabilities and lifecycle.
+- [ ] Define Module Catalog, activation, trial, suspension, deactivation, reactivation and archival states.
+- [ ] Connect Subscription & Entitlement Engine to tenant plans, bundles, add-ons, quotas and user permissions.
+- [ ] Prevent double charging for Core, Assistant, integrations, storage and shared capabilities already included in a plan.
+- [ ] Define module data ownership, export, retention, migration and deactivation behavior.
+- [ ] Define UI extension/navigation/dashboard contribution contracts.
+- [ ] Create module compatibility, security, migration and contract-test gates.
+
+**Gate:** activate and deactivate a sample module for multiple tenants without cross-tenant leakage, lost history, entitlement drift or unauthorized access.
+
+### 33.2 P0 — Adaptive Data Onboarding and first-value pipeline
+
+- [ ] Define acquisition adapters for CSV, XLSX, XML, JSON, API, database and Local Connector Agent.
+- [ ] Build schema profiling, entity classification, duplicate detection, data-quality checks and provenance.
+- [ ] Create mapping proposals with confidence, sample preview and human approval for ambiguous or sensitive mappings.
+- [ ] Define source-of-truth policies per entity, field and operation.
+- [ ] Reconcile record counts, totals, identifiers and import batches before activation.
+- [ ] Generate first operational baseline, anomaly list and opportunity report from validated data.
+- [ ] Expose freshness, mapping coverage, unresolved issues and last successful sync.
+- [ ] Test simple clean-file onboarding for first useful insights within minutes; separately measure complex and poor-quality cases.
+
+**Gate:** no silent data loss, fabricated values, unauthorized write-back or activation of low-confidence critical mappings. Record time-to-first-profile and time-to-first-useful-insight.
+
+### 33.3 P0 — Event Fabric and module-to-module contracts
+
+- [ ] Define event envelope: ID, type, version, source, tenant, subject, timestamps, correlation, causation, actor, schema and provenance.
+- [ ] Separate commands from committed domain events.
+- [ ] Implement transactional outbox and durable consumer inbox.
+- [ ] Require idempotent handlers and deduplication for all inventory, finance, entitlement and booking mutations.
+- [ ] Define per-entity ordering/version checks; do not assume global event order.
+- [ ] Add bounded retries, jitter, dead-letter/quarantine, replay, backpressure and consumer isolation.
+- [ ] Add schema compatibility, deprecation and contract tests.
+- [ ] Add reconciliation between internal event-derived state and authoritative external systems.
+
+**Gate:** inject duplicate, delayed, out-of-order and failed events; prove no duplicate financial or stock effect and demonstrate safe replay/reconciliation.
+
+### 33.4 P0 — First complete module chain: Sales + Inventory + Finance + Procurement
+
+- [ ] Build a pharmacy-style pilot scenario without hard-coding pharmacy semantics into the universal core.
+- [ ] Model product, SKU, lot, expiry, location, available/reserved/quarantined quantity and movement ledger.
+- [ ] Validate availability and reserve stock before order confirmation where the business policy requires it.
+- [ ] Commit sale and stock reservation under a defined transaction boundary; use durable orchestration and compensation across separate domains.
+- [ ] Publish SaleConfirmed, InventoryReserved, StockMovementPosted and PaymentStateChanged as distinct facts.
+- [ ] Keep charge, payment confirmation, receipt/available balance and settlement as distinct financial states.
+- [ ] Trigger analytics from committed events and preserve metric lineage.
+- [ ] Generate reorder recommendation from minimum stock, demand, lead time, supplier and budget context.
+- [ ] Require approval before purchase order submission or other binding external commitment.
+- [ ] Test cancellation, return, refund, damaged goods, stock adjustment, partial fulfillment, duplicate webhook and external ERP outage.
+
+**Gate:** demonstrate one sale through inventory, finance and analytics with a complete audit trail; demonstrate replenishment recommendation and approved purchase flow; no double decrement or false settlement.
+
+### 33.5 P1 — Agent runtime and cross-module coordination
+
+- [ ] Define agent inventory, owner, purpose, audience, version, model, prompt, knowledge, tools, scopes, budget and evaluation suite.
+- [ ] Implement typed tool contracts and server-side action authorization.
+- [ ] Bind agents to module events and durable workflows rather than direct database access.
+- [ ] Add approval and human handoff for payments, procurement, payroll changes, destructive adjustments, contract execution and external write-back.
+- [ ] Implement agent test sets, regression evaluations, staged release, monitoring, suspension and rollback.
+- [ ] Add cross-cutting Anomaly, Opportunity and Obligation/Compliance monitoring agents.
+- [ ] Measure task completion, factual/tool accuracy, handoff, latency, cost and downstream outcome.
+- [ ] Ensure AI provider outage does not stop deterministic core operations.
+
+**Gate:** agent may recommend and prepare actions; only authorized deterministic services execute accepted operations. Demonstrate auditability and rollback.
+
+### 33.6 P1 — Expand universal module catalog
+
+- [ ] Finance operations.
+- [ ] HR/People operations and specialist payroll integration.
+- [ ] Sales and commercial lifecycle.
+- [ ] Procurement and supplier management.
+- [ ] Assets/property and maintenance.
+- [ ] Teams/workforce and skills.
+- [ ] Materials/consumables and job costing.
+- [ ] Contracts and obligations.
+- [ ] Analytics and Performance.
+- [ ] Customer Service, Logistics and Quality presets/extensions where demand validates them.
+- [ ] Define shared primitives and domain-specific invariants for each module.
+- [ ] Validate native, connected and hybrid modes for each candidate module.
+
+**Gate:** add modules only when lifecycle, data authority, permissions, events, metrics, integration boundaries, support and unit economics are defined.
+
+### 33.7 P1 — Operational intelligence and performance
+
+- [ ] Create metric registry with formula, owner, unit, scope, time window, freshness and source lineage.
+- [ ] Build cross-module dashboards and role-specific scorecards.
+- [ ] Detect stockout risk, expiry exposure, dead stock, margin leakage, overdue receivables, supplier delays, capacity bottlenecks and contract renewal exposure.
+- [ ] Attach evidence, assumptions, confidence and expected impact to each recommendation.
+- [ ] Add human review and fairness/privacy controls for employee performance indicators.
+- [ ] Track recommendation acceptance, action completion and measured outcome.
+
+**Gate:** every production metric is reproducible from governed data and every recommendation is traceable to source evidence.
+
+### 33.8 P1 — Performance, resilience and cost qualification
+
+- [ ] Define workload profiles by tenant size, module count, event volume, integration type and agent usage.
+- [ ] Benchmark API/command p50/p95/p99, event lag, consumer throughput, import throughput and reconciliation duration.
+- [ ] Load-test burst sales, concurrent stock reservations, bulk imports, event replay and connector outages.
+- [ ] Test tenant noisy-neighbor isolation, backpressure and priority queues.
+- [ ] Attribute compute, storage, events, connector operations and AI costs by tenant/module/outcome.
+- [ ] Establish SLOs only after baseline and pilot evidence; do not publish unsupported universal latency or uptime claims.
+- [ ] Test provider/model outage, module consumer failure, schema migration and rollback.
+
+**Gate:** agreed workload profile meets measured SLOs and gross-margin targets with no cross-tenant leakage or unrecoverable business effects.
+
+### 33.9 P2 — Certified partner module ecosystem
+
+- [ ] Publish SDK only after internal module contracts stabilize.
+- [ ] Create sandbox, test fixtures, signing, permission review and compatibility certification.
+- [ ] Define partner identity, ownership, support, billing, revenue share, security review and deprecation rules.
+- [ ] Require tenant consent and least-privilege scopes for third-party modules.
+- [ ] Establish module review, version pinning, rollback and incident response.
+
+**Gate:** no public partner marketplace before certification, isolation, support and commercial governance are operational.
+
+### 33.10 Cross-cutting acceptance scorecard
+
+For every module/agent release, capture:
+- Functional correctness and lifecycle coverage.
+- Cross-module event correctness, deduplication and reconciliation.
+- Data quality, provenance and authority clarity.
+- Permission, tenant isolation and audit tests.
+- Latency, throughput, freshness and failure recovery.
+- Time-to-onboard and time-to-first-useful-insight.
+- Agent quality, human handoff and cost per successful outcome.
+- Customer adoption, retention, support burden and gross margin.
+
+**Delivery principle:** reuse existing foundations first. The first objective is not to ship a large catalog; it is to prove one complete, reliable, measurable cross-module operation and then expand by reusing the same contracts.
+
+**Status:** roadmap defined. No item in this section is considered implemented until code, automated tests, pilot evidence and operational measurements exist.
