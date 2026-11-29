@@ -1776,3 +1776,149 @@ Evaluate every candidate on cross-segment reuse, frequency/severity of customer 
 Bortys should not claim to be a better ERP than an ERP specialist, a better payroll engine than a payroll specialist or a better clinical system than a clinical vendor. Its defensible target is to make those systems work together around a coherent business/customer lifecycle, while providing a capable operational core where customers lack one.
 
 **Conclusion:** the most relevant market opportunities are those that strengthen lifecycle continuity, execution, integration reliability, financial truth and governed automation. Feature breadth without operational depth is not a competitive advantage.
+## 21. Modular Business Platforms, Adaptive Onboarding & Multi-Agent Operations
+
+### 21.1 Market interpretation
+
+The opportunity is not simply to offer a large number of add-on screens. Mature business suites already bundle CRM, finance, inventory, HR, commerce, analytics, automation and integrations. The relevant Bortys question is how to make capabilities installable and useful across heterogeneous businesses while preserving operational truth and allowing existing systems to remain authoritative.
+
+Bortys should compete on the combination of:
+- reusable modules with explicit domain contracts;
+- adaptive ingestion of customer data and existing system connections;
+- cross-module event coordination;
+- durable orchestration and governed agents;
+- native, connected and hybrid adoption;
+- measurable time-to-value and operational outcomes.
+
+Module count alone is not differentiation. A catalog with shallow CRUD screens, inconsistent data and unreliable synchronization would increase support cost without creating durable advantage.
+
+### 21.2 Universal modules versus vertical depth
+
+Finance, people/HR, inventory, sales, procurement, assets, teams, materials, contracts, analytics and performance are broadly reusable business capabilities. Their data structures and lifecycle primitives can be shared, but business rules vary by segment, jurisdiction, size and operating model.
+
+Decision:
+- Build universal primitives and configurable workflows.
+- Use segment presets to accelerate onboarding.
+- Add domain extensions when units, lifecycle, regulation or invariants materially differ.
+- Integrate specialist statutory accounting, tax, payroll, banking and vertical ERP systems unless a validated case justifies deeper ownership.
+- Make source-of-truth authority explicit per entity, field and operation.
+
+This avoids both extremes: one rigid generic model that cannot represent real business operations, and separate vertical products that fragment engineering and customer data.
+
+### 21.3 Adaptive onboarding as a product capability
+
+A file upload or API connection is not, by itself, data onboarding. The valuable workflow includes schema profiling, entity classification, mapping proposals, quality checks, provenance, source authority, human approval, reconciliation and first actionable insight.
+
+Bortys opportunity:
+- Reduce manual setup and repetitive data re-entry.
+- Identify anomalies and operational gaps immediately after validated ingestion.
+- Support progressive adoption without forcing ERP replacement.
+- Turn connector setup and mapping into a repeatable product experience.
+
+Risks:
+- Incorrect inference of field meaning or units.
+- Duplicate identities and records.
+- Missing opening balances or historical movements.
+- Conflicting source-of-truth systems.
+- Sensitive data exposure to AI models.
+- Mistaking a successful import for an operationally reconciled migration.
+
+Competitive advantage must be measured by mapping accuracy, time-to-first-insight, manual review effort, reconciliation error and ongoing freshness—not by a marketing claim that every business can be fully understood in a few minutes.
+
+### 21.4 Multi-agent coordination: useful pattern and common failure
+
+The proposed Sales → Inventory → Finance → Analytics → Procurement flow is a strong demonstration of cross-module leverage. It should not be implemented as free-form agents chatting or directly editing each other's data.
+
+Recommended separation:
+- Domain modules own authoritative state and deterministic business rules.
+- Event Fabric distributes committed facts.
+- Durable workflows coordinate multi-step operations and human approvals.
+- Agents interpret context, identify anomalies and propose typed actions.
+- Permission and policy services authorize each action.
+- Reconciliation detects divergence with external systems.
+
+This design makes agent providers replaceable and prevents model latency or outages from blocking deterministic transactions.
+
+### 21.5 Reliability evidence and architecture references
+
+Relevant technical patterns are documented by:
+- CloudEvents: standardized event context attributes, including source, type, subject and schema reference; schema evolution must be managed explicitly. https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+- Amazon EventBridge: event routing, retry policies and dead-letter handling; exhausted retries without a configured failure destination can result in dropped events. https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-event-logs-execution-steps.html ; https://docs.aws.amazon.com/us_en/eventbridge/latest/userguide/eb-custom-bus-retry.html
+- Temporal: durable execution preserves workflow progress across worker failures, while activities need retry policies and idempotent effects; design patterns include parallel work, human approval, signals, and Saga compensation. https://docs.temporal.io/durable-execution ; https://docs.temporal.io/design-patterns ; https://docs.temporal.io/best-practices/error-handling
+
+These references validate architectural patterns, not a requirement to adopt those specific vendors or products. Bortys should implement or select components based on license, hosting model, operational burden, cost, portability and fit with its existing runtime.
+
+### 21.6 Pharmacy scenario: cross-module correctness test
+
+A sale of one box of a medicine is a useful test because it crosses inventory, sales, finance and procurement. The correct workflow is more nuanced than decrementing a number:
+
+1. Validate product, price, location, lot/expiry policy and available quantity.
+2. Reserve stock atomically where the sales policy requires availability control.
+3. Confirm the order and publish committed events.
+4. Post exactly one stock movement, preserving lot, expiry and location.
+5. Record financial obligations and payment state separately from receipt and settlement.
+6. Update analytics from committed, deduplicated events.
+7. Evaluate replenishment using reorder threshold, demand, lead time, supplier and budget.
+8. Prepare a purchase request; require the configured approval before a binding purchase order.
+9. Handle cancellation, return, refund, damaged goods and stock correction as explicit compensating transactions.
+
+If the ERP is authoritative for inventory, Bortys must use a supported reservation/confirmation operation or label its view as pending/stale. A local cached count must never be presented as guaranteed live availability.
+
+### 21.7 Performance model: three execution classes
+
+A single latency target is unsuitable for all capabilities.
+
+- **Critical synchronous:** authorization, price/availability validation, stock reservation, payment authorization and transaction commit.
+- **Near-real-time event propagation:** inventory, finance, order status, notifications and operational screens after commit.
+- **Asynchronous intelligence:** analytics aggregation, forecasts, anomaly detection, agent recommendations and bulk data profiling.
+
+The AI layer must not sit on the critical path for ordinary transactions. Performance qualification should measure p50/p95/p99 command latency, event lag, import throughput, queue backlog, replay duration, reconciliation error, AI cost per outcome and tenant-level resource use.
+
+Targets should be derived from pilot baselines and workload profiles, not selected as arbitrary marketing numbers.
+
+### 21.8 Failure modes that must be tested
+
+- Duplicate and out-of-order events.
+- Worker crash after side effect but before acknowledgment.
+- Partial failure across sales, stock and finance.
+- External ERP/API outage and stale inventory.
+- Concurrent purchase/sale against the final unit.
+- Incorrect mapping of units, currencies, dates or product identifiers.
+- Bulk import with duplicates and missing opening balances.
+- Agent hallucination or unauthorized action proposal.
+- AI provider outage while core modules remain operational.
+- Module suspension during an in-flight workflow.
+- Schema migration while old and new module versions coexist.
+- Replay after a correction without duplicating ledger entries.
+- Tenant burst load and noisy-neighbor behavior.
+
+### 21.9 Commercial implications and packaging
+
+The modular model can expand account value over time: a customer starts with one capability and adds adjacent modules as operational value becomes visible. However, pricing must avoid charging twice for shared infrastructure already included in the platform plan.
+
+Packaging should distinguish:
+- platform subscription and shared Core rights;
+- module-specific capabilities and limits;
+- premium integrations and synchronization volume;
+- Assistant/agent usage and optional AI services;
+- users, locations, storage, records and support/SLA;
+- enterprise governance and deployment requirements.
+
+A low entry price such as a hypothetical R$99/month for a basic inventory module must be validated against onboarding, connector, support, storage, event volume and gross-margin costs. Price cannot be determined by feature count alone.
+
+### 21.10 Competitive and strategic conclusion
+
+Bortys' strongest potential advantage is not to become a universal replacement for every ERP, HR, finance or vertical system. It is to make modular capabilities, external systems and governed agents operate as one coherent business lifecycle.
+
+The defensible proof points are:
+1. A module can be installed and configured without creating a separate product fork.
+2. Customer data can be mapped and validated with clear provenance and authority.
+3. One committed event can safely update multiple domains.
+4. Failures, retries, duplicate events and external outages do not corrupt business state.
+5. Agents improve decisions and prepare work without bypassing deterministic controls.
+6. Customers can adopt Bortys natively, connected or hybrid.
+7. Time-to-value, operating cost, retention and customer outcomes improve measurably.
+
+**Audit decision:** prioritize the shared module contract, adaptive onboarding and Event Fabric, then prove Sales + Inventory + Finance + Procurement as one complete workflow. Expand the catalog only after this architecture is tested under real data, concurrency, failures and customer operations.
+
+**Status:** strategic and technical assessment completed at specification level. This is not evidence that the modules, agent network or performance claims are implemented or production-proven.
