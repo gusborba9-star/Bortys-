@@ -1652,3 +1652,217 @@ FinOps deve apurar custo unitário por tenant, módulo, célula e operação, in
 
 **Status:** especificação arquitetural proposta. Não representa implementação, certificação de segurança, capacidade de operar células dedicadas ou suporte comercial já disponível.
 
+## 34. Bortys Integration Fabric — iPaaS, Unified APIs, CDC e conectividade governada
+
+**Escopo:** padrões observados em Workato, MuleSoft, Boomi, n8n, Merge, Apideck, Nango, Debezium e Airbyte. A proposta é fortalecer o Bortys Connect e os motores existentes, não criar uma coleção de produtos de integração desconectados. Todas as ferramentas externas exigem avaliação de licença, segurança, custo e adequação antes de adoção.
+
+### 34.1 Objetivo e princípio arquitetural
+
+O Bortys Integration Fabric é a camada coordenadora de conectividade entre o Core Bortys e sistemas externos. Deve oferecer uma experiência consistente para descobrir, autorizar, configurar, testar, executar, monitorar, reconciliar e desativar integrações.
+
+O Fabric não será:
+- um segundo ERP ou banco de dados;
+- uma API unificada que apaga diferenças dos fornecedores;
+- um iPaaS genérico que substitui o Process Studio;
+- um CDC obrigatório para qualquer origem;
+- um executor irrestrito de scripts ou RPA.
+
+Ele integra os componentes já previstos: Connector Registry, Native Connector Layer, Unified API Layer, Local Connector Agent, Sync Policy Manager, Event Fabric, Automation Runtime, Credential Governance e Observability.
+
+### 34.2 Camadas de conectividade
+
+**Camada 1 — Native Connectors**
+- adaptadores mantidos e testados pela Bortys para integrações prioritárias;
+- operações específicas e profundas do fornecedor;
+- controle de versão, compatibilidade, limites, autenticação e testes;
+- suporte a leitura, escrita, eventos, anexos e operações especiais conforme capacidade real.
+
+**Camada 2 — Unified API Providers**
+- integração com provedores de APIs unificadas para acelerar cobertura de categorias;
+- mapeamento para modelos canônicos Bortys;
+- preservação de extensões, campos e relações específicos;
+- passthrough controlado para endpoints que não estejam cobertos;
+- identificação explícita de cobertura Live, Beta, Auth-only ou equivalente.
+
+**Camada 3 — Universal API / Custom Connector**
+- REST, GraphQL, SOAP, OpenAPI, OAuth, API keys e webhooks;
+- configuração assistida com validação de schema;
+- operações e campos definidos por contrato;
+- teste de conectividade e escopo antes de ativação;
+- adaptadores customizados versionados e aprovados.
+
+**Camada 4 — Local Connector Agent**
+- bancos locais, sistemas legados, arquivos e recursos internos;
+- CDC quando suportado e seguro;
+- polling incremental, exportação e adaptadores especializados como alternativas;
+- execução limitada por manifesto de capacidades e permissões.
+
+**Camada 5 — Managed Integration Runtime**
+- execução de sincronizações, transformações e ações assíncronas;
+- filas, workers, retry, rate limits, checkpoints e observabilidade;
+- runtime externo ou open-source somente atrás de contratos Bortys e após auditoria de licença;
+- nenhuma dependência de runtime externo como fonte de verdade do negócio.
+
+### 34.3 Unified API sem perda semântica
+
+A normalização deve reduzir complexidade sem apagar diferenças relevantes.
+
+O modelo canônico Bortys define conceitos compartilhados, como pessoa, empresa, contato, produto, serviço, pedido, fatura, funcionário e evento. Cada adaptador mantém:
+- identificador e versão do modelo canônico;
+- identificador nativo do registro;
+- fornecedor, conta e conexão de origem;
+- mapeamento de campos e tipos;
+- campos não mapeados e extensões específicas;
+- relações e cardinalidade;
+- semântica de status e transições;
+- operações realmente suportadas;
+- proveniência e timestamp de origem;
+- política de atualização e conflito.
+
+A Bortys não deve converter status diferentes em um único status genérico se isso alterar o significado operacional. Transformações precisam ser explícitas, reversíveis quando possível e auditáveis.
+
+### 34.4 Capability Matrix e Integration Readiness
+
+Cada integração deverá possuir uma matriz de capacidades verificável por fornecedor, versão, conta e configuração.
+
+Dimensões:
+- autenticação e escopos;
+- leitura, criação, atualização e exclusão;
+- operações em lote;
+- paginação e limites de API;
+- webhooks e verificação de assinatura;
+- polling e sincronização incremental;
+- CDC e tipos de operação capturados;
+- anexos e arquivos;
+- campos personalizados;
+- relações entre entidades;
+- operações transacionais;
+- idempotência suportada;
+- rate limits e quotas;
+- latência e frequência esperadas;
+- limitações conhecidas e requisitos de plano do fornecedor.
+
+Estados de maturidade sugeridos:
+- **Available:** capacidade implementada e testada.
+- **Limited:** capacidade parcial com limitações declaradas.
+- **Beta:** disponível sob restrições e monitoramento reforçado.
+- **Auth-only:** autenticação disponível, mas sem mapeamento/ação de domínio.
+- **Unavailable:** não suportada.
+- **Degraded:** temporariamente indisponível ou com qualidade abaixo do esperado.
+
+A interface de conexão deve mostrar o que será sincronizado, em qual direção, com qual frequência, quais permissões são solicitadas e quais recursos ficarão indisponíveis.
+
+### 34.5 Integration Setup Assistant
+
+A configuração deverá ser progressiva:
+1. Usuário seleciona fornecedor ou tipo de sistema.
+2. Bortys identifica método de conexão e requisitos.
+3. Usuário autoriza a conexão ou configura credenciais.
+4. Bortys testa autenticação, escopos, limites e conectividade.
+5. Bortys descobre entidades e capacidades disponíveis.
+6. Usuário confirma direção, fonte de verdade e escopo.
+7. Bortys propõe mapeamento e regras de sincronização.
+8. Simulação/preview apresenta amostra, conflitos e impacto.
+9. Ativação cria conexão versionada e monitorada.
+10. Painel acompanha saúde, atraso, falhas, consumo e reconciliação.
+
+A automação pode sugerir mapeamentos, mas não deve ativar escrita, exclusão ou sincronização bidirecional sem confirmação explícita e validação de autorização.
+
+### 34.6 Sync & Replication Modes
+
+O sistema deve suportar, conforme a origem:
+- full refresh;
+- incremental por cursor/timestamp;
+- CDC baseado em log;
+- webhook/event-driven;
+- polling agendado;
+- importação/exportação de arquivos;
+- sincronização sob demanda.
+
+Cada stream define modo de leitura e modo de escrita separadamente. Exemplo: incremental append, incremental com deduplicação, full refresh append ou full refresh overwrite. O modo de destino não deve ser inferido automaticamente do modo de origem.
+
+Contratos:
+- snapshot inicial e janela de consistência;
+- cursor e checkpoint persistentes;
+- histórico de schema;
+- tratamento de INSERT, UPDATE e DELETE;
+- tombstones;
+- deduplicação por chave estável;
+- backfill e reprocessamento;
+- schema drift e compatibilidade;
+- política de retenção de logs/offsets;
+- limites de carga e backpressure;
+- reconciliação por contagem, chave e hash quando aplicável.
+
+CDC exige suporte e configuração apropriados na origem, permissões, retenção de logs e capacidade de manter offsets/schema history. Se a origem não atender esses requisitos, a conexão deve usar alternativa documentada, sem simular CDC.
+
+### 34.7 Integration Workflow Runtime
+
+O runtime de integração executa processos de conectividade sob políticas:
+- filas e workers escaláveis;
+- concorrência limitada por tenant, fornecedor e conexão;
+- rate limit e retry com backoff;
+- circuit breaker e timeout;
+- checkpoint e retomada;
+- idempotência e deduplicação;
+- dead-letter e replay autorizado;
+- isolamento de execução e limites de recursos;
+- tracing e correlação ponta a ponta;
+- versões fixadas de adaptadores e mapeamentos.
+
+O Process Studio continua sendo a experiência Bortys para processos de negócio. O Integration Runtime executa tarefas técnicas de integração. Não duplicar o motor de processos de negócio dentro da camada de conectividade.
+
+### 34.8 Credential & Connection Governance
+
+- credenciais criptografadas e fora de logs;
+- OAuth com escopos mínimos e refresh controlado;
+- rotação, expiração, revogação e reconexão;
+- separação por tenant, unidade, ambiente e conexão;
+- identidade do usuário que autorizou e identidade técnica de execução;
+- auditoria de acesso e operações;
+- aprovação adicional para permissões de escrita ou administrativas;
+- políticas de residência, retenção e sub-processadores;
+- desconexão que revoga tokens e trata dados sincronizados segundo política contratual.
+
+Credenciais de um cliente nunca podem ser reutilizadas em outro tenant ou ambiente.
+
+### 34.9 Connector SDK, Certification & Marketplace
+
+O SDK deverá permitir adaptadores próprios com:
+- manifesto declarativo;
+- schemas e contratos versionados;
+- autenticação e escopos;
+- operações, triggers e eventos;
+- testes de contrato e fixtures;
+- testes de isolamento, concorrência, falha e rate limit;
+- telemetria e logs estruturados;
+- SBOM, licença e dependências;
+- assinatura, publicação, revisão e rollback.
+
+Conectores de terceiros devem operar em sandbox ou processo isolado, com permissões explícitas. O marketplace de conectores só será habilitado após existir revisão de segurança, compatibilidade, suporte, política de atualização e responsabilidade por dados.
+
+### 34.10 Política de adoção de ferramentas externas
+
+A Bortys poderá usar componentes externos como motores de execução, autenticação ou sincronização, desde que:
+1. os contratos e a experiência de usuário permaneçam sob controle Bortys;
+2. seja possível substituir o fornecedor sem reescrever o domínio;
+3. licença permita o uso pretendido, inclusive distribuição, hospedagem, white-label e configuração por clientes;
+4. custos por conexão, execução, volume e suporte sejam conhecidos;
+5. dados e credenciais permaneçam sob política de segurança Bortys;
+6. exista estratégia de migração e saída;
+7. o componente não se torne fonte de verdade de entidades e transações de negócio.
+
+**Atenção a licenças:** software source-available ou fair-code não equivale automaticamente a open-source OSI nem autoriza incorporação comercial/white-label. A licença e os termos vigentes devem ser revisados antes de qualquer decisão de produto.
+
+### 34.11 Decisões estratégicas
+
+1. Bortys Connect será o produto e a experiência de conectividade; motores externos serão implementações substituíveis.
+2. Priorizar conectores nativos para os sistemas de maior relevância comercial e profundidade operacional.
+3. Usar Unified APIs para acelerar cobertura, preservando passthrough e extensões nativas.
+4. Usar iPaaS externo para automações complexas ou integrações de cauda longa quando custo/licença forem favoráveis; não como núcleo obrigatório do Core.
+5. Usar Debezium/Airbyte ou alternativas como referências e componentes possíveis para captura/replicação, não como política universal de sincronização.
+6. Não embutir n8n, Nango ou qualquer runtime sem análise jurídica, técnica, de segurança e custo.
+7. Não prometer “conecte qualquer sistema em um clique”. A experiência deve diagnosticar capacidades, pré-requisitos e limitações com transparência.
+
+**Status:** arquitetura proposta. Não significa que conectores, SDK, marketplace, runtimes ou assistente de configuração estejam implementados ou homologados.
+
