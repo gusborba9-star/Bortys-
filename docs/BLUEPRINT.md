@@ -1978,3 +1978,113 @@ Não declarar conformidade, certificação, habilitação ou atendimento a edita
 10. Priorizar conectores reutilizáveis entre órgãos e municípios, sem ignorar variações locais.
 
 **Status:** especificação proposta com estudo de caso documental GERCON/Porto Alegre. Não há integração Bortys–GERCON implementada, autorizada ou homologada.
+
+## 36. Cross-Ecosystem Integration Strategy — Public & Private
+
+**Objetivo:** transformar o Bortys Integration Fabric em uma camada de interoperabilidade multissetorial, conectando ecossistemas públicos e privados sem acoplar o Core a um fornecedor ou vertical. Esta seção consolida descoberta documental inicial; não declara conectores implementados, homologados ou comercialmente disponíveis.
+
+### 36.1 Domínios cobertos
+
+A matriz de integração deve contemplar continuamente:
+1. ERP, gestão empresarial e contabilidade.
+2. Financeiro, bancos, pagamentos, cobrança, split e conciliação.
+3. Fiscal, NF-e, NFS-e, CT-e e obrigações/documentos correlatos.
+4. CRM, marketing, vendas, atendimento e automação.
+5. Comunicação: WhatsApp Business Platform, e-mail, SMS, voz e notificações.
+6. Agenda, produtividade, identidade corporativa e colaboração.
+7. E-commerce, marketplaces, catálogo, pedidos e assinaturas.
+8. Logística, frete, rastreamento, estoque e fulfillment.
+9. Saúde privada e pública, clínicas, laboratórios, regulação e interoperabilidade nacional.
+10. Governo: identidade, compras, contratos, transferências, processos, finanças, serviços e dados abertos.
+11. RH, folha, ponto, benefícios e gestão de equipes.
+12. Documentos, assinatura eletrônica/digital, armazenamento e gestão documental.
+13. Educação, associações, franquias, facilities, construção, indústria, agronegócio e outros sistemas verticais.
+14. Bancos de dados, data warehouses, BI, plataformas analíticas e sistemas legados.
+
+### 36.2 Estratégias de conectividade
+
+A escolha não será uniforme:
+- **Native Connector:** para fluxos de alto valor, transações críticas, domínio recorrente e controle profundo.
+- **Unified API:** para acelerar cobertura de uma categoria quando modelos comuns forem suficientes; preservar gaps, maturidade e dependência do agregador.
+- **Custom API Connector:** OpenAPI/REST, GraphQL, SOAP ou protocolo documentado do fornecedor.
+- **Webhook/Event Connector:** ingestão autenticada, validação de assinatura, deduplicação, ordenação parcial e reconciliação.
+- **File/Data Connector:** CSV, XLSX, XML, JSON, OFX, CNAB e layouts setoriais versionados, com validação, quarentena e relatório de rejeições.
+- **Local Connector Agent:** para sistemas locais/legados, com autorização, identidade própria, escopo mínimo, atualização segura, telemetria e revogação.
+- **CDC/Replication:** somente quando a fonte e o contrato permitirem captura consistente; checkpoints, schema history, retenção e reconciliação são obrigatórios.
+- **RPA:** exceção controlada e temporária, não substituto preferencial de API ou interface contratada.
+
+### 36.3 Cross-Ecosystem Capability Matrix
+
+Cada integração deve registrar:
+- fornecedor, produto, segmento, país, versão e modalidade de implantação;
+- dono da relação/credencial e processo de autorização;
+- documentação oficial, SDK, OpenAPI, ambiente de teste e suporte;
+- autenticação, OAuth scopes, certificados, MFA e rotação;
+- entidades e operações cobertas, leitura/escrita, bulk, busca e paginação;
+- webhooks, polling, CDC, exportação/importação e latência;
+- limites, quotas, rate limits, custos, planos e restrições comerciais;
+- semântica, IDs externos, campos customizados e extensões;
+- idempotência, retries, ordenação, exclusões e tratamento de conflitos;
+- cobertura por versão e testes de contrato;
+- SLA, status page, política de breaking changes e ciclo de vida;
+- requisitos legais, privacidade, localização, retenção e sensibilidade;
+- esforço inicial, custo recorrente, manutenção e potencial de reutilização;
+- estado de maturidade: Discovered, Documented, Designed, Implemented, Tested, Certified/Homologated, Production, Deprecated.
+
+### 36.4 Regras para integração e fonte de verdade
+
+1. Definir fonte de verdade por entidade/campo, não apenas por sistema inteiro.
+2. Proibir sincronização bidirecional implícita; cada direção e campo exige regra explícita.
+3. Mapear IDs externos e internos com identidade estável e tenant-scoped.
+4. Preservar valores, moedas, timezone, unidades, status, códigos e semântica de origem.
+5. Usar inbox/outbox, idempotency keys, deduplicação e reconciliação periódica.
+6. Webhooks sinalizam mudanças; não presumir entrega única, ordenada ou completa.
+7. Polling deve usar cursores/checkpoints e backoff, respeitando quotas.
+8. Operações financeiras e de reserva exigem confirmação transacional e reconciliação.
+9. Nunca armazenar credenciais em configurações abertas, logs ou prompts.
+10. Desconexão/revogação deve interromper tarefas e preservar histórico auditável.
+
+### 36.5 Aprendizados concretos da auditoria inicial
+
+- **Omie:** API com catálogo amplo de serviços/operações; recomenda carga inicial por listagem, mudanças via webhook e consulta de detalhes. Possui limites e condições de plano. Bom candidato a conector ERP nativo.
+- **Bling:** API REST v3 com OAuth 2.0; processo de homologação para aplicações; limites divulgados pelo fornecedor e regras de bloqueio. Bom candidato para e-commerce/ERP, com homologação como gate.
+- **Conta Azul:** API REST com OAuth 2.0, escopos por empresa e limites por conta conectada. A documentação consultada indica restrições por plano e, no material técnico consultado, ausência de webhooks; projetar polling eficiente até confirmar o estado atual com o fornecedor.
+- **Asaas:** APIs para cobranças, Pix, boleto, cartão, assinaturas, split, subcontas e webhooks; candidato prioritário para cobrança e recebimento.
+- **Mercado Pago:** OAuth permite que a aplicação obtenha/renove tokens para operar em nome de vendedores; avaliar checkout, pagamentos, webhooks, marketplace/split e requisitos de cada produto antes de consolidar o adaptador.
+- **RD Station CRM:** API REST e webhooks; acesso e recursos variam por plano, e payloads de webhook possuem estrutura definida pelo fornecedor.
+- **WhatsApp Business Platform:** integração oficial com APIs, webhooks, políticas, limites e modelos de mensagem. Deve ser canal governado e não um bypass das políticas da Meta.
+- **Google Calendar:** push notifications por webhook HTTPS; canais expiram e notificações podem ser perdidas, portanto exige renovação de canais e sincronização de recuperação.
+- **WooCommerce:** REST API para dados de loja e Store API pública para recursos de carrinho/checkout sem expor dados sensíveis; credenciais e permissões dependem do usuário configurador.
+- **Correios:** catálogo combina APIs públicas acessíveis com login e APIs privadas que dependem de contrato/permissão.
+- **Compras.gov.br:** API pública de dados abertos com catálogo de módulos/endpoints e manual; útil para transparência, análise e inteligência de oportunidades, não equivale a autorização para operar processos de compra.
+- **Transferegov.br:** manual específico para integração de sistemas externos de compras eletrônicas; processo formal e condições próprias.
+- **NFS-e Nacional:** manuais atuais de APIs para contribuintes e municípios, compartilhamento e cadastro; oportunidade transversal, mas cada operação depende do papel, credenciamento e regra aplicável.
+- **RNDS:** REST/FHIR R4, credenciamento e autenticação; guias específicos por modelo. Não é uma API genérica aberta a qualquer consumidor.
+- **GOV.BR Identidade Digital:** integração é restrita a órgãos e entidades públicas elegíveis, solicitada por gestor público; não tratar Login Único como serviço OAuth aberto para qualquer SaaS privado.
+
+### 36.6 Priorização de portfólio
+
+A primeira onda deve equilibrar reutilização e capacidade de provar valor:
+- ERP/gestão: Omie, Bling, Conta Azul.
+- Cobrança/pagamentos: Asaas e Mercado Pago.
+- Comunicação: WhatsApp Business Platform e e-mail transacional.
+- Agenda/produtividade: Google Calendar e Microsoft Graph.
+- CRM/marketing: RD Station CRM.
+- Comércio: WooCommerce; avaliar Shopify, VTEX e Mercado Livre em onda posterior.
+- Logística: Correios e agregadores de frete após validar demanda.
+- Governo: Compras.gov.br dados abertos, Transferegov e NFS-e Nacional; GOV.BR apenas em parceria/contrato com órgão elegível.
+- Saúde: RNDS e sistemas municipais/estaduais, incluindo GERCON, sob credenciamento e autorização.
+
+A ordem final depende de entrevistas com clientes, análise de base instalada, viabilidade de credenciais, custo de suporte e economia unitária. O número de APIs ou endpoints, isoladamente, não determina prioridade.
+
+### 36.7 Política de produto
+
+- Catálogo de integrações com capacidades, pré-requisitos, planos, limitações e status de homologação.
+- Setup Assistant com OAuth seguro, validação de permissões, teste de conexão e diagnóstico.
+- Sandbox e dados sintéticos quando o fornecedor oferecer; quando não oferecer, ambiente de demonstração isolado e testes sem escrita destrutiva.
+- Versionamento de adaptadores e contratos, testes de regressão e rollout gradual.
+- Integração certificada/homologada somente quando houver aprovação formal do fornecedor/órgão.
+- Integrações comunitárias ou de terceiros identificadas como tal, sem prometer SLA que não controlamos.
+- Cada conector deve ser sustentável, observável, reversível e desconectável sem aprisionar dados do cliente.
+
+**Status:** auditoria documental inicial de múltiplos ecossistemas. Próxima evolução é validar cobertura por endpoint/operação, termos, custos, limites, requisitos de produção e demanda real; nenhuma integração deste inventário deve ser marcada como implementada por constar no Blueprint.
