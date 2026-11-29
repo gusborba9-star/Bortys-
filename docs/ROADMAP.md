@@ -2162,3 +2162,151 @@ For every module/agent release, capture:
 Do not build a separate AI agent, workflow engine, integration engine or duplicate knowledge platform solely for Start/Guide. Use the existing Bortys Assistant/AI Gateway where conversational interpretation is useful, while all consequential operations remain in deterministic, permission-checked services.
 
 **Status:** roadmap and acceptance gates specified. Implementation, customer usability, integration coverage, support reduction and time-to-value remain unproven until tested with real businesses.
+
+
+## 36. Global Experience System — Themes, Internationalization & Public-Sector White Label
+
+**Objective:** deliver a consistent universal interface while supporting user preferences, tenant branding and institutional presentation across private and public-sector deployments.
+
+### 36.1 P0 — Design-system and interface contracts
+
+- [ ] Inventory the shared interface surfaces: consumer/user experience, business workspace, employee workspace, Business Admin Panel, public pages and internal Bortys administration.
+- [ ] Define shared design tokens, component contracts, responsive behavior, accessibility states and navigation principles.
+- [ ] Separate shared information architecture and functional behavior from tenant-specific presentation.
+- [ ] Preserve role/permission-based workspace differences without creating customer-specific product forks.
+- [ ] Establish visual regression and accessibility test coverage for the shared component library.
+
+**Gate:** the same capability has consistent behavior across tenants and sectors; branding configuration cannot change authorization, navigation contracts or security boundaries.
+
+### 36.2 P0 — Light/dark/system themes
+
+- [ ] Implement Light, Dark and System modes.
+- [ ] Persist theme preference per user and synchronize across authenticated devices.
+- [ ] Define semantic tokens for text, surfaces, borders, status, charts, forms, overlays and focus states.
+- [ ] Validate contrast and accessibility independently of tenant brand colors.
+- [ ] Ensure white-label palettes use constrained, validated tokens rather than arbitrary CSS or scripts.
+- [ ] Test all major surfaces, responsive breakpoints and loading/error/empty states in both themes.
+
+**Gate:** no critical workflow, chart, notification or validation state becomes unreadable or ambiguous in either theme.
+
+### 36.3 P0 — Portuguese/English internationalization foundation
+
+- [ ] Externalize all interface strings, validation, notifications, emails, help and system-generated content.
+- [ ] Launch initial interface locales pt-BR and en.
+- [ ] Store language preference per user; allow organization defaults/recommendations without silently overriding user preference.
+- [ ] Separate language from timezone, currency, country, legal jurisdiction, tax rules and data residency.
+- [ ] Implement locale-aware date, time, number, pluralization and currency formatting.
+- [ ] Preserve timezone context for appointments and operational events.
+- [ ] Ground Bortys Assistant and Guide responses in the selected language and actual product state.
+- [ ] Establish translation review for legal, financial, public-sector and safety-sensitive content.
+
+**Gate:** no critical interface text is hard-coded; both locales pass functional, layout and terminology review across core journeys.
+
+### 36.4 P1 — Tenant white-label and institutional profiles
+
+- [ ] Extend Business Identity with validated logo, color, typography, terminology, domain and approved template settings.
+- [ ] Provide preview, versioning, publication approval and rollback.
+- [ ] Apply brand settings to entitled business workspace and customer-facing surfaces without changing shared functionality.
+- [ ] Define public-sector identity profiles at authority, department, unit and service levels where governance permits.
+- [ ] Support institutional profiles for UBS, UPA, public clinics, outpatient services and hospitals.
+- [ ] Define approval for official marks, public notices, emergency communications and authoritative institutional language.
+- [ ] Validate accessibility, mobile/low-bandwidth use and assistive technology compatibility.
+- [ ] Preserve mandatory legal, privacy, security and technology disclosures.
+
+**Gate:** a public or private tenant can apply its approved identity without a product fork; official branding cannot imply an endorsement or integration that has not been authorized and verified.
+
+### 36.5 P1 — Localization and experience quality
+
+- [ ] Add locale completeness, translation quality, layout overflow and user-reported terminology metrics.
+- [ ] Test screen readers, keyboard navigation, contrast, text expansion and reduced motion.
+- [ ] Test tenant asset isolation, brand rollback and cross-device preference persistence.
+- [ ] Add further locales only with translation ownership, support and legal review.
+
+**Delivery boundary:** theme, language and white-label are independent dimensions. Do not let tenant branding override per-user theme/language preferences or alter operational/legal settings. Public-sector visual profiles do not constitute system interoperability; each connector requires separate authorization and technical homologation.
+
+**Status:** architecture and roadmap specified. UI implementation, localization, accessibility qualification and public-sector profile validation remain pending.
+
+## 37. Bortys Platform Control Center & Central Policy Governance
+
+**Objective:** build the internal command environment and policy enforcement foundation required to operate a multi-tenant SaaS safely, commercially and at scale, while preserving strict separation from customer administration.
+
+### 37.1 P0 — Administration boundaries and security model
+
+- [ ] Define Bortys Platform Control Center as internal-only and Business Admin Panel as tenant-scoped.
+- [ ] Separate internal identity domain/roles from tenant memberships and permissions.
+- [ ] Define privileged roles and distinct view/configure/approve/execute permissions.
+- [ ] Require MFA, session controls, audit events and least privilege for internal operators.
+- [ ] Add negative tests proving tenant administrators cannot access global controls or other tenants.
+- [ ] Define purpose-bound, time-limited support access to tenant context.
+
+**Gate:** no tenant privilege can escalate into platform administration; every internal access to tenant data has a legitimate scope and audit trail.
+
+### 37.2 P0 — Control Center foundation
+
+- [ ] Build tenant/organization lifecycle and health view.
+- [ ] Build internal user/access administration and privileged-access review.
+- [ ] Expose module catalog, release/homologation state, entitlements and feature-flag status.
+- [ ] Integrate platform health, incident and service observability.
+- [ ] Add append-only administrative audit search and correlation.
+- [ ] Reuse existing identity, tenant, entitlement, module, billing and observability services; do not create parallel sources of truth.
+
+**Gate:** operators can diagnose and administer supported platform states through authorized services without unrestricted production database editing.
+
+### 37.3 P0 — Central Policy & Configuration Engine
+
+- [ ] Define typed, versioned policy schemas and deterministic precedence.
+- [ ] Support global, jurisdiction, plan, module, segment, deployment-mode and tenant-exception scopes.
+- [ ] Record owner, reason, approval, effective dates, prior version and change outcome.
+- [ ] Expose effective policy and provenance to enforcement services.
+- [ ] Keep security, tenant isolation, financial integrity and legal invariants outside tenant-overridable configuration.
+- [ ] Test conflicting rules, expiry, rollback, cache invalidation and concurrent updates.
+
+**Gate:** policy resolution is deterministic, explainable, testable and enforced server-side; configuration cannot execute arbitrary code or bypass invariant checks.
+
+### 37.4 P0/P1 — Feature, module and agent lifecycle
+
+- [ ] Define separate implementation, test, security-review, homologation, commercial-release, entitlement, tenant-activation and operational-health states.
+- [ ] Implement internal-only and allowlisted release controls.
+- [ ] Add plan/tenant targeting, staged rollout, canary, health gates, kill switch and rollback.
+- [ ] Enforce entitlement and usage limits in backend services.
+- [ ] Prevent registry presence or feature flags from being interpreted as proof of production readiness.
+
+**Gate:** only homologated and commercially released capabilities can be enabled for eligible tenants; emergency suspension does not disable unrelated services.
+
+### 37.5 P1 — Commercial and monetization administration
+
+- [ ] Manage versioned plans, prices, add-ons, quotas, credits, discounts and Enterprise contract terms.
+- [ ] Define effective dates, grandfathering, customer notice and acceptance rules.
+- [ ] Preserve active contract terms unless a valid contractual/legal process authorizes change.
+- [ ] Reconcile billing, subscription, usage ledger, payment provider and entitlements.
+- [ ] Implement refund/dispute review, approval, provider execution and reconciliation.
+- [ ] Require dual control for sensitive financial adjustments and high-value refunds.
+
+**Gate:** no silent retroactive price/entitlement change; every adjustment is attributable, approved and reconciled to the payment/billing source.
+
+### 37.6 P1 — Support, complaints, communications and incident operations
+
+- [ ] Implement complaint/report intake, classification, assignment, evidence, investigation, decision, appeal and closure.
+- [ ] Implement support tickets, SLA, escalation and authorized tenant context.
+- [ ] Target announcements by global scope, segment, plan, tenant, role or incident.
+- [ ] Version terms/policies, approvals, effective dates and acceptance evidence.
+- [ ] Correlate incidents with affected tenants/modules/connectors/providers and customer communications.
+- [ ] Require human review for consequential complaint, enforcement and dispute decisions.
+
+**Gate:** cases are traceable end-to-end; evidence and decisions are preserved; communications reach only intended audiences.
+
+### 37.7 P0 security gate and P1 operational qualification
+
+- [ ] Separate view, configure, approve and execute privileges.
+- [ ] Apply dual control to critical global, financial, access and destructive actions.
+- [ ] Add time-bounded break-glass access, justification, alerts and post-event review.
+- [ ] Mask sensitive data by default and log purpose-bound access.
+- [ ] Document rollback or compensating action for each critical operation.
+- [ ] Pen-test internal privilege boundaries and cross-tenant isolation.
+- [ ] Measure administrative action failure, policy propagation, incident response, refund reconciliation and support outcomes.
+
+**Gate:** privileged actions are authorized and audited; critical actions have approval and recovery procedures; no direct unrestricted database editing is exposed to operators.
+
+**Delivery sequence:** P0 administration boundaries, security, audit, policy schemas and core tenant/module/health views; P1 monetization, complaints, refunds, support, communications and advanced rollout operations. The Control Center is not considered implemented by the existence of static screens; each operation must be connected to tested domain services.
+
+**Status:** architecture, scope and acceptance gates specified. Implementation, security qualification and operational readiness remain pending.
