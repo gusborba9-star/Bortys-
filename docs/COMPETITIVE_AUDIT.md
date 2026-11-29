@@ -1124,3 +1124,133 @@ A capacidade técnica de integrar não demonstra aptidão para vencer ou executa
 - Ministério da Saúde — FAQ RNDS e credenciamento: https://webatendimento.saude.gov.br/faq/rnds
 - Ministério da Saúde — Portaria GM/MS nº 7.495/2025: https://bvsms.saude.gov.br/bvs/saudelegis/gm/2025/prt7495_05_08_2025.html
 - Prefeitura de Porto Alegre — modernização da infraestrutura do Complexo Regulador (24/02/2026): https://prefeitura.poa.br/procempa/noticias/procempa-inicia-modernizacao-da-infraestrutura-que-hospeda-sistema-do-complexo
+
+## 17. Auditoria transversal de ecossistemas de integração — público e privado
+
+**Data da coleta documental:** 28/11/2026.  
+**Escopo:** auditoria inicial de múltiplos ecossistemas, priorizando documentação oficial de fornecedores e governo. Os achados abaixo identificam viabilidade documental, não atestam integração implementada, homologada ou disponível em produção na Bortys.
+
+### 17.1 Matriz multissetorial inicial
+
+| Ecossistema | Alvos avaliados | Evidência/capacidade encontrada | Estratégia inicial | Observação crítica |
+|---|---|---|---|---|
+| ERP/gestão | Omie | API com catálogo amplo; webhooks; carga inicial + eventos + consulta de detalhe | Nativo candidato | Quotas, pacote de API e operação por aplicativo/empresa |
+| ERP/gestão | Bling | REST API v3, OAuth 2.0 e homologação de aplicações | Nativo candidato | Limites e homologação precisam integrar o planejamento |
+| ERP/gestão | Conta Azul | REST, OAuth 2.0, escopos por empresa e rate limit documentado | Nativo candidato | Acesso varia por plano; documentação consultada informa ausência de webhooks, exigindo polling eficiente até confirmação |
+| Financeiro/pagamentos | Asaas | Cobranças, Pix, boleto, cartão, assinaturas, split, subcontas e webhooks | Nativo candidato | Separar pagamento Bortys próprio de pagamento do cliente; ledger e reconciliação |
+| Financeiro/pagamentos | Mercado Pago | OAuth para operar em nome de vendedores e APIs de pagamento | Nativo ou adaptador especializado | Avaliar checkout, marketplace, split, webhooks, KYC e responsabilidades por produto |
+| CRM/marketing | RD Station CRM | API REST e webhooks com recursos dependentes de plano | Nativo candidato ou Unified API | Payload fixo e escopos/plano precisam ser mapeados |
+| Comunicação | WhatsApp Business Platform | APIs, webhooks, políticas, limites e modelos oficiais | Nativo estratégico | Políticas da Meta, templates, opt-in, custos e qualidade do número |
+| Agenda/produtividade | Google Calendar | API e push notifications por canais HTTPS | Nativo candidato | Canais expiram e notificações podem ser perdidas; renovação e sync de recuperação obrigatórios |
+| Comércio | WooCommerce | REST API administrativa e Store API pública para recursos de storefront | Nativo candidato | Não confundir Store API pública com acesso a dados privados de loja |
+| Logística | Correios | APIs públicas e privadas; privadas exigem contrato/permissão | Nativo/arquivo conforme caso | Disponibilidade varia por produto e contrato |
+| Governo — compras | Compras.gov.br | API pública de dados abertos com catálogo de endpoints e manual | Conector de dados | Dados abertos não autorizam ações transacionais em processos de compra |
+| Governo — compras | Transferegov.br | Manual de integração de sistemas externos de compras eletrônicas | Adaptador condicionado | Processo formal, escopo e credenciamento precisam ser confirmados |
+| Governo — identidade | GOV.BR Identidade Digital | Integração formal para órgãos públicos elegíveis, por solicitação de gestor | Não oferecer como OAuth privado genérico | Setor privado não pode simplesmente conectar qualquer SaaS ao Login Único |
+| Governo — fiscal | NFS-e Nacional | Manuais de APIs de contribuintes e municípios, ADN e CNC; documentação atualizada em nov. 2026 | Conector fiscal por papel | Exige mapear papel, credenciamento e regras do município/ambiente |
+| Saúde pública | RNDS | Serviços RESTful e HL7 FHIR R4; credenciamento e autenticação | Nativo especializado | Não é API aberta de acesso irrestrito |
+| Saúde pública municipal | GERCON/GERINT/GERPAC | Fluxo documentado de chaves, homologação e aprovação de produção | Adaptador sob autorização | Acesso vinculado a estabelecimento e autoridade responsável |
+| Identidade/calendário | Microsoft Graph | Ecossistema a aprofundar na etapa de validação | Nativo candidato | Confirmar scopes, change notifications, licenciamento e limites por workload |
+| Comércio | Shopify/VTEX/Mercado Livre | Candidatos para próxima rodada de validação documental por API e modelo de app | A decidir | Não marcar como auditados em profundidade nesta rodada |
+
+### 17.2 Descobertas técnicas e comerciais
+
+**Omie**
+A documentação oficial apresenta 637 operações em 193 serviços. A jornada recomendada é autenticar, carregar dados existentes uma vez, receber mudanças por webhook e consultar detalhes quando necessário. A documentação alerta para quotas, erros 403/406/425/429/503 e condições de plano. Isso favorece um adaptador com fila, backoff, rate limiter por conexão, cursor/checkpoint e reconciliação, em vez de polling indiscriminado.
+
+**Bling**
+A API v3 é REST e usa OAuth 2.0. O fornecedor exige homologação de aplicações parceiras e divulga limites de frequência e volume, além de regras de bloqueio de IP. O roadmap precisa prever homologação e teste de quota antes de prometer sincronização em tempo real.
+
+**Conta Azul**
+A documentação atual consultada informa OAuth 2.0, acesso por empresa autorizadora e restrições de disponibilidade por plano. O portal técnico consultado documenta limite de 600 chamadas por minuto e 10 por segundo por conta conectada e informa ausência de webhooks no estado documentado. Isso exige polling com checkpoints, backoff e reconciliação, sem prometer evento instantâneo. Como páginas comerciais e técnicas podem divergir ou evoluir, confirmar escopos e eventos com o fornecedor antes do desenho final.
+
+**Asaas e Mercado Pago**
+Asaas oferece recursos financeiros amplos e webhooks, sendo candidato forte para cobrança, assinaturas e recebimentos. Mercado Pago permite OAuth em nome de vendedores. Os dois não devem ser abstraídos como se tivessem o mesmo modelo de marketplace, split, liquidação, estorno, chargeback, KYC ou responsabilidade financeira. O Payment Adapter deve expor um modelo canônico e preservar capacidades específicas do provedor.
+
+**RD Station CRM**
+A API v2 é REST e o fornecedor documenta webhooks para entidades como negociações, fontes e campanhas. A disponibilidade de funcionalidades depende do plano e o payload do webhook é definido pelo fornecedor. Bortys deve manter mapeamento de campos customizados e versão do contrato.
+
+**WhatsApp Business Platform**
+A plataforma oficial oferece API, webhooks, políticas, códigos de erro e limites. A integração deve contemplar opt-in, templates, janela e categorias de mensagem conforme política vigente, qualidade do número, gestão de modelos, opt-out, custos, auditoria e fallback para outros canais. Não depender de automação não oficial baseada em WhatsApp Web.
+
+**Google Calendar**
+A API suporta push notifications via webhook HTTPS. Canais são associados a usuário/recurso e possuem expiração; notificações não são garantia de entrega completa. O conector deve renovar canais, executar sincronização incremental de recuperação e reconciliar alterações ausentes. Agenda não deve ser tratada como transação de reserva exclusiva: Bortys precisa revalidar disponibilidade em seu próprio motor ou no sistema que detém a fonte de verdade.
+
+**WooCommerce**
+A REST API permite operações sobre dados administrativos; Store API expõe endpoints públicos de storefront e não dados sensíveis de clientes. A Bortys deve separar credenciais administrativas de experiência pública, aplicar permissões mínimas e não confundir carrinho público com autoridade para alterar pedidos privados.
+
+**Correios**
+O próprio fornecedor distingue APIs públicas, acessíveis com login Meu Correios, de APIs privadas condicionadas a contrato ou permissão específica. A matriz deve manter capacidades e custos por serviço logístico, sem assumir acesso universal.
+
+**Compras.gov.br e Transferegov**
+Compras.gov.br mantém API pública de dados abertos, manual e documentação interativa de endpoints. Isso pode alimentar pesquisa, inteligência de mercado, análise de compras e oportunidades para clientes; não confere à Bortys autorização para representar órgão ou enviar propostas. Transferegov publica manual de integração de sistemas externos de compras eletrônicas. O fluxo e a elegibilidade precisam ser verificados para cada uso.
+
+**GOV.BR Identidade Digital**
+A documentação oficial restringe a integração a órgãos e entidades públicas elegíveis, formalizada por gestor público; para municípios, há requisito de adesão à Rede Nacional de Governo Digital. FAQ oficial declara que o setor privado não pode integrar-se diretamente ao ecossistema de identidade. Portanto, a Bortys pode fornecer software a um órgão e apoiar uma integração contratada e conduzida por esse órgão, mas não anunciar um conector privado genérico de Login Único GOV.BR.
+
+**NFS-e Nacional**
+O portal oficial publicou documentação atualizada em 25/11/2026, com manuais de API para contribuintes e municípios, ADN, CNC e esquemas. É oportunidade fiscal transversal, mas exige mapear o papel do integrador (contribuinte, município, sistema emissor ou compartilhador), credenciamento, ambiente e cobertura municipal.
+
+**RNDS**
+O guia de implementação ativo a partir de 25/11/2026 descreve web services RESTful e FHIR R4, com credenciamento e autenticação. Guias específicos recentes incluem REDFM e RIRA. O acesso e a operação dependem do processo formal e do modelo de informação, não apenas da compatibilidade FHIR.
+
+### 17.3 O que a Bortys deve evitar
+
+1. Não declarar uma API como aberta quando exige plano, aprovação, contrato ou credencial institucional.
+2. Não confundir API de dados abertos com permissão de escrita/transação.
+3. Não oferecer GOV.BR Login como integração privada irrestrita.
+4. Não fazer polling agressivo quando há webhooks, nem assumir que webhooks são completos.
+5. Não abstrair provedores financeiros a ponto de apagar semântica de liquidação, split, estorno, chargeback e KYC.
+6. Não prometer sincronização em tempo real onde a fonte só permite polling.
+7. Não sincronizar bidirecionalmente sem fonte de verdade e regras de conflito.
+8. Não usar RPA, scraping ou acesso direto a bancos como substituto de autorização e APIs.
+9. Não incluir conector de terceiro sem análise de licença, SLA, custo, privacidade e saída.
+10. Não marcar integração como certificada/homologada sem evidência formal.
+
+### 17.4 Ranking preliminar de descoberta
+
+**Onda A — maior potencial transversal**
+1. Asaas — cobrança, Pix, boleto, assinatura e webhooks.
+2. Omie — ERP, vendas, serviços, estoque e financeiro.
+3. WhatsApp Business Platform — canal de relacionamento com ampla aplicabilidade.
+4. Bling — ERP/e-commerce e logística para PMEs.
+5. Conta Azul — ERP/financeiro para PMEs.
+6. Google Calendar — agenda e disponibilidade, com ressalvas de sincronização.
+7. Mercado Pago — pagamentos e vendedores/marketplace.
+8. RD Station CRM — CRM, leads e automação.
+
+**Onda B — ecossistemas complementares**
+9. WooCommerce — comércio digital.
+10. Correios — logística e rastreamento.
+11. NFS-e Nacional — fiscal e prestação de serviços.
+12. Microsoft Graph — produtividade e calendário corporativo.
+13. Compras.gov.br — dados públicos e inteligência de compras.
+14. Transferegov — integração de compras eletrônicas condicionada.
+15. RNDS/GERCON — saúde pública regulada e credenciada.
+
+Este ranking é de prioridade de investigação, não ordem definitiva de desenvolvimento. Deve ser ajustado por entrevistas, base instalada, volume transacional, CAC evitado, horas economizadas, margem de suporte e condições de acesso.
+
+### 17.5 Fontes oficiais consultadas
+
+- Omie API e catálogo: https://api.omie.com.br/docs e https://api.omie.com.br/docs/apis
+- Omie Webhooks: https://api.omie.com.br/docs/webhooks
+- Bling Developers API: https://developer.bling.com.br/bling-api
+- Bling homologação e limites: https://ajuda.bling.com.br/hc/pt-br/articles/360040637674-Como-integrar-via-API-no-Bling
+- Conta Azul API: https://developers.contaazul.com/introduction
+- Conta Azul OAuth e acesso: https://ajuda.contaazul.com/hc/pt-br/articles/360028922991-Integra%C3%A7%C3%A3o-API-como-come%C3%A7ar-a-desenvolver-uma-integra%C3%A7%C3%A3o
+- Asaas API: https://docs.asaas.com/docs/visao-geral
+- Mercado Pago OAuth: https://www.mercadopago.com.br/developers/pt/reference/authentication/oauth/overview
+- RD Station CRM API: https://developers.rdstation.com/reference/crm-v2-introduction
+- RD Station Webhooks: https://developers.rdstation.com/reference/crm-v2-webhooks
+- WhatsApp Business Developer Hub: https://whatsappbusiness.com/pt-br/developers/developer-hub/
+- Google Calendar Push: https://developers.google.com/workspace/calendar/api/guides/push
+- WooCommerce REST API: https://developer.woocommerce.com/docs/apis/rest-api/
+- Correios Developers: https://www.correios.com.br/atendimento/developers/
+- Compras.gov.br API: https://www.gov.br/compras/pt-br/cidadao/portal-de-dados-abertos/documentacao-interativa-da-api-de-dados-abertos
+- Transferegov API: https://www.gov.br/transferegov/pt-br/sobre/apis-integracao/sistemas-de-compras
+- GOV.BR Identidade Digital: https://www.gov.br/governodigital/pt-br/identidade/identidade-digital-para-gestores-publicos/duvidas-frequentes-do-ecossistema-da-identidade-digital-gov-br
+- NFS-e documentação atual: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual
+- RNDS Guia de Implementação: https://fhir.saude.gov.br/pt-BR/index.html
+- RNDS Integração: https://fhir.saude.gov.br/pt-BR/integracao.html
+
+**Limite desta rodada:** Shopify, VTEX, Mercado Livre, Microsoft Graph, bancos/Open Finance, SEI, SIAFIC, plataformas de RH/folha, assinatura digital e fornecedores verticais foram identificados como alvos de aprofundamento, mas não foram auditados em nível de endpoint nesta rodada. Permanecem na fila, sem status de integração validada.
