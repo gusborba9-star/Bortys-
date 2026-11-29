@@ -1866,3 +1866,115 @@ A Bortys poderá usar componentes externos como motores de execução, autentica
 
 **Status:** arquitetura proposta. Não significa que conectores, SDK, marketplace, runtimes ou assistente de configuração estejam implementados ou homologados.
 
+## 35. Public Sector Interoperability & Government Deployment
+
+**Objetivo:** permitir que a Bortys seja contratada por empresas privadas e, futuramente, por órgãos e entidades públicas, sem criar uma plataforma paralela. Esta seção especifica preparação arquitetural e requisitos de produto; não declara habilitação para contratação pública, integração homologada ou conformidade certificada.
+
+### 35.1 Princípio: um Core, perfis de implantação e governança
+
+A Bortys manterá um único Core, com perfis de implantação configuráveis:
+- **Business:** empresas privadas e prestadores.
+- **Public:** órgãos, secretarias, autarquias, fundações e entidades públicas.
+- **Enterprise:** grandes organizações, grupos e redes complexas.
+
+Os perfis não são forks nem produtos independentes. Podem ativar políticas específicas de identidade, segregação, auditoria, retenção, residência, disponibilidade, suporte, integração, acessibilidade e gestão contratual. A ativação de um perfil não substitui análise jurídica, edital, contrato, habilitação técnica ou requisitos particulares do órgão.
+
+### 35.2 Government Integration Framework
+
+O Bortys Integration Fabric deverá suportar integração governamental por capacidades verificadas, não por promessa genérica de compatibilidade.
+
+Caminhos de integração, em ordem preferencial:
+1. API/web service oficial, com credencial, escopo e autorização institucional.
+2. Webhooks/eventos oficiais quando disponíveis.
+3. Exportação/importação estruturada e agendada, com validação, proveniência e reconciliação.
+4. Agente local para sistemas legados, somente com autorização formal, manifesto restrito e trilha de auditoria.
+5. Acesso direto a banco de dados apenas quando expressamente autorizado pelo controlador/operador e tecnicamente aprovado; nunca presumir acesso por ser sistema público.
+6. RPA apenas como exceção temporária, com análise de risco e sem contornar controles de acesso.
+
+Cada conector governamental terá Capability Matrix por órgão, sistema, versão, ambiente e credencial, cobrindo autenticação, autorização, leitura/escrita, operações, eventos, limites, dados, homologação, suporte, dependências contratuais e restrições de uso.
+
+### 35.3 Government Identity, Security & Data Governance
+
+Requisitos adicionais:
+- identidade institucional e identidade técnica de integração separadas da identidade do usuário humano;
+- autenticação forte, certificados digitais e federação de identidade quando exigidos pelo sistema;
+- segregação por órgão, secretaria, unidade, contrato, ambiente e finalidade;
+- privilégio mínimo e escopos aprovados pelo órgão controlador;
+- registro de quem autorizou, quem executou, em nome de qual órgão, com qual finalidade e quais dados/ações foram envolvidos;
+- criptografia, rotação e revogação de credenciais;
+- homologação separada de produção e promoção controlada;
+- trilha de auditoria protegida contra alteração;
+- retenção, descarte, exportação e resposta a incidentes conforme lei, política pública e contrato;
+- classificação de dados e controles reforçados para dados pessoais sensíveis;
+- acessibilidade, disponibilidade, continuidade, backup, recuperação e suporte conforme edital/contrato.
+
+A Bortys não presume que consentimento seja a base legal adequada para todo tratamento público. Finalidade, competência, atribuição de controlador/operador e base legal devem ser estabelecidas pelo órgão e avaliadas juridicamente, observando LGPD e legislação aplicável.
+
+### 35.4 Public Sector Data & Process Interoperability
+
+O modelo de integração deverá preservar identificadores, códigos, classificações e semântica do sistema de origem. Para cada fluxo, documentar:
+- sistema de origem e sistema de destino;
+- controlador, operador e responsável técnico;
+- finalidade e base legal informadas pelo órgão;
+- entidades, campos, classificações e identificadores;
+- fonte de verdade por domínio;
+- direção e frequência de sincronização;
+- regras de conflito, correção, exclusão e reconciliação;
+- trilha de auditoria e retenção;
+- contrato de API/schema e versão;
+- ambiente e evidências de homologação.
+
+Padrões e formatos governamentais serão incorporados conforme o domínio e a especificação oficial aplicável, sem assumir que um único padrão resolva todos os setores. Em saúde, avaliar RNDS, HL7 FHIR, modelos nacionais de informação, CNES, CNS e sistemas de regulação. Em outros domínios, avaliar padrões e serviços oficiais de identidade, documentos, processos, finanças, compras, transferências e dados abertos.
+
+### 35.5 Caso de referência: Porto Alegre / RS — GERCON e ecossistema municipal de saúde
+
+A pesquisa pública identificou um caso concreto de integração que deverá orientar a avaliação de conectores públicos:
+
+- A Prefeitura de Porto Alegre informa que o Complexo Regulador da Saúde é desenvolvido pela Secretaria Municipal de Saúde em parceria com a Procempa e reúne GERCON, GERINT e GERPAC.
+- GERCON gerencia solicitações, filas, consultas e exames ambulatoriais. O FAQ municipal Gercon APS (julho de 2025) descreve a Agenda APS para disponibilidades de profissionais de Medicina, Enfermagem, Odontologia e, em unidades que dispõem do profissional, Farmácia, incluindo consultas de demanda espontânea, programadas e agendadas.
+- O ecossistema municipal também inclui DIS e Sentinela. O Prontuário do Cidadão reúne dados de diferentes sistemas e controla o acesso profissional por perfil e contexto assistencial; o acesso do cidadão utiliza autenticação GOV.BR.
+- A Procempa publicou características técnicas históricas do GERCON, incluindo Java, AngularJS, Keycloak e Oracle, além de integrações com sistemas municipais/estaduais. Esses dados são referências documentais datadas, não garantia da arquitetura atual.
+- O fórum técnico estadual de integrações GERINT/GERCON documenta fluxo de solicitação de chaves, termos, acesso à homologação, testes com dados inseridos no ambiente e posterior solicitação de produção mediante evidências. A página disponibilizou referência a um manual GERCON - Serviços de Integração versão 6.9 em dezembro de 2025. A existência de manual e fluxo de chaves não significa API pública aberta ou acesso automático; credenciais e habilitação dependem do estabelecimento e da autoridade responsável.
+
+**Implicação de produto:** a Bortys não deve substituir GERCON, Agenda APS ou Prontuário do Cidadão. A oportunidade está em integrar fluxos administrativos e de continuidade autorizados, reduzir retrabalho e oferecer acompanhamento operacional complementar, respeitando o sistema oficial como fonte de verdade nos domínios que lhe pertencem. Qualquer dado clínico ou ação assistencial requer autorização, finalidade, escopo e governança específicos. A Bortys não toma decisões clínicas nem altera filas, prioridades ou agendamentos regulados sem autorização e contrato explícitos.
+
+### 35.6 Saúde pública: padrões e limites
+
+Para integrações com saúde pública:
+- avaliar RNDS e os guias oficiais de implementação, que descrevem credenciamento e serviços web e especificações baseadas em HL7 FHIR R4;
+- avaliar e-SUS Regulação, SISREG e os modelos de informação de regulação aplicáveis;
+- não presumir que o sistema municipal utilize e-SUS APS como sistema primário apenas porque integra com a RNDS;
+- não acessar diretamente bancos de sistemas governamentais sem autorização expressa;
+- separar dado administrativo, operacional e clínico;
+- exigir finalidade, minimização, controle contextual, auditoria e retenção;
+- não usar a IA para diagnóstico, prescrição, classificação clínica autônoma ou alteração de prioridade regulatória.
+
+### 35.7 Public Sector Deployment & Contract Readiness
+
+A preparação para contratação pública é uma frente distinta da conectividade técnica. O produto deverá poder demonstrar, conforme o objeto e o edital:
+- arquitetura, escopo e limites do serviço;
+- matriz de requisitos e evidências;
+- segurança, privacidade, continuidade e recuperação;
+- acessibilidade e interoperabilidade;
+- níveis de serviço, suporte, incidentes e manutenção;
+- portabilidade, exportação e encerramento contratual;
+- subcontratados, dependências, licenças e localização do tratamento;
+- documentação, treinamento, implantação e critérios de aceite;
+- métricas de desempenho e relatórios auditáveis.
+
+Não declarar conformidade, certificação, habilitação ou atendimento a edital sem evidência verificável. A estratégia comercial deverá mapear requisitos da Lei 14.133/2021, LGPD, LAI, normas setoriais e regras específicas do ente contratante com assessoria jurídica especializada.
+
+### 35.8 Decisões arquiteturais
+
+1. Um único Core Bortys com perfis Business, Public e Enterprise.
+2. Government Connector Framework como especialização do Integration Fabric, sem novo motor de integração.
+3. API oficial e homologação como caminho preferencial; agente local apenas quando autorizado e necessário.
+4. Capacidade e limitações de cada integração publicadas na Capability Matrix.
+5. Segregação por órgão, unidade, contrato, ambiente e finalidade.
+6. Auditoria de identidade humana, identidade técnica, autorização, dados e ação.
+7. Preservar sistemas públicos como fontes de verdade quando designados pelo órgão.
+8. Não confundir interoperabilidade com permissão de acesso, nem integração técnica com habilitação para contratação.
+9. Não prometer conectores governamentais antes de autorização, documentação, testes e homologação.
+10. Priorizar conectores reutilizáveis entre órgãos e municípios, sem ignorar variações locais.
+
+**Status:** especificação proposta com estudo de caso documental GERCON/Porto Alegre. Não há integração Bortys–GERCON implementada, autorizada ou homologada.
