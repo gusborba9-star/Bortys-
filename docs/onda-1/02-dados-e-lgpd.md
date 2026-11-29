@@ -16,6 +16,8 @@ A classe de cada campo está em [`schema-registry.json`](../../contracts/schema-
 ## Papéis propostos (a validar)
 - Dados dos clientes de cada empresa: a empresa é controladora; a Bortys, operadora.
 - Dados de conta, cobrança e segurança da plataforma: a Bortys é controladora.
+- Conta com mais de uma empresa legal: clientes ficam separados por empresa legal; quem tem papel na conta inteira vê todas. Papéis e eventual compartilhamento entre elas precisam de validação jurídica.
+- Razão social e CNPJ de empresário individual ou MEI podem identificar uma pessoa: nome, raiz e CNPJ são classificados como dado pessoal.
 
 ## Requisitos
 | # | Requisito | Situação |

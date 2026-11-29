@@ -202,7 +202,10 @@ def test_platform_operations_require_staff_role_and_mfa(db, a):
     sql = "select public.platform_set_tenant_status(%s, 'suspended', 'tentativa indevida')"
     for user, aal in [(a["owner"], "aal2"), (PLATFORM, "aal1"), (SUPPORT, "aal2"), (None, "aal2")]:
         db.fails("42501", user, sql, [a["tenant"]], aal=aal)
-    for call in ["select public.platform_provision_tenant('x', 'x', gen_random_uuid())",
+    for call in ["select public.platform_provision_tenant('x', 'x', gen_random_uuid(), 100, 100, 100)",
+                 "select public.platform_set_limits(gen_random_uuid(), 100, 100, 100, 'ataque')",
+                 "select public.platform_usage(gen_random_uuid(), now() - interval '1 day', now())",
+                 "select public.platform_shared_tax_roots()",
                  "select public.platform_set_module_lifecycle('crm', 'designed', 'ataque')",
                  "select public.platform_set_module_rollout('crm', 'none', true, 'ataque')",
                  "select public.platform_allow_module(gen_random_uuid(), 'crm', true)",

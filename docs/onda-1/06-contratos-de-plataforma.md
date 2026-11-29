@@ -3,7 +3,8 @@
 ## Contratos mínimos congelados (v1)
 | Contrato | Tabelas |
 |---|---|
-| Identidade e vínculos | `tenants`, `units`, `memberships`, `roles` |
+| Identidade e vínculos | `tenants`, `legal_entities`, `units`, `memberships`, `roles` |
+| Contratado e uso | `tenant_limits`, `quota_events` |
 | Cliente | `customers`, `customer_assets`, `consent_records` |
 | Catálogo | `catalog_items` |
 | Solicitação e orçamento | `service_requests`, `quotes`, `quote_lines` |
@@ -23,7 +24,9 @@
 - Configuração é dado validado; nunca código executável.
 
 ## Avaliação de permissão
-`permitido = autenticado ∧ vínculo ativo ∧ empresa ativa ∧ permissão (empresa ou unidade) ∧ [para escrita] módulo habilitado`. Na dúvida, nega.
+`permitido = autenticado ∧ vínculo ativo ∧ conta ativa ∧ permissão (conta, empresa legal ou unidade) ∧ [para escrita] módulo habilitado ∧ unidade ou empresa legal ativa`. Na dúvida, nega.
+
+Criar unidade, acesso ou empresa legal exige ainda vaga contratada ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
 
 ## Eventos
 Envelope v1 e regras do [ADR-0004](adr/ADR-0004-eventos-e-idempotencia.md). Hoje emitidos: `<entidade>.status_changed`, sem dado pessoal. Novos tipos declaram versão, produtor, consumidores e esquema do conteúdo.

@@ -7,7 +7,7 @@ drop table if exists
   public.tenant_modules, public.tenant_entitlements, public.module_allowlist, public.module_dependencies,
   public.modules, public.idempotency_keys, public.inbox_events, public.outbox_events, public.audit_events,
   public.platform_staff, public.role_assignments, public.role_permissions, public.roles, public.permissions,
-  public.memberships, public.units, public.tenants
+  public.memberships, public.quota_events, public.tenant_limits, public.units, public.legal_entities, public.tenants
 cascade;
 
 do $$
@@ -19,7 +19,8 @@ begin
       and p.proname in ('platform_provision_tenant', 'platform_set_tenant_status', 'platform_set_module_lifecycle',
         'platform_set_module_rollout', 'platform_allow_module', 'platform_set_entitlement',
         'platform_replay_event', 'create_unit', 'invite_member', 'accept_invitation', 'set_membership_status',
-        'save_role', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
+        'save_role', 'platform_set_limits', 'platform_usage', 'create_legal_entity', 'update_legal_entity',
+        'set_unit_active', 'set_unit_tax_id', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event')
   loop
     execute format('drop function %s', f.sig);

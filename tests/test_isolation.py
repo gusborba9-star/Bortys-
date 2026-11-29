@@ -55,7 +55,7 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     read = {"select"}
     expected = {t: read for t in ["tenants", "units", "memberships", "permissions", "roles", "role_permissions",
                 "role_assignments", "audit_events", "modules", "module_dependencies", "tenant_entitlements",
-                "tenant_modules"]}
+                "tenant_modules", "legal_entities", "tenant_limits", "quota_events"]}
     append = {"select", "insert"}
     for t in ["consent_records", "messages", "stock_items", "stock_movements", "ledger_entries"]:
         expected[t] = append
@@ -71,13 +71,15 @@ def test_function_surface_is_exactly_the_expected(db):
             """select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                where n.nspname in ('public', 'app') and has_function_privilege(%s, p.oid, 'execute')""", [role])}
 
-    helpers = {f"app.{n}" for n in ["claims", "uid", "member_active", "has_perm", "has_perm_any", "belongs",
-                                    "module_visible", "module_enabled"]}
+    helpers = {f"app.{n}" for n in ["claims", "uid", "member_active", "has_perm", "has_perm_any", "has_perm_entity",
+                                    "is_owner", "belongs", "module_visible", "module_enabled"]}
     rpcs = {f"public.{n}" for n in [
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
         "create_unit", "invite_member", "accept_invitation", "set_membership_status", "save_role", "assign_role",
-        "unassign_role", "set_tenant_module"]}
+        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage",
+        "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_active",
+        "set_unit_tax_id"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}
@@ -170,10 +172,18 @@ def test_cannot_move_own_rows_into_another_company(db, a, b):
 
 
 def test_database_refuses_cross_company_links_even_without_rls(db, a, b):
-    db.admin_fails("23503", """insert into public.service_requests (tenant_id, unit_id, customer_id, summary)
-                               values (%s, %s, %s, 'x')""", [a["tenant"], a["unit"], b["customer"]])
-    db.admin_fails("23503", """insert into public.service_requests (tenant_id, unit_id, customer_id, summary)
-                               values (%s, %s, %s, 'x')""", [a["tenant"], b["unit"], a["customer"]])
+    sql = """insert into public.service_requests (tenant_id, unit_id, customer_id, summary, legal_entity_id)
+             values (%s, %s, %s, 'x', %s)"""
+    entity = db.admin("select legal_entity_id from public.units where id = %s", [a["unit"]])[0][0]
+    forged = [[a["tenant"], a["unit"], b["customer"], entity], [a["tenant"], b["unit"], a["customer"], entity]]
+    # com o gatilho que deriva a empresa legal: sem origem válida, nada entra
+    for params in forged:
+        with pytest.raises(psycopg.errors.IntegrityError):
+            db.admin(sql, params)
+    # sem ele, as chaves estrangeiras sozinhas ainda recusam
+    db.admin("alter table public.service_requests disable trigger a0_entity")
+    for params in forged:
+        db.admin_fails("23503", sql, params)
 
 
 def test_triggers_do_not_reveal_other_company_records(db, a, b):

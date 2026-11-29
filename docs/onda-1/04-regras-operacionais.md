@@ -58,6 +58,10 @@ Cada caso vira teste na onda que implementar a regra. **✔** = já coberto no m
 | Caixa | soma das formas diferente do total | venda não fecha |
 | Caixa | estorno com caixa já fechado | lança no caixa aberto, referenciando a venda |
 | Livro | mesmo fato duas vezes ou estorno repetido ✔ | recusa |
+| Contrato | duas criações disputando a última vaga ✔ | só uma vence |
+| Contrato | convite pendente ou acesso suspenso para liberar vaga ✔ | continua ocupando |
+| Unidade | gravação durante ou depois da desativação ✔ | recusada; histórico legível |
+| Empresa legal | usar cliente de outra empresa legal ✔ | invisível e sem ligação possível |
 | Importação | arquivo repetido ou interrompido | não duplica; retoma ou reverte |
 | Importação | registro alterado depois do lote | não é revertido; aparece na lista |
 | Busca | permissão revogada | resultado some na consulta seguinte |

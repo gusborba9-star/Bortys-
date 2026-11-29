@@ -96,7 +96,8 @@ def insert(db, user, table, values):
 
 
 def seed_company(db, slug, owner):
-    t = str(db.platform("select public.platform_provision_tenant(%s, %s, %s)",
+    # quantidades de teste, folgadas; os limites têm testes próprios
+    t = str(db.platform("select public.platform_provision_tenant(%s, %s, %s, 10, 60, 3)",
                         [f"Empresa {slug}", slug, owner])[0][0])
     d = {"tenant": t, "owner": owner}
     d["unit"] = str(db.one(owner, "select public.create_unit(%s, 'Matriz')", [t]))

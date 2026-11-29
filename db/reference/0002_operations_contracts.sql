@@ -14,21 +14,26 @@ insert into public.module_dependencies (module_key, depends_on) values
 
 -- ───────────────────────── cadastros ─────────────────────────
 
+-- O cliente pertence a uma empresa legal; não é compartilhado com outra empresa da mesma conta.
 create table public.customers (
   tenant_id  uuid not null references public.tenants (id),
   id         uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   name       text not null check (length(btrim(name)) between 1 and 200),
   phone      text check (length(phone) <= 40),
   email      text check (length(email) <= 254),
   status     text not null default 'active',
   created_at timestamptz not null default now(),
-  primary key (tenant_id, id)
+  primary key (tenant_id, id),
+  unique (tenant_id, legal_entity_id, id),
+  foreign key (tenant_id, legal_entity_id) references public.legal_entities (tenant_id, id)
 );
 
 -- Item atendido: animal, equipamento, veículo… sem verticalizar o núcleo.
 create table public.customer_assets (
   tenant_id   uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   kind        text not null check (kind ~ '^[a-z_]{2,40}$'),
   label       text not null check (length(btrim(label)) between 1 and 200),
@@ -36,7 +41,8 @@ create table public.customer_assets (
                 and pg_column_size(attributes) <= 8192),
   primary key (tenant_id, id),
   unique (tenant_id, customer_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id)
 );
 
 create table public.catalog_items (
@@ -56,6 +62,7 @@ create table public.service_requests (
   tenant_id   uuid not null,
   unit_id     uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   asset_id    uuid,
   summary     text not null check (length(btrim(summary)) between 1 and 2000),
@@ -65,8 +72,10 @@ create table public.service_requests (
   created_at  timestamptz not null default now(),
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, customer_id, id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id)
 );
 
@@ -74,6 +83,7 @@ create table public.quotes (
   tenant_id   uuid not null,
   unit_id     uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   request_id  uuid,
   status      text not null default 'draft',
@@ -84,8 +94,10 @@ create table public.quotes (
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, id),
   unique (tenant_id, unit_id, customer_id, id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, unit_id, customer_id, request_id)
     references public.service_requests (tenant_id, unit_id, customer_id, id)
 );
@@ -121,6 +133,7 @@ create table public.bookings (
   tenant_id       uuid not null,
   unit_id         uuid not null,
   id              uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   resource_id     uuid not null,
   customer_id     uuid not null,
   asset_id        uuid,
@@ -136,8 +149,11 @@ create table public.bookings (
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, customer_id, id),
   check (ends_at > starts_at and ends_at - starts_at <= interval '31 days'),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, unit_id, resource_id) references public.resources (tenant_id, unit_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id),
   constraint bookings_no_double exclude using gist
     (tenant_id with =, resource_id with =, busy with &&)
@@ -150,6 +166,7 @@ create table public.work_orders (
   tenant_id   uuid not null,
   unit_id     uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   asset_id    uuid,
   quote_id    uuid,
@@ -157,8 +174,10 @@ create table public.work_orders (
   status      text not null default 'open',
   created_at  timestamptz not null default now(),
   primary key (tenant_id, id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id),
   foreign key (tenant_id, unit_id, customer_id, quote_id) references public.quotes (tenant_id, unit_id, customer_id, id),
   foreign key (tenant_id, unit_id, customer_id, booking_id) references public.bookings (tenant_id, unit_id, customer_id, id)
@@ -206,6 +225,7 @@ create table public.ledger_entries (
   tenant_id    uuid not null,
   unit_id      uuid not null,
   id           uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   direction    text not null check (direction in ('in', 'out')),
   amount_cents bigint not null check (amount_cents between 1 and 1000000000000),
   currency     text not null default 'BRL' check (currency ~ '^[A-Z]{3}$'),
@@ -218,7 +238,8 @@ create table public.ledger_entries (
   unique (tenant_id, unit_id, id),
   unique (tenant_id, source_type, source_id),
   unique (tenant_id, reverses_id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, unit_id, reverses_id) references public.ledger_entries (tenant_id, unit_id, id)
 );
 
@@ -227,13 +248,15 @@ create table public.payment_references (
   tenant_id       uuid not null,
   unit_id         uuid not null,
   id              uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   ledger_entry_id uuid,
   provider        text not null check (provider ~ '^[a-z_]{2,40}$'),
   external_id     text not null check (length(external_id) between 1 and 200),
   status          text not null default 'pending',
   primary key (tenant_id, id),
   unique (tenant_id, provider, external_id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, unit_id, ledger_entry_id) references public.ledger_entries (tenant_id, unit_id, id)
 );
 
@@ -243,6 +266,7 @@ create table public.conversations (
   tenant_id   uuid not null,
   unit_id     uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   channel     text not null check (channel in ('portal', 'email', 'whatsapp', 'phone', 'in_person')),
   -- venda, atendimento, campanha e recuperação não se confundem (Roadmap §30.4 e §31.4)
@@ -251,8 +275,10 @@ create table public.conversations (
   created_at  timestamptz not null default now(),
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, id),
-  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+  foreign key (tenant_id, legal_entity_id, unit_id)
+    references public.units (tenant_id, legal_entity_id, id),
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id)
 );
 
 create table public.messages (
@@ -271,6 +297,7 @@ create table public.messages (
 create table public.consent_records (
   tenant_id   uuid not null,
   id          uuid not null default gen_random_uuid(),
+  legal_entity_id uuid not null,
   customer_id uuid not null,
   purpose     text not null check (purpose ~ '^[a-z_]{2,60}$'),
   -- consentimento vale por canal; não existe valor "todos" (Roadmap §31.4)
@@ -282,7 +309,8 @@ create table public.consent_records (
   recorded_at timestamptz not null default clock_timestamp(),
   recorded_by uuid,
   primary key (tenant_id, id),
-  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+  foreign key (tenant_id, legal_entity_id, customer_id)
+    references public.customers (tenant_id, legal_entity_id, id)
 );
 
 create table public.external_links (
@@ -381,7 +409,8 @@ begin
     raise exception '% cannot go from % to %', tg_table_name, old.status, new.status using errcode = '23514';
   end if;
   if app.uid() is not null then
-    v_ok := case when tg_table_name = 'customers' then app.has_perm_any(new.tenant_id, v_perm)
+    v_ok := case when tg_table_name = 'customers'
+                 then app.has_perm_entity(new.tenant_id, v_perm, (to_jsonb(new) ->> 'legal_entity_id')::uuid)
                  else app.has_perm(new.tenant_id, v_perm, v_unit) end;
     if not v_ok then
       raise exception 'permission % required', v_perm using errcode = '42501';
@@ -638,13 +667,79 @@ begin
   return new;
 end $$;
 
+-- A empresa legal nunca é escolhida pelo cliente em registros de unidade ou ligados a um cliente.
+-- Sem privilégio elevado: quem não enxerga a origem recebe vazio e é recusado pela RLS.
+create function app.entity_from_unit() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  new.legal_entity_id := (select u.legal_entity_id from public.units u
+                          where u.tenant_id = new.tenant_id and u.id = new.unit_id);
+  return new;
+end $$;
+
+create function app.entity_from_customer() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  new.legal_entity_id := (select c.legal_entity_id from public.customers c
+                          where c.tenant_id = new.tenant_id and c.id = new.customer_id);
+  return new;
+end $$;
+
+-- Cliente novo sem empresa legal informada: só há padrão quando existe exatamente uma ativa.
+create function app.default_entity() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if new.legal_entity_id is null then
+    select (array_agg(g.id))[1] into new.legal_entity_id from public.legal_entities g
+    where g.tenant_id = new.tenant_id and g.active having count(*) = 1;
+  end if;
+  return new;
+end $$;
+
+-- Unidade desativada não recebe gravação, por nenhum caminho. Sem isso, bastaria criar,
+-- desativar para liberar a vaga e continuar usando. O histórico segue legível.
+-- Gatilho "after": quem não tem acesso é recusado antes pela RLS e não descobre o estado;
+-- quem grava por função privilegiada (futuros links externos) também passa por aqui.
+create function app.require_active_unit() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_row jsonb; v_active boolean;
+begin
+  if tg_op = 'DELETE' then v_row := to_jsonb(old); else v_row := to_jsonb(new); end if;
+  -- trava compartilhada: serializa com a desativação em andamento
+  select active into v_active from public.units
+  where tenant_id = (v_row ->> 'tenant_id')::uuid and id = (v_row ->> 'unit_id')::uuid for share;
+  if v_active is false then
+    raise exception 'unit is inactive' using errcode = '55000';
+  end if;
+  return null;
+end $$;
+
+-- Empresa legal desativada não recebe cadastro novo. Revogar consentimento é sempre possível.
+create function app.require_active_customer_entity() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_active boolean;
+begin
+  if tg_table_name = 'consent_records' and to_jsonb(new) ->> 'granted' = 'false' then return null; end if;
+  select active into v_active from public.legal_entities
+  where tenant_id = new.tenant_id and id = new.legal_entity_id for share;
+  if v_active is false then
+    raise exception 'legal entity is inactive' using errcode = '55000';
+  end if;
+  return null;
+end $$;
+
 -- Chaves de posse, origem e datas de criação nunca mudam.
 create function app.guard_immutable() returns trigger
 language plpgsql set search_path = '' as
 $$
 declare k text;
 begin
-  foreach k in array array['tenant_id', 'id', 'unit_id', 'created_at', 'source_channel'] loop
+  foreach k in array array['tenant_id', 'id', 'legal_entity_id', 'unit_id', 'created_at', 'source_channel'] loop
     if (to_jsonb(old) -> k) is distinct from (to_jsonb(new) -> k) then
       raise exception 'column % is immutable', k using errcode = '23514';
     end if;
@@ -689,6 +784,27 @@ create trigger b_guard before insert or update on public.external_links
 do $$
 declare t text;
 begin
+  -- a0_ roda antes dos demais gatilhos "before"
+  foreach t in array array['service_requests', 'quotes', 'bookings', 'work_orders', 'conversations',
+                           'ledger_entries', 'payment_references'] loop
+    execute format('create trigger a0_entity before insert on public.%I
+                    for each row execute function app.entity_from_unit()', t);
+  end loop;
+  foreach t in array array['customer_assets', 'consent_records'] loop
+    execute format('create trigger a0_entity before insert on public.%I
+                    for each row execute function app.entity_from_customer()', t);
+  end loop;
+  create trigger a0_entity before insert on public.customers
+    for each row execute function app.default_entity();
+  foreach t in array array['customers', 'customer_assets', 'consent_records'] loop
+    execute format('create trigger q_entity_active after insert or update on public.%I
+                    for each row execute function app.require_active_customer_entity()', t);
+  end loop;
+  foreach t in array array['service_requests', 'quotes', 'quote_lines', 'resources', 'bookings', 'work_orders',
+    'stock_items', 'stock_movements', 'ledger_entries', 'payment_references', 'conversations', 'messages'] loop
+    execute format('create trigger q_unit_active after insert or update or delete on public.%I
+                    for each row execute function app.require_active_unit()', t);
+  end loop;
   foreach t in array array['customers', 'service_requests', 'quotes', 'bookings', 'work_orders',
                            'conversations'] loop
     execute format('create trigger a_created before insert on public.%I
@@ -728,9 +844,9 @@ begin
   for r in
     select * from (values
       -- tabela,            módulo,       leitura,             escrita,               escopo,     atualiza
-      ('customers',          'crm',        'customers.read',     'customers.write',     'shared', true),
-      ('customer_assets',    'crm',        'customers.read',     'customers.write',     'shared', true),
-      ('consent_records',    'crm',        'customers.read',     'customers.write',     'shared', false),
+      ('customers',          'crm',        'customers.read',     'customers.write',     'entity', true),
+      ('customer_assets',    'crm',        'customers.read',     'customers.write',     'entity', true),
+      ('consent_records',    'crm',        'customers.read',     'customers.write',     'entity', false),
       ('catalog_items',      'crm',        'catalog.read',       'catalog.write',       'shared', true),
       ('conversations',      'crm',        'conversations.read', 'conversations.write', 'unit',   true),
       ('messages',           'crm',        'conversations.read', 'conversations.write', 'unit',   false),
@@ -747,8 +863,10 @@ begin
       ('external_links',     'connect',    'integrations.read',  'integrations.write',  'tenant', true)
     ) as s(tbl, module, read_perm, write_perm, scope, can_update)
   loop
-    -- unit: vale a unidade do registro; shared: qualquer unidade; tenant: empresa inteira
+    -- unit: unidade do registro; entity: empresa legal do cadastro; shared: qualquer unidade;
+    -- tenant: conta inteira
     v_base := case r.scope when 'unit' then 'app.has_perm(tenant_id, %L, unit_id)'
+                           when 'entity' then 'app.has_perm_entity(tenant_id, %L, legal_entity_id)'
                            when 'shared' then 'app.has_perm_any(tenant_id, %L)'
                            else 'app.has_perm(tenant_id, %L)' end;
     v_read := format(v_base, r.read_perm);

@@ -386,6 +386,8 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 **Objetivo:** permitir que uma organização distribua acessos profissionais individuais e mantenha relacionamentos digitais contínuos com seus clientes.
 
 ### Fundação — incorporar à Fase 1
+> Antecipado no modelo de referência (2026-11-29): limites de unidades, acessos e empresas legais, alterados só pela Bortys ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). Categorias de usuário, adicionais, cobrança e telas seguem abertos.
+
 - [ ] modelar organizações, unidades, memberships, profissionais e vínculos com escopos;
 - [ ] separar identidade de autenticação, perfil profissional e vínculo institucional;
 - [ ] implementar papéis e permissões por módulo, recurso, ação e unidade;
@@ -896,6 +898,8 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 **Gate:** reconciliação identifica divergências e relações ausentes; nenhuma sobrescrita silenciosa; importação é auditável e recuperável; testes comprovam comportamento sob falhas e reprocessamento.
 
 ### Etapa F — hierarquia empresarial e operações intercompany (P1)
+> Antecipado no modelo de referência (2026-11-29): conta, empresa legal e unidade, com clientes separados por empresa legal ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). O Blueprint §31.11 trata a hierarquia como P0. Os demais itens seguem abertos.
+
 - [ ] distinguir tenant, grupo econômico, empresa legal, unidade, equipe e centro de responsabilidade;
 - [ ] regras explícitas de compartilhamento de catálogo, contatos, profissionais e benefícios;
 - [ ] segregação padrão de dados financeiros, contratos e documentos;

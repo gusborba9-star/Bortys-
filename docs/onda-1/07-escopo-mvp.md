@@ -18,7 +18,7 @@ Escopo da Onda 3 (decisão D7). Origem: Roadmap Fase 2 e §32.1; Blueprint §12.
 Agendamento ou venda → baixa de estoque → recebimento → recomendação de reposição → compra aprovada. Prontos: agenda, saldo e movimentos, lançamentos. Faltam: venda, caixa, fornecedor, compra, lote e validade.
 
 ## Incluído
-Acesso e unidades; clientes e itens atendidos; catálogo; agenda; solicitações e funil simples; orçamento; ordem de serviço; tarefas e equipe; estoque; venda e compra básicas; financeiro operacional; painel com indicadores essenciais; notificações transacionais; link do cliente e perfil público básico (D3); importação e exportação; histórico e auditoria.
+Acesso, empresas legais, unidades e limites contratados; clientes e itens atendidos; catálogo; agenda; solicitações e funil simples; orçamento; ordem de serviço; tarefas e equipe; estoque; venda e compra básicas; financeiro operacional; painel com indicadores essenciais; notificações transacionais; link do cliente e perfil público básico (D3); importação e exportação; histórico e auditoria.
 
 ## Fora deste ciclo
 Portal e site completos, assistente e agentes, split e provedores de pagamento próprios, assinaturas, comissões, marketplace, integrações sob demanda, emissão fiscal.

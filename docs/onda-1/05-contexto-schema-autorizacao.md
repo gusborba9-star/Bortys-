@@ -31,7 +31,8 @@ Relações livres entre quaisquer registros (grafo dinâmico) não existem ainda
 |---|---|---|
 | Objeto | política por tabela | sim |
 | Ação | permissão de leitura, escrita, aprovação, estorno | sim |
-| Unidade | atribuição de papel por unidade | sim |
+| Unidade | atribuição de papel por unidade; unidade desativada não grava | sim |
+| Empresa legal | cadastro de cliente visível só à empresa legal dele ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)) | sim |
 | Campo | campos pessoais e financeiros têm permissão própria; mascarados por padrão no suporte | não (Onda 2) |
 | Relação | cliente vê só o que é seu; profissional vê quem atende | não (Onda 5, portal) |
 | Finalidade | acesso de suporte com motivo, prazo e aprovação | não (Onda 2) |

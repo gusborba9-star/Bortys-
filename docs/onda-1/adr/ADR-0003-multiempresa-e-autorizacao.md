@@ -13,15 +13,18 @@
 7. Equipe da plataforma não tem acesso implícito a dados de empresas. Operações de plataforma exigem papel interno e MFA (`aal2`).
 8. Funções com privilégio elevado fixam `search_path` e, quando rodam antes da RLS, autorizam antes de consultar outras linhas.
 
-## Escopo por unidade
-- **Por unidade:** solicitações, orçamentos, agenda, ordens de serviço, estoque, financeiro, conversas.
-- **Compartilhado na empresa** (basta a permissão em qualquer unidade): clientes, itens atendidos, consentimentos e catálogo.
-- **Somente empresa inteira:** vínculos externos e administração.
+## Escopo
+Nesta decisão, “empresa” ou `tenant` é a **conta** contratante. Dentro dela há empresas legais e unidades ([ADR-0008](ADR-0008-hierarquia-e-limites.md)).
 
-Compartilhar clientes entre unidades é uma escolha de produto. Se uma empresa exigir carteiras separadas por unidade, o modelo precisa de uma extensão antes de atendê-la.
+- **Por unidade:** solicitações, orçamentos, agenda, ordens de serviço, estoque, financeiro, conversas. Unidade desativada não recebe gravação.
+- **Por empresa legal** (permissão na conta ou em unidade ativa dela): clientes, itens atendidos e consentimentos.
+- **Comum à conta** (permissão em qualquer unidade ativa): catálogo.
+- **Somente conta inteira:** vínculos externos e administração.
+
+Filiais da mesma empresa legal compartilham clientes. Se uma empresa exigir carteiras separadas entre filiais, o modelo precisa de uma extensão antes de atendê-la.
 
 ## Consequências e limites
 - A atualização de linha sem permissão afeta zero linhas, sem erro: a API deve tratar isso como recusa.
-- Unicidades que valem para a empresa inteira (origem de lançamento, identificador de pagamento externo) permitem a quem escreve em uma unidade descobrir que um identificador já existe em outra.
+- Unicidades que valem para a conta inteira (origem de lançamento, identificador de pagamento externo) permitem a quem escreve em uma unidade descobrir que um identificador já existe em outra, inclusive de outra empresa legal.
 - Campo, relação, finalidade e equipe estão especificados em [05](../05-contexto-schema-autorizacao.md) e ainda não aplicados no banco.
 - O custo das funções de permissão por linha não foi medido com volume.
