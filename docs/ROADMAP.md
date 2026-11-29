@@ -2051,3 +2051,114 @@ For every module/agent release, capture:
 **Priority boundary:** P0 contracts and permissions precede broad rollout. P1 direct-channel and Marketplace capabilities are delivered in slices, validated with real businesses. Do not launch a broad national Marketplace before local/category liquidity and transaction economics are demonstrated.
 
 **Status:** roadmap specified; no implementation or market validation is implied by this section.
+
+
+## 35. Bortys Start & Guide — Low-Friction Onboarding, Progressive Activation and White-Label Governance
+
+**Objective:** make Bortys easy to contract, receive, configure, integrate and operate, while maintaining security, data integrity and commercial clarity. Deliver one coherent onboarding experience and persistent product guidance rather than a collection of disconnected tutorials and implementation checklists.
+
+### 35.1 P0 — Product journey and acceptance contract
+
+- [ ] Define the contract-to-first-value journey: contract, organization creation, automatic provisioning, business configuration, team preparation, services/processes, data connection/import, review and activation.
+- [ ] Implement the customer-facing six-stage progress model: Create your organization; Configure your business; Prepare your team; Configure your services and processes; Connect or import your data; Activate your operation.
+- [ ] Persist progress and allow pause, resume and authorized delegation.
+- [ ] Classify tasks as required, recommended, optional or not applicable; explain dependencies and consequences.
+- [ ] Do not require external integration, full historical migration, local-agent installation or completion of optional setup before native eligible modules can be used.
+- [ ] Reuse Tenant/Organization, Module Catalog and Entitlements, Business Identity, Process Studio, Integration Setup Assistant, Adaptive Data Onboarding, Integration Fabric, permissions and audit.
+- [ ] Avoid a parallel provisioning, connector, mapping, workflow or knowledge engine.
+
+**Gate:** a new business can contract, receive its tenant workspace, configure a minimum viable operation and complete one real workflow without mandatory human implementation assistance or an external integration, within the scope of the purchased modules.
+
+### 35.2 P0 — Automated provisioning and progressive activation
+
+- [ ] Provision tenant workspace, initial administrator membership, baseline security, module entitlements and audit context automatically.
+- [ ] Reuse checkout/account data; ask only for missing information.
+- [ ] Apply editable segment presets and role templates without inventing business records or granting excessive permissions.
+- [ ] Build module/capability readiness checks and show prerequisites, unresolved issues and consequences.
+- [ ] Allow a ready module to activate while unrelated onboarding tasks remain incomplete.
+- [ ] Keep setup tasks resumable and make optional/inapplicable tasks non-blocking.
+- [ ] Record activation, deferral, approval and rollback events.
+- [ ] Test provisioning idempotency, retries, partial failure recovery, duplicate checkout/webhook events and tenant isolation.
+
+**Gate:** repeated provisioning requests do not create duplicate tenants, memberships, entitlements or charges; a module cannot activate with missing critical dependencies or permissions.
+
+### 35.3 P0 — Adaptive onboarding and installation routes
+
+- [ ] Implement native-start path with no external dependency.
+- [ ] Connect supported SaaS through official API/OAuth and explicit scopes.
+- [ ] Support webhooks/events, CDC where safe and available, incremental polling and structured file import according to source capability.
+- [ ] Reuse Adaptive Data Onboarding for profiling, classification, mapping confidence, preview, approval, provenance and reconciliation.
+- [ ] Support connected and hybrid authority by entity, field and operation.
+- [ ] Explain compatibility, unsupported features, vendor restrictions and expected customer involvement before setup.
+- [ ] Do not claim universal or instant integration; route unsupported or complex cases to specialist onboarding.
+- [ ] Keep native modules operational when an unrelated external connector is unavailable.
+
+**Gate:** test at least one representative path for each supported method; demonstrate accurate readiness, authorization, reconciliation and failure recovery. Publish compatibility only for tested versions and capabilities.
+
+### 35.4 P0/P1 — Bortys Local Agent guided installation
+
+- [ ] P0: define signed installer, supported operating systems/runtimes, secure device pairing, outbound-only encrypted connection, least privilege, tenant binding and revocation.
+- [ ] P0: create diagnostic checks for connectivity, credentials, permissions, source compatibility and synchronization.
+- [ ] P1: deliver guided installation and update experience with version/health visibility, last successful sync, pending work, actionable errors and safe rollback.
+- [ ] P1: test credential rotation, agent compromise response, uninstall, revocation, intermittent connectivity and recovery.
+- [ ] Require the agent only for integrations that genuinely need local network or legacy access.
+
+**Gate:** the agent cannot become an unrestricted inbound bridge; revocation stops further access; native modules remain usable during agent outage.
+
+### 35.5 P0 — Bortys Guide foundation
+
+- [ ] Define Guide as persistent product capability distinct from the time-bounded Start onboarding orchestrator.
+- [ ] Build role-aware contextual help for administrators, managers, professionals/employees and relevant consumer-facing journeys.
+- [ ] Create versioned, searchable product knowledge tied to actual released features and UI versions.
+- [ ] Deliver contextual walkthroughs, task instructions, empty-state guidance and help entry points.
+- [ ] Ground responses in tenant plan, entitlements, module availability, user role, permissions and actual system state.
+- [ ] Add feedback, unresolved-question capture and escalation to human support.
+- [ ] Ensure tutorials are skippable and never gate ordinary product access.
+
+**Gate:** guidance accurately reflects the user's actual permissions and product version; unsupported features are not presented as available; users can complete key tasks without leaving the relevant workflow.
+
+### 35.6 P1 — Recommendations and assisted execution
+
+- [ ] Recommend relevant next steps based on incomplete configuration, module adoption, connector health and observed operational friction.
+- [ ] Identify underused contracted capabilities without pressuring users to buy add-ons.
+- [ ] Prepare configuration actions through existing module APIs and deterministic services.
+- [ ] Require explicit confirmation for consequential changes, external write-back, destructive actions, sensitive data and permission changes.
+- [ ] Record actor, recommendation, evidence, approval, action result and rollback reference.
+- [ ] Evaluate recommendation precision, task completion, user effort, false positives and support deflection.
+
+**Gate:** every executed action is server-authorized and auditable; Guide does not bypass module invariants or act as a direct database writer.
+
+### 35.7 P0 — White-label and attribution entitlements
+
+- [ ] Define plan entitlements for Standard attribution (“Tecnologia Bortys” / “Powered by Bortys”), Advanced configurable attribution and Enterprise contractual removal on agreed surfaces.
+- [ ] Inventory attribution surfaces: business pages, portals, login, footer, email, notifications, PWA/mobile and custom domains.
+- [ ] Make attribution placement and visibility configuration explicit, versioned and tenant-scoped.
+- [ ] Preserve mandatory legal, security, privacy, processor/controller, payment and contractual disclosures regardless of visual white-label setting.
+- [ ] Separate customer brand/content/data rights from Bortys software, trademark and intellectual-property rights in product terms and contracts.
+- [ ] Use accurate copyright notices: customer notice for customer-owned content/brand and separate Bortys technology identification where applicable.
+- [ ] Validate white-label behavior across themes, domains, templates, transactional messages and support workflows.
+
+**Gate:** no tenant can exceed its contractual entitlement; removing visible branding does not remove required disclosures or alter IP/data ownership; customer content is never incorrectly attributed to Bortys.
+
+### 35.8 P1 — Adoption analytics and continuous improvement
+
+- [ ] Measure tenant provisioning time, setup completion, abandonment by stage and time to first useful operational outcome.
+- [ ] Measure percentage of onboarding completed without human assistance and support hours per new tenant.
+- [ ] Track connection success, mapping review, reconciliation errors, Local Agent installation and recovery.
+- [ ] Track module activation/adoption, Guide task completion, escalation, repeated confusion and cohort retention.
+- [ ] Segment results by business size, activity, role, deployment mode and integration complexity.
+- [ ] Use observed friction to simplify product flows and improve presets, documentation and connector coverage.
+
+**Gate:** publish no onboarding-speed, ease-of-use, support-reduction or integration-coverage claim without reproducible measurements from real customer cohorts.
+
+### 35.9 Delivery sequence and scope discipline
+
+- **P0 foundation:** journey/state model, automatic tenant provisioning, six-stage adaptive checklist, native-first activation, resumability, readiness and reuse of existing onboarding/integration contracts.
+- **P0 Guide:** contextual documentation, role-aware help, version alignment and support escalation.
+- **P0 security/commercial:** permission gates, audit, local-agent trust model and white-label entitlement/contract rules.
+- **P1 experience:** guided local installation, richer interactive walkthroughs, recommendations and approved assisted execution.
+- **P1 optimization:** cohort analytics, friction reduction, segment presets and measurable support deflection.
+
+Do not build a separate AI agent, workflow engine, integration engine or duplicate knowledge platform solely for Start/Guide. Use the existing Bortys Assistant/AI Gateway where conversational interpretation is useful, while all consequential operations remain in deterministic, permission-checked services.
+
+**Status:** roadmap and acceptance gates specified. Implementation, customer usability, integration coverage, support reduction and time-to-value remain unproven until tested with real businesses.
