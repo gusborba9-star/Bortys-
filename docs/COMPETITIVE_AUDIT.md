@@ -1023,3 +1023,104 @@ O diferencial potencial é a experiência unificada: o cliente sabe o que conect
 
 **Regra:** ferramenta externa só será incorporada após avaliação de licença, segurança, custo total, suporte, portabilidade, isolamento multi-tenant e capacidade de substituição.
 
+## 16. Auditoria de interoperabilidade governamental — Brasil e caso GERCON de Porto Alegre
+
+**Data da pesquisa:** 28/11/2026.  
+**Objetivo:** avaliar oportunidades e restrições para que a Bortys possa integrar sistemas públicos e, futuramente, atender contratos com órgãos governamentais. Fontes oficiais e documentação técnica pública foram priorizadas. Esta auditoria não constitui autorização de acesso, homologação, parecer jurídico ou prova de elegibilidade em licitação.
+
+### 16.1 Porto Alegre — GERCON, Agenda APS e Complexo Regulador
+
+A Secretaria Municipal de Saúde de Porto Alegre informa que, em parceria com a Procempa, desenvolve soluções digitais para organização dos serviços, integração de informações e qualificação do cuidado. O Complexo Regulador reúne:
+- **GERCON:** gerenciamento de consultas e exames, solicitações ambulatoriais e regulação;
+- **GERINT:** gerenciamento de internações;
+- **GERPAC:** procedimentos de alta complexidade, autorização, controle e faturamento.
+
+O FAQ municipal Gercon APS, de julho de 2025, documenta a Agenda APS: cadastro de disponibilidade de profissionais de nível superior das UBS, agendas de Medicina, Enfermagem, Odontologia e Farmácia onde houver profissional, além de marcações de demanda espontânea, programadas e agendadas. Parte das consultas agendadas também pode ser disponibilizada no aplicativo 156+POA. Portanto, GERCON é relevante à rotina de APS em Porto Alegre, embora seu escopo também inclua regulação ambulatorial especializada.
+
+O ecossistema inclui outros sistemas, como DIS e Sentinela. O Prontuário do Cidadão integra dados provenientes de diferentes sistemas municipais e permite acesso profissional por perfis e contexto assistencial; a Prefeitura informa também acesso do cidadão via GOV.BR. Isso altera a oportunidade competitiva: Bortys não deve propor duplicar o prontuário municipal ou substituir o sistema regulador. Deve avaliar integração complementar, autorizada, com foco em fluxos administrativos, acompanhamento operacional e continuidade de serviços que não conflitem com a fonte de verdade pública.
+
+**Arquitetura técnica histórica documentada:** edital/regulamento técnico da Procempa descreveu GERCON em Java, frontend AngularJS, autenticação/autorização via Keycloak, banco Oracle e integrações com GERINT, CADSUS, SIHO, DIS, Sentinela, e-SUS Notifica, 156+POA e sistemas hospitalares. O documento também registrou carga simultânea aproximada de 500 usuários em horários de pico. Esses dados pertencem ao documento publicado e não devem ser tratados como inventário garantido da arquitetura atual; a Procempa iniciou modernização da infraestrutura do Complexo Regulador em fevereiro de 2026.
+
+### 16.2 Viabilidade técnica de integração GERCON
+
+O fórum técnico estadual de integrações GERINT/GERCON publicou:
+- fluxo de solicitação de chave indicando sistema e estabelecimento;
+- fornecimento de termos para criação de usuários e chave de integração em homologação;
+- entrega de manual e dados de teste pela SES/RS;
+- necessidade de evidências de homologação para solicitar acesso à produção;
+- habilitação por sistema, mesmo quando a chave do estabelecimento é compartilhada entre GERINT e GERCON.
+
+A mesma área técnica publicou referência ao manual **GERCON - Serviços de Integração 6.9**, em dezembro de 2025, informando que a versão mais atual deve ser consultada no menu Ajuda → Documentos e Tutoriais do próprio sistema. Uma versão 6.9 pública não prova que seja a versão vigente em novembro de 2026. A Bortys precisará solicitar a documentação vigente e autorização ao órgão responsável.
+
+**Conclusão:** há evidência de mecanismos formais de integração e homologação, o que é mais promissor do que um sistema sem qualquer trilha pública de interoperabilidade. Contudo, não é API aberta de autoatendimento. O acesso depende de estabelecimento elegível, termos, credenciais, habilitação, testes e aprovação. A Bortys não deve tentar contornar esse processo por acesso direto ao banco, scraping ou automação de interface.
+
+### 16.3 RNDS e interoperabilidade nacional em saúde
+
+O Ministério da Saúde descreve a RNDS como plataforma nacional de interoperabilidade e publica guia de implementação dirigido a estados, municípios, estabelecimentos e desenvolvedores. O guia localizado em novembro de 2026 especifica web services e modelos baseados em HL7 FHIR R4, com fluxo de credenciamento. A documentação do Ministério informa credenciais, certificado digital ICP-Brasil e ambientes de homologação e produção para os serviços aplicáveis.
+
+O Ministério também informa que sistemas de regulação estaduais e municipais devem ser interoperáveis e compartilhar dados de regulação com a RNDS conforme os modelos nacionais aplicáveis. O acesso à API de regulação exige solicitação pelo gestor local e documentação/termo de responsabilidade; não se presume que qualquer fornecedor privado possa consultar dados diretamente.
+
+Sistemas e portfólios a mapear conforme escopo:
+- RNDS e guias FHIR;
+- e-SUS Regulação e SISREG;
+- e-SUS APS e integração PEC/RNDS;
+- CNS, CNES, SI-PNI, BNAFAR e demais serviços do DATASUS pertinentes;
+- sistemas estaduais/municipais e seus processos formais de integração.
+
+### 16.4 Matriz inicial — oportunidade, acesso e estratégia
+
+| Sistema/ecossistema | Domínio | Evidência de integração | Estratégia Bortys | Prioridade de descoberta |
+|---|---|---|---|---|
+| GERCON / Agenda APS | Saúde municipal, regulação e agendas APS | Manual de integração referenciado; chaves e homologação formal | Adaptador nativo após autorização; não substituir sistema oficial | Alta — caso real, acesso condicionado |
+| GERINT | Internações | Fluxo de integração e credenciais documentados | Adaptador nativo se houver caso de uso e acesso | Média/alta |
+| GERPAC | Alta complexidade | Integrado ao Complexo Regulador municipal | Mapear APIs, dados e autorização antes de estimar | Média |
+| Prontuário do Cidadão | Visão integrada de dados de saúde | Integração municipal entre sistemas; acesso profissional e cidadão controlado | Evitar duplicação; estudar APIs/serviços oficiais e complementaridade | Alta — estratégico, acesso a validar |
+| RNDS | Interoperabilidade nacional em saúde | Guia FHIR R4, web services e credenciamento | Conector nativo por modelo/portfólio, com certificado e homologação | Alta — reutilização potencial nacional |
+| e-SUS Regulação | Regulação ambulatorial | APIs e processo de solicitação para gestor local | Adaptador nativo conforme autorização e demanda | Alta |
+| SISREG | Regulação ambulatorial/hospitalar | API/documentação e acesso via fluxo oficial; novas adesões não disponíveis conforme Ministério | Integração para instalações existentes, se autorizada | Média |
+| e-SUS APS | Atenção Primária | Portfólio de integração RNDS e ecossistema PEC | Mapear versão, modelo, credenciais e papel do município | Alta |
+| GOV.BR | Identidade e serviços digitais | Serviços oficiais de identidade/autenticação sujeitos a requisitos próprios | Integrar somente por fluxo oficial e escopo autorizado | Alta |
+| SIAFIC / sistemas financeiros públicos | Orçamento, execução e controle | Requisitos legais e ecossistemas variados; APIs dependem do fornecedor/ente | Conector por fornecedor/ente e arquivos/API oficiais | Alta, fora da saúde |
+| SEI / sistemas de processo eletrônico | Processos e documentos | Interfaces e condições variam por instalação/órgão | API oficial ou integração autorizada; documentos e protocolo | Média/alta |
+| Transferegov.br | Transferências e parcerias da União | Serviços e integrações oficiais a investigar por fluxo | Mapear APIs, autenticação e escopo antes de priorizar | Média |
+
+A tabela é um mapa de descoberta, não declaração de conectores disponíveis ou APIs publicamente abertas.
+
+### 16.5 Implicações para o Bortys Integration Fabric
+
+1. Criar especialização **Government Connector Framework** dentro do Integration Fabric, não um novo motor.
+2. Capability Matrix por órgão, sistema, versão, ambiente, credencial e operação.
+3. Separar identidade do usuário, identidade do órgão e identidade técnica do conector.
+4. Homologação obrigatória quando o fornecedor/órgão exigir; produção só após evidências e autorização.
+5. Preservar sistema público como fonte de verdade por domínio quando definido pelo controlador.
+6. Registrar finalidade, base legal informada, controlador/operador, escopos, proveniência e retenção.
+7. Suportar certificados digitais, autenticação institucional e segregação de ambientes.
+8. Preferir APIs e web services; usar arquivos e agente local somente conforme autorização; acesso direto a DB e RPA não são atalhos padrão.
+9. Preparar exportação, portabilidade, SLA, continuidade, acessibilidade, suporte e encerramento contratual.
+10. Não declarar conformidade ou habilitação para licitação sem evidência específica.
+
+### 16.6 Contratação pública não é apenas integração
+
+A capacidade técnica de integrar não demonstra aptidão para vencer ou executar contrato público. A Bortys deverá mapear requisitos da Lei 14.133/2021, LGPD, LAI, normas setoriais, edital, qualificação técnica, prova de conceito, SLA, acessibilidade, segurança, continuidade, documentação, suporte, critérios de aceite e responsabilidades contratuais. A avaliação jurídica deve ocorrer por oportunidade e ente contratante.
+
+### 16.7 Decisão e próximos passos
+
+- Manter Bortys Business, Public e Enterprise como perfis de implantação sobre o mesmo Core.
+- Fazer GERCON/Porto Alegre ser um estudo de caso prioritário de descoberta, não presumir que será o primeiro conector entregue.
+- Obter a versão vigente do manual e confirmar com a SES/RS/Procempa/SMS quem autoriza o acesso, quais estabelecimentos podem integrar e quais operações estão disponíveis.
+- Comparar GERCON com RNDS, e-SUS Regulação, e-SUS APS, GOV.BR e sistemas financeiros/administrativos públicos antes de selecionar a primeira onda.
+- Só desenvolver prova de conceito com autorização e ambiente de homologação.
+
+**Fontes primárias**
+- Prefeitura de Porto Alegre — Sistemas e Soluções Digitais: https://prefeitura.poa.br/sms/sistemas-e-solucoes-digitais
+- Prefeitura de Porto Alegre — FAQ Gercon APS (jul. 2025): https://prefeitura.poa.br/sites/default/files/usu_doc/hotsites/sms/bvaps-biblioteca-virtual-de-atencao-primaria-saude/FAQ%20Gercon%20APS%20-%20Jul25.pdf
+- Prefeitura de Porto Alegre — Prontuário do Cidadão: https://prefeitura.poa.br/sms/prontuario-do-cidadao
+- Procempa — Complexo Regulador da Saúde: https://www.prefeitura.poa.br/procempa/projetos/complexo-regulador-da-saude
+- Procempa — Regulamento/termos referenciais, descrição técnica GERCON/GERINT: https://prefeitura.poa.br/sites/default/files/usu_doc/sites/procempa/Regulamento%20e%20Termos%20Referenciais_CP%20001-22.pdf
+- SES/RS — Fórum Integrações GERINT/GERCON, fluxo de chaves: https://ti.saude.rs.gov.br/forum/viewtopic.php?t=15
+- SES/RS — Fórum Integrações GERINT/GERCON, manual 6.9: https://ti.saude.rs.gov.br/forum/viewtopic.php?p=155
+- Ministério da Saúde — Sistemas de Informação na Regulação do Acesso: https://www.gov.br/saude/pt-br/composicao/saes/drac/regulacao-do-acesso/sistemas-de-informacao/sistemas-de-informacao/
+- Guia de Implementação RNDS / FHIR: https://fhir.saude.gov.br/pt-BR/index.html
+- Ministério da Saúde — FAQ RNDS e credenciamento: https://webatendimento.saude.gov.br/faq/rnds
+- Ministério da Saúde — Portaria GM/MS nº 7.495/2025: https://bvsms.saude.gov.br/bvs/saudelegis/gm/2025/prt7495_05_08_2025.html
+- Prefeitura de Porto Alegre — modernização da infraestrutura do Complexo Regulador (24/02/2026): https://prefeitura.poa.br/procempa/noticias/procempa-inicia-modernizacao-da-infraestrutura-que-hospeda-sistema-do-complexo
