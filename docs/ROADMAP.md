@@ -1203,3 +1203,130 @@ Não implementar uma plataforma enterprise inteira antes de validar os fluxos ce
 
 **Critério geral de conclusão:** especificação aprovada não equivale a implementação. Cada item deve avançar por especificado → implementado → testado → homologado → operado em produção, com evidências e métricas.
 
+## 27. Bortys Integration Fabric — conectores, Unified APIs, iPaaS e CDC
+
+**Objetivo:** transformar Bortys Connect em uma experiência governada de integração, usando conectores nativos, provedores de APIs unificadas, APIs customizadas, agente local e runtimes de execução substituíveis.
+
+### 27.1 Etapa T — Capability Matrix e contratos de integração
+
+**P0 — especificação**
+- [ ] Definir manifesto de capacidades por conector/fornecedor/versão.
+- [ ] Padronizar estados Available, Limited, Beta, Auth-only, Unavailable e Degraded.
+- [ ] Definir modelo canônico com extensões e proveniência do fornecedor.
+- [ ] Definir Capability Matrix para leitura, escrita, webhooks, CDC, anexos, relações, exclusões e operações em lote.
+- [ ] Definir versionamento de schemas, adaptadores e mapeamentos.
+- [ ] Definir testes de contrato, compatibilidade e regressão.
+
+**Gate de saída**
+- A interface nunca apresenta integração parcial como completa.
+- Operações e limitações são consultáveis por fornecedor e versão.
+- Campos e semânticas específicas não são descartados silenciosamente.
+
+### 27.2 Etapa U — Unified API e conectores nativos
+
+**P0 — estratégia**
+- [ ] Selecionar categorias prioritárias por demanda comercial.
+- [ ] Comparar construção nativa, Unified API e integração customizada por custo total e cobertura.
+- [ ] Definir fallback passthrough para operações não normalizadas.
+- [ ] Definir regras para preservar campos personalizados e relações.
+
+**P1 — execução**
+- [ ] Integrar primeiro um provedor de Unified API em ambiente de prova.
+- [ ] Construir conectores nativos para integrações críticas e de maior profundidade.
+- [ ] Exibir cobertura, limitações, permissões e estado de maturidade.
+- [ ] Medir tempo de integração, falhas, cobertura funcional e custo por conexão.
+
+**Gate de saída**
+- Pelo menos uma categoria testada com dois fornecedores diferentes.
+- Operações equivalentes têm semântica validada.
+- Recursos exclusivos continuam acessíveis quando necessário.
+- Plano de substituição do provedor de Unified API documentado.
+
+### 27.3 Etapa V — Integration Setup Assistant
+
+**P0 — desenho**
+- [ ] Definir fluxo de descoberta, autenticação, diagnóstico, preview e ativação.
+- [ ] Definir confirmação explícita para escrita, exclusão e sincronização bidirecional.
+- [ ] Definir exibição de escopos OAuth e dados acessíveis.
+- [ ] Definir teste de conectividade, rate limits e permissões.
+
+**P1 — produto**
+- [ ] Assistente de configuração self-service.
+- [ ] Descoberta de entidades e campos.
+- [ ] Sugestão de mapeamentos com confiança e revisão humana.
+- [ ] Simulação de sincronização e conflitos.
+- [ ] Painel de saúde e reconexão.
+
+**Gate de saída**
+- Cliente consegue entender exatamente o que será lido e escrito.
+- Nenhuma escrita é ativada sem autorização e confirmação adequadas.
+- Mapeamentos podem ser revisados, versionados e revertidos.
+
+### 27.4 Etapa W — CDC, incremental e reconciliação
+
+**P0 — contratos**
+- [ ] Definir full refresh, incremental por cursor, CDC, webhook, polling e arquivo.
+- [ ] Definir snapshot inicial, offsets, checkpoints e schema history.
+- [ ] Definir tratamento de INSERT, UPDATE, DELETE e tombstones.
+- [ ] Definir backfill, retenção de logs, replay e schema drift.
+- [ ] Definir reconciliação e política de conflito.
+
+**P1 — execução**
+- [ ] Testar CDC em bancos suportados e ambientes autorizados.
+- [ ] Implementar polling incremental quando CDC não existir.
+- [ ] Implementar reconciliação por contagem/chaves e fila de divergências.
+- [ ] Testar queda, restart, expiração de logs e alteração de schema.
+
+**Gate de saída**
+- Reinício retoma do checkpoint válido.
+- Exclusões e mudanças de schema têm semântica explícita.
+- Divergências são detectadas e tratáveis.
+- CDC não é requisito artificial para sistemas sem suporte.
+
+### 27.5 Etapa X — Integration Workflow Runtime e SDK
+
+**P0 — contratos**
+- [ ] Definir runtime com filas, workers, quotas, isolamento e backpressure.
+- [ ] Definir retry, circuit breaker, timeout, dead-letter e replay.
+- [ ] Definir Connector SDK, manifesto, assinatura e versionamento.
+- [ ] Definir sandbox e permissões de adaptadores de terceiros.
+- [ ] Definir separação entre Process Studio e runtime técnico de integração.
+
+**P1 — execução**
+- [ ] Implementar execução assíncrona para integrações que justificarem.
+- [ ] Implementar SDK e harness de testes.
+- [ ] Implementar observabilidade por tenant/conexão/fornecedor.
+- [ ] Implementar publicação e rollback de conectores.
+
+**Gate de saída**
+- Falhas de fornecedor não bloqueiam operações não dependentes.
+- Execuções repetidas não duplicam efeitos.
+- Conectores de terceiros não acessam recursos fora do manifesto.
+
+### 27.6 Etapa Y — Credential Governance e política de dependências
+
+**P0 — segurança e jurídico**
+- [ ] Definir ciclo de vida de credenciais e conexões.
+- [ ] Definir rotação, expiração, revogação e reconexão.
+- [ ] Definir auditoria de autorização e execução.
+- [ ] Criar processo obrigatório de revisão de licença, distribuição, white-label, hosted service e uso comercial.
+- [ ] Criar inventário de dependências, SBOM e política de atualização.
+
+**Gate de saída**
+- Credenciais isoladas por tenant e ambiente.
+- Nenhuma dependência externa é embutida sem aprovação de licença.
+- Existe plano de saída/substituição para componentes críticos.
+
+### 27.7 Sequência recomendada
+
+1. Capability Matrix e modelo canônico com extensões.
+2. Prova de conceito com Unified API e dois fornecedores reais.
+3. Um conector nativo de alta prioridade para validar profundidade.
+4. Integration Setup Assistant com diagnóstico e preview.
+5. CDC/incremental/reconciliação para origens que justifiquem.
+6. Runtime e SDK conforme volume e demanda de integrações.
+
+**Não antecipar:** marketplace público de conectores, centenas de conectores, editor genérico de iPaaS, RPA como base, CDC universal ou runtime externo embutido sem licença validada.
+
+**Critério geral:** medir cobertura real, custo total por conexão, tempo de implantação, confiabilidade, manutenção por fornecedor, suporte e valor comercial antes de ampliar o catálogo.
+
