@@ -1330,3 +1330,92 @@ Não implementar uma plataforma enterprise inteira antes de validar os fluxos ce
 
 **Critério geral:** medir cobertura real, custo total por conexão, tempo de implantação, confiabilidade, manutenção por fornecedor, suporte e valor comercial antes de ampliar o catálogo.
 
+## 28. Interoperabilidade com o setor público e preparação para contratos governamentais
+
+**Objetivo:** preparar a arquitetura Bortys para atender órgãos públicos e integrar sistemas governamentais, sem antecipar implementação antes de demanda, autorização e viabilidade comprovadas.
+
+### 28.1 Etapa Z — Government Readiness & Capability Discovery
+
+**P0 — especificação**
+- [ ] Definir perfil Public sobre o Core compartilhado, sem fork de produto.
+- [ ] Definir requisitos de segregação por órgão, secretaria, unidade, contrato e ambiente.
+- [ ] Criar checklist de identidade institucional, credenciais, certificados, escopos e revogação.
+- [ ] Definir matriz de responsabilidade controlador/operador, finalidade, base legal e retenção.
+- [ ] Definir critérios de homologação, evidências, promoção para produção e rollback.
+- [ ] Definir checklist de contratação pública: SLA, suporte, acessibilidade, continuidade, portabilidade, segurança, documentação e aceite.
+- [ ] Criar inventário de sistemas públicos por domínio, ente, fornecedor, versão, documentação, canal de acesso e autorização necessária.
+
+**Gate:** nenhum requisito de acesso, conformidade ou contratação é presumido; cada afirmação possui fonte, responsável e evidência.
+
+### 28.2 Etapa AA — Brazilian Government Integration Landscape
+
+**P0 — pesquisa e priorização**
+- [ ] Mapear sistemas federais, estaduais e municipais em saúde, finanças, compras, processos, identidade e serviços ao cidadão.
+- [ ] Identificar APIs oficiais, web services, formatos de arquivos, eventos, manuais, ambientes de homologação e processo de credenciamento.
+- [ ] Classificar cada integração: API oficial, Unified API, arquivo, agente local ou indisponível.
+- [ ] Registrar permissões, requisitos legais, certificados, custos, limites, suporte e dependência de contrato.
+- [ ] Priorizar sistemas com reutilização entre municípios/órgãos e benefício operacional demonstrável.
+
+**Gate:** ranking de conectores baseado em demanda, reutilização, custo total, esforço de manutenção, viabilidade de acesso e risco.
+
+### 28.3 Etapa AB — Porto Alegre / RS: GERCON e ecossistema municipal de saúde
+
+**P0 — descoberta documental**
+- [ ] Documentar GERCON, GERINT, GERPAC, DIS, Sentinela e Prontuário do Cidadão como ecossistema, não conectores isolados presumidos.
+- [ ] Mapear Agenda APS: disponibilidade de profissionais, especialidades, demanda espontânea, consultas programadas/agendadas e relação com 156+POA.
+- [ ] Obter e revisar a versão vigente do manual GERCON - Serviços de Integração com a autoridade responsável; a referência pública localizada inclui versão 6.9, mas não confirma que seja a versão atual.
+- [ ] Identificar requisitos formais de chave, termo, estabelecimento, homologação, massa de teste e evidências para produção.
+- [ ] Separar dados e operações administrativos, regulatórios e clínicos; documentar fonte de verdade e limites de autorização.
+- [ ] Avaliar integração complementar para continuidade e operação, sem duplicar prontuário nem substituir a regulação municipal.
+
+**P1 — prova de conceito condicionada**
+- [ ] Somente após autorização formal, construir adaptador em ambiente de homologação.
+- [ ] Validar autenticação, escopos, schemas, idempotência, auditoria, erros, limites e reconciliação.
+- [ ] Demonstrar que não há alteração indevida de fila, prioridade, agenda ou registro clínico.
+- [ ] Solicitar produção somente após evidências e aprovação do órgão responsável.
+
+**Gate:** nenhuma conexão de produção ou alegação comercial GERCON sem credencial institucional, autorização, homologação e aprovação aplicáveis.
+
+### 28.4 Etapa AC — Saúde pública e interoperabilidade nacional
+
+**P0 — mapeamento**
+- [ ] Avaliar RNDS, guias HL7 FHIR R4, credenciamento e serviços web.
+- [ ] Avaliar e-SUS Regulação, SISREG, e-SUS APS e modelos de informação aplicáveis.
+- [ ] Mapear CNES, CNS, SI-PNI, BNAFAR e demais portfólios pertinentes por finalidade.
+- [ ] Verificar a regra vigente de compartilhamento e interoperabilidade para cada domínio e ente.
+- [ ] Não presumir acesso automático a dados da RNDS ou de sistemas municipais.
+
+**P1 — implementação condicionada**
+- [ ] Selecionar um fluxo autorizado com benefício operacional mensurável.
+- [ ] Implementar validação FHIR/schema, certificado digital quando exigido, homologação e monitoramento.
+- [ ] Validar minimização, proveniência, reconciliação, retenção e auditoria.
+
+**Gate:** integração aprovada pelo responsável institucional e tecnicamente testada, sem exposição indevida de dados sensíveis.
+
+### 28.5 Etapa AD — Government Deployment & Contract Evidence
+
+**P0 — preparação**
+- [ ] Criar matriz de requisitos e evidências para editais/contratos.
+- [ ] Definir modelos de SLA, disponibilidade, suporte, incidentes e continuidade.
+- [ ] Documentar segurança, privacidade, acessibilidade, portabilidade e encerramento.
+- [ ] Inventariar subcontratados, licenças, dependências, localização de dados e responsabilidades.
+- [ ] Definir implantação, treinamento, documentação, critérios de aceite e transferência operacional.
+- [ ] Submeter exigências específicas à avaliação jurídica e técnica antes de proposta comercial.
+
+**Gate:** não afirmar habilitação, certificação ou conformidade sem evidência auditável e aplicável ao edital/contrato.
+
+### 28.6 Critérios de priorização
+
+Pontuar cada candidato considerando:
+1. demanda institucional demonstrada;
+2. reutilização em outros órgãos/municípios;
+3. acesso técnico e autorização viáveis;
+4. cobertura funcional e qualidade da documentação;
+5. benefício operacional e impacto no cidadão;
+6. esforço de implementação e manutenção;
+7. sensibilidade dos dados e risco regulatório;
+8. custo de implantação e suporte;
+9. dependência de fornecedor ou contratação específica;
+10. possibilidade de homologação e operação sustentável.
+
+**Regra:** o estudo de caso GERCON é uma referência de descoberta e não uma decisão de construir o primeiro conector. A primeira integração pública será escolhida somente após comparação com oportunidades federais, estaduais e municipais de maior reutilização e viabilidade.
