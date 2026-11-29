@@ -1674,3 +1674,119 @@ The cross-ecosystem audit is considered complete at the market/category level. T
 7. the production gate and rollback plan are passed.
 
 **Principle:** audit broadly, design reusable foundations, implement selectively, and certify only what has been tested in the real operating conditions of the customer.
+
+
+## 31. Functional Superiority Program — End-to-End Validation
+
+This program implements Blueprint section 38. It converts competitor workflows into Bortys acceptance contracts. The goal is not feature parity by checklist; it is validated end-to-end outcomes with reliable lifecycle, exception handling, customer experience and integration.
+
+### 31.1 P0 — Service request-to-cash contract
+
+- [ ] Specify canonical Request → Assessment → Quote/Revision → Approval → Job/Work Order → Visit(s) → Evidence → Completion → Invoice/Payment → Warranty/Follow-up.
+- [ ] Support one job with multiple visits, recurring visits, date-only/anytime visits and unscheduled work.
+- [ ] Define quote version pinning, approved scope, change order, partial completion, rework and return visit.
+- [ ] Define resource constraints for skills, teams, equipment, rooms, vehicles, territories, working hours and buffers.
+- [ ] Define customer-visible milestones and data exposure permissions.
+- [ ] Define cost ledger inputs: labor, materials, travel, subcontractor, commission, discount and overhead.
+- [ ] Build acceptance scenarios for a one-visit job, multi-visit project, recurring service, emergency callout and quote-first job.
+
+**Gate:** no production-grade service execution claim until concurrency, assignment, scope change, field evidence, return visit and financial linkage pass tests.
+
+### 31.2 P0 — Booking, capacity and waitlist
+
+- [ ] Define appointment capacity separately from field-service scheduling while sharing resource primitives.
+- [ ] Specify temporary hold, TTL, revalidation, atomic confirmation, idempotency and expiry.
+- [ ] Model buffers, travel/transition, location, staff, room, equipment, skill, service duration and timezone.
+- [ ] Define waitlist eligibility, priority, offer TTL, simultaneous vs sequential offers and conflict-safe acceptance.
+- [ ] Define deposits, cancellation windows, no-show and fee disclosure/acceptance.
+- [ ] Test DST/timezone transitions, recurring schedules, resource conflicts, retries and concurrent bookings.
+
+**Gate:** zero double booking in concurrency tests; expired holds release capacity; waitlist cannot over-allocate.
+
+### 31.3 P0 — Payment, split and settlement
+
+- [ ] Define separate states for order, charge, authorization, capture, confirmation, receipt, settlement, recipient split, refund, chargeback and dispute.
+- [ ] Build durable webhook inbox with signature validation, event-ID idempotency, replay and dead-letter handling.
+- [ ] Store provider payload and normalized event; unknown event types must be retained and safely quarantined.
+- [ ] Define recipient-level expected and settled amounts, provider fees, divergence, correction deadline and reconciliation.
+- [ ] Map Asaas and Mercado Pago flows in sandbox, including duplicate/out-of-order events, partial refund, chargeback and split divergence.
+- [ ] Define legal/operational model before Bortys assumes marketplace payment responsibilities.
+
+**Gate:** no settlement state without provider evidence; reconciliation detects missing and mismatched transactions; duplicate events do not duplicate ledger entries.
+
+### 31.4 P0 — Customer service and recovery
+
+- [ ] Separate campaign, sales conversation, support conversation, ticket, service request and recovery opportunity.
+- [ ] Define consent by person/channel/purpose, suppression, frequency cap and business-hour rules.
+- [ ] Specify queue, skill routing, ownership, SLA, escalation, reopen and resolution codes.
+- [ ] Implement test scenarios for abandoned quote, missed call, canceled booking, failed renewal, overdue invoice and inactive customer.
+- [ ] Define AI test suites, action permissions, handoff, regression, quality reporting and budget controls.
+
+**Gate:** recovery stops on opt-out, conversion or invalid state; ticket history and AI action audit remain complete.
+
+### 31.5 P1 — Subscription, entitlement and commission
+
+- [ ] Define separate subscription contract and one-time package sale.
+- [ ] Model entitlements, validity, limits, unlimited consumption, eligible items/units/locations and delinquency policy.
+- [ ] Specify atomic consumption, reversal/compensation and multiple concurrent entitlements.
+- [ ] Implement versioned commission strategies: per service, team split, assistant share, points pool, bonus and adjustment.
+- [ ] Produce immutable period-close statements with calculation memory and export.
+- [ ] Test cancellation with remaining consumption, overdue subscription, benefit exhaustion, failed service and retroactive correction.
+
+**Gate:** historical commissions do not change when future rules change; every consumption and payout is traceable.
+
+### 31.6 P1 — Commerce and marketplace
+
+- [ ] Support direct purchase, capacity-backed reservation and quote/lead negotiation as distinct flows.
+- [ ] Define seller onboarding, offer ownership, inventory/availability authority, ranking, sponsored placement, disputes and refund responsibilities.
+- [ ] Validate VTEX OMS, Shopify, WooCommerce and Mercado Livre event flows and synchronization semantics.
+- [ ] Define order reconciliation, fulfillment vs service execution, marketplace commission and attribution.
+- [ ] Validate local supply/demand density before marketplace rollout by category/region.
+
+**Gate:** no public marketplace expansion without seller quality, consumer protection, dispute operations and transaction economics.
+
+### 31.7 P1 — Workforce and vertical extensions
+
+- [ ] Define workforce availability, skills, assignment, attendance evidence, leave and variable pay inputs.
+- [ ] Integrate specialist payroll and HR providers; do not assume Bortys calculates statutory payroll.
+- [ ] Test multi-unit service, field team and professional-office scenarios.
+- [ ] Define extension contracts for education, construction, real estate, logistics and healthcare administration.
+- [ ] Preserve regulated domain semantics and separate clinical/financial/public-sector authority.
+
+### 31.8 P1 — AI agent lifecycle and governance
+
+- [ ] Define Draft → Configured → Tested → Approved → Published → Monitored → Suspended/Retired lifecycle.
+- [ ] Version model, prompt, knowledge, tools, policies, audience, channels and evaluation suite.
+- [ ] Separate conversational access from transactional tool permission.
+- [ ] Add test sets for accuracy, groundedness, permissions, unsafe actions, tool failures, cost and latency.
+- [ ] Implement staged rollout, monitoring, rollback, inventory, owner, data classification and budget.
+- [ ] Measure resolution, assisted resolution, deflection, escalation, customer experience, task completion and cost per outcome.
+
+**Gate:** no enterprise-critical agent action without server-side authorization, audit, regression evaluation, budget and rollback.
+
+### 31.9 Competitive proof and benchmark scorecard
+
+For every target workflow, compare Bortys with at least two relevant products using the same scenario and evidence:
+- Completion rate and time to complete.
+- Number of manual handoffs and duplicate data entry.
+- Error, retry and reconciliation rate.
+- Customer effort and number of required steps.
+- Operator effort and exception recovery time.
+- Permission/audit completeness.
+- Integration coverage and freshness.
+- Total operating cost and support burden.
+
+Scores must be based on test evidence or clearly labeled as specification-level assessment. Do not claim market superiority from a feature inventory.
+
+### 31.10 Exit criteria
+
+- [ ] Acceptance scenarios implemented and automated.
+- [ ] Role/tenant/security tests passed.
+- [ ] Failure and recovery tests passed.
+- [ ] Usability tests with real operators and customers passed.
+- [ ] Integration sandbox/production authorization validated.
+- [ ] Performance and concurrency thresholds passed.
+- [ ] Unit economics and support model approved.
+- [ ] Documentation, support, monitoring and rollback ready.
+
+**Principle:** design from the complete customer and operator journey; release only after the complete journey is tested, not when an individual screen is finished.
