@@ -1419,3 +1419,120 @@ Pontuar cada candidato considerando:
 10. possibilidade de homologação e operação sustentável.
 
 **Regra:** o estudo de caso GERCON é uma referência de descoberta e não uma decisão de construir o primeiro conector. A primeira integração pública será escolhida somente após comparação com oportunidades federais, estaduais e municipais de maior reutilização e viabilidade.
+
+## 29. Auditoria e portfólio de integrações multissetoriais — público e privado
+
+**Objetivo:** construir uma matriz de conectividade que cubra múltiplos ecossistemas, priorizando valor comercial, reutilização, viabilidade e manutenção.
+
+### 29.1 Etapa AE — Integration Landscape & Evidence Registry
+
+**P0 — descoberta**
+- [ ] Criar inventário unificado de sistemas públicos e privados por domínio, fornecedor, produto, versão e implantação.
+- [ ] Cobrir ERP, contabilidade, fiscal, finanças, bancos, pagamentos, CRM, marketing, comunicação, agenda, comércio, marketplaces, logística, RH, documentos, assinatura, saúde, governo, educação, indústria e sistemas legados.
+- [ ] Registrar documentação oficial, OpenAPI/SDK, autenticação, scopes, sandbox, webhooks, polling, CDC, quotas, planos, custos e termos.
+- [ ] Registrar autorização necessária, elegibilidade, homologação e restrições por país/ente.
+- [ ] Distinguir API pública de dados, API transacional, API privada e acesso sujeito a contrato.
+- [ ] Atribuir evidência e data de verificação a cada capacidade.
+
+**Gate:** nenhum conector recebe status de disponível sem documentação, autorização e teste compatíveis com o status declarado.
+
+### 29.2 Etapa AF — Private Ecosystems: ERP, Finance & Payments
+
+**P0 — validação**
+- [ ] Omie: mapear serviços prioritários, OAuth/token, webhooks, limites, plano e operações de leitura/escrita.
+- [ ] Bling: validar API v3, OAuth, homologação, rate limits e escopo por recurso.
+- [ ] Conta Azul: validar OAuth, escopos, elegibilidade por plano, limites e estratégia de polling onde webhooks não estejam disponíveis.
+- [ ] Asaas: mapear clientes, cobranças, Pix, boleto, cartão, assinaturas, split, subcontas e eventos.
+- [ ] Mercado Pago: mapear OAuth por vendedor, pagamentos, checkout, webhooks, split e requisitos de marketplace.
+- [ ] Comparar bancos/Open Finance apenas após avaliação regulatória, consentimento, participação e parceiro habilitado.
+
+**P1 — primeira onda candidata**
+- [ ] Construir conectores conforme demanda comprovada e cobertura mínima reutilizável.
+- [ ] Criar testes de contrato, idempotência, reconciliação financeira e falhas/retries.
+- [ ] Validar custo operacional por tenant e suporte.
+
+**Gate:** não gravar lançamentos financeiros ou efetuar cobranças sem autorização explícita, idempotência e reconciliação.
+
+### 29.3 Etapa AG — Private Ecosystems: CRM, Communication & Productivity
+
+**P0 — descoberta**
+- [ ] RD Station CRM: objetos, escopos, webhooks, planos e limitações.
+- [ ] WhatsApp Business Platform: templates, opt-in, políticas, webhooks, qualidade, limites e custo por categoria/conversa conforme regra vigente.
+- [ ] Google Calendar: OAuth, scopes, notificações, expiração de canais e recuperação de eventos perdidos.
+- [ ] Microsoft Graph: calendário, usuários, grupos, permissões, change notifications e renovação de subscriptions.
+- [ ] E-mail/SMS: provedores, reputação, opt-out, entregabilidade, limites e custo.
+- [ ] Definir Customer Channel sem depender de um único canal ou provedor.
+
+**Gate:** autorização granular, consentimento/base legal adequada, controle de frequência e auditoria de comunicação.
+
+### 29.4 Etapa AH — Commerce, Marketplaces & Logistics
+
+**P0 — descoberta**
+- [ ] WooCommerce: Store API versus REST API administrativa, credenciais e webhooks.
+- [ ] Shopify e VTEX: catálogo, estoque, pedidos, fulfillment, webhooks e modelo de app.
+- [ ] Mercado Livre: OAuth por vendedor, pedidos, anúncios, mensagens, webhooks e políticas.
+- [ ] Correios: separar APIs públicas de privadas/contratuais.
+- [ ] Avaliar agregadores de frete e rastreamento.
+- [ ] Mapear divergência de estoque, preço, cancelamento, devolução e split.
+
+**P1 — implementação**
+- [ ] Selecionar no máximo os conectores com maior demanda e capacidade de gerar transações reais.
+- [ ] Testar reconciliação de pedido, estoque, pagamento e entrega.
+
+**Gate:** nenhum pedido ou pagamento duplicado; divergências e cancelamentos reconciliáveis.
+
+### 29.5 Etapa AI — Public Ecosystems: Government & Fiscal
+
+**P0 — descoberta**
+- [ ] Compras.gov.br: API de dados abertos, endpoints, frequência, licenças de dados e casos de uso.
+- [ ] Transferegov.br: API e manual para integração de sistemas externos de compras; confirmar credenciamento e escopo.
+- [ ] NFS-e Nacional: APIs de contribuintes, municípios, ADN e CNC; mapear papéis e requisitos.
+- [ ] GOV.BR Identidade Digital: registrar restrição de elegibilidade; integração formal por órgão/gestor público, não conector privado genérico.
+- [ ] SEI e sistemas estaduais/municipais de processo: identificar APIs por instalação, versão e órgão.
+- [ ] SIAFIC e ERPs públicos: mapear fornecedores, padrões, contratos e integrações por ente.
+- [ ] Documentar LGPD, LAI, Lei 14.133/2021, normas fiscais e exigências setoriais aplicáveis.
+
+**P1 — primeira onda pública candidata**
+- [ ] Priorizar dados abertos de compras para inteligência e descoberta, NFS-e conforme perfil elegível e integrações transacionais com sistemas que forneçam acesso formal.
+- [ ] GERCON/RS e RNDS continuam como estudos de caso prioritários em saúde, condicionados a credenciamento/homologação.
+
+**Gate:** separar consulta a dados públicos de ação transacional em nome de órgão; autorização formal antes de produção.
+
+### 29.6 Etapa AJ — Health & Regulated Vertical Ecosystems
+
+**P0 — descoberta**
+- [ ] RNDS/FHIR R4: modelos, credenciamento, certificado, autenticação, homologação e operações.
+- [ ] GERCON/GERINT/GERPAC: documentação vigente, órgão autorizador, chave, estabelecimento, ambiente e evidências.
+- [ ] e-SUS APS, e-SUS Regulação, SISREG e sistemas estaduais/municipais: cobertura, versão e acesso.
+- [ ] Saúde privada: ERPs/PEPs/laboratórios e plataformas de clínicas, com APIs e contratos específicos.
+- [ ] Outros verticais: educação, oficinas, pet, construção, facilities, indústria e agronegócio, usando pesquisa de base instalada e demanda.
+
+**Gate:** isolamento de dados sensíveis, finalidade, fonte de verdade, minimização, auditoria e governança setorial.
+
+### 29.7 Etapa AK — Connector Portfolio Selection & Delivery
+
+**P0 — seleção**
+- [ ] Pontuar cada candidato por demanda, base instalada, reutilização, valor transacional, autorização, cobertura, estabilidade, custos, risco e manutenção.
+- [ ] Separar conector nativo, Unified API, custom API, arquivo, agente local, CDC e indisponível.
+- [ ] Definir primeira onda com poucos conectores de alta reutilização, não dezenas de integrações superficiais.
+- [ ] Definir responsáveis, versionamento, suporte, SLA e política de descontinuação.
+
+**P1 — execução**
+- [ ] Implementar conectores selecionados com contrato versionado, sandbox/testes, observabilidade, idempotência, reconciliação e rollout.
+- [ ] Publicar catálogo de capacidades e limitações.
+- [ ] Medir ativações, taxa de sucesso, volume, falhas, latência, custo de manutenção e impacto no cliente.
+
+**Gate:** conector só passa a Production após testes, autorização, segurança, observabilidade, documentação, suporte e plano de rollback.
+
+### 29.8 Critério de saída da auditoria
+
+A auditoria multissetorial só será considerada concluída quando houver:
+1. inventário de sistemas e fornecedores por ecossistema;
+2. evidência oficial de capacidade e condição de acesso;
+3. matriz por endpoint/operação dos candidatos prioritários;
+4. custo e esforço estimados de construção/manutenção;
+5. ranking quantitativo com premissas explícitas;
+6. plano de primeira onda e exclusões justificadas;
+7. registro de lacunas e perguntas pendentes aos fornecedores.
+
+**Regra:** amplitude de cobertura não significa construir todos os conectores. A Bortys precisa ser universal na capacidade de integração e seletiva na execução do portfólio.
