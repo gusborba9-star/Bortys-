@@ -19,7 +19,7 @@
 | Homologação | projeto Supabase próprio | sintéticos |
 | Produção | projeto Supabase próprio | reais |
 
-Nunca copiar dado real para desenvolvimento. Segredos ficam nas variáveis de ambiente dos provedores. `service_role` só em processos de servidor sem pedido direto de usuário; o caminho do usuário usa o papel `authenticated`.
+Nunca copiar dado real para desenvolvimento. Segredos ficam nas variáveis de ambiente dos provedores. `service_role` não recebe privilégio nas tabelas e funções do modelo: processos de servidor usam o papel `bortys_worker` ou concessão nomeada. O caminho do usuário usa o papel `authenticated`.
 
 ## Deploy
 1. Mudança em branch com pull request.
@@ -27,11 +27,16 @@ Nunca copiar dado real para desenvolvimento. Segredos ficam nas variáveis de am
 3. Migrações aditivas aplicadas antes do código; toda mudança incompatível tem plano de reversão.
 4. Produção somente ao fim de uma etapa, após homologação.
 
-## A verificar na Onda 2, em projeto Supabase real
-- `request.jwt.claims` e a claim `aal` se comportam como no modelo de referência.
-- Remover os privilégios padrão que o Supabase concede a `anon` e `authenticated`.
-- O schema `app` não é exposto pela API.
-- Avisos de segurança e desempenho do Supabase sem pendências.
+## Verificação em projeto Supabase real
+Feito em 2026-11-29 ([registro](../09-validacao-supabase.md)):
+- privilégios padrão que o Supabase concede a `anon`, `authenticated` e `service_role` removidos pelo modelo e conferidos;
+- avisos de segurança sem erros.
+
+A verificar na Onda 2:
+- `request.jwt.claims` e a claim `aal` se comportam, com o login real, como no modelo de referência;
+- o schema `app` não é exposto pela API;
+- primeira migração aplicada como `postgres`, com a conferência repetida;
+- avisos de desempenho (relacionamentos sem índice).
 
 ## Custos
 O plano gratuito (Hobby) da Vercel é restrito a uso pessoal e não comercial ([diretrizes](https://vercel.com/docs/limits/fair-use-guidelines)); o uso comercial exige plano pago. Custos de Supabase e Vercel por ambiente devem ser aprovados antes da criação dos projetos.

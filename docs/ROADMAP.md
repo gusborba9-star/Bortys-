@@ -399,7 +399,10 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] controlar sessões e dispositivos, para tratar login compartilhado;
 - [ ] medir volume por unidade, para detectar várias lojas lançando em uma só;
 - [ ] validar no serviço de aplicação as operações financeiras de unidade encerrada (autenticidade do provedor e valores externos);
-- [ ] conferir no projeto Supabase real os privilégios padrão das funções;
+- [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
+- [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
+- [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
+- [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
 - [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação e encerramento forçado (Blueprint §44);

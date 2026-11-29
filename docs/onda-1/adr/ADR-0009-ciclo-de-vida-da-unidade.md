@@ -111,7 +111,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
 - Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
 - A validação por um serviço de aplicação (assinatura de provedor, conferência de valores externos) entra na Onda 2; hoje a validação é a do banco.
-- Os privilégios padrão de funções no Supabase ainda precisam ser conferidos no projeto real (Onda 2).
+- Os privilégios padrão do Supabase foram conferidos e fechados num projeto real de teste; o que ainda depende da aplicação está em [validação no Supabase](../09-validacao-supabase.md).
 - Fechar unidade exige isolamento `read committed`.
 - Não há avisos de prazo nem de fim de retenção.
 

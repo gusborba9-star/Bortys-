@@ -15,6 +15,8 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 ## Complementos
 - [Fluxo principal e escopo dos pilotos](07-escopo-mvp.md)
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
+- [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
+- [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
 - [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
 - [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
 
@@ -43,7 +45,7 @@ Requer PostgreSQL 16 instalado. Cria um banco descartável e o remove ao final.
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-São 332 testes. Também foram removidas ou enfraquecidas, uma por vez, 119 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. A verificação é feita à parte e ainda não está automatizada no repositório.
+São 357 testes, executados também num [projeto Supabase de teste](09-validacao-supabase.md). Também foram removidas ou enfraquecidas, uma por vez, 132 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. A verificação é feita à parte e ainda não está automatizada no repositório.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
@@ -65,10 +67,11 @@ São 332 testes. Também foram removidas ou enfraquecidas, uma por vez, 119 prot
 17. A trava de administração da conta podia entrar em impasse com gravações simultâneas.
 18. A consulta de pendências de uma unidade inexistente respondia zero em vez de erro.
 19. Quem lançava no financeiro podia reapontar ou soltar o lançamento de uma referência de pagamento, e trocar sua identificação no provedor.
+20. Com os privilégios padrão do Supabase, `service_role` alcançava todas as tabelas, `anon` e `authenticated` alcançavam sequências internas e objetos novos nasciam concedidos.
 
 ## Limites conhecidos
-- Testado em PostgreSQL local, não em um projeto Supabase.
-- Não houve revisão nem teste de invasão por terceiro independente.
+- Validado em PostgreSQL local e num projeto Supabase de teste, com [diferenças em relação a produção](09-validacao-supabase.md).
+- Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
 - Limitações do ciclo de vida da unidade e das operações financeiras: [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).

@@ -5,7 +5,7 @@
 
 ## Decisão
 1. Toda tabela de empresa tem `tenant_id`; toda chave estrangeira entre elas inclui `tenant_id`. O banco recusa ligação entre empresas mesmo sem RLS.
-2. RLS em todas as tabelas. `anon` não tem privilégio algum.
+2. RLS em todas as tabelas. `anon` e `service_role` (que ignora RLS) não têm privilégio algum no modelo, e nada nasce concedido em `public`.
 3. A identidade vem das claims validadas da sessão, nunca de parâmetro do cliente. O `tenant_id` informado só vale se houver vínculo ativo.
 4. Permissão = vínculo ativo e vigente + empresa ativa + atribuição de papel (empresa inteira ou unidade).
 5. Tabelas de controle (acessos, módulos, direitos, auditoria) não aceitam escrita direta: só funções que validam quem chama.
