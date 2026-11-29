@@ -929,3 +929,123 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 P0 representa contratos e decisões que precisam existir antes de congelar a fundação; não exige antecipar a implementação integral ao MVP. As etapas serão fatiadas por fluxos reais e validadas em pilotos. Não iniciar um marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
 
 **Definition of Done transversal:** especificação aprovada, implementação, testes funcionais e negativos de autorização, testes de concorrência/falha, observabilidade, documentação, piloto com cliente, métrica de resultado e status explícito de maturidade. Blueprint não equivale a entrega.
+
+
+## 25. Orquestração empresarial, Event Fabric e governança avançada
+
+**Referência:** `docs/COMPETITIVE_AUDIT.md`, seção 13; arquitetura detalhada em `docs/BLUEPRINT.md`, seção 32.
+
+**Objetivo:** coordenar processos duráveis entre pessoas, unidades, empresas e sistemas externos, mantendo estado, autorização, evidência, recuperação e reconciliação.
+
+### Etapa A — Durable Orchestration Engine (P0 estrutural)
+- [ ] especificar instâncias duráveis, checkpoints, estados e contexto de execução;
+- [ ] suportar etapas sequenciais, paralelas, condicionais, temporizadas e compensatórias;
+- [ ] definir steps humanos, automáticos, de integração e aprovação;
+- [ ] criar timeout, expiração, cancelamento, retomada e escalonamento;
+- [ ] definir política de conclusão (todas, qualquer uma, quorum ou condição);
+- [ ] versionar processos e regras, fixando versão em cada instância;
+- [ ] definir migração explícita de instâncias ativas;
+- [ ] separar identidade do solicitante, executor e serviço técnico;
+- [ ] criar caminhos de falha e compensação sem presumir rollback de sistemas externos.
+
+**Gate:** processos sobrevivem a reinício e indisponibilidade; instâncias retomam do checkpoint; ações irreversíveis têm estado explícito; versão e identidade de execução são auditáveis.
+
+### Etapa B — Human Work Items e Work Guide (P0/P1)
+- [ ] itens de trabalho atribuíveis a usuário, grupo, equipe ou fila;
+- [ ] aceite, recusa, delegação e reatribuição;
+- [ ] prazos, SLA, prioridade e escalonamento;
+- [ ] claim/lease ou mecanismo equivalente para concorrência;
+- [ ] formulários e evidências contextuais;
+- [ ] histórico de atribuição, execução, conclusão e duração;
+- [ ] Work Guide transversal com filas pessoais e coletivas;
+- [ ] sincronização do estado quando outro membro concluir a tarefa.
+
+**Gate:** duas pessoas não concluem a mesma etapa gerando efeitos duplicados; reatribuição preserva histórico; trabalho fica visível somente a usuários autorizados.
+
+### Etapa C — Event Fabric e contratos de eventos (P0 estrutural)
+- [ ] definir envelope padronizado e schemas versionados;
+- [ ] catálogo de eventos, produtores, consumidores e finalidades;
+- [ ] transactional outbox para publicação após transação;
+- [ ] entrega pelo menos uma vez com deduplicação idempotente;
+- [ ] checkpoints, replay, retry, backoff e dead-letter;
+- [ ] retenção por classificação e política de dados;
+- [ ] autorização por tenant, finalidade e escopo de assinatura;
+- [ ] observabilidade de atraso, falha, duplicidade e consumidores atrasados.
+
+**Gate:** replay não duplica efeitos; eventos não vazam dados entre tenants; consumidores recuperam atraso; APIs síncronas permanecem disponíveis para confirmação transacional imediata.
+
+### Etapa D — Environment Lifecycle e Deployment Pipeline (P1)
+- [ ] ambientes de desenvolvimento, homologação e produção;
+- [ ] dados sintéticos/mascarados e credenciais segregadas;
+- [ ] pacotes versionados de schemas, processos, formulários, conectores e políticas;
+- [ ] validação de dependências e permissões antes da promoção;
+- [ ] aprovação, publicação e rollback;
+- [ ] migração de dados e política para instâncias em andamento;
+- [ ] detecção de configuration drift e mudanças manuais;
+- [ ] limites de conectores e recursos por ambiente.
+
+**Gate:** uma versão pode ser promovida com rastreabilidade; falhas de promoção não deixam configuração parcialmente ativa; ambientes de teste não expõem dados reais sem política autorizada.
+
+### Etapa E — Maker/Operator separation, Policy Simulator e DLP (P0/P1)
+- [ ] separar maker, operador, process owner, security administrator e platform administrator;
+- [ ] calcular acesso efetivo por tenant, unidade, equipe, papel, registro, campo, relação, finalidade e ação;
+- [ ] simular concessões, heranças e conflitos antes da publicação;
+- [ ] testar cenários positivos e negativos de permissão;
+- [ ] classificar conectores e dados por risco;
+- [ ] políticas para exportação, arquivos, canais, integrações e IA;
+- [ ] proteger e rotacionar segredos; impedir exposição em logs;
+- [ ] impor quotas e limites por tenant, ambiente e conector.
+
+**Gate:** maker não ganha acesso automático aos dados; políticas são aplicadas também por API, busca, automação, exportação e IA; testes negativos demonstram bloqueio de acessos indevidos.
+
+### Etapa F — Service Catalog e Service Operations (P1)
+- [ ] catálogo de solicitações internas e externas;
+- [ ] elegibilidade, formulários, pré-requisitos e documentos;
+- [ ] aprovações, SLA, filas, prioridade e escalonamento;
+- [ ] criação de caso, solicitação ou ordem de serviço;
+- [ ] base de conhecimento e autosserviço;
+- [ ] acompanhamento por solicitante e equipe;
+- [ ] transferência IA/humano com contexto e evidência;
+- [ ] métricas de resolução, reabertura, SLA e satisfação.
+
+**Gate:** solicitação percorre criação, aprovação, execução e resolução; cliente acompanha status; a equipe mantém responsável e próxima ação.
+
+### Etapa G — Business Service & Asset Graph e Data Products (P1/P2)
+- [ ] grafo de serviços, equipamentos, instalações, sistemas, fornecedores e dependências;
+- [ ] relações tipadas, validade, origem, proprietário e criticidade;
+- [ ] reconciliação e proveniência de ativos/registros;
+- [ ] análise de impacto em processos, reservas, clientes e SLAs;
+- [ ] Data Product Registry com proprietário, schema, finalidade, qualidade, linhagem e acesso;
+- [ ] Reconciliation Workbench para divergências e registros órfãos;
+- [ ] marcar inferências com confiança, sem tratá-las como fatos confirmados.
+
+**Gate:** indisponibilidade de um recurso identifica operações afetadas; origem e confiança dos dados são visíveis; acesso aos produtos de dados respeita finalidade e autorização.
+
+### Etapa H — agentes e interoperabilidade (P2)
+- [ ] catálogo de agentes e ferramentas autorizadas;
+- [ ] identidade propagada e delegação de escopo mínimo;
+- [ ] limites de custo, dados, tempo e execução;
+- [ ] confirmação humana para ações sensíveis;
+- [ ] trilha de plano, chamadas e resultados;
+- [ ] avaliação de protocolos A2A ou equivalentes sem dependência obrigatória;
+- [ ] validação de saída e autorização no serviço de domínio.
+
+**Gate:** agente externo não acessa dados ou executa ações fora do escopo; chamadas são auditáveis; falhas e respostas inválidas são tratadas sem ação silenciosa.
+
+### Métricas de sucesso
+- percentual de processos retomados após falha;
+- conclusão no prazo e duração por etapa;
+- tarefas duplicadas por mil work items (meta zero);
+- eventos duplicados com efeito de negócio (meta zero);
+- atraso de publicação/consumo e taxa de replay bem-sucedido;
+- tempo de promoção entre ambientes e falhas de deploy;
+- incidentes de permissão e exposição (meta zero);
+- conectores com credenciais/escopos revisados;
+- tempo de resolução e cumprimento de SLA;
+- processos e serviços com dependências/proveniência mapeadas;
+- redução de interrupções, retrabalho e tempo operacional.
+
+### Regra de execução
+Não implementar uma plataforma enterprise inteira antes de validar os fluxos centrais. P0 fixa contratos e decisões de arquitetura; P1/P2 são entregues por jornadas de negócio. Começar com poucos processos reais que atravessem atendimento, aprovação, execução e sistema externo. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
+
+**Definition of Done:** especificação, implementação, testes de isolamento e autorização, concorrência, replay e falha, observabilidade, documentação, piloto, métrica de resultado e status de maturidade. Blueprint e roadmap não significam funcionalidade entregue.
