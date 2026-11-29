@@ -1528,3 +1528,208 @@ These should first be mapped to existing Context Graph, Process Studio, Work Ite
 Priority should be scored using customer pain/willingness to pay (20%), reuse across segments (20%), measurable revenue or operating impact (15%), strategic fit/transaction criticality (15%), implementation and maintenance feasibility (10%), API maturity/access/vendor stability (10%) and compliance/security risk (inverse score, 10%). Critical legal, authorization, security or unit-economics failure overrides any aggregate score.
 
 **Audit status:** broad market/category audit completed using official product, developer and government evidence. Not yet completed: structured customer interviews, current price benchmarking for every vendor, full endpoint matrix for every candidate, commercial/legal contract review, connector certification and production testing. These remain explicit Roadmap gates.
+
+
+## 19. Functional Deep Dive — Comparative Workflows and Bortys Gaps
+
+### 19.1 Method
+
+This section compares documented workflows, not vendor feature-count claims. For each workflow, it records what a market reference documents, the transferable design pattern, the Bortys implication and what remains unproven. A product page is not treated as proof of implementation quality, customer satisfaction or market share.
+
+### 19.2 Service execution: Jobber vs ServiceTitan vs Bortys target
+
+**Jobber documented workflow**
+- A Request captures work details and can collect custom fields, photos and measurements.
+- A Request may lead to follow-up, assessment, quote or conversion to a Job.
+- A Quote is integrated into the workflow and can convert to a Job when approved.
+- A Job can contain multiple Visits; visits may be scheduled, date-only/anytime or unscheduled.
+- Recurring Jobs support repeating visits or scheduled invoicing.
+- Completing a Visit can offer a follow-up Visit.
+- Client Hub lets customers approve quotes, see appointment details, pay invoices, print receipts and request more work, accessed through secure links without requiring a conventional password.
+
+Sources:
+- https://help.getjobber.com/en/articles/request-basics/
+- https://help.getjobber.com/en/articles/quote-basics/
+- https://help.getjobber.com/en/articles/visits/
+- https://help.getjobber.com/en/articles/create-a-recurring-job/
+- https://help.getjobber.com/en/articles/what-do-your-clients-see-in-client-hub/
+
+**ServiceTitan documented depth**
+- Front office: leads, estimates, proposals, dispatch, scheduling, service agreements, financing and progress billing.
+- Field operations: crew management, technician app, GPS, equipment/customer history, inventory, purchasing, truck replenishment, timesheets and automated commissions.
+- Customer experience: online booking, customer portal, technician tracking, alerts, two-way SMS and online estimates/proposals.
+- Management: job costing, dashboards, WIP reporting, APIs and partner integrations.
+
+Source: https://www.servicetitan.com/features
+
+**Comparative conclusion**
+- Jobber establishes a strong baseline for request → quote → job → visit → customer self-service.
+- ServiceTitan demonstrates deeper trade/field-service operations, including procurement, equipment, truck inventory, job costing, payroll and crew workflows.
+- Bortys Blueprint already specifies work items, process orchestration, customer channel, Integration Fabric and service operations concepts, but the existence of these sections does not prove equivalent depth.
+- Bortys gap to validate: one Job with multiple visits; unscheduled/date-only work; change orders; field evidence; equipment history; truck replenishment; job costing; customer-visible progress; offline/poor-connectivity field operations; return visits; and resource/crew dispatch.
+- Recommended Bortys target: surpass by connecting request, quote, work, payment, warranty, customer relationship and external systems in one governed lifecycle—not by claiming every ServiceTitan trade-specific feature at launch.
+
+### 19.3 Subscription and commissions: Trinks vs Bortys target
+
+**Trinks documented workflow**
+- Subscription club is recurring; a package is a one-time sale and requires a new sale for renewal.
+- Subscription items can be services or products, with limited/unlimited consumption and monthly or fixed-date periods.
+- Commission can be calculated per service/professional or through a shared pool funded by a configured percentage of subscription revenue.
+- Pool distribution uses points assigned to services and professionals, with period close and professional-level reporting.
+- Subscription states distinguish active, overdue, canceled with consumption still active, ended and canceled.
+- Agenda/checkout can expose benefits and consumed balances without leaving the operating screen.
+
+Sources:
+- https://ajuda.trinks.com/clube-de-assinaturass
+- https://ajuda.trinks.com/faq-clube-de-assinaturas-central-de-ajuda-do-trinks
+- https://ajuda.trinks.com/comissao-por-pote-no-clube-de-assinaturas
+- https://ajuda.trinks.com/venda-online-de-clube-de-assinaturas
+
+**Comparative conclusion**
+- A recurring payment record alone is not a subscription/entitlement system.
+- Bortys needs contract lifecycle, rights ledger, atomic consumption, delinquency policy, cancellation with remaining entitlement, versioned commission formula, period-close snapshot and transparent adjustments.
+- Gap to validate: pooled commission with weights, multiple simultaneous entitlements, cross-unit redemption, failed/returned service consumption and retroactive correction.
+
+### 19.4 Payment and split: Asaas vs Bortys target
+
+**Asaas documented workflow**
+- Payment webhooks distinguish authorization, confirmation, receipt/available balance, overdue, refund, partial refund, chargeback, dispute and split events.
+- Webhooks are at-least-once; event ID is required for idempotency.
+- Split divergence may block a charge; an adjustment deadline applies, and a separate event confirms completed split settlement.
+- Subscription lifecycle events and payment lifecycle events are separate.
+
+Sources:
+- https://docs.asaas.com/docs/webhook-para-cobrancas
+- https://docs.asaas.com/docs/payment-events
+- https://docs.asaas.com/docs/subscription-events
+- https://docs.asaas.com/docs/eventos-de-webhooks
+- https://central.ajuda.asaas.com/hc/pt-br/articles/55727314680091-Como-tratar-diverg%C3%AAncias-e-eventos-de-webhook-no-split-de-pagamento-via-API
+
+**Comparative conclusion**
+- Bortys must not collapse charge, receipt, settlement and recipient split into a single paid/unpaid state.
+- Required design: durable inbox, provider event idempotency, replay, reconciliation, recipient-level settlement and compensating financial entries.
+- Gap to validate: partial refund across split recipients, chargeback after payout, negative balance recovery, provider outage, webhook backlog and settlement mismatch.
+- Legal/business role of Bortys in marketplace funds flow requires separate validation; technical API support does not settle regulatory responsibilities.
+
+### 19.5 Customer support and AI: Intercom vs Microsoft Copilot Studio vs Bortys target
+
+**Intercom documented workflow**
+- Fin AI Agent can be trained, tested, deployed and analyzed in one workspace.
+- Human support includes omnichannel inbox, tickets, workflows, Copilot, help center, knowledge hub, outbound and reporting.
+- Fin supports workflows, triage and human handoff; reports include resolution, deflection and customer experience measures.
+
+Sources:
+- https://www.intercom.com/help/en/articles/591233-our-products-explained
+- https://www.intercom.com/help/en/articles/7120684-fin-ai-agent-explained
+- https://www.intercom.com/help/en/articles/7837533-fin-ai-agent-reporting
+
+**Microsoft Copilot Studio documented workflow**
+- Agents and workflows can be built in one low-code studio, connected to organizational data/systems and published to channels.
+- Product documentation describes test sets, evaluation, analytics, role-based access, data policies, environment separation, gated release, ALM and consumption governance.
+
+Sources:
+- https://learn.microsoft.com/en-us/microsoft-copilot-studio/overview
+- https://learn.microsoft.com/en-us/microsoft-copilot-studio/guidance/sec-gov-intro
+- https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-agent-evaluation-intro
+- https://learn.microsoft.com/en-us/microsoft-copilot-studio/analytics-overview
+
+**Comparative conclusion**
+- A chat interface and prompt editor are insufficient for enterprise agent operations.
+- Bortys needs lifecycle state, agent inventory, owner, approved audience, tool permission, model/prompt/knowledge version, evaluation suite, rollout, telemetry, budget and rollback.
+- Gap to validate: repeatable evaluation sets, transactional permission tests, action-level audit, cost per resolved task, agent regression detection and controlled release between environments.
+
+### 19.6 Workforce and payroll: Factorial vs Bortys target
+
+**Factorial documented workflow**
+- API covers employees/organization, attendance/time tracking, leave/absence, payroll variables, recruitment and finance.
+- Payroll integration separates HR source data (hires, terminations, contracts, absences and variable pay) from external payroll calculation and payslip results.
+
+Sources:
+- https://apidoc.factorialhr.com/docs/getting-started
+- https://apidoc.factorialhr.com/docs/payroll-integrations
+
+**Comparative conclusion**
+- Bortys Workforce should own operational assignment, skills, availability, work evidence and time references.
+- A specialist payroll engine should remain authoritative for statutory calculation until legal, accounting and compliance scope is proven.
+- Gap to validate: mapping legal entities, employee IDs, approved absence, variable-pay exports, reconciliation of returned payroll results and access deprovisioning.
+
+### 19.7 ERP integration: TOTVS Protheus vs Bortys Integration Fabric
+
+**TOTVS documented boundary**
+- Standard APIs are available through the TOTVS API catalog.
+- TOTVS states standard APIs may not fully meet customer-specific requirements; custom REST development in Protheus may be necessary and requires AdvPL knowledge.
+
+Source: https://centraldeatendimento.totvs.com/hc/pt-br/articles/56892113025043-Cross-Segmento-Backoffice-Linha-Protheus-SIGACTB-API-Como-consultar-as-APIs-disponiveis-para-uso
+
+**Comparative conclusion**
+- Bortys must not classify a system as “integrated” merely because one API exists.
+- Capability must be operation-level: read/write, object coverage, company/branch, custom fields, pagination, bulk, event availability, rate limits, permissions, version and customer-specific extensions.
+- Integration Setup Assistant must expose gaps and request custom mapping or agent/local connector when required.
+
+### 19.8 Marketplace event integrity: VTEX and Mercado Livre
+
+**VTEX**
+- OMS documentation distinguishes order flow types and describes integration with ERP/back-office systems for order processing and changes.
+- Source: https://developers.vtex.com/docs/guides/orders-overview
+
+**Mercado Livre**
+- Notifications provide feeds of resource changes, including listings, questions, orders and payments.
+- Webhook endpoints must use HTTPS and validate notification origin to prevent forged events and denial-of-service attacks.
+- Sources: https://developers.mercadolivre.com.br/pt_br/descricao-de-produtos/produto-receba-notificacoes ; https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-pagamentos/seguranca-de-aplicacoes
+
+**Comparative conclusion**
+- Bortys connector contracts must define event authentication, source verification, idempotency, ordering assumptions, retry, replay and reconciliation.
+- Gap to validate: order lifecycle mapping, partial fulfillment, cancellation/refund synchronization, listing changes and marketplace-specific seller permissions.
+
+### 19.9 Public-sector process interoperability: SEI / Tramita.GOV.BR
+
+**Documented workflow**
+- Tramita.GOV.BR/PEN supports exchange of administrative processes and standalone documents between electronic process systems.
+- Official manuals include API usage, installation of SEI integration module, protocol-manager configuration and document species.
+- The integration requires institutional setup and document/protocol semantics; it is not a generic open endpoint.
+
+Sources:
+- https://wiki.processoeletronico.gov.br/pt-br/latest/Tramita_GOV_BR/Documentacao_de_Apoio.html
+- https://manuais.processoeletronico.gov.br/pt-br/latest/Manual-de-Integracao-ao-Tramita-GOV.BR/USAGE.html
+- https://antigo.processoeletronico.gov.br/index.php/assuntos/produtos/barramento/material-de-apio-barramento
+
+**Comparative conclusion**
+- Bortys public-sector integration requires institution-controlled configuration, protocol identity, allowed document species, integrity validation, receipt/status handling and full audit.
+- Gap to validate: formal onboarding, test/production credentials, attachment size/format, process/document lifecycle, rejection handling and institutional authorization.
+
+### 19.10 Comparative scorecard — specification-level status
+
+| Capability | Market reference depth | Bortys current specification | Remaining proof |
+|---|---|---|---|
+| Request-to-job-to-visit | Strong in Jobber/ServiceTitan | Core and service operations specified | Multi-visit, field edge cases, customer portal tests |
+| Field dispatch and job costing | Strong in ServiceTitan | Operations/orchestration concepts specified | Crew/resource dispatch, equipment, truck stock, costing |
+| Subscription and entitlement | Strong in Trinks | Entitlement engine specified | Atomic consumption, lifecycle and cross-unit tests |
+| Commission pool | Documented in Trinks | Commission engine specified | Versioned formula, pool close and audit |
+| Payment and split settlement | Detailed in Asaas | Financial/event architecture specified | Provider-specific adapter, reconciliation and dispute tests |
+| Omnichannel support and AI | Strong in Intercom | Customer Channel and Assistant specified | Ticket/SLA, evaluation and quality metrics |
+| Agent governance | Strong in Microsoft | AI Gateway and governance specified | Agent inventory, ALM, regression and rollback tests |
+| HR/payroll integration | Strong in Factorial | Workforce and Integration Fabric specified | Legal entity mapping and payroll reconciliation |
+| Marketplace order events | Strong in VTEX/Mercado Livre | Marketplace and Integration Fabric specified | Event verification and lifecycle mapping |
+| Public process exchange | Formal in Tramita/PEN | Government interoperability specified | Institutional authorization and homologation |
+
+This scorecard is intentionally not a numeric vendor ranking. “Specified” means documented in Bortys Blueprint, not implemented or proven.
+
+### 19.11 Priority decisions
+
+**P0**
+1. Request-to-cash/service execution lifecycle.
+2. Resource-aware booking and waitlist correctness.
+3. Payment/split/settlement state machine.
+4. Customer support and recovery lifecycle.
+5. Tenant/action authorization and audit for all transactional tools.
+
+**P1**
+6. Subscription/entitlement and commission calculation.
+7. Workforce operational integration and profitability.
+8. Marketplace transaction patterns and seller governance.
+9. AI agent evaluation and release lifecycle.
+
+**P2**
+10. Deep trade-specific features (truck replenishment, equipment service history, advanced routing), vertical domain presets and public-sector protocol adapters, activated only when a validated customer or contract requires them.
+
+**Status:** comparative functional audit completed for the documented workflows above. No claim is made that Bortys currently matches or exceeds these products in production. Next evidence required is executable scenario testing, customer/operator usability studies, connector sandboxes and measured unit economics.
