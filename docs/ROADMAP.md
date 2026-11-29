@@ -831,3 +831,101 @@ Referência: `docs/COMPETITIVE_AUDIT.md`, seções 10 e 11.
 **Gate:** profissional e administrador veem os mesmos valores-base autorizados; divergências têm trilha de resolução.
 
 A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, Customer Channel, Growth e Connect. Não criar módulos isolados apenas para reproduzir recursos concorrentes.
+
+
+## 24. Evolução competitiva — Zoho One, HubSpot, Bitrix24 e Odoo
+
+**Referência:** `docs/COMPETITIVE_AUDIT.md`, seção 12; arquitetura detalhada em `docs/BLUEPRINT.md`, seção 31.
+
+**Objetivo:** permitir que empresas configurem seus próprios processos, dados e interfaces sobre o Core Bortys, com integração e governança nativas, reduzindo customização sob demanda e tempo de implantação.
+
+### Etapa A — fundação de contexto e schema (P0 estrutural)
+- [ ] definir catálogo de entidades canônicas e relações tipadas do Context Graph;
+- [ ] especificar cardinalidade, papéis, validade temporal, origem e proveniência das relações;
+- [ ] criar Schema Registry com versionamento, compatibilidade e migrações;
+- [ ] definir política para campos/entidades de extensão e detecção de redundância;
+- [ ] especificar autorização por objeto, campo, relação, finalidade, unidade, equipe e ação;
+- [ ] criar análise de impacto de schema sobre telas, relatórios, workflows, integrações e automações.
+
+**Gate:** entidades e relações centrais possuem contratos e testes; extensões não duplicam fontes de verdade nem contornam isolamento; mudanças de schema têm plano de migração e rollback.
+
+### Etapa B — Process Engine e Automation Runtime (P0 estrutural)
+- [ ] definir State Machine com estados, transições, pré/pós-condições e exceções;
+- [ ] suportar gatilhos por evento, estado, prazo, condição, canal e webhook;
+- [ ] definir responsáveis, grupos, filas, SLA, prioridade e escalonamento;
+- [ ] implementar idempotência, prevenção de loops, limites de encadeamento e quotas por tenant;
+- [ ] definir retry, backoff, dead-letter, timeout, circuit breaker e observabilidade;
+- [ ] integrar transactional outbox e trilha de execução;
+- [ ] versionar processos e regras, com política de instâncias em andamento;
+- [ ] criar sandbox/simulação antes de publicar automações.
+
+**Gate:** reprocessamento não duplica efeitos; loops são bloqueados; falhas são recuperáveis e observáveis; execução respeita permissões, direitos e limites; rollback não corrompe instâncias ativas.
+
+### Etapa C — Process Studio e App Composer (P1)
+- [ ] construir editor visual de processos com gatilhos, condições, ramificações, ações e exceções;
+- [ ] criar formulários, campos, validações e documentos configuráveis;
+- [ ] personalizar listas, filtros, Kanban, calendário, páginas e dashboards por papel;
+- [ ] permitir configuração in-context sem acesso direto ao banco ou código arbitrário;
+- [ ] publicar versões com revisão, simulação, histórico e reversão;
+- [ ] criar biblioteca inicial de templates por atividade como aceleradores, não como forks.
+
+**Gate:** administrador não técnico configura e publica um fluxo de ponta a ponta em ambiente de teste; usuários veem apenas campos e ações autorizados; versão publicada é reproduzível e auditável.
+
+### Etapa D — Approval Engine e Universal Work Item (P1)
+- [ ] aprovações condicionais, sequenciais e paralelas;
+- [ ] grupos, delegação temporária, segregação de funções e prevenção de autoaprovação;
+- [ ] prazos, lembretes, escalonamento, rejeição e correção;
+- [ ] Universal Work Item para tarefas, solicitações, incidentes, pendências e atividades;
+- [ ] Operations Board em lista, Kanban, calendário e linha do tempo;
+- [ ] distribuição por competência, disponibilidade, unidade, território e carga;
+- [ ] métricas de SLA, fila, reabertura, qualidade e resultado.
+
+**Gate:** ações sensíveis não avançam sem aprovação exigida; trilha preserva aprovadores e versão dos dados; visualizações representam o mesmo registro; distribuição não cria duplicidade.
+
+### Etapa E — Sync Policy Manager e Data Quality Workbench (P0/P1)
+- [ ] fonte de verdade por entidade, campo e operação;
+- [ ] direção, mapeamento, filtros, precedência e política de conflito;
+- [ ] sincronização explícita de associações e dependências;
+- [ ] proveniência, divergências, exclusões e reconciliação;
+- [ ] prévia de importação, validação, normalização e deduplicação;
+- [ ] relatório de registros órfãos e relações não resolvidas;
+- [ ] plano de rollback ou compensação para migrações.
+
+**Gate:** reconciliação identifica divergências e relações ausentes; nenhuma sobrescrita silenciosa; importação é auditável e recuperável; testes comprovam comportamento sob falhas e reprocessamento.
+
+### Etapa F — hierarquia empresarial e operações intercompany (P1)
+- [ ] distinguir tenant, grupo econômico, empresa legal, unidade, equipe e centro de responsabilidade;
+- [ ] regras explícitas de compartilhamento de catálogo, contatos, profissionais e benefícios;
+- [ ] segregação padrão de dados financeiros, contratos e documentos;
+- [ ] operações intercompany com documentos de contrapartida e reconciliação;
+- [ ] permissões e auditoria por empresa/unidade;
+- [ ] testes negativos de isolamento entre tenants e positivos de compartilhamento autorizado dentro de grupo.
+
+**Gate:** compartilhamento ocorre apenas por política explícita; nenhuma relação cruza tenants indevidamente; operações intercompany são conciliáveis e auditáveis.
+
+### Etapa G — SDK, extensões e ecossistema (P2)
+- [ ] APIs, eventos e SDKs versionados;
+- [ ] sandbox e credenciais por escopo;
+- [ ] quotas, limites e observabilidade por extensão;
+- [ ] revisão de segurança, assinatura de artefatos e compatibilidade;
+- [ ] instalação, atualização, migração, desinstalação e rollback;
+- [ ] catálogo de conectores e extensões com capacidades e limitações declaradas.
+
+**Gate:** extensão não acessa dados fora do escopo; atualização não quebra contratos; instalação e reversão são testáveis; dependências e licenças estão documentadas.
+
+### Métricas de sucesso
+- tempo mediano para configurar e publicar um processo;
+- percentual de alterações feitas sem desenvolvimento sob demanda;
+- tempo de onboarding e time-to-value;
+- falhas, duplicidades e loops por mil execuções;
+- taxa de sucesso e latência de automações;
+- divergências de sincronização e tempo de reconciliação;
+- incidentes de permissão e exposição de dados (meta zero);
+- adoção de templates e taxa de adaptação;
+- custo de suporte por tenant;
+- redução de retrabalho e tempo operacional no cliente.
+
+### Regra de priorização e entrega
+P0 representa contratos e decisões que precisam existir antes de congelar a fundação; não exige antecipar a implementação integral ao MVP. As etapas serão fatiadas por fluxos reais e validadas em pilotos. Não iniciar um marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
+
+**Definition of Done transversal:** especificação aprovada, implementação, testes funcionais e negativos de autorização, testes de concorrência/falha, observabilidade, documentação, piloto com cliente, métrica de resultado e status explícito de maturidade. Blueprint não equivale a entrega.
