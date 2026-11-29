@@ -16,7 +16,7 @@
 ## Escopo
 Nesta decisão, “empresa” ou `tenant` é a **conta** contratante. Dentro dela há empresas legais e unidades ([ADR-0008](ADR-0008-hierarquia-e-limites.md)).
 
-- **Por unidade:** solicitações, orçamentos, agenda, ordens de serviço, estoque, financeiro, conversas. Unidade desativada não recebe gravação.
+- **Por unidade:** solicitações, orçamentos, agenda, ordens de serviço, estoque, financeiro, conversas. Unidade encerrada não recebe gravação genérica ([ADR-0009](ADR-0009-ciclo-de-vida-da-unidade.md)).
 - **Por empresa legal** (permissão na conta ou em unidade ativa dela): clientes, itens atendidos e consentimentos.
 - **Comum à conta** (permissão em qualquer unidade ativa): catálogo.
 - **Somente conta inteira:** vínculos externos e administração.

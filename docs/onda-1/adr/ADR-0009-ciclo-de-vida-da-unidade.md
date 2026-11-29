@@ -1,0 +1,97 @@
+# ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
+
+- **Data:** 2026-11-29
+- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
+- **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
+
+## Estados da unidade
+`ativa (active) → em encerramento (closing) → encerrada (closed)`
+
+| Estado | Ocupa vaga | O que aceita |
+|---|---|---|
+| Ativa | sim | operação normal |
+| Em encerramento | sim | só o que resolve algo que já existe |
+| Encerrada | vaga **retida** por 30 dias a partir do encerramento efetivo | só as operações financeiras nomeadas, ligadas a registro preexistente |
+
+- Datas de início, prazo, encerramento e retenção são gravadas pelo banco.
+- Em encerramento, a lista permitida é fechada: mudanças de estado marcadas com `closing` em [`state-machines.json`](../../../contracts/state-machines.json); retirada ou consumo de estoque; estorno; recebimento de ordem concluída no valor aprovado; referência de pagamento ligada a lançamento existente; mensagem em conversa aberta; uma ordem de serviço para orçamento aprovado que nunca teve ordem. O que não está na lista é recusado.
+- **Prazo de encerramento:** 30 dias; só a Bortys prorroga (até 365 dias). Vencido, restam cancelar, concluir o que está em execução, encerrar conversa e acertar valores. Nada fecha nem é apagado sozinho.
+- Quem atua só na unidade em encerramento lê os cadastros da empresa legal, sem alterá-los. Na unidade encerrada perde esse acesso.
+
+### Encerramento normal e forçado
+- O **normal** é recusado enquanto houver solicitação, orçamento, orçamento aprovado sem ordem, reserva, ordem, conversa ou saldo de estoque em aberto.
+- Pagamento pendente e ordem concluída sem recebimento não impedem; ficam registrados e se resolvem pelas operações nomeadas.
+- O **forçado** é só da Bortys (equipe autorizada, com MFA e justificativa). Grava cada pendência, valores, data, responsável e motivo em registro somente de inclusão. Não extingue obrigações, direitos de terceiros nem contestações.
+- O registro de encerramento, que tem valores, exige gestão de unidades **e** leitura financeira. A auditoria guarda só os nomes dos campos.
+
+### Reabertura
+Preserva identificador, histórico e transações. Dentro da retenção usa a própria vaga; depois, precisa de vaga livre. Exige permissão de gestão de unidades e fica auditada.
+
+Após uma redução, a unidade só reabre se **unidades em operação mais vagas retidas** couberem no novo limite. Sem essa regra, uma conta poderia revezar mais lojas do que contratou.
+
+## Vagas e redução de limites
+A conta distingue **contratado, em uso, retido e disponível**.
+
+- Redução imediata abaixo da **ocupação** é recusada. Unidade em encerramento, convite pendente e acesso suspenso ocupam; vaga retida não impede reduzir, mas não pode ser usada por outra unidade.
+- Redução agendada: uma por conta; só se efetiva na data e se a ocupação couber. Se não couber, fica pendente. Nada é apagado, suspenso ou encerrado.
+- Aumento confirmado cancela a redução agendada, registrando responsável, data, limite anterior, novo limite e a redução cancelada. Redução imediata só a cancela quando ela deixa de ser uma redução.
+- A efetivação é uma chamada da Bortys; **não há agendador automático**.
+- A Bortys pode liberar uma vaga retida por erro de cadastro, com motivo.
+
+## CNPJ
+- Dígitos verificadores validados no banco, nos formatos numérico e [alfanumérico](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/cnpj/cnpj-alfanumerico.pdf).
+- Unidade de empresa precisa de CNPJ próprio com a raiz da empresa legal.
+- **Autônomo** sem CNPJ: uma empresa legal e uma unidade, qualquer que seja o contratado. Para expandir, regulariza o CNPJ.
+- Dado cadastral preenchido não é reescrito pela conta. Correção, desassociação e mudança de tipo são da Bortys, com motivo, valor anterior e novo, responsável e auditoria.
+- Usar raiz de CNPJ presente em outra conta numa correção exige confirmação explícita.
+
+## Operações financeiras após o encerramento
+| Operação | Parte de |
+|---|---|
+| Estornar (reembolso, contestação ou reversão), valor integral | lançamento existente |
+| Restaurar contestação ganha | estorno por contestação de um recebimento |
+| Registrar recebimento | ordem concluída com orçamento aprovado |
+| Registrar referência de pagamento | lançamento existente |
+| Liquidar referência (confirmação, falha, reembolso) | referência existente |
+| Conciliar | referência sem lançamento e lançamento existente |
+
+Cada uma exige módulo financeiro ativo, permissão `finance.post_closure`, escrita financeira (e estorno quando for o caso) na unidade, motivo e chave de idempotência; confere a autorização antes de consultar qualquer registro. Repetir o mesmo pedido devolve o mesmo resultado sem novo efeito; a mesma chave para outro pedido é recusada. Não existe escrita genérica: o gatilho da unidade só aceita a gravação autorizada pela própria operação, uma única vez.
+
+## Critérios de aceitação e testes
+Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `test_post_closure.py`, `R` = `test_limit_reductions.py`, `C` = `test_cnpj.py`, `O` = `test_organization_limits.py`.
+
+| Critério | Teste |
+|---|---|
+| Redução não é bloqueada por vaga retida quando a ocupação cabe | R `retained_slots_do_not_block_a_reduction` |
+| Redução abaixo da ocupação é recusada | R `immediate_reduction_below_occupation_is_refused` |
+| Em encerramento ocupa vaga | L `closing_unit_keeps_occupying_its_slot` |
+| Retenção começa no encerramento efetivo | L `retention_starts_at_the_effective_closure` |
+| Sem substituição durante a retenção; liberação em 30 dias | L `retained_slot_cannot_be_used_by_a_substitute_until_it_expires` |
+| Prazo vencido restringe | L `expired_deadline_only_cancels_concludes_and_settles` |
+| Encerrada não inicia transação nem tem escrita genérica | P `closed_unit_has_no_generic_write_even_for_the_owner` |
+| Exceção processa só registros vinculados | P `operations_only_reach_existing_records_of_that_unit` |
+| Repetição não duplica efeito | P `repeating_a_request_returns_the_same_result_and_writes_nothing`, `concurrent_requests_produce_one_effect` |
+| Aumento cancela a redução agendada | R `increase_cancels_the_pending_reduction_and_says_what_changed` |
+| Redução agendada não apaga nada | R `scheduled_reduction_never_removes_anything` |
+| Reabertura mantém identidade, sem vaga extra | L `reopening_within_retention_uses_the_same_slot_and_keeps_identity`, `closing_and_reopening_never_creates_an_extra_slot` |
+| Reabertura após a liberação exige capacidade | L `reopening_after_the_slot_was_released_needs_free_capacity` |
+| Encerramento forçado com autorização, motivo, auditoria e pendências | L `forced_closure_is_restricted_and_records_every_pending_item` |
+| Autônomo limitado a uma unidade | C `self_employed_has_exactly_one_unit_whatever_was_contracted` |
+| CNPJ alfanumérico validado | C `database_agrees_with_an_independent_implementation` |
+| Correção preserva histórico, com auditoria | C `unit_correction_keeps_the_old_value_and_the_history` |
+| Concorrência preservada | L `concurrent_reopenings_cannot_exceed_the_limit`, R `reduction_and_new_units_never_end_over_the_limit`, O `write_cannot_slip_past_a_closing_in_progress` |
+| Nenhuma exceção enfraquece isolamento ou limites | P `authorization_is_specific_and_comes_before_any_lookup`, `permission_alone_gives_no_write_in_a_closed_unit`; `test_isolation.py`, `test_authorization.py` |
+| Reembolso parcial fora do PR, registrado no Roadmap | [Roadmap §30.3](../../ROADMAP.md) |
+
+## Limitações conhecidas
+- Estorno só pelo valor integral; reembolso parcial não existe.
+- Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir, o que precisa de vaga.
+- O recebimento de ordem não tem vínculo formal obrigatório: um recebimento lançado antes de forma solta não impede o registro por ordem.
+- Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
+- A validação por um serviço de aplicação (assinatura de provedor, conferência de valores externos) entra na Onda 2; hoje a validação é a do banco.
+- Os privilégios padrão de funções no Supabase ainda precisam ser conferidos no projeto real (Onda 2).
+- Fechar unidade exige isolamento `read committed`.
+- Não há avisos de prazo nem de fim de retenção.
+
+## Proposta aguardando decisão
+Permitir reabrir uma unidade encerrada direto em **Em encerramento**, para resolver pendências sem voltar a vender. Ocuparia vaga normalmente. Não implementada.

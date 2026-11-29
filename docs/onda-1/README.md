@@ -16,6 +16,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 - [Fluxo principal e escopo dos pilotos](07-escopo-mvp.md)
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
 - [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
+- [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
 
 ## Fase 0
 | Item | Situação |
@@ -40,9 +41,9 @@ tools/test_db.sh -c tests/pytest.ini
 ```
 Requer PostgreSQL 16 instalado. Cria um banco descartável e o remove ao final.
 
-Cobrem isolamento entre contas e entre empresas legais, limites contratados, unidade desativada, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
+Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-São 204 testes. Também foram removidas ou enfraquecidas, uma por vez, 46 proteções do modelo; a suíte falhou em todos os casos (verificação feita à parte, ainda não automatizada no repositório).
+São 332 testes. Também foram removidas ou enfraquecidas, uma por vez, 119 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. A verificação é feita à parte e ainda não está automatizada no repositório.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
@@ -57,11 +58,19 @@ São 204 testes. Também foram removidas ou enfraquecidas, uma por vez, 46 prote
 10. Não havia empresa legal: clientes eram compartilhados por toda a conta (Blueprint §31.8 não considerado no primeiro congelamento).
 11. Não havia limite contratado: a conta criava unidades e acessos sem teto.
 12. Na primeira versão do bloqueio de unidade desativada, uma função privilegiada sem vínculo do usuário (como um futuro link externo) gravaria mesmo assim.
+13. Registro de encerramento, com valores, era visível a quem só gere unidades, e os valores eram copiados para a auditoria.
+14. Em encerramento, um orçamento aprovado aceitava segunda ordem de serviço depois de a primeira ser cancelada.
+15. Em isolamento diferente de `read committed`, o encerramento podia não enxergar pendências recém-gravadas.
+16. A correção do tipo de uma empresa não exigia confirmação para usar raiz de CNPJ de outra conta.
+17. A trava de administração da conta podia entrar em impasse com gravações simultâneas.
+18. A consulta de pendências de uma unidade inexistente respondia zero em vez de erro.
+19. Quem lançava no financeiro podia reapontar ou soltar o lançamento de uma referência de pagamento, e trocar sua identificação no provedor.
 
 ## Limites conhecidos
 - Testado em PostgreSQL local, não em um projeto Supabase.
 - Não houve revisão nem teste de invasão por terceiro independente.
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
+- Limitações do ciclo de vida da unidade e das operações financeiras: [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).
 - Ainda não existem: limite de requisições, links seguros, cofre de segredos, arquivos, MFA para administradores de empresa, aprovação dupla, acesso de suporte controlado, retenção e eliminação de dados.
 - Ver também os limites do [ADR-0003](adr/ADR-0003-multiempresa-e-autorizacao.md).

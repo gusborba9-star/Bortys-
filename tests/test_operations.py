@@ -372,3 +372,18 @@ def test_ownership_columns_are_immutable(db, a):
         db.fails("23514", a["owner"], f"update public.customers set {column} = %s where id = %s", [value, a["customer"]])
     db.fails("23514", a["owner"], "update public.work_orders set unit_id = %s where id = %s",
              [a["unit2"], a["work_order"]])
+
+
+def test_payment_reference_keeps_provider_identity_and_ledger_link(db, a):
+    """Referência já ligada a um lançamento não é reapontada, solta nem renomeada."""
+    other = insert(db, a["owner"], "ledger_entries", {
+        "tenant_id": a["tenant"], "unit_id": a["unit"], "direction": "in", "amount_cents": 5,
+        "source_type": "t", "source_id": "outro"})
+    link = "update public.payment_references set ledger_entry_id = %s where id = %s"
+    db.run(a["owner"], link, [a["ledger"], a["payment"]])   # a primeira ligação é permitida
+    for value in (other, None):
+        db.fails("23514", a["owner"], link, [value, a["payment"]])
+        db.admin_fails("23514", link, [value, a["payment"]])
+    for change in ("external_id = 'outro'", "provider = 'outro'"):
+        db.fails("23514", a["owner"], f"update public.payment_references set {change} where id = %s", [a["payment"]])
+    db.run(a["owner"], "update public.payment_references set status = 'confirmed' where id = %s", [a["payment"]])

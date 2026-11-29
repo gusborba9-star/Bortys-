@@ -20,7 +20,7 @@
 - Conciliação: referência do provedor × lançamento; divergência entra em fila.
 
 ## 4. Livro financeiro e fronteiras
-- **Modelo:** centavos, somente inclusão, origem única, estorno espelhado.
+- **Modelo:** centavos, somente inclusão, origem única, estorno espelhado. A referência de pagamento não troca de provedor, identificação nem lançamento ligado.
 - Cobre contas e caixa operacionais. **Fora:** escrituração, apuração de tributos, emissão fiscal e folha; entram por integração.
 
 ## 5. Importação e migração (especificado)
@@ -60,7 +60,9 @@ Cada caso vira teste na onda que implementar a regra. **✔** = já coberto no m
 | Livro | mesmo fato duas vezes ou estorno repetido ✔ | recusa |
 | Contrato | duas criações disputando a última vaga ✔ | só uma vence |
 | Contrato | convite pendente ou acesso suspenso para liberar vaga ✔ | continua ocupando |
-| Unidade | gravação durante ou depois da desativação ✔ | recusada; histórico legível |
+| Unidade | início de operação nova em encerramento, ou escrita genérica depois de encerrada ✔ | recusada; histórico legível |
+| Unidade | repetição de operação financeira após o encerramento ✔ | mesmo resultado, sem novo efeito |
+| Contrato | redução abaixo da ocupação ✔ | recusada; nada é apagado |
 | Empresa legal | usar cliente de outra empresa legal ✔ | invisível e sem ligação possível |
 | Importação | arquivo repetido ou interrompido | não duplica; retoma ou reverte |
 | Importação | registro alterado depois do lote | não é revertido; aparece na lista |

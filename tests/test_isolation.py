@@ -55,7 +55,8 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     read = {"select"}
     expected = {t: read for t in ["tenants", "units", "memberships", "permissions", "roles", "role_permissions",
                 "role_assignments", "audit_events", "modules", "module_dependencies", "tenant_entitlements",
-                "tenant_modules", "legal_entities", "tenant_limits", "quota_events"]}
+                "tenant_modules", "legal_entities", "tenant_limits", "quota_events", "limit_changes",
+                "unit_closures", "post_closure_operations"]}
     append = {"select", "insert"}
     for t in ["consent_records", "messages", "stock_items", "stock_movements", "ledger_entries"]:
         expected[t] = append
@@ -78,8 +79,14 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
         "create_unit", "invite_member", "accept_invitation", "set_membership_status", "save_role", "assign_role",
         "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage",
-        "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_active",
-        "set_unit_tax_id"]}
+        "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_tax_id",
+        "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
+        "account_capacity", "start_unit_closing", "reopen_unit", "unit_pendings", "close_unit",
+        "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
+        "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
+        "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
+        "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",
+        "post_closure_link_payment"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

@@ -37,18 +37,40 @@ create table public.tenants (
   created_at timestamptz not null default now()
 );
 
+-- Dígito verificador do CNPJ, numérico ou alfanumérico: módulo 11, valor do caractere = ASCII − 48,
+-- pesos de 2 a 9 a partir da direita.
+create function app.cnpj_check_digit(p text) returns int
+language sql immutable strict set search_path = '' as
+$$
+  select (case when x.s % 11 < 2 then 0 else 11 - x.s % 11 end)::int
+  from (select sum((ascii(substr(p, i, 1)) - 48) * ((length(p) - i) % 8 + 2)) as s
+        from generate_series(1, length(p)) i) x
+$$;
+
+create function app.cnpj_valid(p text) returns boolean
+language sql immutable strict set search_path = '' as
+$$
+  select case when p ~ '^[0-9A-Z]{12}[0-9]{2}$' and p <> repeat('0', 14)
+              then substr(p, 13, 1) = app.cnpj_check_digit(left(p, 12))::text
+               and substr(p, 14, 1) = app.cnpj_check_digit(left(p, 13))::text
+              else false end
+$$;
+
 -- Empresa legal (pessoa jurídica) dentro da conta (Blueprint §31.8). Matriz e filiais têm a mesma
 -- raiz de CNPJ e são a mesma empresa legal. Clientes não passam de uma empresa legal para outra.
 create table public.legal_entities (
   tenant_id  uuid not null references public.tenants (id),
   id         uuid not null default gen_random_uuid(),
   name       text not null check (length(btrim(name)) between 1 and 200),
+  -- pessoa jurídica ou autônomo sem CNPJ (conta de uma só unidade)
+  kind       text not null default 'company' check (kind in ('company', 'self_employed')),
   -- raiz do CNPJ: 8 posições, numéricas ou alfanuméricas
   tax_root   text check (tax_root ~ '^[0-9A-Z]{8}$'),
   active     boolean not null default true,
   created_at timestamptz not null default now(),
   primary key (tenant_id, id),
-  unique (tenant_id, tax_root)
+  unique (tenant_id, tax_root),
+  check (kind = 'company' or tax_root is null)
 );
 
 create table public.units (
@@ -56,10 +78,17 @@ create table public.units (
   id              uuid not null default gen_random_uuid(),
   legal_entity_id uuid not null,
   name            text not null check (length(btrim(name)) between 1 and 200),
-  -- CNPJ do estabelecimento (opcional): começa pela raiz da empresa legal. Nunca CPF.
-  tax_id          text check (tax_id ~ '^[0-9A-Z]{12}[0-9]{2}$'),
-  active          boolean not null default true,
+  -- CNPJ do estabelecimento: obrigatório em pessoa jurídica, começa pela raiz dela. Nunca CPF.
+  tax_id          text check (app.cnpj_valid(tax_id)),
+  state           text not null default 'active' check (state in ('active', 'closing', 'closed')),
+  closing_started_at timestamptz,
+  closing_deadline   timestamptz,
+  closed_at          timestamptz,
+  retain_until       timestamptz,  -- vaga contratada retida após o encerramento efetivo
   created_at      timestamptz not null default now(),
+  check (state <> 'closing' or (closing_started_at is not null and closing_deadline is not null)),
+  check ((state = 'closed') = (closed_at is not null)),
+  check ((state = 'closed') = (retain_until is not null)),
   primary key (tenant_id, id),
   unique (tenant_id, legal_entity_id, id),
   unique (tenant_id, tax_id),
@@ -75,6 +104,42 @@ create table public.tenant_limits (
   updated_at         timestamptz not null default now()
 );
 
+-- Redução de contrato agendada: só efetiva quando a ocupação couber no novo limite.
+create table public.limit_changes (
+  tenant_id          uuid not null references public.tenants (id),
+  id                 uuid not null default gen_random_uuid(),
+  status             text not null default 'pending' check (status in ('pending', 'applied', 'cancelled')),
+  max_legal_entities int not null check (max_legal_entities between 1 and 100000),
+  max_units          int not null check (max_units between 1 and 100000),
+  max_members        int not null check (max_members between 1 and 1000000),
+  effective_at       timestamptz not null check (isfinite(effective_at)),
+  reason             text not null,
+  requested_by       uuid not null,
+  requested_at       timestamptz not null default clock_timestamp(),
+  resolved_by        uuid,
+  resolved_at        timestamptz,
+  resolution         text,
+  primary key (tenant_id, id),
+  unique (id),
+  check ((status = 'pending') = (resolved_at is null))
+);
+create unique index limit_changes_one_pending on public.limit_changes (tenant_id) where status = 'pending';
+
+-- Cada encerramento efetivo, com o que ficou pendente.
+create table public.unit_closures (
+  tenant_id uuid not null,
+  id        uuid not null default gen_random_uuid(),
+  unit_id   uuid not null,
+  closed_at timestamptz not null,
+  forced    boolean not null,
+  pendings  jsonb not null,
+  closed_by uuid not null,
+  reason    text,
+  primary key (tenant_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  check (not forced or reason is not null)
+);
+
 -- Histórico de ocupação: mostra pico e rodízio, que a contagem do momento esconde.
 create table public.quota_events (
   id          bigint generated always as identity primary key,
@@ -85,6 +150,49 @@ create table public.quota_events (
   occurred_at timestamptz not null default clock_timestamp()
 );
 create index quota_events_idx on public.quota_events (tenant_id, kind, id);
+
+-- Autorização de uso único para uma gravação excepcional. Só funções do banco escrevem aqui,
+-- e o gatilho que protege a linha consome a autorização na mesma transação.
+create table app.write_grants (
+  xid        xid8 not null,
+  table_name text not null,
+  row_id     uuid not null,
+  operation  text not null,
+  primary key (xid, table_name, row_id, operation)
+);
+
+create function app.grant_write(p_table text, p_row uuid, p_operation text) returns void
+language sql security definer set search_path = '' as
+$$
+  insert into app.write_grants (xid, table_name, row_id, operation)
+  values (pg_current_xact_id(), p_table, p_row, p_operation)
+$$;
+
+create function app.consume_grant(p_table text, p_row uuid, p_operation text) returns boolean
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  delete from app.write_grants where xid = pg_current_xact_id() and table_name = p_table
+    and row_id = p_row and operation = p_operation;
+  return found;
+end $$;
+
+-- Falha se a gravação autorizada não passou pela proteção que deveria consumi-la.
+create function app.require_grant_used(p_table text, p_row uuid, p_operation text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if exists (select 1 from app.write_grants where xid = pg_current_xact_id() and table_name = p_table
+             and row_id = p_row and operation = p_operation) then
+    raise exception 'authorized write was not applied' using errcode = '55000';
+  end if;
+end $$;
+
+-- Prazos do ciclo de vida da unidade.
+create function app.unit_retention() returns interval
+language sql immutable set search_path = '' as $$ select interval '30 days' $$;
+create function app.unit_closing_period() returns interval
+language sql immutable set search_path = '' as $$ select interval '30 days' $$;
 
 -- Serializa a contagem por empresa; a atualização também derruba transações com leitura antiga.
 create table app.quota_locks (
@@ -134,6 +242,7 @@ insert into public.permissions (code, description) values
   ('finance.read', 'Ver financeiro'),
   ('finance.write', 'Lançar no financeiro'),
   ('finance.reverse', 'Estornar lançamentos'),
+  ('finance.post_closure', 'Acertar valores de unidade em encerramento ou encerrada'),
   ('conversations.read', 'Ver conversas'),
   ('conversations.write', 'Responder conversas'),
   ('integrations.read', 'Ver vínculos externos'),
@@ -228,6 +337,7 @@ $$
 $$;
 
 -- Permissão em qualquer unidade ativa: só para cadastros comuns à conta (catálogo).
+-- Atribuição a unidade em encerramento vale apenas para consulta.
 create function app.has_perm_any(p_tenant uuid, p_code text) returns boolean
 language sql stable security definer set search_path = '' as
 $$
@@ -238,7 +348,7 @@ $$
     join public.roles r on r.tenant_id = a.tenant_id and r.id = a.role_id
     left join public.units u on u.tenant_id = a.tenant_id and u.id = a.unit_id
     where m.tenant_id = p_tenant and m.user_id = app.uid()
-      and (a.unit_id is null or u.active)
+      and (a.unit_id is null or u.state = 'active' or (u.state = 'closing' and p_code like '%.read'))
       and (r.is_owner or exists (
         select 1 from public.role_permissions rp
         where rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code)))
@@ -255,7 +365,8 @@ $$
     join public.roles r on r.tenant_id = a.tenant_id and r.id = a.role_id
     left join public.units u on u.tenant_id = a.tenant_id and u.id = a.unit_id
     where m.tenant_id = p_tenant and m.user_id = app.uid()
-      and (a.unit_id is null or (u.active and u.legal_entity_id = p_entity))
+      and (a.unit_id is null or (u.legal_entity_id = p_entity
+           and (u.state = 'active' or (u.state = 'closing' and p_code like '%.read'))))
       and (r.is_owner or exists (
         select 1 from public.role_permissions rp
         where rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code)))
@@ -363,8 +474,41 @@ end $$;
 
 -- ───────────────────────── limites contratados ─────────────────────────
 
--- Ocupam vaga: empresa legal e unidade ativas; todo vínculo não revogado (inclusive convite
--- pendente e acesso suspenso, para impedir rodízio de vagas por suspensão).
+-- Ocupam vaga: empresa legal ativa; todo vínculo não revogado (inclusive convite pendente e acesso
+-- suspenso); unidade ativa ou em encerramento. Unidade encerrada retém a vaga até `retain_until`:
+-- a retenção impede substituição (entra na conta de quem quer ocupar), não impede redução.
+create function app.units_occupied(p_tenant uuid) returns bigint
+language sql security definer set search_path = '' as
+$$ select count(*) from public.units where tenant_id = p_tenant and state <> 'closed' $$;
+
+create function app.units_retained(p_tenant uuid) returns bigint
+language sql security definer set search_path = '' as
+$$
+  select count(*) from public.units
+  where tenant_id = p_tenant and state = 'closed' and retain_until > clock_timestamp()
+$$;
+
+create function app.is_self_employed(p_tenant uuid) returns boolean
+language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.legal_entities where tenant_id = p_tenant and kind = 'self_employed') $$;
+
+-- Autônomo sem CNPJ: uma empresa legal e uma unidade, seja qual for o contratado.
+create function app.effective_limit(p_tenant uuid, p_kind text) returns int
+language sql stable security definer set search_path = '' as
+$$
+  select case when p_kind <> 'member' and app.is_self_employed(p_tenant) then least(v, 1) else v end
+  from (select case p_kind when 'member' then max_members when 'unit' then max_units
+                           else max_legal_entities end as v
+        from public.tenant_limits where tenant_id = p_tenant) x
+$$;
+
+create function app.lock_quota(p_tenant uuid) returns void
+language sql security definer set search_path = '' as
+$$
+  insert into app.quota_locks as q (tenant_id) values (p_tenant)
+    on conflict (tenant_id) do update set revision = q.revision + 1
+$$;
+
 create function app.enforce_quota() returns trigger
 language plpgsql security definer set search_path = '' as
 $$
@@ -382,22 +526,24 @@ begin
   if v_kind = 'member' then
     v_was := coalesce(v_old ->> 'status' <> 'revoked', false);
     v_is := coalesce(v_new ->> 'status' <> 'revoked', false);
+  elsif v_kind = 'unit' then
+    v_was := coalesce(v_old ->> 'state' <> 'closed', false);
+    v_is := coalesce(v_new ->> 'state' <> 'closed', false);
   else
     v_was := coalesce((v_old ->> 'active')::boolean, false);
     v_is := coalesce((v_new ->> 'active')::boolean, false);
   end if;
   if v_was = v_is then return null; end if;
-  insert into app.quota_locks as q (tenant_id) values (v_tenant)
-    on conflict (tenant_id) do update set revision = q.revision + 1;
+  perform app.lock_quota(v_tenant);
   if v_is then
-    select case v_kind when 'member' then max_members when 'unit' then max_units else max_legal_entities end
-      into v_limit from public.tenant_limits where tenant_id = v_tenant;
+    v_limit := app.effective_limit(v_tenant, v_kind);
     if v_kind = 'member' then
       select count(*) into v_used from public.memberships where tenant_id = v_tenant and status <> 'revoked';
     elsif v_kind = 'unit' then
-      select count(*) into v_used from public.units where tenant_id = v_tenant and active;
+      v_used := app.units_occupied(v_tenant) + app.units_retained(v_tenant);
     else
-      select count(*) into v_used from public.legal_entities where tenant_id = v_tenant and active;
+      select count(*) into v_used from public.legal_entities where tenant_id = v_tenant
+        and (active or app.is_self_employed(v_tenant));
     end if;
     if v_limit is null or v_used > v_limit then
       raise exception 'contracted limit reached: %', v_kind using errcode = '53400';
@@ -420,11 +566,12 @@ create trigger quota_append_only before update or delete on public.quota_events
 create trigger quota_no_truncate before truncate on public.quota_events
   for each statement execute function app.forbid_change();
 
--- Posse e empresa legal de uma unidade não mudam; a raiz do CNPJ só pode ser preenchida uma vez.
+-- Posse e empresa legal de uma unidade não mudam. CNPJ preenchido e tipo da empresa legal só mudam
+-- com autorização de uso único (correção auditada ou regularização).
 create function app.guard_organization() returns trigger
-language plpgsql set search_path = '' as
+language plpgsql security definer set search_path = '' as
 $$
-declare k text;
+declare k text; v_changes boolean := false;
 begin
   foreach k in array array['tenant_id', 'id', 'legal_entity_id', 'created_at'] loop
     if (to_jsonb(old) -> k) is distinct from (to_jsonb(new) -> k) then
@@ -433,9 +580,13 @@ begin
   end loop;
   foreach k in array array['tax_root', 'tax_id'] loop
     if to_jsonb(old) ->> k is not null and (to_jsonb(old) -> k) is distinct from (to_jsonb(new) -> k) then
-      raise exception '% cannot be changed', k using errcode = '23514';
+      v_changes := true;
     end if;
   end loop;
+  if (to_jsonb(old) -> 'kind') is distinct from (to_jsonb(new) -> 'kind') then v_changes := true; end if;
+  if v_changes and not app.consume_grant(tg_table_name, old.id, 'identity') then
+    raise exception 'registration data cannot be changed' using errcode = '23514';
+  end if;
   return new;
 end $$;
 create trigger a_organization before update on public.units
@@ -443,19 +594,79 @@ create trigger a_organization before update on public.units
 create trigger a_organization before update on public.legal_entities
   for each row execute function app.guard_organization();
 
-create function app.check_unit_tax_id() returns trigger
+-- Datas do ciclo de vida são sempre do banco.
+create function app.unit_lifecycle() returns trigger
 language plpgsql set search_path = '' as
 $$
 begin
-  if new.tax_id is not null and not exists (
-       select 1 from public.legal_entities
-       where tenant_id = new.tenant_id and id = new.legal_entity_id and tax_root = left(new.tax_id, 8)) then
-    raise exception 'unit tax id does not match the legal entity tax root' using errcode = '23514';
+  if tg_op = 'INSERT' then
+    if new.state <> 'active' then
+      raise exception 'unit must start active' using errcode = '23514';
+    end if;
+    new.closing_started_at := null; new.closing_deadline := null;
+    new.closed_at := null; new.retain_until := null;
+    return new;
+  end if;
+  if new.state = old.state then return new; end if;
+  if old.state = 'closed' and new.state <> 'active' then
+    raise exception 'closed unit can only be reopened' using errcode = '23514';
+  end if;
+  if new.state = 'closing' then
+    new.closing_started_at := clock_timestamp();
+    new.closing_deadline := new.closing_started_at + app.unit_closing_period();
+    new.closed_at := null; new.retain_until := null;
+  elsif new.state = 'closed' then
+    new.closed_at := clock_timestamp();
+    new.retain_until := new.closed_at + app.unit_retention();
+  else
+    new.closing_started_at := null; new.closing_deadline := null;
+    new.closed_at := null; new.retain_until := null;
   end if;
   return new;
 end $$;
-create trigger b_tax_id before insert or update on public.units
+create trigger b_lifecycle before insert or update on public.units
+  for each row execute function app.unit_lifecycle();
+
+-- CNPJ da unidade começa pela raiz da empresa legal; pessoa jurídica não opera unidade sem CNPJ.
+create function app.check_unit_tax_id() returns trigger
+language plpgsql set search_path = '' as
+$$
+declare v_kind text; v_root text;
+begin
+  select kind, tax_root into v_kind, v_root from public.legal_entities
+  where tenant_id = new.tenant_id and id = new.legal_entity_id;
+  if new.tax_id is not null and v_root is distinct from left(new.tax_id, 8) then
+    raise exception 'unit tax id does not match the legal entity tax root' using errcode = '23514';
+  end if;
+  if v_kind = 'company' and new.tax_id is null and new.state <> 'closed' then
+    raise exception 'unit tax id is required for a company' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger c_tax_id before insert or update on public.units
   for each row execute function app.check_unit_tax_id();
+
+create trigger closures_append_only before update or delete on public.unit_closures
+  for each row execute function app.forbid_change();
+create trigger closures_no_truncate before truncate on public.unit_closures
+  for each statement execute function app.forbid_change();
+
+-- Redução agendada só muda uma vez: de pendente para efetivada ou cancelada.
+create function app.guard_limit_change() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if tg_op = 'DELETE' or old.status <> 'pending'
+     or (to_jsonb(new) - array['status', 'resolved_by', 'resolved_at', 'resolution'])
+        is distinct from (to_jsonb(old) - array['status', 'resolved_by', 'resolved_at', 'resolution']) then
+    raise exception 'limit change history cannot be rewritten' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger a_history before update or delete on public.limit_changes
+  for each row execute function app.guard_limit_change();
+create trigger limit_changes_no_truncate before truncate on public.limit_changes
+  for each statement execute function app.forbid_change();
 
 -- ───────────────────────── eventos: outbox e inbox ─────────────────────────
 
@@ -634,7 +845,7 @@ begin
     and (exists (select 1 from public.memberships m
                  where m.tenant_id = p_tenant and m.user_id = app.uid() and m.status in ('invited', 'active'))
          or app.is_platform(array['owner', 'operator']))
-  for update;
+  for no key update;
 end $$;
 
 create function app.require_perm(p_tenant uuid, p_code text) returns void
@@ -685,9 +896,19 @@ begin
   end if;
 end $$;
 
+create function app.require_reason(p_reason text) returns void
+language plpgsql immutable set search_path = '' as
+$$
+begin
+  if length(btrim(coalesce(p_reason, ''))) < 5 then
+    raise exception 'reason required' using errcode = '22023';
+  end if;
+end $$;
+
 -- As quantidades vêm do contrato: não há valor presumido para unidades nem acessos.
 create function public.platform_provision_tenant(p_name text, p_slug text, p_owner uuid,
-  p_max_units int, p_max_members int, p_max_legal_entities int default 1) returns uuid
+  p_max_units int, p_max_members int, p_max_legal_entities int default 1,
+  p_kind text default 'company', p_tax_root text default null) returns uuid
 language plpgsql security definer set search_path = '' as
 $$
 declare v_tenant uuid; v_member uuid; v_role uuid;
@@ -700,7 +921,8 @@ begin
   insert into public.tenants (name, slug) values (p_name, p_slug) returning id into v_tenant;
   insert into public.tenant_limits (tenant_id, max_legal_entities, max_units, max_members)
   values (v_tenant, p_max_legal_entities, p_max_units, p_max_members);
-  insert into public.legal_entities (tenant_id, name) values (v_tenant, p_name);
+  insert into public.legal_entities (tenant_id, name, kind, tax_root)
+  values (v_tenant, p_name, p_kind, p_tax_root);
   insert into public.memberships (tenant_id, user_id, status) values (v_tenant, p_owner, 'active')
     returning id into v_member;
   insert into public.roles (tenant_id, key, name, is_owner) values (v_tenant, 'owner', 'Proprietário', true)
@@ -721,23 +943,177 @@ begin
                     jsonb_build_object('status', p_status), p_reason);
 end $$;
 
+-- Dimensões em que a ocupação contratual não cabe. Vagas retidas não entram.
+create function app.over_limits(p_tenant uuid, p_units int, p_members int, p_entities int) returns text[]
+language sql security definer set search_path = '' as
+$$
+  select array_remove(array[
+    case when app.units_occupied(p_tenant) > p_units then 'unit' end,
+    case when (select count(*) from public.memberships
+               where tenant_id = p_tenant and status <> 'revoked') > p_members then 'member' end,
+    case when (select count(*) from public.legal_entities
+               where tenant_id = p_tenant and active) > p_entities then 'legal_entity' end], null)
+$$;
+
+-- Mudança imediata. Aumento sempre vale; redução só quando a ocupação cabe. Nada é apagado.
 create function public.platform_set_limits(p_tenant uuid, p_max_units int, p_max_members int,
   p_max_legal_entities int, p_reason text) returns void
 language plpgsql security definer set search_path = '' as
 $$
+declare
+  v public.tenant_limits; v_over text[]; v_cancelled public.limit_changes;
 begin
   perform app.require_platform(array['owner', 'operator']);
-  if length(btrim(coalesce(p_reason, ''))) < 5 then raise exception 'reason required' using errcode = '22023'; end if;
+  perform app.require_reason(p_reason);
   perform app.lock_tenant(p_tenant);
-  -- reduzir abaixo do uso não apaga nada: impede novas ocupações até caber no contrato
-  insert into app.quota_locks as q (tenant_id) values (p_tenant)
-    on conflict (tenant_id) do update set revision = q.revision + 1;
+  perform app.lock_quota(p_tenant);
+  select * into v from public.tenant_limits where tenant_id = p_tenant;
+  if not found then raise exception 'unknown tenant' using errcode = '22023'; end if;
+  -- só as dimensões reduzidas precisam caber
+  v_over := app.over_limits(p_tenant,
+    case when p_max_units < v.max_units then p_max_units else 2147483647 end,
+    case when p_max_members < v.max_members then p_max_members else 2147483647 end,
+    case when p_max_legal_entities < v.max_legal_entities then p_max_legal_entities else 2147483647 end);
+  if cardinality(v_over) > 0 then
+    raise exception 'occupation exceeds the new limit: %', array_to_string(v_over, ', ') using errcode = '55000';
+  end if;
   update public.tenant_limits set max_units = p_max_units, max_members = p_max_members,
     max_legal_entities = p_max_legal_entities, updated_at = now() where tenant_id = p_tenant;
-  if not found then raise exception 'unknown tenant' using errcode = '22023'; end if;
-  perform app.audit(p_tenant, 'limits', 'tenant_limits', p_tenant::text, null,
+  -- um aumento cancela a redução agendada; uma redução imediata só a cancela quando ela deixa de
+  -- ser uma redução em relação ao novo contrato
+  update public.limit_changes c set status = 'cancelled', resolved_by = app.uid(),
+    resolved_at = clock_timestamp(),
+    resolution = case when p_max_units > v.max_units or p_max_members > v.max_members
+                        or p_max_legal_entities > v.max_legal_entities
+                      then 'cancelled by a limit increase' else 'superseded by an immediate reduction' end
+  where c.tenant_id = p_tenant and c.status = 'pending'
+    and (p_max_units > v.max_units or p_max_members > v.max_members
+         or p_max_legal_entities > v.max_legal_entities
+         or c.max_units > p_max_units or c.max_members > p_max_members
+         or c.max_legal_entities > p_max_legal_entities
+         or (c.max_units, c.max_members, c.max_legal_entities)
+            = (p_max_units, p_max_members, p_max_legal_entities))
+  returning * into v_cancelled;
+  perform app.audit(p_tenant, 'limits', 'tenant_limits', p_tenant::text, to_jsonb(v),
     jsonb_build_object('max_units', p_max_units, 'max_members', p_max_members,
-                       'max_legal_entities', p_max_legal_entities), p_reason);
+                       'max_legal_entities', p_max_legal_entities,
+                       'cancelled_reduction', case when v_cancelled.id is not null
+                                                   then to_jsonb(v_cancelled) end), p_reason);
+end $$;
+
+create function public.platform_schedule_reduction(p_tenant uuid, p_max_units int, p_max_members int,
+  p_max_legal_entities int, p_effective_at timestamptz, p_reason text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.tenant_limits; p public.limit_changes; v_id uuid;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  select * into v from public.tenant_limits where tenant_id = p_tenant;
+  if not found then raise exception 'unknown tenant' using errcode = '22023'; end if;
+  if p_max_units is null or p_max_members is null or p_max_legal_entities is null or p_effective_at is null
+     or p_max_units > v.max_units or p_max_members > v.max_members
+     or p_max_legal_entities > v.max_legal_entities
+     or (p_max_units, p_max_members, p_max_legal_entities)
+        = (v.max_units, v.max_members, v.max_legal_entities) then
+    raise exception 'a reduction lowers at least one limit and raises none' using errcode = '22023';
+  end if;
+  select * into p from public.limit_changes where tenant_id = p_tenant and status = 'pending';
+  if found then
+    if (p.max_units, p.max_members, p.max_legal_entities, p.effective_at)
+       = (p_max_units, p_max_members, p_max_legal_entities, p_effective_at) then
+      return p.id;
+    end if;
+    raise exception 'there is already a pending reduction' using errcode = '55000';
+  end if;
+  if p_effective_at <= clock_timestamp() then
+    raise exception 'effective date must be in the future' using errcode = '22023';
+  end if;
+  insert into public.limit_changes (tenant_id, max_legal_entities, max_units, max_members,
+    effective_at, reason, requested_by)
+  values (p_tenant, p_max_legal_entities, p_max_units, p_max_members, p_effective_at, p_reason, app.uid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+-- Efetiva uma redução vencida. Devolve 'applied', 'blocked' (ocupação ainda não cabe; segue
+-- pendente) ou 'cancelled'. Repetir não muda nada.
+create function public.platform_apply_reduction(p_change uuid) returns text
+language plpgsql security definer set search_path = '' as
+$$
+declare p public.limit_changes; v public.tenant_limits; v_over text[]; v_tenant uuid;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  select tenant_id into v_tenant from public.limit_changes where id = p_change;
+  if v_tenant is null then raise exception 'unknown change' using errcode = '22023'; end if;
+  perform app.lock_tenant(v_tenant);
+  perform app.lock_quota(v_tenant);
+  select * into p from public.limit_changes where id = p_change for update;
+  if p.status <> 'pending' then return p.status; end if;
+  if p.effective_at > clock_timestamp() then
+    raise exception 'reduction is not effective yet' using errcode = '55000';
+  end if;
+  v_over := app.over_limits(v_tenant, p.max_units, p.max_members, p.max_legal_entities);
+  if cardinality(v_over) > 0 then
+    perform app.audit(v_tenant, 'reduction_blocked', 'limit_changes', p_change::text, null,
+      jsonb_build_object('over', v_over), p.reason);
+    return 'blocked';
+  end if;
+  select * into v from public.tenant_limits where tenant_id = v_tenant;
+  update public.tenant_limits set max_units = p.max_units, max_members = p.max_members,
+    max_legal_entities = p.max_legal_entities, updated_at = now() where tenant_id = v_tenant;
+  update public.limit_changes set status = 'applied', resolved_by = app.uid(),
+    resolved_at = clock_timestamp(), resolution = 'applied' where id = p_change;
+  perform app.audit(v_tenant, 'limits', 'tenant_limits', v_tenant::text, to_jsonb(v),
+    jsonb_build_object('max_units', p.max_units, 'max_members', p.max_members,
+                       'max_legal_entities', p.max_legal_entities), p.reason);
+  return 'applied';
+end $$;
+
+create function public.platform_cancel_reduction(p_change uuid, p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_tenant uuid;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  select tenant_id into v_tenant from public.limit_changes where id = p_change;
+  perform app.lock_tenant(v_tenant);
+  update public.limit_changes set status = 'cancelled', resolved_by = app.uid(),
+    resolved_at = clock_timestamp(), resolution = p_reason where id = p_change and status = 'pending';
+  if not found then raise exception 'no pending change' using errcode = '22023'; end if;
+end $$;
+
+-- Contratado, em uso, retido e disponível.
+create function public.account_capacity(p_tenant uuid)
+returns table (kind text, contracted int, in_use bigint, retained bigint, available bigint)
+language plpgsql security definer set search_path = '' as
+$$
+#variable_conflict use_column
+begin
+  if not (app.is_owner(p_tenant) or app.has_perm(p_tenant, 'units.manage')
+          or app.has_perm(p_tenant, 'access.manage')
+          or (app.is_platform(array['owner', 'operator', 'support'])
+              and coalesce(app.claims() ->> 'aal', '') = 'aal2')) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  return query
+  select k.kind,
+    case k.kind when 'member' then l.max_members when 'unit' then l.max_units else l.max_legal_entities end,
+    u.in_use, u.retained,
+    greatest(app.effective_limit(p_tenant, k.kind) - u.in_use - u.retained, 0)
+  from public.tenant_limits l
+  cross join (values ('legal_entity'), ('unit'), ('member')) k(kind)
+  cross join lateral (select
+    case k.kind
+      when 'member' then (select count(*) from public.memberships m
+                          where m.tenant_id = p_tenant and m.status <> 'revoked')
+      when 'unit' then app.units_occupied(p_tenant)
+      else (select count(*) from public.legal_entities g where g.tenant_id = p_tenant and g.active) end
+      as in_use,
+    case k.kind when 'unit' then app.units_retained(p_tenant) else 0 end as retained) u
+  where l.tenant_id = p_tenant;
 end $$;
 
 -- Uso atual, quantos ocuparam vaga no período e o maior número simultâneo.
@@ -767,7 +1143,7 @@ begin
      from public.tenant_limits l where l.tenant_id = p_tenant),
     case k.kind
       when 'member' then (select count(*) from public.memberships m where m.tenant_id = p_tenant and m.status <> 'revoked')
-      when 'unit' then (select count(*) from public.units u where u.tenant_id = p_tenant and u.active)
+      when 'unit' then app.units_occupied(p_tenant)
       else (select count(*) from public.legal_entities g where g.tenant_id = p_tenant and g.active) end,
     (select count(*) from (
        select s.subject_id from at_start s where s.kind = k.kind and s.occupied
@@ -815,8 +1191,8 @@ begin
   perform app.lock_tenant(p_tenant);
   if not app.is_owner(p_tenant) then raise exception 'owner required' using errcode = '42501'; end if;
   if p_active is false and exists (select 1 from public.units
-       where tenant_id = p_tenant and legal_entity_id = p_entity and active) then
-    raise exception 'legal entity still has active units' using errcode = '55000';
+       where tenant_id = p_tenant and legal_entity_id = p_entity and state <> 'closed') then
+    raise exception 'legal entity still has units that are not closed' using errcode = '55000';
   end if;
   update public.legal_entities set name = p_name, tax_root = coalesce(p_tax_root, tax_root), active = p_active
   where tenant_id = p_tenant and id = p_entity;
@@ -866,17 +1242,231 @@ begin
   if not found then raise exception 'unknown unit or empty tax id' using errcode = '22023'; end if;
 end $$;
 
-create function public.set_unit_active(p_tenant uuid, p_unit uuid, p_active boolean) returns void
+create function app.require_unit_manager(p_tenant uuid, p_unit uuid) returns public.units
 language plpgsql security definer set search_path = '' as
 $$
 declare v public.units;
 begin
   perform app.lock_tenant(p_tenant);
   perform app.require_perm(p_tenant, 'units.manage');
-  select * into v from public.units where tenant_id = p_tenant and id = p_unit;
-  if not found or p_active is null then raise exception 'unknown unit' using errcode = '22023'; end if;
-  if p_active then perform app.require_active_entity(p_tenant, v.legal_entity_id); end if;
-  update public.units set active = p_active where tenant_id = p_tenant and id = p_unit;
+  select * into v from public.units where tenant_id = p_tenant and id = p_unit for update;
+  if not found then raise exception 'unknown unit' using errcode = '22023'; end if;
+  return v;
+end $$;
+
+-- Em encerramento: não inicia nada novo, resolve o que existe e segue ocupando a vaga.
+create function public.start_unit_closing(p_tenant uuid, p_unit uuid) returns timestamptz
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.units := app.require_unit_manager(p_tenant, p_unit); v_deadline timestamptz;
+begin
+  if v.state <> 'active' then raise exception 'unit is not active' using errcode = '55000'; end if;
+  update public.units set state = 'closing' where tenant_id = p_tenant and id = p_unit
+    returning closing_deadline into v_deadline;
+  return v_deadline;
+end $$;
+
+-- Volta a operar. Encerrada com vaga retida usa a própria vaga; sem vaga livre, é recusada.
+create function public.reopen_unit(p_tenant uuid, p_unit uuid) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.units := app.require_unit_manager(p_tenant, p_unit);
+begin
+  if v.state = 'active' then raise exception 'unit is already active' using errcode = '55000'; end if;
+  perform app.require_active_entity(p_tenant, v.legal_entity_id);
+  update public.units set state = 'active' where tenant_id = p_tenant and id = p_unit;
+end $$;
+
+create function public.platform_extend_unit_closing(p_tenant uuid, p_unit uuid, p_deadline timestamptz,
+                                                    p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  if p_deadline is null or p_deadline <= clock_timestamp()
+     or p_deadline > clock_timestamp() + interval '365 days' then
+    raise exception 'invalid deadline' using errcode = '22023';
+  end if;
+  perform app.lock_tenant(p_tenant);
+  update public.units set closing_deadline = p_deadline
+  where tenant_id = p_tenant and id = p_unit and state = 'closing';
+  if not found then raise exception 'unit is not closing' using errcode = '22023'; end if;
+  perform app.audit(p_tenant, 'extend_closing', 'units', p_unit::text, null,
+    jsonb_build_object('closing_deadline', p_deadline), p_reason);
+end $$;
+
+-- Erro de cadastro: libera a vaga retida de uma unidade encerrada.
+create function public.platform_release_unit_slot(p_tenant uuid, p_unit uuid, p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_before timestamptz;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  perform app.lock_quota(p_tenant);
+  select retain_until into v_before from public.units
+  where tenant_id = p_tenant and id = p_unit and state = 'closed' and retain_until > clock_timestamp()
+  for update;
+  if not found then raise exception 'no retained slot for this unit' using errcode = '22023'; end if;
+  update public.units set retain_until = clock_timestamp() where tenant_id = p_tenant and id = p_unit;
+  perform app.audit(p_tenant, 'release_slot', 'units', p_unit::text,
+    jsonb_build_object('retain_until', v_before), null, p_reason);
+end $$;
+
+-- ───────── regularização e correção cadastral ─────────
+
+create function app.require_tax_id(p_tax_id text) returns void
+language plpgsql immutable set search_path = '' as
+$$
+begin
+  if p_tax_id is null or not app.cnpj_valid(p_tax_id) then
+    raise exception 'invalid tax id' using errcode = '23514';
+  end if;
+end $$;
+
+-- Autônomo que passa a ter CNPJ: a empresa legal vira pessoa jurídica e a unidade em operação
+-- recebe o CNPJ informado.
+create function app.make_company(p_tenant uuid, p_entity uuid, p_tax_id text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_unit uuid;
+begin
+  perform app.require_tax_id(p_tax_id);
+  perform app.lock_quota(p_tenant);
+  perform app.grant_write('legal_entities', p_entity, 'identity');
+  update public.legal_entities set kind = 'company', tax_root = left(p_tax_id, 8)
+  where tenant_id = p_tenant and id = p_entity and kind = 'self_employed';
+  if not found then raise exception 'legal entity is not self employed' using errcode = '22023'; end if;
+  select id into v_unit from public.units
+  where tenant_id = p_tenant and legal_entity_id = p_entity and state <> 'closed';
+  if v_unit is not null then
+    update public.units set tax_id = p_tax_id where tenant_id = p_tenant and id = v_unit;
+  end if;
+end $$;
+
+-- Um CNPJ que já aparece em outra conta exige confirmação explícita de quem corrige.
+create function app.require_root_confirmed(p_tenant uuid, p_root text, p_confirm boolean) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if p_confirm is not true and exists (select 1 from public.legal_entities
+       where tax_root = p_root and tenant_id <> p_tenant) then
+    raise exception 'tax root is registered in another account' using errcode = '55000';
+  end if;
+end $$;
+
+create function public.regularize_self_employed(p_tenant uuid, p_entity uuid, p_tax_id text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.lock_tenant(p_tenant);
+  if not app.is_owner(p_tenant) then raise exception 'owner required' using errcode = '42501'; end if;
+  perform app.make_company(p_tenant, p_entity, p_tax_id);
+end $$;
+
+create function public.platform_set_entity_kind(p_tenant uuid, p_entity uuid, p_kind text, p_tax_id text,
+  p_reason text, p_confirm_shared boolean default false) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_before public.legal_entities; v_unit record; v_units jsonb;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  perform app.lock_quota(p_tenant);
+  select * into v_before from public.legal_entities where tenant_id = p_tenant and id = p_entity for update;
+  if not found or p_kind is null or p_kind not in ('company', 'self_employed') or p_kind = v_before.kind then
+    raise exception 'nothing to change' using errcode = '22023';
+  end if;
+  select jsonb_object_agg(id, tax_id) into v_units from public.units
+  where tenant_id = p_tenant and legal_entity_id = p_entity;
+  if p_kind = 'company' then
+    perform app.require_tax_id(p_tax_id);
+    perform app.require_root_confirmed(p_tenant, left(p_tax_id, 8), p_confirm_shared);
+    perform app.make_company(p_tenant, p_entity, p_tax_id);
+  else
+    if (select count(*) from public.legal_entities where tenant_id = p_tenant) <> 1
+       or app.units_occupied(p_tenant) + app.units_retained(p_tenant) > 1 then
+      raise exception 'self employed account has a single legal entity and a single unit' using errcode = '55000';
+    end if;
+    perform app.grant_write('legal_entities', p_entity, 'identity');
+    update public.legal_entities set kind = 'self_employed', tax_root = null
+    where tenant_id = p_tenant and id = p_entity;
+    for v_unit in select id from public.units
+        where tenant_id = p_tenant and legal_entity_id = p_entity and tax_id is not null loop
+      perform app.grant_write('units', v_unit.id, 'identity');
+      update public.units set tax_id = null where tenant_id = p_tenant and id = v_unit.id;
+    end loop;
+  end if;
+  perform app.audit(p_tenant, 'correct_kind', 'legal_entities', p_entity::text,
+    jsonb_build_object('kind', v_before.kind, 'tax_root', v_before.tax_root, 'units', v_units),
+    jsonb_build_object('kind', p_kind, 'tax_id', p_tax_id), p_reason);
+end $$;
+
+-- Corrige o CNPJ de uma unidade, ou libera uma associação errada (novo valor nulo).
+create function public.platform_correct_unit_tax_id(p_tenant uuid, p_unit uuid, p_tax_id text, p_reason text,
+                                                    p_confirm_shared boolean default false) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_before text;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  select tax_id into v_before from public.units where tenant_id = p_tenant and id = p_unit for update;
+  if not found or p_tax_id is not distinct from v_before then
+    raise exception 'nothing to change' using errcode = '22023';
+  end if;
+  if p_tax_id is not null then
+    perform app.require_tax_id(p_tax_id);
+    perform app.require_root_confirmed(p_tenant, left(p_tax_id, 8), p_confirm_shared);
+  end if;
+  if v_before is not null then perform app.grant_write('units', p_unit, 'identity'); end if;
+  update public.units set tax_id = p_tax_id where tenant_id = p_tenant and id = p_unit;
+  perform app.audit(p_tenant, 'correct_tax_id', 'units', p_unit::text,
+    jsonb_build_object('tax_id', v_before), jsonb_build_object('tax_id', p_tax_id), p_reason);
+end $$;
+
+-- Corrige a raiz da empresa legal junto com o CNPJ de cada unidade que já tinha um
+-- (`p_units`: {"<unidade>": "<cnpj>"}; nulo libera, só em unidade encerrada).
+create function public.platform_correct_tax_root(p_tenant uuid, p_entity uuid, p_tax_root text, p_units jsonb,
+  p_reason text, p_confirm_shared boolean default false) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_before public.legal_entities; v_unit record; v_old jsonb; v_map jsonb := coalesce(p_units, '{}');
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  select * into v_before from public.legal_entities where tenant_id = p_tenant and id = p_entity for update;
+  if not found or v_before.kind <> 'company' or p_tax_root is null
+     or p_tax_root is not distinct from v_before.tax_root then
+    raise exception 'nothing to change' using errcode = '22023';
+  end if;
+  perform app.require_root_confirmed(p_tenant, p_tax_root, p_confirm_shared);
+  select coalesce(jsonb_object_agg(id, tax_id), '{}') into v_old from public.units
+  where tenant_id = p_tenant and legal_entity_id = p_entity and tax_id is not null;
+  if exists (select 1 from jsonb_object_keys(v_old) k where not v_map ? k)
+     or exists (select 1 from jsonb_object_keys(v_map) k where not exists (
+          select 1 from public.units u where u.tenant_id = p_tenant and u.legal_entity_id = p_entity
+            and u.id::text = k)) then
+    raise exception 'inform the new tax id of every unit of this legal entity' using errcode = '22023';
+  end if;
+  if v_before.tax_root is not null then perform app.grant_write('legal_entities', p_entity, 'identity'); end if;
+  update public.legal_entities set tax_root = p_tax_root where tenant_id = p_tenant and id = p_entity;
+  for v_unit in select u.id, u.tax_id, v_map ->> u.id::text as new_tax_id from public.units u
+      where u.tenant_id = p_tenant and u.legal_entity_id = p_entity and v_map ? u.id::text loop
+    if v_unit.new_tax_id is not null then perform app.require_tax_id(v_unit.new_tax_id); end if;
+    if v_unit.tax_id is not null and v_unit.tax_id is distinct from v_unit.new_tax_id then
+      perform app.grant_write('units', v_unit.id, 'identity');
+    end if;
+    update public.units set tax_id = v_unit.new_tax_id where tenant_id = p_tenant and id = v_unit.id;
+  end loop;
+  perform app.audit(p_tenant, 'correct_tax_root', 'legal_entities', p_entity::text,
+    jsonb_build_object('tax_root', v_before.tax_root, 'units', v_old),
+    jsonb_build_object('tax_root', p_tax_root, 'units', v_map), p_reason);
 end $$;
 
 create function public.invite_member(p_tenant uuid, p_user uuid) returns uuid
@@ -1189,7 +1779,8 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'memberships', 'roles',
+  foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'limit_changes',
+                           'memberships', 'roles',
                            'role_permissions', 'role_assignments', 'platform_staff', 'modules', 'module_dependencies', 'module_allowlist',
                            'tenant_entitlements', 'tenant_modules'] loop
     execute format('create trigger zz_audit after insert or update or delete on public.%I
@@ -1197,12 +1788,17 @@ begin
   end loop;
 end $$;
 
+-- o retrato das pendências tem valores e referências: a auditoria não o duplica
+create trigger zz_audit after insert on public.unit_closures
+  for each row execute function app.audit_row('keys');
+
 -- ───────────────────────── RLS e privilégios ─────────────────────────
 
 do $$
 declare t text;
 begin
-  foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'quota_events', 'memberships',
+  foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'limit_changes',
+    'unit_closures', 'quota_events', 'memberships',
     'permissions', 'roles', 'role_permissions',
     'role_assignments', 'platform_staff', 'audit_events', 'outbox_events', 'inbox_events', 'idempotency_keys',
     'modules', 'module_dependencies', 'module_allowlist', 'tenant_entitlements', 'tenant_modules'] loop
@@ -1235,6 +1831,11 @@ create policy tenant_limits_read on public.tenant_limits for select to authentic
   using (app.has_perm(tenant_id, 'units.manage') or app.has_perm(tenant_id, 'access.manage'));
 create policy quota_events_read on public.quota_events for select to authenticated
   using (app.is_owner(tenant_id));
+create policy limit_changes_read on public.limit_changes for select to authenticated
+  using (app.has_perm(tenant_id, 'units.manage') or app.has_perm(tenant_id, 'access.manage'));
+-- o registro traz valores: exige também ver o financeiro
+create policy unit_closures_read on public.unit_closures for select to authenticated
+  using (app.has_perm(tenant_id, 'units.manage', unit_id) and app.has_perm(tenant_id, 'finance.read', unit_id));
 create policy memberships_read on public.memberships for select to authenticated
   using (user_id = app.uid() or app.has_perm(tenant_id, 'access.manage'));
 create policy permissions_read on public.permissions for select to authenticated using (true);
@@ -1256,7 +1857,8 @@ create policy tenant_entitlements_read on public.tenant_entitlements for select 
 create policy tenant_modules_read on public.tenant_modules for select to authenticated
   using (app.member_active(tenant_id));
 
-grant select on public.tenants, public.legal_entities, public.tenant_limits, public.quota_events, public.units, public.memberships, public.permissions, public.roles,
+grant select on public.tenants, public.legal_entities, public.tenant_limits, public.limit_changes,
+  public.unit_closures, public.quota_events, public.units, public.memberships, public.permissions, public.roles,
   public.role_permissions, public.role_assignments, public.audit_events, public.modules,
   public.module_dependencies, public.tenant_entitlements, public.tenant_modules to authenticated;
 
@@ -1270,10 +1872,18 @@ grant execute on function app.claims(), app.uid(), app.member_active(uuid), app.
   to authenticated;
 
 grant execute on function
-  public.platform_provision_tenant(text, text, uuid, int, int, int),
+  public.platform_provision_tenant(text, text, uuid, int, int, int, text, text),
+  public.platform_schedule_reduction(uuid, int, int, int, timestamptz, text),
+  public.platform_apply_reduction(uuid), public.platform_cancel_reduction(uuid, text),
+  public.account_capacity(uuid), public.start_unit_closing(uuid, uuid), public.reopen_unit(uuid, uuid),
+  public.platform_extend_unit_closing(uuid, uuid, timestamptz, text),
+  public.platform_release_unit_slot(uuid, uuid, text), public.regularize_self_employed(uuid, uuid, text),
+  public.platform_set_entity_kind(uuid, uuid, text, text, text, boolean),
+  public.platform_correct_unit_tax_id(uuid, uuid, text, text, boolean),
+  public.platform_correct_tax_root(uuid, uuid, text, jsonb, text, boolean),
   public.platform_set_limits(uuid, int, int, int, text), public.platform_usage(uuid, timestamptz, timestamptz),
   public.create_legal_entity(uuid, text, text), public.update_legal_entity(uuid, uuid, text, text, boolean),
-  public.set_unit_active(uuid, uuid, boolean), public.set_unit_tax_id(uuid, uuid, text),
+  public.set_unit_tax_id(uuid, uuid, text),
   public.platform_shared_tax_roots(), public.platform_set_tenant_status(uuid, text, text),
   public.platform_set_module_lifecycle(text, text, text), public.platform_set_module_rollout(text, text, boolean, text),
   public.platform_allow_module(uuid, text, boolean), public.platform_set_entitlement(uuid, text, timestamptz),

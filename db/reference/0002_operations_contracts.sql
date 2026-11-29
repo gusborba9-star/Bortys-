@@ -260,6 +260,27 @@ create table public.payment_references (
   foreign key (tenant_id, unit_id, ledger_entry_id) references public.ledger_entries (tenant_id, unit_id, id)
 );
 
+-- Cada acerto feito em unidade em encerramento ou encerrada por operação nomeada.
+create table public.post_closure_operations (
+  tenant_id       uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  unit_id         uuid not null,
+  idempotency_key text not null check (length(idempotency_key) between 8 and 200),
+  kind            text not null check (kind in
+                    ('reverse', 'restore', 'record_receipt', 'register_payment', 'settle_payment', 'link_payment')),
+  source_table    text not null,   -- registro que já existia
+  source_id       uuid not null,
+  target_table    text not null,   -- registro criado ou alterado
+  target_id       uuid not null,
+  request         jsonb not null,
+  reason          text not null check (length(btrim(reason)) >= 5),
+  actor_id        uuid not null,
+  occurred_at     timestamptz not null default clock_timestamp(),
+  primary key (tenant_id, id),
+  unique (tenant_id, idempotency_key),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
+);
+
 -- ───────────────────────── relacionamento e integração ─────────────────────────
 
 create table public.conversations (
@@ -699,21 +720,114 @@ begin
   return new;
 end $$;
 
--- Unidade desativada não recebe gravação, por nenhum caminho. Sem isso, bastaria criar,
--- desativar para liberar a vaga e continuar usando. O histórico segue legível.
--- Gatilho "after": quem não tem acesso é recusado antes pela RLS e não descobre o estado;
--- quem grava por função privilegiada (futuros links externos) também passa por aqui.
-create function app.require_active_unit() returns trigger
+-- Mudanças de estado ainda permitidas em unidade em encerramento. `after_deadline`: continua
+-- permitida com o prazo vencido (cancelar ou concluir; nunca avançar).
+-- Espelho do campo "closing" em contracts/state-machines.json (um teste compara os dois).
+create table app.closing_transitions (
+  machine        text not null,
+  from_state     text not null,
+  to_state       text not null,
+  after_deadline boolean not null,
+  primary key (machine, from_state, to_state)
+);
+insert into app.closing_transitions (machine, from_state, to_state, after_deadline) values
+  ('service_requests', 'new', 'cancelled', true),
+  ('service_requests', 'triaged', 'cancelled', true),
+  ('quotes', 'draft', 'cancelled', true),
+  ('quotes', 'sent', 'rejected', true),
+  ('quotes', 'sent', 'expired', true),
+  ('quotes', 'sent', 'cancelled', true),
+  ('bookings', 'held', 'cancelled', true),
+  ('bookings', 'held', 'expired', true),
+  ('bookings', 'confirmed', 'cancelled', true),
+  ('bookings', 'confirmed', 'no_show', true),
+  ('bookings', 'confirmed', 'in_progress', false),
+  ('bookings', 'in_progress', 'completed', true),
+  ('work_orders', 'open', 'cancelled', true),
+  ('work_orders', 'open', 'in_progress', false),
+  ('work_orders', 'in_progress', 'waiting', false),
+  ('work_orders', 'waiting', 'in_progress', false),
+  ('work_orders', 'in_progress', 'done', true),
+  ('work_orders', 'in_progress', 'cancelled', true),
+  ('work_orders', 'waiting', 'cancelled', true),
+  ('conversations', 'open', 'waiting_customer', false),
+  ('conversations', 'waiting_customer', 'open', false),
+  ('conversations', 'open', 'closed', true),
+  ('conversations', 'waiting_customer', 'closed', true);
+
+-- Lista fechada do que resolve algo que já existe. O que não está aqui é recusado.
+create function app.closing_allows(p_table text, p_operation text, p_old jsonb, p_new jsonb, p_overdue boolean)
+returns boolean
 language plpgsql security definer set search_path = '' as
 $$
-declare v_row jsonb; v_active boolean;
+declare v_tenant uuid := (p_new ->> 'tenant_id')::uuid; v_unit uuid := (p_new ->> 'unit_id')::uuid;
 begin
-  if tg_op = 'DELETE' then v_row := to_jsonb(old); else v_row := to_jsonb(new); end if;
-  -- trava compartilhada: serializa com a desativação em andamento
-  select active into v_active from public.units
+  if p_operation = 'UPDATE' then
+    if p_table = 'stock_items' then
+      return (p_new - 'on_hand') = (p_old - 'on_hand');
+    end if;
+    if p_table = 'payment_references' then  -- liquidação e conciliação
+      return (p_new - array['status', 'ledger_entry_id']) = (p_old - array['status', 'ledger_entry_id']);
+    end if;
+    return (p_new - 'status') = (p_old - 'status') and exists (
+      select 1 from app.closing_transitions c where c.machine = p_table
+        and c.from_state = p_old ->> 'status' and c.to_state = p_new ->> 'status'
+        and (c.after_deadline or not p_overdue));
+  end if;
+  if p_operation <> 'INSERT' then return false; end if;
+  case p_table
+    when 'messages' then
+      return not p_overdue and exists (select 1 from public.conversations c
+        where c.tenant_id = v_tenant and c.unit_id = v_unit
+          and c.id = (p_new ->> 'conversation_id')::uuid and c.status <> 'closed');
+    when 'stock_movements' then  -- retirada de saldo, ou consumo de ordem que ainda está aberta
+      return (p_new ->> 'delta')::numeric < 0 and (
+        p_new ->> 'reason' = 'adjustment'
+        or (not p_overdue and p_new ->> 'reason' = 'consumption' and p_new ->> 'source_type' = 'work_order'
+            and exists (select 1 from public.work_orders w where w.tenant_id = v_tenant and w.unit_id = v_unit
+                        and w.id::text = p_new ->> 'source_id' and w.status in ('open', 'in_progress', 'waiting'))));
+    when 'ledger_entries' then   -- estorno, ou recebimento de ordem concluída pelo valor aprovado
+      return p_new ->> 'reverses_id' is not null
+        or (p_new ->> 'direction' = 'in' and p_new ->> 'source_type' = 'work_order'
+            and exists (select 1 from public.work_orders w
+              join public.quotes q on q.tenant_id = w.tenant_id and q.unit_id = w.unit_id and q.id = w.quote_id
+              where w.tenant_id = v_tenant and w.unit_id = v_unit and w.id::text = p_new ->> 'source_id'
+                and w.status = 'done' and q.status = 'approved'
+                and q.total_cents = (p_new ->> 'amount_cents')::bigint and q.currency = p_new ->> 'currency'));
+    when 'payment_references' then  -- conciliação de um lançamento que já existe
+      return p_new ->> 'ledger_entry_id' is not null;
+    when 'work_orders' then  -- executar o aprovado que ainda não teve ordem, dentro do prazo
+      return not p_overdue and exists (select 1 from public.quotes q where q.tenant_id = v_tenant
+          and q.unit_id = v_unit and q.id = (p_new ->> 'quote_id')::uuid and q.status = 'approved')
+        and not exists (select 1 from public.work_orders w where w.tenant_id = v_tenant
+          and w.quote_id = (p_new ->> 'quote_id')::uuid and w.id <> (p_new ->> 'id')::uuid);
+    else
+      return false;
+  end case;
+end $$;
+
+-- Unidade em encerramento só resolve o que existe; encerrada não grava, salvo pela operação nomeada
+-- que deixou uma autorização de uso único. Vale para qualquer caminho de escrita; o histórico segue
+-- legível. Gatilho "after": quem não tem acesso é recusado antes pela RLS e não descobre o estado.
+create function app.guard_unit_state() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_old jsonb; v_new jsonb; v_row jsonb; v_state text; v_deadline timestamptz;
+begin
+  if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
+  v_row := coalesce(v_new, v_old);
+  -- trava compartilhada: serializa com a mudança de estado em andamento
+  select state, closing_deadline into v_state, v_deadline from public.units
   where tenant_id = (v_row ->> 'tenant_id')::uuid and id = (v_row ->> 'unit_id')::uuid for share;
-  if v_active is false then
-    raise exception 'unit is inactive' using errcode = '55000';
+  if v_state is null or v_state = 'active' then return null; end if;
+  if app.consume_grant(tg_table_name, (v_row ->> 'id')::uuid, lower(tg_op)) then return null; end if;
+  if v_state = 'closed' then
+    raise exception 'unit is closed' using errcode = '55000';
+  end if;
+  if not app.closing_allows(tg_table_name, tg_op, v_old, v_new, clock_timestamp() > v_deadline) then
+    raise exception 'unit is closing: only existing items can be resolved' using errcode = '55000';
   end if;
   return null;
 end $$;
@@ -759,6 +873,20 @@ create trigger a_immutable before update on public.bookings for each row execute
 create trigger a_immutable before update on public.work_orders for each row execute function app.guard_immutable();
 create trigger a_immutable before update on public.stock_items for each row execute function app.guard_immutable();
 create trigger a_immutable before update on public.payment_references for each row execute function app.guard_immutable();
+
+-- A identidade no provedor não muda, e o lançamento ligado a uma referência não é trocado nem solto.
+create function app.guard_payment_reference() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if new.provider is distinct from old.provider or new.external_id is distinct from old.external_id
+     or (old.ledger_entry_id is not null and new.ledger_entry_id is distinct from old.ledger_entry_id) then
+    raise exception 'payment reference identity and ledger link are immutable' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+create trigger c_payment_identity before update on public.payment_references
+  for each row execute function app.guard_payment_reference();
 create trigger a_immutable before update on public.conversations for each row execute function app.guard_immutable();
 create trigger a_immutable before update on public.external_links for each row execute function app.guard_immutable();
 
@@ -802,8 +930,8 @@ begin
   end loop;
   foreach t in array array['service_requests', 'quotes', 'quote_lines', 'resources', 'bookings', 'work_orders',
     'stock_items', 'stock_movements', 'ledger_entries', 'payment_references', 'conversations', 'messages'] loop
-    execute format('create trigger q_unit_active after insert or update or delete on public.%I
-                    for each row execute function app.require_active_unit()', t);
+    execute format('create trigger q_unit_state after insert or update or delete on public.%I
+                    for each row execute function app.guard_unit_state()', t);
   end loop;
   foreach t in array array['customers', 'service_requests', 'quotes', 'bookings', 'work_orders',
                            'conversations'] loop
@@ -815,7 +943,8 @@ begin
     execute format('create trigger d_state before insert or update on public.%I
                     for each row execute function app.enforce_state()', t);
   end loop;
-  foreach t in array array['stock_movements', 'ledger_entries', 'messages', 'consent_records'] loop
+  foreach t in array array['stock_movements', 'ledger_entries', 'messages', 'consent_records',
+                           'post_closure_operations'] loop
     execute format('create trigger append_only before update or delete on public.%I
                     for each row execute function app.forbid_change()', t);
     execute format('create trigger no_truncate before truncate on public.%I
@@ -824,7 +953,8 @@ begin
   -- dados de negócio: a auditoria guarda quais colunas mudaram, não os valores
   foreach t in array array['customers', 'customer_assets', 'catalog_items', 'service_requests', 'quotes',
     'quote_lines', 'resources', 'bookings', 'work_orders', 'stock_items', 'stock_movements', 'ledger_entries',
-    'payment_references', 'conversations', 'messages', 'consent_records', 'external_links'] loop
+    'payment_references', 'post_closure_operations', 'conversations', 'messages', 'consent_records',
+    'external_links'] loop
     execute format('create trigger zz_audit after insert or update or delete on public.%I
                     for each row execute function app.audit_row(''keys'')', t);
   end loop;
@@ -921,4 +1051,352 @@ create policy del on public.quote_lines for delete to authenticated using
   (app.module_enabled(tenant_id, 'sales') and app.has_perm(tenant_id, 'quotes.write', unit_id));
 grant delete on public.quote_lines to authenticated;
 
+
+alter table public.post_closure_operations enable row level security;
+revoke all on public.post_closure_operations from public, anon, authenticated, bortys_worker;
+create policy read on public.post_closure_operations for select to authenticated
+  using (app.has_perm(tenant_id, 'finance.read', unit_id));
+grant select on public.post_closure_operations to authenticated;
+
+-- ───────────────────────── encerramento de unidade ─────────────────────────
+
+-- Retrato do que falta resolver na unidade, item a item, com os valores envolvidos.
+-- Estes grupos impedem o encerramento normal. Orçamento aprovado só deixa de pesar quando gerou
+-- uma ordem de serviço (concluída ou cancelada).
+create function app.blocking_pendings() returns text[]
+language sql immutable set search_path = '' as
+$$ select array['service_requests', 'quotes', 'approved_quotes', 'bookings', 'work_orders',
+                'conversations', 'stock_items'] $$;
+
+-- Pagamento pendente e ordem concluída sem recebimento são informativos: resolvem-se depois.
+create function app.unit_pending_items(p_tenant uuid, p_unit uuid) returns jsonb
+language sql security definer set search_path = '' as
+$$
+  with items (kind, item) as (
+    select 'service_requests', jsonb_build_object('id', r.id, 'status', r.status)
+    from public.service_requests r
+    where r.tenant_id = p_tenant and r.unit_id = p_unit and r.status in ('new', 'triaged')
+    union all
+    select 'quotes', jsonb_build_object('id', q.id, 'status', q.status, 'amount_cents', q.total_cents,
+                                        'currency', q.currency)
+    from public.quotes q
+    where q.tenant_id = p_tenant and q.unit_id = p_unit and q.status in ('draft', 'sent')
+    union all
+    select 'approved_quotes', jsonb_build_object('id', q.id, 'status', q.status,
+                                                 'amount_cents', q.total_cents, 'currency', q.currency)
+    from public.quotes q
+    where q.tenant_id = p_tenant and q.unit_id = p_unit and q.status = 'approved'
+      and not exists (select 1 from public.work_orders w
+                      where w.tenant_id = q.tenant_id and w.unit_id = q.unit_id and w.quote_id = q.id)
+    union all
+    select 'bookings', jsonb_build_object('id', b.id, 'status', b.status)
+    from public.bookings b
+    where b.tenant_id = p_tenant and b.unit_id = p_unit and b.status in ('held', 'confirmed', 'in_progress')
+    union all
+    select 'work_orders', jsonb_build_object('id', w.id, 'status', w.status, 'quote_id', w.quote_id,
+                                             'amount_cents', q.total_cents, 'currency', q.currency)
+    from public.work_orders w
+    left join public.quotes q on q.tenant_id = w.tenant_id and q.id = w.quote_id and q.status = 'approved'
+    where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status in ('open', 'in_progress', 'waiting')
+    union all
+    select 'conversations', jsonb_build_object('id', c.id, 'status', c.status)
+    from public.conversations c
+    where c.tenant_id = p_tenant and c.unit_id = p_unit and c.status in ('open', 'waiting_customer')
+    union all
+    select 'stock_items', jsonb_build_object('id', i.id, 'catalog_item_id', i.catalog_item_id,
+                                             'on_hand', i.on_hand)
+    from public.stock_items i
+    where i.tenant_id = p_tenant and i.unit_id = p_unit and i.on_hand > 0
+    union all
+    select 'pending_payments', jsonb_build_object('id', y.id, 'provider', y.provider,
+             'external_id', y.external_id, 'ledger_entry_id', y.ledger_entry_id,
+             'direction', l.direction, 'amount_cents', l.amount_cents, 'currency', l.currency)
+    from public.payment_references y
+    left join public.ledger_entries l on l.tenant_id = y.tenant_id and l.id = y.ledger_entry_id
+    where y.tenant_id = p_tenant and y.unit_id = p_unit and y.status = 'pending'
+    union all
+    select 'unreceived_orders', jsonb_build_object('id', w.id, 'quote_id', q.id,
+                                                   'amount_cents', q.total_cents, 'currency', q.currency)
+    from public.work_orders w
+    join public.quotes q on q.tenant_id = w.tenant_id and q.id = w.quote_id and q.status = 'approved'
+    where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status = 'done' and q.total_cents > 0
+      and not exists (select 1 from public.ledger_entries l where l.tenant_id = w.tenant_id
+                      and l.source_type = 'work_order' and l.source_id = w.id::text)
+  )
+  select jsonb_object_agg(k.kind, coalesce(
+           (select jsonb_agg(i.item order by i.item ->> 'id') from items i where i.kind = k.kind), '[]'))
+  from unnest(app.blocking_pendings() || array['pending_payments', 'unreceived_orders']) k(kind)
+$$;
+
+create function app.pending_counts(p_items jsonb) returns jsonb
+language sql immutable set search_path = '' as
+$$ select jsonb_object_agg(e.key, jsonb_array_length(e.value)) from jsonb_each(p_items) e $$;
+
+create function app.close_now(p_tenant uuid, p_unit uuid, p_forced boolean, p_pendings jsonb, p_reason text)
+returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_closed timestamptz;
+begin
+  -- o retrato das pendências precisa enxergar tudo o que foi confirmado antes da trava da unidade
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'closing a unit requires read committed isolation' using errcode = '0A000';
+  end if;
+  update public.units set state = 'closed' where tenant_id = p_tenant and id = p_unit
+    returning closed_at into v_closed;
+  insert into public.unit_closures (tenant_id, unit_id, closed_at, forced, pendings, closed_by, reason)
+  values (p_tenant, p_unit, v_closed, p_forced, p_pendings, app.uid(), p_reason);
+end $$;
+
+create function public.unit_pendings(p_tenant uuid, p_unit uuid) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_perm(p_tenant, 'units.manage');
+  if not exists (select 1 from public.units where tenant_id = p_tenant and id = p_unit) then
+    raise exception 'unknown unit' using errcode = '22023';
+  end if;
+  return app.pending_counts(app.unit_pending_items(p_tenant, p_unit));
+end $$;
+
+create function public.close_unit(p_tenant uuid, p_unit uuid) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.units; v_items jsonb;
+begin
+  -- trava a unidade: gravações em andamento terminam antes da contagem
+  v := app.require_unit_manager(p_tenant, p_unit);
+  if v.state <> 'closing' then raise exception 'unit is not closing' using errcode = '55000'; end if;
+  v_items := app.unit_pending_items(p_tenant, p_unit);
+  if exists (select 1 from unnest(app.blocking_pendings()) k where jsonb_array_length(v_items -> k) > 0) then
+    raise exception 'unit has pending items: %', app.pending_counts(v_items) using errcode = '55000';
+  end if;
+  perform app.close_now(p_tenant, p_unit, false, v_items, null);
+end $$;
+
+-- Exceção administrativa: encerra mesmo com pendências, que ficam registradas e congeladas.
+create function public.platform_close_unit(p_tenant uuid, p_unit uuid, p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_state text;
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  select state into v_state from public.units where tenant_id = p_tenant and id = p_unit for update;
+  if v_state is null or v_state = 'closed' then
+    raise exception 'unit cannot be closed' using errcode = '22023';
+  end if;
+  perform app.close_now(p_tenant, p_unit, true, app.unit_pending_items(p_tenant, p_unit), p_reason);
+  perform app.audit(p_tenant, 'force_close', 'units', p_unit::text, jsonb_build_object('state', v_state),
+    jsonb_build_object('state', 'closed'), p_reason);
+end $$;
+
+-- ───────────────────────── acertos pós-encerramento ─────────────────────────
+-- Não existe permissão genérica de escrita: cada função faz uma gravação, ligada a um registro que
+-- já existe, com permissão própria, motivo, chave de idempotência e rastro.
+
+-- Autoriza antes de consultar qualquer registro. Devolve o alvo se a chave já foi usada.
+create function app.post_closure_begin(p_tenant uuid, p_unit uuid, p_kind text, p_key text, p_reason text,
+                                       p_request jsonb, p_reversal boolean) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.post_closure_operations; v_state text;
+begin
+  perform app.lock_tenant(p_tenant);
+  if p_unit is null or not (app.module_enabled(p_tenant, 'finance')
+      and app.has_perm(p_tenant, 'finance.post_closure', p_unit)
+      and app.has_perm(p_tenant, 'finance.write', p_unit)
+      and (not p_reversal or app.has_perm(p_tenant, 'finance.reverse', p_unit))) then
+    raise exception 'post closure authorization required' using errcode = '42501';
+  end if;
+  perform app.require_reason(p_reason);
+  if p_key is null or length(p_key) not between 8 and 200 then
+    raise exception 'idempotency key required' using errcode = '22023';
+  end if;
+  select * into v from public.post_closure_operations where tenant_id = p_tenant and idempotency_key = p_key;
+  if found then
+    if v.unit_id <> p_unit or v.kind <> p_kind or v.request <> p_request then
+      raise exception 'idempotency key reused with a different request' using errcode = '22023';
+    end if;
+    return v.target_id;
+  end if;
+  select state into v_state from public.units where tenant_id = p_tenant and id = p_unit for share;
+  if v_state is null then raise exception 'unknown unit' using errcode = '22023'; end if;
+  if v_state = 'active' then
+    raise exception 'unit is operating: use the regular operations' using errcode = '55000';
+  end if;
+  return null;
+end $$;
+
+create function app.post_closure_finish(p_tenant uuid, p_unit uuid, p_kind text, p_key text, p_reason text,
+  p_request jsonb, p_source_table text, p_source uuid, p_target_table text, p_target uuid, p_operation text)
+returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_grant_used(p_target_table, p_target, p_operation);
+  insert into public.post_closure_operations (tenant_id, unit_id, idempotency_key, kind, source_table,
+    source_id, target_table, target_id, request, reason, actor_id)
+  values (p_tenant, p_unit, p_key, p_kind, p_source_table, p_source, p_target_table, p_target,
+    p_request, p_reason, app.uid());
+  return p_target;
+end $$;
+
+-- Reembolso, contestação ou estorno de um lançamento (valor integral).
+create function public.post_closure_reverse(p_tenant uuid, p_unit uuid, p_entry uuid, p_kind text,
+                                            p_reason text, p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('entry', p_entry, 'type', p_kind);
+  v_done uuid; v public.ledger_entries; v_id uuid := gen_random_uuid();
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'reverse', p_key, p_reason, v_request, true);
+  if v_done is not null then return v_done; end if;
+  if p_kind is null or p_kind not in ('refund', 'chargeback', 'reversal') then
+    raise exception 'unknown reversal type' using errcode = '22023';
+  end if;
+  select * into v from public.ledger_entries where tenant_id = p_tenant and unit_id = p_unit and id = p_entry;
+  if not found then raise exception 'unknown entry' using errcode = '22023'; end if;
+  perform app.grant_write('ledger_entries', v_id, 'insert');
+  insert into public.ledger_entries (tenant_id, unit_id, id, direction, amount_cents, currency,
+    source_type, source_id, reverses_id)
+  values (p_tenant, p_unit, v_id, case v.direction when 'in' then 'out' else 'in' end, v.amount_cents,
+    v.currency, 'post_closure_' || p_kind, v.id::text, v.id);
+  return app.post_closure_finish(p_tenant, p_unit, 'reverse', p_key, p_reason, v_request,
+    'ledger_entries', p_entry, 'ledger_entries', v_id, 'insert');
+end $$;
+
+-- Contestação ganha: o valor de um recebimento contestado volta, uma única vez.
+create function public.post_closure_restore(p_tenant uuid, p_unit uuid, p_reversal uuid, p_reason text,
+                                            p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('reversal', p_reversal);
+  v_done uuid; v public.ledger_entries; v_id uuid := gen_random_uuid();
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'restore', p_key, p_reason, v_request, true);
+  if v_done is not null then return v_done; end if;
+  select * into v from public.ledger_entries
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_reversal;
+  if not found or v.reverses_id is null or v.direction <> 'out'
+     or v.source_type not in ('chargeback', 'post_closure_chargeback') then
+    raise exception 'only a charged back receipt can be restored' using errcode = '22023';
+  end if;
+  perform app.grant_write('ledger_entries', v_id, 'insert');
+  insert into public.ledger_entries (tenant_id, unit_id, id, direction, amount_cents, currency,
+    source_type, source_id)
+  values (p_tenant, p_unit, v_id, 'in', v.amount_cents, v.currency, 'dispute_won', v.id::text);
+  return app.post_closure_finish(p_tenant, p_unit, 'restore', p_key, p_reason, v_request,
+    'ledger_entries', p_reversal, 'ledger_entries', v_id, 'insert');
+end $$;
+
+-- Confirmação tardia: recebimento de uma ordem concluída, pelo total aprovado, uma única vez.
+create function public.post_closure_record_receipt(p_tenant uuid, p_unit uuid, p_work_order uuid,
+                                                   p_reason text, p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('work_order', p_work_order);
+  v_done uuid; v_amount bigint; v_currency text; v_id uuid := gen_random_uuid();
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'record_receipt', p_key, p_reason, v_request, false);
+  if v_done is not null then return v_done; end if;
+  select q.total_cents, q.currency into v_amount, v_currency
+  from public.work_orders w
+  join public.quotes q on q.tenant_id = w.tenant_id and q.unit_id = w.unit_id and q.id = w.quote_id
+  where w.tenant_id = p_tenant and w.unit_id = p_unit and w.id = p_work_order
+    and w.status = 'done' and q.status = 'approved' and q.total_cents > 0;
+  if not found then
+    raise exception 'work order has no approved amount to receive' using errcode = '22023';
+  end if;
+  perform app.grant_write('ledger_entries', v_id, 'insert');
+  insert into public.ledger_entries (tenant_id, unit_id, id, direction, amount_cents, currency,
+    source_type, source_id)
+  values (p_tenant, p_unit, v_id, 'in', v_amount, v_currency, 'work_order', p_work_order::text);
+  return app.post_closure_finish(p_tenant, p_unit, 'record_receipt', p_key, p_reason, v_request,
+    'work_orders', p_work_order, 'ledger_entries', v_id, 'insert');
+end $$;
+
+-- Referência de pagamento do provedor para um lançamento que já existe.
+create function public.post_closure_register_payment(p_tenant uuid, p_unit uuid, p_entry uuid,
+  p_provider text, p_external_id text, p_reason text, p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('entry', p_entry, 'provider', p_provider, 'external_id', p_external_id);
+  v_done uuid; v_id uuid := gen_random_uuid();
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'register_payment', p_key, p_reason, v_request, false);
+  if v_done is not null then return v_done; end if;
+  if not exists (select 1 from public.ledger_entries
+                 where tenant_id = p_tenant and unit_id = p_unit and id = p_entry) then
+    raise exception 'unknown entry' using errcode = '22023';
+  end if;
+  perform app.grant_write('payment_references', v_id, 'insert');
+  insert into public.payment_references (tenant_id, unit_id, id, ledger_entry_id, provider, external_id)
+  values (p_tenant, p_unit, v_id, p_entry, p_provider, p_external_id);
+  return app.post_closure_finish(p_tenant, p_unit, 'register_payment', p_key, p_reason, v_request,
+    'ledger_entries', p_entry, 'payment_references', v_id, 'insert');
+end $$;
+
+-- Liquidação: muda a situação de um pagamento existente, pelas transições normais.
+create function public.post_closure_settle_payment(p_tenant uuid, p_unit uuid, p_payment uuid, p_status text,
+                                                   p_reason text, p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('payment', p_payment, 'status', p_status);
+  v_done uuid; v_status text;
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'settle_payment', p_key, p_reason, v_request,
+                                   p_status is not distinct from 'refunded');
+  if v_done is not null then return v_done; end if;
+  select status into v_status from public.payment_references
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_payment for update;
+  if not found or p_status is null or p_status = v_status then
+    raise exception 'nothing to settle' using errcode = '22023';
+  end if;
+  perform app.grant_write('payment_references', p_payment, 'update');
+  update public.payment_references set status = p_status
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_payment;
+  return app.post_closure_finish(p_tenant, p_unit, 'settle_payment', p_key, p_reason, v_request,
+    'payment_references', p_payment, 'payment_references', p_payment, 'update');
+end $$;
+
+-- Conciliação: liga um pagamento ainda sem lançamento a um lançamento existente.
+create function public.post_closure_link_payment(p_tenant uuid, p_unit uuid, p_payment uuid, p_entry uuid,
+                                                 p_reason text, p_key text) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_request jsonb := jsonb_build_object('payment', p_payment, 'entry', p_entry);
+  v_done uuid;
+begin
+  v_done := app.post_closure_begin(p_tenant, p_unit, 'link_payment', p_key, p_reason, v_request, false);
+  if v_done is not null then return v_done; end if;
+  perform 1 from public.payment_references
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_payment and ledger_entry_id is null for update;
+  if not found or not exists (select 1 from public.ledger_entries
+       where tenant_id = p_tenant and unit_id = p_unit and id = p_entry) then
+    raise exception 'nothing to reconcile' using errcode = '22023';
+  end if;
+  perform app.grant_write('payment_references', p_payment, 'update');
+  update public.payment_references set ledger_entry_id = p_entry
+  where tenant_id = p_tenant and unit_id = p_unit and id = p_payment;
+  return app.post_closure_finish(p_tenant, p_unit, 'link_payment', p_key, p_reason, v_request,
+    'payment_references', p_payment, 'payment_references', p_payment, 'update');
+end $$;
+
 revoke execute on all functions in schema app from public;
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.unit_pendings(uuid, uuid), public.close_unit(uuid, uuid),
+  public.platform_close_unit(uuid, uuid, text),
+  public.post_closure_reverse(uuid, uuid, uuid, text, text, text),
+  public.post_closure_restore(uuid, uuid, uuid, text, text),
+  public.post_closure_record_receipt(uuid, uuid, uuid, text, text),
+  public.post_closure_register_payment(uuid, uuid, uuid, text, text, text, text),
+  public.post_closure_settle_payment(uuid, uuid, uuid, text, text, text),
+  public.post_closure_link_payment(uuid, uuid, uuid, uuid, text, text) to authenticated;

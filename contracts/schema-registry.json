@@ -167,9 +167,28 @@
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "id": {"type": "uuid", "required": false, "classification": "confidential"},
         "name": {"type": "text", "required": true, "classification": "personal"},
+        "kind": {"type": "text", "required": false, "classification": "confidential"},
         "tax_root": {"type": "text", "required": false, "classification": "personal"},
         "active": {"type": "boolean", "required": false, "classification": "confidential"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "limit_change": {
+      "table": "limit_changes", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "max_legal_entities": {"type": "integer", "required": true, "classification": "confidential"},
+        "max_units": {"type": "integer", "required": true, "classification": "confidential"},
+        "max_members": {"type": "integer", "required": true, "classification": "confidential"},
+        "effective_at": {"type": "timestamp with time zone", "required": true, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "confidential"},
+        "requested_by": {"type": "uuid", "required": true, "classification": "confidential"},
+        "requested_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "resolved_by": {"type": "uuid", "required": false, "classification": "confidential"},
+        "resolved_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "resolution": {"type": "text", "required": false, "classification": "confidential"}
       }
     },
     "membership": {
@@ -270,6 +289,24 @@
         "user_id": {"type": "uuid", "required": true, "classification": "personal"},
         "role": {"type": "text", "required": true, "classification": "internal"},
         "active": {"type": "boolean", "required": false, "classification": "internal"}
+      }
+    },
+    "post_closure_operation": {
+      "table": "post_closure_operations", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "source_table": {"type": "text", "required": true, "classification": "confidential"},
+        "source_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "target_table": {"type": "text", "required": true, "classification": "confidential"},
+        "target_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "request": {"type": "jsonb", "required": true, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "confidential"},
+        "actor_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "occurred_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
       }
     },
     "quota_event": {
@@ -432,6 +469,19 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
+    "unit_closure": {
+      "table": "unit_closures", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "closed_at": {"type": "timestamp with time zone", "required": true, "classification": "confidential"},
+        "forced": {"type": "boolean", "required": true, "classification": "confidential"},
+        "pendings": {"type": "jsonb", "required": true, "classification": "confidential"},
+        "closed_by": {"type": "uuid", "required": true, "classification": "confidential"},
+        "reason": {"type": "text", "required": false, "classification": "confidential"}
+      }
+    },
     "unit": {
       "table": "units", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -440,7 +490,11 @@
         "legal_entity_id": {"type": "uuid", "required": true, "classification": "internal"},
         "name": {"type": "text", "required": true, "classification": "internal"},
         "tax_id": {"type": "text", "required": false, "classification": "personal"},
-        "active": {"type": "boolean", "required": false, "classification": "internal"},
+        "state": {"type": "text", "required": false, "classification": "internal"},
+        "closing_started_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "closing_deadline": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "retain_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
@@ -478,6 +532,7 @@
     {"name": "ledger_entries_tenant_id_legal_entity_id_unit_id_fkey", "from": "ledger_entry", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "ledger_entries_tenant_id_unit_id_reverses_id_fkey", "from": "ledger_entry", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "reverses_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "legal_entities_tenant_id_fkey", "from": "legal_entity", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "limit_changes_tenant_id_fkey", "from": "limit_change", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "memberships_tenant_id_fkey", "from": "membership", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "messages_tenant_id_unit_id_conversation_id_fkey", "from": "message", "to": "conversation", "columns": ["tenant_id", "unit_id", "conversation_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "module_allowlist_module_key_fkey", "from": "module_allowlist", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -487,6 +542,7 @@
     {"name": "outbox_events_tenant_id_fkey", "from": "domain_event", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "payment_references_tenant_id_legal_entity_id_unit_id_fkey", "from": "payment_reference", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "payment_references_tenant_id_unit_id_ledger_entry_id_fkey", "from": "payment_reference", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "ledger_entry_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "post_closure_operations_tenant_id_unit_id_fkey", "from": "post_closure_operation", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "quota_events_tenant_id_fkey", "from": "quota_event", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "quote_lines_tenant_id_catalog_item_id_fkey", "from": "quote_line", "to": "catalog_item", "columns": ["tenant_id", "catalog_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "quote_lines_tenant_id_unit_id_quote_id_fkey", "from": "quote_line", "to": "quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -511,6 +567,7 @@
     {"name": "tenant_limits_tenant_id_fkey", "from": "tenant_limit", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "one_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "tenant_modules_module_key_fkey", "from": "tenant_module", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "tenant_modules_tenant_id_fkey", "from": "tenant_module", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "unit_closures_tenant_id_unit_id_fkey", "from": "unit_closure", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "units_tenant_id_fkey", "from": "unit", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "units_tenant_id_legal_entity_id_fkey", "from": "unit", "to": "legal_entity", "columns": ["tenant_id", "legal_entity_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "work_orders_tenant_id_customer_id_asset_id_fkey", "from": "work_order", "to": "customer_asset", "columns": ["tenant_id", "customer_id", "asset_id"], "references": ["tenant_id", "customer_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
@@ -525,8 +582,11 @@
     {"kind": "automation", "ref": "booking-conflict-constraint", "fields": ["booking.starts_at", "booking.ends_at", "booking.buffer_before", "booking.buffer_after", "booking.busy", "booking.resource_id", "booking.status"]},
     {"kind": "automation", "ref": "stock-balance-trigger", "fields": ["stock_movement.delta", "stock_item.on_hand"]},
     {"kind": "automation", "ref": "ledger-reversal-guard", "fields": ["ledger_entry.reverses_id", "ledger_entry.amount_cents", "ledger_entry.direction", "ledger_entry.currency"]},
-    {"kind": "automation", "ref": "contracted-limit-trigger", "fields": ["tenant_limit.max_legal_entities", "tenant_limit.max_units", "tenant_limit.max_members", "legal_entity.active", "unit.active", "membership.status", "quota_event.occupied"]},
-    {"kind": "automation", "ref": "inactive-unit-guard", "fields": ["unit.active"]},
+    {"kind": "automation", "ref": "contracted-limit-trigger", "fields": ["tenant_limit.max_legal_entities", "tenant_limit.max_units", "tenant_limit.max_members", "legal_entity.active", "legal_entity.kind", "unit.state", "unit.retain_until", "membership.status", "quota_event.occupied"]},
+    {"kind": "automation", "ref": "unit-state-guard", "fields": ["unit.state", "unit.closing_deadline", "quote.status", "work_order.status", "conversation.status"]},
+    {"kind": "automation", "ref": "tax-id-rules", "fields": ["unit.tax_id", "legal_entity.tax_root", "legal_entity.kind"]},
+    {"kind": "automation", "ref": "limit-reduction", "fields": ["limit_change.status", "limit_change.effective_at", "tenant_limit.max_units"]},
+    {"kind": "automation", "ref": "post-closure-operations", "fields": ["post_closure_operation.idempotency_key", "ledger_entry.reverses_id", "payment_reference.status", "payment_reference.ledger_entry_id"]},
     {"kind": "automation", "ref": "legal-entity-derivation", "fields": ["unit.legal_entity_id", "customer.legal_entity_id"]},
     {"kind": "integration", "ref": "event-envelope-v1", "fields": ["domain_event.event_type", "domain_event.version", "domain_event.payload", "domain_event.aggregate_seq"]},
     {"kind": "integration", "ref": "external-link-guard", "fields": ["external_link.entity_type", "external_link.entity_id"]}

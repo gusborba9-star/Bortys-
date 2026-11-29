@@ -18,6 +18,8 @@ A classe de cada campo está em [`schema-registry.json`](../../contracts/schema-
 - Dados de conta, cobrança e segurança da plataforma: a Bortys é controladora.
 - Conta com mais de uma empresa legal: clientes ficam separados por empresa legal; quem tem papel na conta inteira vê todas. Papéis e eventual compartilhamento entre elas precisam de validação jurídica.
 - Razão social e CNPJ de empresário individual ou MEI podem identificar uma pessoa: nome, raiz e CNPJ são classificados como dado pessoal.
+- A correção de CNPJ guarda o valor anterior e o novo na auditoria. Para MEI, isso é dado pessoal e entra na regra de retenção (L5 e L7).
+- O registro de encerramento de unidade guarda identificadores e valores das pendências, sem nome de cliente; o acesso exige leitura financeira.
 
 ## Requisitos
 | # | Requisito | Situação |

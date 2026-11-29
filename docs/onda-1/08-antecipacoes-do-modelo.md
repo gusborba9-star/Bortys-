@@ -7,6 +7,7 @@ Revisão dos blocos marcados como P0 nas Ondas 4 a 6. Antecipado agora o que ser
 |---|---|---|
 | Blueprint §31.8 e Roadmap §24-F hierarquia | empresa legal entre conta e unidade; cliente pertence a ela ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)) | mudar a posse de clientes com dados reais seria caro e arriscado |
 | Blueprint e Roadmap §14 direitos de acesso | limites de unidades, acessos e empresas legais, com histórico de uso | impedir que um contrato pequeno atenda uma rede |
+| Roadmap §14 e §30.3 ciclo de vida | estados da unidade, retenção de vaga, redução agendada e operações financeiras após o encerramento ([ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md)) | dados financeiros e vagas não se corrigem depois sem perda |
 | §34.1 canais e atribuição | `source_channel` em solicitações e reservas, imutável | origem não se reconstrói depois |
 | §30.4 e §31.4 consentimento | canal obrigatório, sem valor “todos” | consentimento antigo sem canal seria ambíguo |
 | §30.4 e §31.4 atendimento | tipo de conversa: venda, atendimento, campanha, recuperação | separar filas e regras desde o início |

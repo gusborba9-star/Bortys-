@@ -5,11 +5,15 @@ import uuid
 import psycopg
 import pytest
 
-from conftest import PLATFORM, SUPPORT, insert, uid
+from conftest import NEW_UNIT, PLATFORM, SUPPORT, cnpj, insert, uid
 
 UNIT_TABLES = ["service_requests", "quotes", "quote_lines", "resources", "bookings", "work_orders",
                "stock_items", "stock_movements", "ledger_entries", "payment_references", "conversations", "messages"]
 SET_LIMITS = "select public.platform_set_limits(%s, %s, %s, %s, 'contrato de teste')"
+START = "select public.start_unit_closing(%s, %s)"
+CLOSE = "select public.close_unit(%s, %s)"
+REOPEN = "select public.reopen_unit(%s, %s)"
+FORCE = "select public.platform_close_unit(%s, %s, 'encerramento de teste')"
 
 
 def limits(db, tenant, units=10, members=60, entities=3):
@@ -24,7 +28,7 @@ def second_company(db, a):
     """Segunda empresa legal na mesma conta, com unidade, funcionário local e cliente próprios."""
     t, owner = a["tenant"], a["owner"]
     entity = str(db.one(owner, "select public.create_legal_entity(%s, 'Outra Empresa Ltda')", [t]))
-    unit = str(db.one(owner, "select public.create_unit(%s, 'Loja B', %s)", [t, entity]))
+    unit = db.new_unit(t, owner, "Loja B", entity)
     perms = ["customers.read", "customers.write", "requests.read", "requests.write", "quotes.read", "quotes.write",
              "schedule.read", "schedule.write", "workorders.read", "workorders.write",
              "conversations.read", "conversations.write", "catalog.read", "catalog.write"]
@@ -42,7 +46,7 @@ def test_account_starts_with_one_legal_entity_and_its_limits(db):
     assert db.run(owner, "select name from public.legal_entities where tenant_id = %s", [t]) == [("Rede",)]
     assert db.run(owner, """select max_legal_entities, max_units, max_members from public.tenant_limits
                             where tenant_id = %s""", [t]) == [(1, 2, 3)]
-    db.run(owner, "select public.create_unit(%s, 'Loja 1')", [t])
+    db.new_unit(t, owner, "Loja 1")
     db.fails("53400", owner, "select public.create_legal_entity(%s, 'Segunda')", [t])
 
 
@@ -63,7 +67,7 @@ def test_unit_needs_an_explicit_legal_entity_when_there_are_two(db, a, b):
     foreign = entity_of(db, b["unit"])
     for target in (foreign, str(uuid.uuid4())):
         db.fails("22023", owner, "select public.create_unit(%s, 'x', %s)", [t, target])
-    unit = db.one(owner, "select public.create_unit(%s, 'Loja B2', %s)", [t, other["entity"]])
+    unit = db.new_unit(t, owner, "Loja B2", other["entity"])
     assert entity_of(db, unit) == other["entity"]
 
 
@@ -158,8 +162,9 @@ def test_customers_and_units_never_change_legal_entity(db, a):
     other = second_company(db, a)
     db.fails("23514", a["owner"], "update public.customers set legal_entity_id = %s where id = %s",
              [other["entity"], a["customer"]])
-    db.admin_fails("23514", "update public.units set legal_entity_id = %s where id = %s",
-                   [other["entity"], a["unit"]])
+    # unidade sem registros: a recusa precisa vir da posse imutável, não do CNPJ nem de uma chave estrangeira
+    with pytest.raises(psycopg.errors.CheckViolation, match="column legal_entity_id is immutable"):
+        db.admin("update public.units set legal_entity_id = %s where id = %s", [other["entity"], a["unit"]])
     db.admin_fails("23514", "update public.customer_assets set legal_entity_id = %s where id = %s",
                    [other["entity"], a["asset"]])
     db.admin_fails("23503", "update public.customer_assets set customer_id = %s where id = %s",
@@ -171,33 +176,10 @@ def test_customers_and_units_never_change_legal_entity(db, a):
 
 # ───────────────────────── CNPJ ─────────────────────────
 
-def test_tax_ids_are_consistent_and_written_once(db, a):
-    t, owner = a["tenant"], a["owner"]
-    entity = entity_of(db, a["unit"])
-    unit_tax = "select public.set_unit_tax_id(%s, %s, %s)"
-    entity_tax = "select public.update_legal_entity(%s, %s, 'Empresa', %s, true)"
-    db.fails("23514", owner, unit_tax, [t, a["unit"], "12ABC345000188"])  # sem raiz na empresa
-    for bad in ["12345678901", "12abc345", "1234567", "123456789"]:
-        db.fails("23514", owner, entity_tax, [t, entity, bad])
-    db.run(owner, entity_tax, [t, entity, "12ABC345"])
-    db.run(owner, entity_tax, [t, entity, None])  # nulo mantém
-    db.fails("23514", owner, entity_tax, [t, entity, "99999999"])
-    for bad in ["99999999000188", "12ABC3450001AA", "12345678901"]:
-        db.fails("23514", owner, unit_tax, [t, a["unit"], bad])
-    db.run(owner, unit_tax, [t, a["unit"], "12ABC345000188"])
-    db.fails("23514", owner, unit_tax, [t, a["unit"], "12ABC345000269"])
-    db.fails("22023", owner, unit_tax, [t, a["unit"], None])
-    db.fails("23505", owner, unit_tax, [t, a["unit2"], "12ABC345000188"])
-    db.fails("23505", owner, "select public.create_unit(%s, 'x', %s, %s)", [t, entity, "12ABC345000188"])
-    db.run(owner, unit_tax, [t, a["unit2"], "12ABC345000269"])
-    # a mesma raiz não vira duas empresas legais na mesma conta
-    db.fails("23505", owner, "select public.create_legal_entity(%s, 'Duplicada', '12ABC345')", [t])
-
-
 def test_same_tax_root_in_two_accounts_is_a_platform_signal_not_an_oracle(db, a, b):
-    sql = "select public.update_legal_entity(%s, %s, 'Empresa', '11222333', true)"
-    db.run(a["owner"], sql, [a["tenant"], entity_of(db, a["unit"])])
-    db.run(b["owner"], sql, [b["tenant"], entity_of(db, b["unit"])])  # aceita sem revelar nada
+    sql = "select public.create_legal_entity(%s, 'Empresa', '11222333')"
+    db.run(a["owner"], sql, [a["tenant"]])
+    db.run(b["owner"], sql, [b["tenant"]])  # aceita sem revelar nada
     rows = db.platform("select tax_root, tenant_ids::text[] from public.platform_shared_tax_roots()")
     assert rows == [("11222333", sorted([a["tenant"], b["tenant"]]))]
     for user, aal in [(a["owner"], "aal2"), (SUPPORT, "aal2"), (PLATFORM, "aal1")]:
@@ -209,10 +191,11 @@ def test_same_tax_root_in_two_accounts_is_a_platform_signal_not_an_oracle(db, a,
 def test_customer_cannot_exceed_or_raise_the_unit_limit(db, a):
     t, owner = a["tenant"], a["owner"]
     limits(db, t, units=2)
-    db.fails("53400", owner, "select public.create_unit(%s, 'Terceira')", [t])
+    db.fails("53400", owner, NEW_UNIT, db.unit_args(t, "Terceira"))
     # vale para qualquer caminho, inclusive gravação direta no banco
-    db.admin_fails("53400", """insert into public.units (tenant_id, legal_entity_id, name)
-                               values (%s, %s, 'x')""", [t, entity_of(db, a["unit"])])
+    _, name, entity, tax_id = db.unit_args(t)
+    db.admin_fails("53400", """insert into public.units (tenant_id, legal_entity_id, name, tax_id)
+                               values (%s, %s, %s, %s)""", [t, entity, name, tax_id])
     attacks = [
         "update public.tenant_limits set max_units = 999",
         "insert into public.tenant_limits (tenant_id, max_legal_entities, max_units, max_members) values (gen_random_uuid(), 9, 9, 9)",
@@ -236,7 +219,7 @@ def test_platform_changes_limits_with_reason_and_trail(db, a):
     for reason in [None, "", "    ", "ok"]:
         db.fails("22023", PLATFORM, "select public.platform_set_limits(%s, 5, 5, 1, %s)", [t, reason], aal="aal2")
     for bad in [(0, 5, 1), (5, 0, 1), (5, 5, 0)]:
-        db.fails("23514", PLATFORM, SET_LIMITS, [t, *bad], aal="aal2")
+        db.fails("55000", PLATFORM, SET_LIMITS, [t, *bad], aal="aal2")  # abaixo do uso
     db.fails("23502", PLATFORM, SET_LIMITS, [t, None, 5, 1], aal="aal2")
     db.fails("22023", PLATFORM, SET_LIMITS, [str(uuid.uuid4()), 5, 5, 1], aal="aal2")
     limits(db, t, 7, 8, 2)
@@ -284,16 +267,18 @@ def test_legal_entity_limit_and_reactivation(db, a):
     db.fails("53400", owner, toggle, [t, entity, True])
 
 
-def test_lowering_a_limit_keeps_what_exists_and_blocks_new_occupation(db, a):
+def test_account_already_over_the_limit_keeps_what_exists_and_blocks_new_occupation(db, a):
+    """Regressão: mesmo que o contrato fique abaixo do uso (ajuste direto no banco), nada novo entra."""
     t, owner = a["tenant"], a["owner"]
-    limits(db, t, units=1)
-    assert db.one(owner, "select count(*) from public.units where active") == 2
-    insert(db, owner, "service_requests", {"tenant_id": t, "unit_id": a["unit2"],
-                                           "customer_id": a["customer"], "summary": "segue em uso"})
-    db.fails("53400", owner, "select public.create_unit(%s, 'x')", [t])
-    toggle = "select public.set_unit_active(%s, %s, %s)"
-    db.run(owner, toggle, [t, a["unit2"], False])
-    db.fails("53400", owner, toggle, [t, a["unit2"], True])
+    db.admin("update public.tenant_limits set max_units = 1 where tenant_id = %s", [t])
+    assert db.one(owner, "select count(*) from public.units where state = 'active'") == 2
+    request = insert(db, owner, "service_requests", {"tenant_id": t, "unit_id": a["unit2"],
+                                                     "customer_id": a["customer"], "summary": "segue em uso"})
+    db.fails("53400", owner, NEW_UNIT, db.unit_args(t))
+    db.run(owner, START, [t, a["unit2"]])  # encerrar continua possível
+    db.run(owner, "update public.service_requests set status = 'cancelled' where id = %s", [request])
+    db.run(owner, CLOSE, [t, a["unit2"]])
+    db.fails("53400", owner, REOPEN, [t, a["unit2"]])
     rows = db.platform("""select contracted, in_use from public.platform_usage(%s, now() - interval '1 day',
                           now() + interval '1 day') where kind = 'unit'""", [t])
     assert rows == [(1, 1)]
@@ -302,7 +287,7 @@ def test_lowering_a_limit_keeps_what_exists_and_blocks_new_occupation(db, a):
 def test_account_without_a_limit_record_cannot_grow(db, a):
     t = a["tenant"]
     db.admin("delete from public.tenant_limits where tenant_id = %s", [t])
-    db.fails("53400", a["owner"], "select public.create_unit(%s, 'x')", [t])
+    db.fails("53400", a["owner"], NEW_UNIT, db.unit_args(t))
     db.fails("53400", a["owner"], "select public.invite_member(%s, %s)", [t, uid(605)])
     db.fails("53400", a["owner"], "select public.create_legal_entity(%s, 'x')", [t])
 
@@ -329,23 +314,25 @@ def test_limits_and_history_are_private(db, a, b):
 
 def test_rotation_shows_up_in_usage(db, a):
     t, owner = a["tenant"], a["owner"]
-    limits(db, t, units=2, members=2)
-    toggle = "select public.set_unit_active(%s, %s, %s)"
-    db.run(owner, toggle, [t, a["unit2"], False])
+    def close(unit):
+        db.run(owner, START, [t, unit])
+        db.run(owner, CLOSE, [t, unit])
+
+    limits(db, t, units=10, members=2)
+    close(a["unit2"])
     middle = db.admin("select clock_timestamp()")[0][0]
     for n in range(3):
-        unit = db.one(owner, "select public.create_unit(%s, %s)", [t, f"rodízio {n}"])
-        db.run(owner, toggle, [t, unit, False])
+        close(db.new_unit(t, owner, f"rodízio {n}"))
         m = db.one(owner, "select public.invite_member(%s, %s)", [t, uid(610 + n)])
         db.run(owner, "select public.set_membership_status(%s, %s, 'revoked')", [t, m])
     usage = """select kind, contracted, in_use, distinct_in_period, peak_in_period
                from public.platform_usage(%s, %s, clock_timestamp() + interval '1 second') order by kind"""
     whole = {r[0]: r[1:] for r in db.platform(usage, [t, "2000-01-01"])}
-    assert whole["unit"] == (2, 1, 5, 2)
+    assert whole["unit"] == (10, 1, 5, 2)
     assert whole["member"] == (2, 1, 4, 2)
     assert whole["legal_entity"] == (3, 1, 1, 1)
     recent = {r[0]: r[1:] for r in db.platform(usage, [t, middle])}
-    assert recent["unit"] == (2, 1, 4, 2)  # a que seguia ativa mais três de passagem
+    assert recent["unit"] == (10, 1, 4, 2)  # a que seguia ativa mais três de passagem
     assert recent["member"] == (2, 1, 4, 2)
     later = db.platform("""select kind, distinct_in_period, peak_in_period from public.platform_usage(
         %s, clock_timestamp(), clock_timestamp() + interval '1 hour') order by kind""", [t])
@@ -354,7 +341,7 @@ def test_rotation_shows_up_in_usage(db, a):
         db.fails("22023", PLATFORM, "select * from public.platform_usage(%s, %s, %s)", [t, *bad], aal="aal2")
 
 
-# ───────────────────────── unidade desativada ─────────────────────────
+# ───────────────────────── unidade encerrada ─────────────────────────
 
 def attempts_on_unit(a):
     """Uma gravação em cada tabela de unidade, com dados novos e válidos."""
@@ -378,7 +365,7 @@ def attempts_on_unit(a):
     }
 
 
-def test_inactive_unit_accepts_no_write_by_any_path(db, a):
+def test_closed_unit_accepts_no_write_by_any_path(db, a):
     t, owner = a["tenant"], a["owner"]
     a = {**a}
     # um segundo produto, para o item de estoque novo ser válido
@@ -386,7 +373,7 @@ def test_inactive_unit_accepts_no_write_by_any_path(db, a):
     attempts = attempts_on_unit(a)
     attempts["stock_items"]["catalog_item_id"] = item
     assert sorted(attempts) == sorted(UNIT_TABLES)
-    db.run(owner, "select public.set_unit_active(%s, %s, false)", [t, a["unit"]])
+    db.platform(FORCE, [t, a["unit"]])
     for table, values in attempts.items():
         with pytest.raises(psycopg.Error) as err:
             insert(db, owner, table, values)
@@ -409,7 +396,7 @@ def test_inactive_unit_accepts_no_write_by_any_path(db, a):
     # histórico continua legível
     for table in UNIT_TABLES:
         assert db.one(owner, f"select count(*) from public.{table} where unit_id = %s", [a["unit"]]) >= 1, table
-    db.run(owner, "select public.set_unit_active(%s, %s, true)", [t, a["unit"]])
+    db.run(owner, REOPEN, [t, a["unit"]])
     insert(db, owner, "service_requests", attempts["service_requests"])
 
 
@@ -417,18 +404,27 @@ def test_every_table_with_a_unit_is_guarded(db):
     """Tabela nova com unidade precisa do bloqueio; este teste falha se for esquecida."""
     rows = db.admin("""select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
         where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'unit_id'
-          and not a.attisdropped and c.relname <> 'role_assignments'
-          and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'q_unit_active'
+          and not a.attisdropped
+          -- registros sobre o próprio encerramento, gravados só por funções do banco
+          and c.relname not in ('role_assignments', 'unit_closures', 'post_closure_operations')
+          and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'q_unit_state'
                           and g.tgenabled = 'O')""")
     assert rows == []
 
 
-def test_staff_of_an_inactive_unit_loses_the_shared_registries(db, a):
+def test_staff_of_a_closed_unit_loses_the_shared_registries(db, a):
     t = a["tenant"]
     user, _, _ = db.member(t, a["owner"], 620, ["customers.read", "customers.write", "catalog.read",
                                                 "catalog.write", "requests.read"], unit=a["unit"])
     assert db.one(user, "select count(*) from public.customers") == 1
-    db.run(a["owner"], "select public.set_unit_active(%s, %s, false)", [t, a["unit"]])
+    db.run(a["owner"], START, [t, a["unit"]])  # em encerramento: consulta sim, alteração não
+    assert db.one(user, "select count(*) from public.customers") == 1
+    assert db.one(user, "select count(*) from public.catalog_items") == 1
+    assert db.run(user, "update public.customers set name = 'x'") == 0
+    db.fails("42501", user, "insert into public.customers (tenant_id, name) values (%s, 'x')", [t])
+    db.fails("42501", user, """insert into public.catalog_items (tenant_id, kind, name, price_cents)
+                               values (%s, 'service', 'x', 1)""", [t])
+    db.platform(FORCE, [t, a["unit"]])
     assert db.one(user, "select count(*) from public.customers") == 0
     assert db.one(user, "select count(*) from public.catalog_items") == 0
     assert db.one(user, "select count(*) from public.service_requests") == 1  # histórico da própria unidade
@@ -443,7 +439,10 @@ def test_inactive_legal_entity_stops_new_records_but_not_revocation(db, a):
     close = "select public.update_legal_entity(%s, %s, 'Empresa', null, false)"
     db.fails("55000", owner, close, [t, entity])  # ainda há unidades ativas
     for unit in (a["unit"], a["unit2"]):
-        db.run(owner, "select public.set_unit_active(%s, %s, false)", [t, unit])
+        db.run(owner, START, [t, unit])
+    db.fails("55000", owner, close, [t, entity])  # em encerramento também conta
+    for unit in (a["unit"], a["unit2"]):
+        db.platform(FORCE, [t, unit])
     db.run(owner, close, [t, entity])
     consent = """insert into public.consent_records (tenant_id, customer_id, purpose, channel, version,
                  granted, origin) values (%s, %s, 'marketing', 'email', '1', %s, 'pedido do titular')"""
@@ -453,12 +452,12 @@ def test_inactive_legal_entity_stops_new_records_but_not_revocation(db, a):
                                 values (%s, %s, 'x')""", [t, entity])
     db.fails("55000", owner, "update public.customers set name = 'x' where id = %s", [a["customer"]])
     db.fails("55000", owner, "update public.customer_assets set label = 'x' where id = %s", [a["asset"]])
-    db.fails("22023", owner, "select public.create_unit(%s, 'x', %s)", [t, entity])
-    db.fails("22023", owner, "select public.set_unit_active(%s, %s, true)", [t, a["unit"]])
+    db.fails("22023", owner, NEW_UNIT, db.unit_args(t, entity=entity))
+    db.fails("22023", owner, REOPEN, [t, a["unit"]])
 
 
 def test_unit_state_is_not_revealed_to_outsiders(db, a, b):
-    db.run(a["owner"], "select public.set_unit_active(%s, %s, false)", [a["tenant"], a["unit"]])
+    db.platform(FORCE, [a["tenant"], a["unit"]])
     outsider, _, _ = db.member(a["tenant"], a["owner"], 621, ["catalog.read"])
     for user in (b["owner"], outsider):
         answers = []
@@ -468,11 +467,11 @@ def test_unit_state_is_not_revealed_to_outsiders(db, a, b):
                        [a["tenant"], unit])
             answers.append((err.value.sqlstate, err.value.diag.message_primary))
         assert len(set(answers)) == 1 and answers[0][0] == "42501", answers
-    sql = "select public.set_unit_active(%s, %s, true)"
-    for unit in (a["unit"], str(uuid.uuid4())):
-        db.fails("42501", b["owner"], sql, [a["tenant"], unit])
-        db.fails("42501", outsider, sql, [a["tenant"], unit])
-        db.fails("22023", b["owner"], sql, [b["tenant"], unit])
+    for sql in (START, CLOSE, REOPEN, "select public.unit_pendings(%s, %s)"):
+        for unit in (a["unit"], str(uuid.uuid4())):
+            db.fails("42501", b["owner"], sql, [a["tenant"], unit])
+            db.fails("42501", outsider, sql, [a["tenant"], unit])
+            db.fails("22023", b["owner"], sql, [b["tenant"], unit])
 
 
 # ───────────────────────── concorrência ─────────────────────────
@@ -509,20 +508,21 @@ def race(db, calls, isolation="read committed"):
 def test_dispute_for_the_last_slot_has_one_winner(db, a, kind, isolation):
     t, owner = a["tenant"], a["owner"]
     limits(db, t, units=3, members=2, entities=2)
-    sql = {"unit": "select public.create_unit(%s, %s)",
+    sql = {"unit": NEW_UNIT,
            "member": "select public.invite_member(%s, %s)",
            "entity": "select public.create_legal_entity(%s, %s)"}[kind]
-    calls = [(owner, sql, [t, uid(700 + n) if kind == "member" else f"c{n}"]) for n in range(12)]
+    calls = [(owner, sql, db.unit_args(t, f"c{n}") if kind == "unit"
+              else [t, uid(700 + n) if kind == "member" else f"c{n}"]) for n in range(12)]
     results = race(db, calls, isolation)
     assert results.count("ok") == 1, results
     assert set(results) <= {"ok", "53400", "40001"}, results
-    table, where, cap = {"unit": ("units", "active", 3), "member": ("memberships", "status <> 'revoked'", 2),
+    table, where, cap = {"unit": ("units", "state <> 'closed'", 3), "member": ("memberships", "status <> 'revoked'", 2),
                          "entity": ("legal_entities", "active", 2)}[kind]
     assert db.admin(f"select count(*) from public.{table} where tenant_id = %s and {where}", [t])[0][0] == cap
 
 
 @pytest.mark.parametrize("isolation", ["read committed", "repeatable read"])
-def test_write_cannot_slip_past_a_deactivation_in_progress(db, a, isolation):
+def test_write_cannot_slip_past_a_closing_in_progress(db, a, isolation):
     t, owner = a["tenant"], a["owner"]
     outcome = []
 
@@ -541,7 +541,7 @@ def test_write_cannot_slip_past_a_deactivation_in_progress(db, a, isolation):
     with db.connect(autocommit=False) as closer:
         closer.execute("set local role authenticated")
         closer.execute("select set_config('request.jwt.claims', %s, true)", [f'{{"sub": "{owner}"}}'])
-        closer.execute("select public.set_unit_active(%s, %s, false)", [t, a["unit"]])
+        closer.execute(START, [t, a["unit"]])
         th = threading.Thread(target=write)
         th.start()
         th.join(timeout=1.5)
@@ -555,6 +555,7 @@ def test_write_cannot_slip_past_a_deactivation_in_progress(db, a, isolation):
 def test_transaction_opened_before_a_reduction_cannot_use_the_old_limit(db, a):
     t, owner = a["tenant"], a["owner"]
     limits(db, t, units=3)
+    args = db.unit_args(t, "atrasada")
     with db.connect(autocommit=False) as old:
         old.execute("set transaction isolation level repeatable read")
         old.execute("set local role authenticated")
@@ -562,5 +563,5 @@ def test_transaction_opened_before_a_reduction_cannot_use_the_old_limit(db, a):
         assert old.execute("select max_units from public.tenant_limits").fetchone()[0] == 3
         limits(db, t, units=2)
         with pytest.raises(psycopg.errors.SerializationFailure):
-            old.execute("select public.create_unit(%s, 'atrasada')", [t])
+            old.execute(NEW_UNIT, args)
     assert db.admin("select count(*) from public.units where tenant_id = %s", [t])[0][0] == 2

@@ -5,6 +5,7 @@ A conexão de superusuário serve só para preparar cenários e para ataques
 "por dentro" (por exemplo, tentar violar chaves estrangeiras sem RLS).
 """
 import contextlib
+import itertools
 import json
 import os
 import pathlib
@@ -28,6 +29,18 @@ def uid(n):
 
 PLATFORM, SUPPORT = uid(1), uid(2)
 OWNER_A, OWNER_B = uid(10), uid(20)
+TAX_ROOTS = {"a": "10000001", "b": "20000002"}
+NEW_UNIT = "select public.create_unit(%s, %s, %s, %s)"
+_branches = itertools.count(100)
+
+
+def cnpj(root, branch="0001"):
+    """Implementação independente da do banco, com os pesos escritos por extenso."""
+    number = root + branch
+    for weights in ([5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]):
+        rest = sum((ord(c) - 48) * w for c, w in zip(number, weights)) % 11
+        number += str(0 if rest < 2 else 11 - rest)
+    return number
 
 
 class Db:
@@ -76,6 +89,22 @@ class Db:
             self.admin(sql, params)
         assert err.value.sqlstate == sqlstate, f"{err.value.sqlstate}: {err.value}"
 
+    def unit_args(self, tenant, name="x", entity=None):
+        """Argumentos de `NEW_UNIT` com um CNPJ válido para a empresa legal."""
+        sql = "select id::text, tax_root from public.legal_entities where tenant_id = %s"
+        if entity is None:
+            entity, tax_root = self.admin(sql + " and active order by created_at, id limit 1", [tenant])[0]
+        else:
+            tax_root = self.admin(sql + " and id = %s", [tenant, entity])[0][1]
+        number = next(_branches)
+        if tax_root is None:
+            tax_root = f"{90000000 + number}"
+            self.admin("update public.legal_entities set tax_root = %s where id = %s", [tax_root, entity])
+        return [tenant, name, entity, cnpj(tax_root, f"{number:04d}")]
+
+    def new_unit(self, tenant, owner, name="x", entity=None):
+        return str(self.one(owner, NEW_UNIT, self.unit_args(tenant, name, entity)))
+
     def member(self, tenant, owner, n, permissions, unit=None, role_key=None):
         """Convida, aceita e atribui um papel com as permissões dadas."""
         user = uid(n)
@@ -97,11 +126,12 @@ def insert(db, user, table, values):
 
 def seed_company(db, slug, owner):
     # quantidades de teste, folgadas; os limites têm testes próprios
-    t = str(db.platform("select public.platform_provision_tenant(%s, %s, %s, 10, 60, 3)",
-                        [f"Empresa {slug}", slug, owner])[0][0])
-    d = {"tenant": t, "owner": owner}
-    d["unit"] = str(db.one(owner, "select public.create_unit(%s, 'Matriz')", [t]))
-    d["unit2"] = str(db.one(owner, "select public.create_unit(%s, 'Filial')", [t]))
+    tax_root = TAX_ROOTS[slug]
+    t = str(db.platform("select public.platform_provision_tenant(%s, %s, %s, 10, 60, 3, 'company', %s)",
+                        [f"Empresa {slug}", slug, owner, tax_root])[0][0])
+    d = {"tenant": t, "owner": owner, "tax_root": tax_root}
+    d["unit"] = str(db.one(owner, NEW_UNIT, [t, "Matriz", None, cnpj(tax_root, "0001")]))
+    d["unit2"] = str(db.one(owner, NEW_UNIT, [t, "Filial", None, cnpj(tax_root, "0002")]))
     for module in MODULE_ORDER:
         db.platform("select public.platform_set_entitlement(%s, %s, null)", [t, module])
         db.run(owner, "select public.set_tenant_module(%s, %s, true)", [t, module])

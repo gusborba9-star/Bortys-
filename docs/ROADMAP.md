@@ -386,7 +386,7 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 **Objetivo:** permitir que uma organização distribua acessos profissionais individuais e mantenha relacionamentos digitais contínuos com seus clientes.
 
 ### Fundação — incorporar à Fase 1
-> Antecipado no modelo de referência (2026-11-29): limites de unidades, acessos e empresas legais, alterados só pela Bortys ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). Categorias de usuário, adicionais, cobrança e telas seguem abertos.
+> Antecipado no modelo de referência (2026-11-29): limites de unidades, acessos e empresas legais, alterados só pela Bortys ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)); estados da unidade, retenção de vaga por 30 dias, redução agendada, validação de CNPJ e operações financeiras após o encerramento ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md)). Categorias de usuário, adicionais, cobrança e telas seguem abertos.
 
 - [ ] modelar organizações, unidades, memberships, profissionais e vínculos com escopos;
 - [ ] separar identidade de autenticação, perfil profissional e vínculo institucional;
@@ -394,7 +394,16 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] criar entitlements para franquia de acessos, categorias de usuário e adicionais;
 - [ ] suportar convite, ativação, suspensão, revogação e desligamento;
 - [ ] garantir que a conta principal não receba acesso irrestrito a dados privados por padrão;
-- [ ] criar testes negativos de isolamento entre organizações, profissionais e clientes.
+- [ ] criar testes negativos de isolamento entre organizações, profissionais e clientes;
+- [ ] papel limitado a uma empresa legal inteira;
+- [ ] controlar sessões e dispositivos, para tratar login compartilhado;
+- [ ] medir volume por unidade, para detectar várias lojas lançando em uma só;
+- [ ] validar no serviço de aplicação as operações financeiras de unidade encerrada (autenticidade do provedor e valores externos);
+- [ ] conferir no projeto Supabase real os privilégios padrão das funções;
+- [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
+- [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
+- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação e encerramento forçado (Blueprint §44);
+- [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
 
@@ -419,7 +428,11 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] definir recursos premium por organização para acompanhamento, comunicação, automação e analytics;
 - [ ] manter contas pessoais básicas gratuitas;
 - [ ] validar disposição a pagar e elasticidade de expansão por profissional;
-- [ ] medir custo de servir por usuário ativo, mensagem, armazenamento e acompanhamento.
+- [ ] medir custo de servir por usuário ativo, mensagem, armazenamento e acompanhamento;
+- [ ] ligar a cobrança de unidades e acessos aos limites contratados;
+- [ ] governar a estrutura dos planos (progressão, adicional de preço único, tetos e margem), com valores apenas em documentação privada ou no Platform Control Center;
+- [ ] alertar, sem bloquear, quando o CNPJ informado divergir de dado público, mostrando fonte e data;
+- [ ] consultar a situação cadastral do CNPJ em fonte oficial ou autorizada.
 
 ### Métricas
 - profissionais ativos por organização;
@@ -898,14 +911,16 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 **Gate:** reconciliação identifica divergências e relações ausentes; nenhuma sobrescrita silenciosa; importação é auditável e recuperável; testes comprovam comportamento sob falhas e reprocessamento.
 
 ### Etapa F — hierarquia empresarial e operações intercompany (P1)
-> Antecipado no modelo de referência (2026-11-29): conta, empresa legal e unidade, com clientes separados por empresa legal ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). O Blueprint §31.11 trata a hierarquia como P0. Os demais itens seguem abertos.
+> Antecipado no modelo de referência (2026-11-29): conta, empresa legal e unidade, com clientes separados por empresa legal ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). O Blueprint §31.11 trata a hierarquia como P0. Os demais itens seguem abertos. Para franquias, a direção aprovada é uma conta própria por franqueada, reunidas por um grupo de rede ainda não implementado.
 
 - [ ] distinguir tenant, grupo econômico, empresa legal, unidade, equipe e centro de responsabilidade;
 - [ ] regras explícitas de compartilhamento de catálogo, contatos, profissionais e benefícios;
 - [ ] segregação padrão de dados financeiros, contratos e documentos;
 - [ ] operações intercompany com documentos de contrapartida e reconciliação;
 - [ ] permissões e auditoria por empresa/unidade;
-- [ ] testes negativos de isolamento entre tenants e positivos de compartilhamento autorizado dentro de grupo.
+- [ ] testes negativos de isolamento entre tenants e positivos de compartilhamento autorizado dentro de grupo;
+- [ ] grupo de rede para franquias: cada franqueada em conta própria, sem acesso automático da franqueadora;
+- [ ] compartilhamento entre contas somente explícito, autorizado, com escopo definido e auditável.
 
 **Gate:** compartilhamento ocorre apenas por política explícita; nenhuma relação cruza tenants indevidamente; operações intercompany são conciliáveis e auditáveis.
 
@@ -1578,6 +1593,9 @@ Evidence states must remain distinct: Discovered → Documented → Designed →
 - [ ] Model recipient-level split allocation and settlement evidence.
 - [ ] Separate Bortys commercial ledger from payment provider ledger and accounting ledger.
 - [ ] Specify refund/chargeback effects on orders, entitlements, commissions and marketplace participants.
+- [ ] Support partial and full refunds: several per transaction, cumulative limit, idempotency, provider reconciliation, financial history and audit (provider reconciliation depends on provider integration).
+- [ ] Link every receipt to its work order, so an earlier loosely recorded receipt cannot be received twice.
+- [ ] Decide how to settle unfinished orders of a force-closed unit without reopening it.
 - [ ] Validate Asaas and Mercado Pago sandbox flows before production.
 - [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
 
