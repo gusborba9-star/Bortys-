@@ -1049,3 +1049,157 @@ P0 representa contratos e decisões que precisam existir antes de congelar a fun
 Não implementar uma plataforma enterprise inteira antes de validar os fluxos centrais. P0 fixa contratos e decisões de arquitetura; P1/P2 são entregues por jornadas de negócio. Começar com poucos processos reais que atravessem atendimento, aprovação, execução e sistema externo. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
 
 **Definition of Done:** especificação, implementação, testes de isolamento e autorização, concorrência, replay e falha, observabilidade, documentação, piloto, métrica de resultado e status de maturidade. Blueprint e roadmap não significam funcionalidade entregue.
+
+## 26. Benchmark de cloud SaaS, isolamento adaptável e conectividade híbrida
+
+**Objetivo:** transformar padrões observados em AWS, Azure e Google Cloud em decisões verificáveis para Bortys Core, Bortys Connect e operação SaaS. Esta seção organiza especificação e gates; não declara funcionalidades implementadas.
+
+### 26.1 Etapa N — Tenant Isolation & Placement
+
+**P0 — contratos antes de congelar a fundação**
+- [ ] Formalizar modelo Pool, Bridge, Silo e híbrido por componente.
+- [ ] Definir tenant placement e mapeamento tenant → célula/região/recursos.
+- [ ] Definir fronteiras de Control Plane e Data/Execution Plane.
+- [ ] Definir política de isolamento por módulo, dado e carga.
+- [ ] Definir quotas, rate limits, noisy-neighbor protection e limites por tenant.
+- [ ] Especificar migração entre modelos sem fork de código.
+- [ ] Definir requisitos de teste negativo de isolamento em API, banco, storage, busca, IA, eventos e conectores.
+
+**P1 — automação operacional**
+- [ ] Provisionamento e desprovisionamento automatizados.
+- [ ] Placement e migração assistidos por política.
+- [ ] Provisionamento de chaves e recursos dedicados quando elegíveis.
+- [ ] Relatórios de custo, capacidade e risco por modelo de isolamento.
+- [ ] Verificação pós-migração e reconciliação de recursos.
+
+**Gate de saída**
+- Nenhum acesso cruzado entre tenants nos testes automatizados.
+- Tenant e célula resolvidos no servidor; nunca confiados a parâmetros não validados do cliente.
+- Migração de placement com plano, rollback e auditoria.
+- Custo operacional de cada modelo conhecido e comercialmente sustentável.
+
+### 26.2 Etapa O — Deployment Stamps, células e rollout
+
+**P0 — desenho**
+- [ ] Definir unidade de escala/célula e limites de capacidade.
+- [ ] Definir catálogo de células, versões, regiões e estado de saúde.
+- [ ] Definir política de blast radius e critérios para separar workloads.
+- [ ] Definir compatibilidade de schemas, eventos, conectores e processos durante rollout.
+
+**P1 — execução**
+- [ ] Implantação independente por célula.
+- [ ] Anéis de rollout, canary e feature flags por tenant/célula.
+- [ ] Rollback de aplicação e configuração.
+- [ ] Migração controlada de tenants entre células.
+- [ ] Testes de recuperação e failover.
+
+**Gate de saída**
+- Atualização progressiva sem indisponibilidade generalizada.
+- Rollback demonstrado em ambiente de homologação.
+- Células têm SLO, capacidade, custos e alertas próprios.
+- Uma falha de célula não compromete a integridade das demais.
+
+### 26.3 Etapa P — Hybrid Agent Runtime
+
+**P0 — contratos e segurança**
+- [ ] Definir identidade única por instalação e ciclo de registro/rotação/revogação.
+- [ ] Definir comunicação outbound, autenticação mútua e autorização por tenant/unidade/ambiente.
+- [ ] Definir manifesto de capacidades e permissões por adaptador.
+- [ ] Separar leitura, escrita e execução administrativa.
+- [ ] Definir armazenamento protegido de segredos e proibição de segredos em logs.
+- [ ] Definir buffer local criptografado, limites, expiração e comportamento offline.
+- [ ] Definir checkpoints, retomada, deduplicação e prevenção de loops.
+- [ ] Definir atualização assinada, rollback e janela de suporte.
+- [ ] Definir sandbox, limites de recursos e proibição de shell arbitrário por padrão.
+
+**P1 — produto operacional**
+- [ ] Registro e pareamento self-service do agente.
+- [ ] Painel de saúde, versão, atraso, consumo e falhas.
+- [ ] Atualização remota e revogação.
+- [ ] Catálogo de adaptadores com capacidades e compatibilidade.
+- [ ] Modo degradado e fila de operações pendentes.
+- [ ] Testes com rede intermitente, queda de energia, reinício e credenciais revogadas.
+
+**Gate de saída**
+- Agente não abre acesso remoto irrestrito.
+- Perda de conexão não gera perda silenciosa nem duplicação de efeitos.
+- Credenciais e identidade podem ser revogadas.
+- Operações de escrita são autorizadas, auditadas e idempotentes.
+
+### 26.4 Etapa Q — Conectividade por capacidade e CDC
+
+**P0 — contratos**
+- [ ] Padronizar manifesto de capacidades por conector.
+- [ ] Definir semântica de CDC, cursores, checkpoints, schema changes e exclusões.
+- [ ] Definir fallback API → webhook → CDC/polling → arquivo conforme origem.
+- [ ] Definir fonte de verdade por entidade/campo/operação.
+- [ ] Definir conflitos, reconciliação, idempotência e prevenção de loops.
+- [ ] Definir versão e compatibilidade de adaptadores.
+
+**P1 — execução**
+- [ ] Implementar health checks e testes de conectividade.
+- [ ] Monitorar atraso, completude, divergência e falhas por integração.
+- [ ] Criar workbench de reconciliação e reprocessamento.
+- [ ] Certificar adaptadores por versão e capacidades testadas.
+
+**Gate de saída**
+- Nenhuma sincronização bidirecional sem regra de propriedade e conflito.
+- CDC não é tratado como política de sincronização.
+- Divergências podem ser detectadas, atribuídas e resolvidas com evidência.
+
+### 26.5 Etapa R — Reliable Event Delivery
+
+**P0 — contratos**
+- [ ] Padronizar Transactional Outbox para gravação de estado + evento.
+- [ ] Definir Inbox/deduplicação por consumidor.
+- [ ] Definir identificador, schema, sequência por agregado e compatibilidade de evento.
+- [ ] Definir retry/backoff, dead-letter, replay e retenção.
+- [ ] Definir política de compensação para efeitos externos não reversíveis.
+- [ ] Definir quando operação exige confirmação síncrona.
+
+**P1 — execução**
+- [ ] Painel de outbox, inbox, filas e eventos bloqueados.
+- [ ] Reprocessamento seguro com autorização e auditoria.
+- [ ] Testes de crash entre commit e publicação, duplicidade, ordenação e indisponibilidade.
+- [ ] Alertas de idade de fila, taxa de retry e dead-letter.
+
+**Gate de saída**
+- Não há evento perdido entre commit de negócio e publicação dentro do contrato.
+- Consumidores repetem mensagens sem duplicar efeitos.
+- Replay é rastreável e não altera indevidamente operações já concluídas.
+- Não se promete exactly-once end-to-end.
+
+### 26.6 Etapa S — Observability, SLO e FinOps por tenant
+
+**P0 — instrumentação**
+- [ ] Padronizar trace/correlation ID e contexto tenant/célula/módulo.
+- [ ] Instrumentar workflows, conectores, eventos, sincronizações e agentes.
+- [ ] Definir SLOs para reservas, APIs, notificações, sincronização e workflows.
+- [ ] Definir classificação de severidade, alertas e runbooks.
+- [ ] Definir alocação de custo compartilhado e custo unitário por tenant.
+
+**P1 — operação e otimização**
+- [ ] Painel de saúde e consumo por tenant/célula.
+- [ ] Detecção de noisy neighbor e consumo anômalo.
+- [ ] Error budgets e relatórios de confiabilidade.
+- [ ] Relatórios de custo por módulo, operação, IA, storage e integração.
+- [ ] Alertas preventivos de margem e orçamento.
+
+**Gate de saída**
+- Incidente pode ser rastreado do usuário à operação, evento, conector e sistema externo.
+- Custo de servir por tenant pode ser estimado e reconciliado.
+- SLOs possuem dados reais, alertas e responsáveis.
+
+### 26.7 Sequência recomendada e restrições de escopo
+
+1. Especificar tenant isolation, identidade, placement e políticas.
+2. Consolidar Outbox/Inbox e idempotência nos fluxos críticos.
+3. Definir o manifesto de capacidades e ciclo de vida do conector.
+4. Projetar o runtime do agente local com segurança e modo offline.
+5. Instrumentar observabilidade e custo unitário.
+6. Somente depois, introduzir células e isolamento dedicado quando demanda real justificar.
+
+**Não antecipar:** Kubernetes multi-cluster, multi-cloud ativo, uma célula por cliente, CDC universal, execução arbitrária no agente ou microserviços para todos os módulos. Essas decisões só entram quando métricas, contratos de cliente ou limites operacionais justificarem a complexidade.
+
+**Critério geral de conclusão:** especificação aprovada não equivale a implementação. Cada item deve avançar por especificado → implementado → testado → homologado → operado em produção, com evidências e métricas.
+
