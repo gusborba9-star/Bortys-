@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bortys.invalid/contracts/event-envelope.v1.json",
+  "title": "Envelope de evento de domínio (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "eventType", "version", "occurredAt", "tenantId", "source",
+               "aggregateType", "aggregateId", "aggregateSeq", "payload"],
+  "properties": {
+    "eventId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+    "eventType": { "type": "string", "pattern": "^[a-z_]+(\\.[a-z_]+)+$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "tenantId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+    "actorId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+    "source": { "type": "string", "minLength": 1 },
+    "correlationId": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "aggregateType": { "type": "string", "pattern": "^[a-z_]+$" },
+    "aggregateId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" },
+    "aggregateSeq": { "type": "integer", "minimum": 1 },
+    "payload": { "type": "object" }
+  }
+}

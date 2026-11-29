@@ -1,0 +1,179 @@
+"""Banco descartável por teste, clonado de um molde já semeado.
+
+Os testes agem como o cliente real: papel `authenticated` com claims JWT.
+A conexão de superusuário serve só para preparar cenários e para ataques
+"por dentro" (por exemplo, tentar violar chaves estrangeiras sem RLS).
+"""
+import contextlib
+import json
+import os
+import pathlib
+import uuid
+
+import psycopg
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SQL_FILES = ["0001_foundation.sql", "0002_operations_contracts.sql"]
+MODULE_ORDER = ["crm", "sales", "scheduling", "service", "inventory", "finance", "connect"]
+
+
+def sql_text(name):
+    return (ROOT / "db" / "reference" / name).read_text(encoding="utf-8")
+
+
+def uid(n):
+    return str(uuid.UUID(int=n))
+
+
+PLATFORM, SUPPORT = uid(1), uid(2)
+OWNER_A, OWNER_B = uid(10), uid(20)
+
+
+class Db:
+    def __init__(self, name):
+        self.name = name
+
+    def connect(self, autocommit=True):
+        return psycopg.connect(
+            host=os.environ["BORTYS_PGHOST"], port=os.environ["BORTYS_PGPORT"],
+            user="postgres", dbname=self.name, autocommit=autocommit)
+
+    @contextlib.contextmanager
+    def session(self, user=None, role="authenticated", aal="aal1"):
+        """Uma transação com o papel do cliente; confirma se não houver erro."""
+        with self.connect() as conn, conn.transaction():
+            conn.execute(f"set local role {role}")
+            claims = {"sub": user, "aal": aal} if user else {}
+            conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims)])
+            yield conn
+
+    def run(self, user, sql, params=None, **kw):
+        with self.session(user, **kw) as conn:
+            cur = conn.execute(sql, params)
+            return cur.fetchall() if cur.description else cur.rowcount
+
+    def one(self, user, sql, params=None, **kw):
+        return self.run(user, sql, params, **kw)[0][0]
+
+    def platform(self, sql, params=None):
+        return self.run(PLATFORM, sql, params, aal="aal2")
+
+    def admin(self, sql, params=None):
+        with self.connect() as conn:
+            cur = conn.execute(sql, params)
+            return cur.fetchall() if cur.description else cur.rowcount
+
+    def fails(self, sqlstate, user, sql, params=None, **kw):
+        """Exige que o comando falhe com o código informado e devolve a mensagem."""
+        with pytest.raises(psycopg.Error) as err:
+            self.run(user, sql, params, **kw)
+        assert err.value.sqlstate == sqlstate, f"{err.value.sqlstate}: {err.value}"
+        return str(err.value)
+
+    def admin_fails(self, sqlstate, sql, params=None):
+        with pytest.raises(psycopg.Error) as err:
+            self.admin(sql, params)
+        assert err.value.sqlstate == sqlstate, f"{err.value.sqlstate}: {err.value}"
+
+    def member(self, tenant, owner, n, permissions, unit=None, role_key=None):
+        """Convida, aceita e atribui um papel com as permissões dadas."""
+        user = uid(n)
+        membership = self.one(owner, "select public.invite_member(%s, %s)", [tenant, user])
+        self.run(user, "select public.accept_invitation(%s)", [tenant])
+        role = self.one(owner, "select public.save_role(%s, %s, %s, %s)",
+                        [tenant, role_key or f"r{n}", f"Papel {n}", permissions])
+        self.run(owner, "select public.assign_role(%s, %s, %s, %s)", [tenant, membership, role, unit])
+        return user, membership, role
+
+
+def insert(db, user, table, values):
+    cols = ", ".join(values)
+    marks = ", ".join(["%s"] * len(values))
+    returning = "returning id" if table not in ("role_permissions",) else ""
+    return str(db.one(user, f"insert into public.{table} ({cols}) values ({marks}) {returning}",
+                      list(values.values())))
+
+
+def seed_company(db, slug, owner):
+    t = str(db.platform("select public.platform_provision_tenant(%s, %s, %s)",
+                        [f"Empresa {slug}", slug, owner])[0][0])
+    d = {"tenant": t, "owner": owner}
+    d["unit"] = str(db.one(owner, "select public.create_unit(%s, 'Matriz')", [t]))
+    d["unit2"] = str(db.one(owner, "select public.create_unit(%s, 'Filial')", [t]))
+    for module in MODULE_ORDER:
+        db.platform("select public.platform_set_entitlement(%s, %s, null)", [t, module])
+        db.run(owner, "select public.set_tenant_module(%s, %s, true)", [t, module])
+    base = {"tenant_id": t}
+    unit = {"tenant_id": t, "unit_id": d["unit"]}
+    d["customer"] = insert(db, owner, "customers", {**base, "name": f"Cliente secreto {slug}", "phone": "11 90000-0000"})
+    d["asset"] = insert(db, owner, "customer_assets", {**base, "customer_id": d["customer"], "kind": "pet", "label": "Rex"})
+    d["item"] = insert(db, owner, "catalog_items", {**base, "kind": "product", "name": "Peça", "price_cents": 1000})
+    d["request"] = insert(db, owner, "service_requests", {**unit, "customer_id": d["customer"], "summary": "Revisar"})
+    d["quote"] = insert(db, owner, "quotes", {**unit, "customer_id": d["customer"], "request_id": d["request"]})
+    d["line"] = insert(db, owner, "quote_lines", {**unit, "quote_id": d["quote"], "description": "Serviço",
+                                                  "quantity": 2, "unit_price_cents": 5000})
+    d["resource"] = insert(db, owner, "resources", {**unit, "name": "Bancada"})
+    d["booking"] = insert(db, owner, "bookings", {**unit, "resource_id": d["resource"], "customer_id": d["customer"],
+                                                  "starts_at": "2031-01-10 10:00+00", "ends_at": "2031-01-10 11:00+00",
+                                                  "status": "confirmed"})
+    d["work_order"] = insert(db, owner, "work_orders", {**unit, "customer_id": d["customer"]})
+    d["stock"] = insert(db, owner, "stock_items", {**unit, "catalog_item_id": d["item"]})
+    d["movement"] = insert(db, owner, "stock_movements", {**unit, "stock_item_id": d["stock"], "delta": 5,
+                           "reason": "receipt", "source_type": "seed", "source_id": "1"})
+    d["ledger"] = insert(db, owner, "ledger_entries", {**unit, "direction": "in", "amount_cents": 10000,
+                                                       "source_type": "seed", "source_id": "1"})
+    d["payment"] = insert(db, owner, "payment_references", {**unit, "provider": "manual", "external_id": "p-1"})
+    d["conversation"] = insert(db, owner, "conversations", {**unit, "customer_id": d["customer"], "channel": "phone"})
+    d["message"] = insert(db, owner, "messages", {**unit, "conversation_id": d["conversation"],
+                                                  "direction": "inbound", "body": "olá"})
+    d["consent"] = insert(db, owner, "consent_records", {**base, "customer_id": d["customer"], "purpose": "marketing", "channel": "email",
+                                                         "version": "1", "granted": False, "origin": "balcao"})
+    d["link"] = insert(db, owner, "external_links", {**base, "entity_type": "customer", "entity_id": d["customer"],
+                       "system": "erp", "external_id": "c1", "direction": "inbound", "source_of_truth": "external"})
+    return d
+
+
+def release(db, module, rollout="general"):
+    for state in ["implemented", "tested", "security_reviewed", "homologated", "released"]:
+        db.platform("select public.platform_set_module_lifecycle(%s, %s, 'teste de liberação')", [module, state])
+    db.platform("select public.platform_set_module_rollout(%s, %s, false, 'teste de liberação')", [module, rollout])
+
+
+@pytest.fixture(scope="session")
+def template():
+    root = Db("postgres")
+    root.admin("create database molde")
+    db = Db("molde")
+    with db.connect(autocommit=False) as conn:
+        for name in SQL_FILES:
+            conn.execute(sql_text(name))
+    db.admin("insert into public.platform_staff (user_id, role) values (%s, 'owner'), (%s, 'support')",
+             [PLATFORM, SUPPORT])
+    for module in MODULE_ORDER:
+        release(db, module)
+    world = {"A": seed_company(db, "a", OWNER_A), "B": seed_company(db, "b", OWNER_B)}
+    return world
+
+
+_counter = [0]
+
+
+@pytest.fixture
+def db(template):
+    _counter[0] += 1
+    name = f"t{_counter[0]}"
+    root = Db("postgres")
+    root.admin(f"create database {name} template molde")
+    yield Db(name)
+    root.admin(f"drop database {name} with (force)")
+
+
+@pytest.fixture
+def a(template):
+    return template["A"]
+
+
+@pytest.fixture
+def b(template):
+    return template["B"]

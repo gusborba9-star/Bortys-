@@ -1,0 +1,806 @@
+-- Bortys · contratos mínimos do núcleo operacional (Roadmap §32.2) e regras críticas (§22-A).
+-- Congela entidades, estados e invariantes. Telas e fluxos completos são da Onda 3.
+
+insert into public.modules (key, name) values
+  ('crm', 'Clientes, itens atendidos, catálogo e conversas'),
+  ('sales', 'Solicitações e orçamentos'),
+  ('scheduling', 'Agenda e capacidade'),
+  ('service', 'Ordens de serviço'),
+  ('inventory', 'Estoque'),
+  ('finance', 'Financeiro operacional'),
+  ('connect', 'Vínculos com sistemas externos');
+insert into public.module_dependencies (module_key, depends_on) values
+  ('sales', 'crm'), ('scheduling', 'crm'), ('service', 'crm'), ('inventory', 'crm');
+
+-- ───────────────────────── cadastros ─────────────────────────
+
+create table public.customers (
+  tenant_id  uuid not null references public.tenants (id),
+  id         uuid not null default gen_random_uuid(),
+  name       text not null check (length(btrim(name)) between 1 and 200),
+  phone      text check (length(phone) <= 40),
+  email      text check (length(email) <= 254),
+  status     text not null default 'active',
+  created_at timestamptz not null default now(),
+  primary key (tenant_id, id)
+);
+
+-- Item atendido: animal, equipamento, veículo… sem verticalizar o núcleo.
+create table public.customer_assets (
+  tenant_id   uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  kind        text not null check (kind ~ '^[a-z_]{2,40}$'),
+  label       text not null check (length(btrim(label)) between 1 and 200),
+  attributes  jsonb not null default '{}' check (jsonb_typeof(attributes) = 'object'
+                and pg_column_size(attributes) <= 8192),
+  primary key (tenant_id, id),
+  unique (tenant_id, customer_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+);
+
+create table public.catalog_items (
+  tenant_id     uuid not null references public.tenants (id),
+  id            uuid not null default gen_random_uuid(),
+  kind          text not null check (kind in ('service', 'product')),
+  name          text not null check (length(btrim(name)) between 1 and 200),
+  price_cents   bigint not null check (price_cents between 0 and 1000000000000),
+  duration_min  int check (duration_min between 1 and 10080),
+  buffer_before int not null default 0 check (buffer_before between 0 and 1440),
+  buffer_after  int not null default 0 check (buffer_after between 0 and 1440),
+  active        boolean not null default true,
+  primary key (tenant_id, id)
+);
+
+create table public.service_requests (
+  tenant_id   uuid not null,
+  unit_id     uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  asset_id    uuid,
+  summary     text not null check (length(btrim(summary)) between 1 and 2000),
+  -- origem do pedido (site, link, canal externo, marketplace...), para atribuição (Roadmap §34.1)
+  source_channel text check (source_channel ~ '^[a-z_]{2,40}$'),
+  status      text not null default 'new',
+  created_at  timestamptz not null default now(),
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, customer_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id)
+);
+
+create table public.quotes (
+  tenant_id   uuid not null,
+  unit_id     uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  request_id  uuid,
+  status      text not null default 'draft',
+  currency    text not null default 'BRL' check (currency ~ '^[A-Z]{3}$'),
+  total_cents bigint not null default 0 check (total_cents >= 0),
+  valid_until timestamptz,
+  created_at  timestamptz not null default now(),
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, id),
+  unique (tenant_id, unit_id, customer_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, unit_id, customer_id, request_id)
+    references public.service_requests (tenant_id, unit_id, customer_id, id)
+);
+
+create table public.quote_lines (
+  tenant_id        uuid not null,
+  unit_id          uuid not null,
+  id               uuid not null default gen_random_uuid(),
+  quote_id         uuid not null,
+  catalog_item_id  uuid,
+  description      text not null check (length(btrim(description)) between 1 and 500),
+  quantity         numeric(12, 3) not null check (quantity > 0),
+  unit_price_cents bigint not null check (unit_price_cents between 0 and 1000000000000),
+  primary key (tenant_id, id),
+  foreign key (tenant_id, unit_id, quote_id) references public.quotes (tenant_id, unit_id, id),
+  foreign key (tenant_id, catalog_item_id) references public.catalog_items (tenant_id, id)
+);
+
+-- ───────────────────────── agenda ─────────────────────────
+
+create table public.resources (
+  tenant_id uuid not null,
+  unit_id   uuid not null,
+  id        uuid not null default gen_random_uuid(),
+  name      text not null,
+  active    boolean not null default true,
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
+);
+
+create table public.bookings (
+  tenant_id       uuid not null,
+  unit_id         uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  resource_id     uuid not null,
+  customer_id     uuid not null,
+  asset_id        uuid,
+  starts_at       timestamptz not null,
+  ends_at         timestamptz not null,
+  buffer_before   int not null default 0 check (buffer_before between 0 and 1440),
+  buffer_after    int not null default 0 check (buffer_after between 0 and 1440),
+  busy            tstzrange not null,  -- calculado pelo gatilho
+  status          text not null default 'held',
+  hold_expires_at timestamptz,
+  source_channel  text check (source_channel ~ '^[a-z_]{2,40}$'),
+  created_at      timestamptz not null default now(),
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, customer_id, id),
+  check (ends_at > starts_at and ends_at - starts_at <= interval '31 days'),
+  foreign key (tenant_id, unit_id, resource_id) references public.resources (tenant_id, unit_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id),
+  constraint bookings_no_double exclude using gist
+    (tenant_id with =, resource_id with =, busy with &&)
+    where (status in ('held', 'confirmed', 'in_progress'))
+);
+
+-- ───────────────────────── execução ─────────────────────────
+
+create table public.work_orders (
+  tenant_id   uuid not null,
+  unit_id     uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  asset_id    uuid,
+  quote_id    uuid,
+  booking_id  uuid,
+  status      text not null default 'open',
+  created_at  timestamptz not null default now(),
+  primary key (tenant_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id),
+  foreign key (tenant_id, customer_id, asset_id) references public.customer_assets (tenant_id, customer_id, id),
+  foreign key (tenant_id, unit_id, customer_id, quote_id) references public.quotes (tenant_id, unit_id, customer_id, id),
+  foreign key (tenant_id, unit_id, customer_id, booking_id) references public.bookings (tenant_id, unit_id, customer_id, id)
+);
+-- um orçamento aprovado gera no máximo uma ordem ativa
+create unique index work_orders_one_per_quote on public.work_orders (tenant_id, quote_id)
+  where quote_id is not null and status <> 'cancelled';
+
+-- ───────────────────────── estoque ─────────────────────────
+
+create table public.stock_items (
+  tenant_id       uuid not null,
+  unit_id         uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  catalog_item_id uuid not null,
+  on_hand         numeric(14, 3) not null default 0 check (on_hand >= 0),
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, id),
+  unique (tenant_id, unit_id, catalog_item_id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, catalog_item_id) references public.catalog_items (tenant_id, id)
+);
+
+create table public.stock_movements (
+  tenant_id     uuid not null,
+  unit_id       uuid not null,
+  id            uuid not null default gen_random_uuid(),
+  stock_item_id uuid not null,
+  delta         numeric(14, 3) not null check (delta <> 0),
+  reason        text not null check (reason in ('receipt', 'consumption', 'sale', 'return', 'adjustment')),
+  source_type   text not null,
+  source_id     text not null check (length(source_id) between 1 and 200),
+  created_at    timestamptz not null default now(),
+  created_by    uuid,
+  primary key (tenant_id, id),
+  check ((reason in ('receipt', 'return') and delta > 0) or (reason in ('consumption', 'sale') and delta < 0)
+         or reason = 'adjustment'),
+  unique (tenant_id, stock_item_id, source_type, source_id),
+  foreign key (tenant_id, unit_id, stock_item_id) references public.stock_items (tenant_id, unit_id, id)
+);
+
+-- ───────────────────────── financeiro operacional (não é contabilidade) ─────────────────────────
+
+create table public.ledger_entries (
+  tenant_id    uuid not null,
+  unit_id      uuid not null,
+  id           uuid not null default gen_random_uuid(),
+  direction    text not null check (direction in ('in', 'out')),
+  amount_cents bigint not null check (amount_cents between 1 and 1000000000000),
+  currency     text not null default 'BRL' check (currency ~ '^[A-Z]{3}$'),
+  source_type  text not null,
+  source_id    text not null check (length(source_id) between 1 and 200),
+  reverses_id  uuid,
+  created_at   timestamptz not null default now(),
+  created_by   uuid,
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, id),
+  unique (tenant_id, source_type, source_id),
+  unique (tenant_id, reverses_id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, unit_id, reverses_id) references public.ledger_entries (tenant_id, unit_id, id)
+);
+
+-- Referência a um pagamento em provedor externo; nunca guarda dado de cartão.
+create table public.payment_references (
+  tenant_id       uuid not null,
+  unit_id         uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  ledger_entry_id uuid,
+  provider        text not null check (provider ~ '^[a-z_]{2,40}$'),
+  external_id     text not null check (length(external_id) between 1 and 200),
+  status          text not null default 'pending',
+  primary key (tenant_id, id),
+  unique (tenant_id, provider, external_id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, unit_id, ledger_entry_id) references public.ledger_entries (tenant_id, unit_id, id)
+);
+
+-- ───────────────────────── relacionamento e integração ─────────────────────────
+
+create table public.conversations (
+  tenant_id   uuid not null,
+  unit_id     uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  channel     text not null check (channel in ('portal', 'email', 'whatsapp', 'phone', 'in_person')),
+  -- venda, atendimento, campanha e recuperação não se confundem (Roadmap §30.4 e §31.4)
+  kind        text not null default 'support' check (kind in ('sales', 'support', 'campaign', 'recovery')),
+  status      text not null default 'open',
+  created_at  timestamptz not null default now(),
+  primary key (tenant_id, id),
+  unique (tenant_id, unit_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+);
+
+create table public.messages (
+  tenant_id       uuid not null,
+  unit_id         uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  conversation_id uuid not null,
+  direction       text not null check (direction in ('inbound', 'outbound')),
+  body            text not null check (length(body) between 1 and 10000),
+  created_at      timestamptz not null default now(),
+  created_by      uuid,
+  primary key (tenant_id, id),
+  foreign key (tenant_id, unit_id, conversation_id) references public.conversations (tenant_id, unit_id, id)
+);
+
+create table public.consent_records (
+  tenant_id   uuid not null,
+  id          uuid not null default gen_random_uuid(),
+  customer_id uuid not null,
+  purpose     text not null check (purpose ~ '^[a-z_]{2,60}$'),
+  -- consentimento vale por canal; não existe valor "todos" (Roadmap §31.4)
+  channel     text not null check (channel in
+                ('email', 'whatsapp', 'sms', 'phone', 'push', 'portal', 'in_person', 'not_applicable')),
+  version     text not null,
+  granted     boolean not null,
+  origin      text not null,
+  recorded_at timestamptz not null default clock_timestamp(),
+  recorded_by uuid,
+  primary key (tenant_id, id),
+  foreign key (tenant_id, customer_id) references public.customers (tenant_id, id)
+);
+
+create table public.external_links (
+  tenant_id       uuid not null references public.tenants (id),
+  id              uuid not null default gen_random_uuid(),
+  entity_type     text not null check (entity_type in ('customer', 'catalog_item', 'work_order', 'ledger_entry')),
+  entity_id       uuid not null,
+  system          text not null check (system ~ '^[a-z0-9_]{2,60}$'),
+  external_id     text not null check (length(external_id) between 1 and 200),
+  direction       text not null check (direction in ('inbound', 'outbound', 'bidirectional')),
+  source_of_truth text not null check (source_of_truth in ('bortys', 'external')),
+  primary key (tenant_id, id),
+  unique (tenant_id, system, entity_type, external_id),
+  unique (tenant_id, system, entity_type, entity_id)
+);
+
+-- ───────────────────────── máquinas de estado ─────────────────────────
+-- Espelho de contracts/state-machines.json (um teste compara os dois).
+
+create table app.state_transitions (
+  machine    text not null,
+  from_state text not null,
+  to_state   text not null,
+  permission text not null references public.permissions (code),
+  primary key (machine, from_state, to_state)
+);
+create table app.state_initial (
+  machine text not null,
+  state   text not null,
+  primary key (machine, state)
+);
+
+insert into app.state_initial (machine, state) values
+  ('customers', 'active'), ('service_requests', 'new'), ('quotes', 'draft'), ('bookings', 'held'),
+  ('bookings', 'confirmed'), ('work_orders', 'open'), ('payment_references', 'pending'), ('conversations', 'open');
+
+insert into app.state_transitions (machine, from_state, to_state, permission) values
+  ('customers', 'active', 'inactive', 'customers.write'),
+  ('customers', 'inactive', 'active', 'customers.write'),
+  ('customers', 'active', 'closed', 'customers.write'),
+  ('customers', 'inactive', 'closed', 'customers.write'),
+  ('service_requests', 'new', 'triaged', 'requests.write'),
+  ('service_requests', 'new', 'cancelled', 'requests.write'),
+  ('service_requests', 'triaged', 'converted', 'requests.write'),
+  ('service_requests', 'triaged', 'cancelled', 'requests.write'),
+  ('quotes', 'draft', 'sent', 'quotes.write'),
+  ('quotes', 'draft', 'cancelled', 'quotes.write'),
+  ('quotes', 'sent', 'approved', 'quotes.approve'),
+  ('quotes', 'sent', 'rejected', 'quotes.approve'),
+  ('quotes', 'sent', 'expired', 'quotes.write'),
+  ('quotes', 'sent', 'cancelled', 'quotes.write'),
+  ('bookings', 'held', 'confirmed', 'schedule.write'),
+  ('bookings', 'held', 'cancelled', 'schedule.write'),
+  ('bookings', 'held', 'expired', 'schedule.write'),
+  ('bookings', 'confirmed', 'in_progress', 'schedule.write'),
+  ('bookings', 'confirmed', 'cancelled', 'schedule.write'),
+  ('bookings', 'confirmed', 'no_show', 'schedule.write'),
+  ('bookings', 'in_progress', 'completed', 'schedule.write'),
+  ('work_orders', 'open', 'in_progress', 'workorders.write'),
+  ('work_orders', 'open', 'cancelled', 'workorders.write'),
+  ('work_orders', 'in_progress', 'waiting', 'workorders.write'),
+  ('work_orders', 'in_progress', 'done', 'workorders.write'),
+  ('work_orders', 'in_progress', 'cancelled', 'workorders.write'),
+  ('work_orders', 'waiting', 'in_progress', 'workorders.write'),
+  ('work_orders', 'waiting', 'cancelled', 'workorders.write'),
+  ('payment_references', 'pending', 'confirmed', 'finance.write'),
+  ('payment_references', 'pending', 'failed', 'finance.write'),
+  ('payment_references', 'confirmed', 'refunded', 'finance.reverse'),
+  ('conversations', 'open', 'waiting_customer', 'conversations.write'),
+  ('conversations', 'waiting_customer', 'open', 'conversations.write'),
+  ('conversations', 'open', 'closed', 'conversations.write'),
+  ('conversations', 'waiting_customer', 'closed', 'conversations.write'),
+  ('conversations', 'closed', 'open', 'conversations.write');
+
+create function app.enforce_state() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  v_perm text;
+  v_unit uuid := nullif(to_jsonb(new) ->> 'unit_id', '')::uuid;
+  v_ok boolean;
+begin
+  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon') then
+    raise exception 'authentication required' using errcode = '42501';
+  end if;
+  if tg_op = 'INSERT' then
+    if not exists (select 1 from app.state_initial where machine = tg_table_name and state = new.status) then
+      raise exception '% cannot start as %', tg_table_name, new.status using errcode = '23514';
+    end if;
+    return new;
+  end if;
+  if new.status = old.status then return new; end if;
+  select permission into v_perm from app.state_transitions
+  where machine = tg_table_name and from_state = old.status and to_state = new.status;
+  if v_perm is null then
+    raise exception '% cannot go from % to %', tg_table_name, old.status, new.status using errcode = '23514';
+  end if;
+  if app.uid() is not null then
+    v_ok := case when tg_table_name = 'customers' then app.has_perm_any(new.tenant_id, v_perm)
+                 else app.has_perm(new.tenant_id, v_perm, v_unit) end;
+    if not v_ok then
+      raise exception 'permission % required', v_perm using errcode = '42501';
+    end if;
+  end if;
+  perform app.emit_event(new.tenant_id, tg_table_name || '.status_changed', tg_table_name, new.id,
+    jsonb_build_object('from', old.status, 'to', new.status, 'unit_id', v_unit));
+  return new;
+end $$;
+
+-- ───────────────────────── regras por entidade ─────────────────────────
+
+-- Gatilhos "before" rodam antes da RLS. Toda função com privilégio elevado que consulta
+-- outras linhas precisa autorizar primeiro, para não revelar dados de outra empresa.
+create function app.require_write(p_tenant uuid, p_code text, p_unit uuid) returns void
+language plpgsql stable set search_path = '' as
+$$
+begin
+  if app.uid() is null then
+    if current_setting('role', true) in ('authenticated', 'anon') then
+      raise exception 'authentication required' using errcode = '42501';
+    end if;
+  elsif not app.has_perm(p_tenant, p_code, p_unit) then
+    raise exception 'permission % required', p_code using errcode = '42501';
+  end if;
+end $$;
+
+-- Quem pode mudar apenas o estado (ex.: aprovar) não pode editar o conteúdo.
+create function app.guard_quote() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if tg_op = 'INSERT' then
+    new.total_cents := 0;
+    return new;
+  end if;
+  if old.status <> 'draft' and
+     (to_jsonb(new) - 'status') is distinct from (to_jsonb(old) - 'status') then
+    raise exception 'quote content is frozen after leaving draft' using errcode = '23514';
+  end if;
+  if old.status = 'draft' then
+    -- o total é sempre a soma das linhas; valor enviado pelo cliente é ignorado
+    new.total_cents := coalesce((select sum(round(l.quantity * l.unit_price_cents))::bigint
+      from public.quote_lines l where l.tenant_id = new.tenant_id and l.quote_id = new.id), 0);
+  end if;
+  if new.status <> old.status then
+    if app.uid() is not null and new.status <> 'sent'
+       and (to_jsonb(new) - 'status') is distinct from (to_jsonb(old) - 'status') then
+      raise exception 'status change cannot edit content' using errcode = '23514';
+    end if;
+    if new.status = 'sent' and not exists (select 1 from public.quote_lines
+                                           where tenant_id = new.tenant_id and quote_id = new.id) then
+      raise exception 'quote without lines cannot be sent' using errcode = '23514';
+    end if;
+    if new.status = 'sent' and (new.valid_until is null or not isfinite(new.valid_until)
+                                or new.valid_until <= now()) then
+      raise exception 'sent quote needs a future validity' using errcode = '23514';
+    end if;
+    if new.status = 'approved' and old.valid_until <= now() then
+      raise exception 'expired quote cannot be approved' using errcode = '23514';
+    end if;
+    if new.status = 'expired' and old.valid_until > now() then
+      raise exception 'quote is still valid' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end $$;
+
+create function app.guard_quote_line() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_line public.quote_lines; v_status text;
+begin
+  if tg_op = 'DELETE' then v_line := old; else v_line := new; end if;
+  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);
+  if tg_op = 'UPDATE' and (new.quote_id <> old.quote_id or new.unit_id <> old.unit_id) then
+    raise exception 'line cannot move between quotes' using errcode = '23514';
+  end if;
+  -- bloqueio do orçamento serializa inclusão de linha com envio
+  select status into v_status from public.quotes
+  where tenant_id = v_line.tenant_id and unit_id = v_line.unit_id and id = v_line.quote_id for update;
+  if v_status is distinct from 'draft' then
+    raise exception 'lines can only change while the quote is a draft' using errcode = '23514';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+
+create function app.recompute_quote_total() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_tenant uuid; v_quote uuid;
+begin
+  if tg_op = 'DELETE' then v_tenant := old.tenant_id; v_quote := old.quote_id;
+  else v_tenant := new.tenant_id; v_quote := new.quote_id; end if;
+  update public.quotes q set total_cents = coalesce((
+      select sum(round(l.quantity * l.unit_price_cents))::bigint from public.quote_lines l
+      where l.tenant_id = v_tenant and l.quote_id = v_quote), 0)
+  where q.tenant_id = v_tenant and q.id = v_quote;
+  return null;
+end $$;
+
+create function app.guard_booking() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_write(new.tenant_id, 'schedule.write', new.unit_id);
+  -- antes da restrição de conflito, para a mensagem não revelar a agenda de outra unidade
+  if not exists (select 1 from public.resources r where r.tenant_id = new.tenant_id
+                 and r.unit_id = new.unit_id and r.id = new.resource_id) then
+    raise foreign_key_violation using message = 'resource does not belong to this unit';
+  end if;
+  if tg_op = 'UPDATE' then
+    if new.status in ('cancelled', 'expired', 'no_show', 'completed') and new.status = old.status
+       and to_jsonb(new) is distinct from to_jsonb(old) then
+      raise exception 'finished booking is frozen' using errcode = '23514';
+    end if;
+    if new.status <> old.status and
+       (new.starts_at, new.ends_at, new.resource_id, new.customer_id, new.buffer_before, new.buffer_after)
+       is distinct from
+       (old.starts_at, old.ends_at, old.resource_id, old.customer_id, old.buffer_before, old.buffer_after) then
+      raise exception 'status change cannot move the booking' using errcode = '23514';
+    end if;
+    if old.status = 'held' and new.status = 'confirmed' and old.hold_expires_at <= now() then
+      raise exception 'hold has expired' using errcode = '23514';
+    end if;
+    if old.status = 'held' and new.status = 'expired' and old.hold_expires_at > now() then
+      raise exception 'hold is still valid' using errcode = '23514';
+    end if;
+  end if;
+  new.busy := tstzrange(new.starts_at - make_interval(mins => new.buffer_before),
+                        new.ends_at + make_interval(mins => new.buffer_after), '[)');
+  if new.status = 'held' then
+    if tg_op = 'INSERT' or new.hold_expires_at is distinct from old.hold_expires_at then
+      if new.hold_expires_at is null or new.hold_expires_at <= now()
+         or new.hold_expires_at > now() + interval '24 hours' then
+        raise exception 'hold needs an expiry within 24 hours' using errcode = '23514';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- Reservas provisórias vencidas deixam de bloquear o horário.
+create function app.release_expired_holds() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_write(new.tenant_id, 'schedule.write', new.unit_id);
+  -- fila por recurso: a disputa termina em erro de conflito, não em deadlock
+  perform pg_advisory_xact_lock(hashtextextended(new.tenant_id::text || new.resource_id::text, 0));
+  update public.bookings set status = 'expired'
+  where tenant_id = new.tenant_id and unit_id = new.unit_id and resource_id = new.resource_id
+    and status = 'held' and hold_expires_at <= now();
+  return new;
+end $$;
+
+create function app.guard_work_order() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_write(new.tenant_id, 'workorders.write', new.unit_id);
+  if tg_op = 'UPDATE' and old.status in ('done', 'cancelled') and to_jsonb(new) is distinct from to_jsonb(old) then
+    raise exception 'finished work order is frozen' using errcode = '23514';
+  end if;
+  if new.quote_id is not null
+     and (tg_op = 'INSERT' or new.quote_id is distinct from old.quote_id)
+     and not exists (select 1 from public.quotes where tenant_id = new.tenant_id and unit_id = new.unit_id
+                     and id = new.quote_id and status = 'approved') then
+    raise exception 'work order requires an approved quote' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
+create function app.apply_stock_movement() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.require_write(new.tenant_id, 'stock.write', new.unit_id);
+  new.created_by := app.uid();
+  update public.stock_items set on_hand = on_hand + new.delta
+  where tenant_id = new.tenant_id and unit_id = new.unit_id and id = new.stock_item_id;
+  if not found then
+    raise foreign_key_violation using message = 'stock item does not belong to this unit';
+  end if;
+  return new;
+end $$;
+
+create function app.guard_stock_item() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if new.on_hand <> 0 then
+    raise exception 'balance only changes through movements' using errcode = '23514';
+  end if;
+  return new;
+end $$;
+
+create function app.guard_ledger() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.ledger_entries;
+begin
+  perform app.require_write(new.tenant_id, 'finance.write', new.unit_id);
+  new.created_by := app.uid();
+  new.created_at := clock_timestamp();
+  if new.reverses_id is not null then
+    perform app.require_write(new.tenant_id, 'finance.reverse', new.unit_id);
+    select * into v from public.ledger_entries
+    where tenant_id = new.tenant_id and unit_id = new.unit_id and id = new.reverses_id;
+    if v.id is null or v.reverses_id is not null or v.amount_cents <> new.amount_cents
+       or v.currency <> new.currency or v.direction = new.direction then
+      raise exception 'reversal must mirror an original entry' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end $$;
+
+create function app.stamp_author() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if tg_table_name = 'consent_records' then
+    new.recorded_by := app.uid();
+    new.recorded_at := clock_timestamp();
+  else
+    new.created_by := app.uid();
+    new.created_at := clock_timestamp();
+  end if;
+  return new;
+end $$;
+
+create function app.guard_external_link() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_table text; v_found boolean;
+begin
+  perform app.require_write(new.tenant_id, 'integrations.write', null);
+  v_table := case new.entity_type when 'customer' then 'customers' when 'catalog_item' then 'catalog_items'
+                  when 'work_order' then 'work_orders' else 'ledger_entries' end;
+  execute format('select exists (select 1 from public.%I where tenant_id = $1 and id = $2)', v_table)
+    into v_found using new.tenant_id, new.entity_id;
+  if not v_found then
+    raise exception 'linked record does not exist in this tenant' using errcode = '23503';
+  end if;
+  return new;
+end $$;
+
+create function app.stamp_created() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  new.created_at := now();
+  return new;
+end $$;
+
+-- Chaves de posse, origem e datas de criação nunca mudam.
+create function app.guard_immutable() returns trigger
+language plpgsql set search_path = '' as
+$$
+declare k text;
+begin
+  foreach k in array array['tenant_id', 'id', 'unit_id', 'created_at', 'source_channel'] loop
+    if (to_jsonb(old) -> k) is distinct from (to_jsonb(new) -> k) then
+      raise exception 'column % is immutable', k using errcode = '23514';
+    end if;
+  end loop;
+  return new;
+end $$;
+
+-- Os gatilhos "before" do mesmo evento rodam em ordem alfabética do nome.
+create trigger a_immutable before update on public.customers for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.customer_assets for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.catalog_items for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.service_requests for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.quotes for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.quote_lines for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.resources for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.bookings for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.work_orders for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.stock_items for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.payment_references for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.conversations for each row execute function app.guard_immutable();
+create trigger a_immutable before update on public.external_links for each row execute function app.guard_immutable();
+
+create trigger b_guard before insert or update on public.quotes for each row execute function app.guard_quote();
+create trigger b_guard before insert or update or delete on public.quote_lines
+  for each row execute function app.guard_quote_line();
+create trigger c_total after insert or update or delete on public.quote_lines
+  for each row execute function app.recompute_quote_total();
+create trigger a_release before insert on public.bookings for each row execute function app.release_expired_holds();
+create trigger b_guard before insert or update on public.bookings for each row execute function app.guard_booking();
+create trigger b_guard before insert or update on public.work_orders
+  for each row execute function app.guard_work_order();
+create trigger b_apply before insert on public.stock_movements
+  for each row execute function app.apply_stock_movement();
+create trigger b_guard before insert on public.stock_items for each row execute function app.guard_stock_item();
+create trigger b_guard before insert on public.ledger_entries for each row execute function app.guard_ledger();
+create trigger b_author before insert on public.stock_movements for each row execute function app.stamp_author();
+create trigger b_author before insert on public.messages for each row execute function app.stamp_author();
+create trigger b_author before insert on public.consent_records for each row execute function app.stamp_author();
+create trigger b_guard before insert or update on public.external_links
+  for each row execute function app.guard_external_link();
+
+do $$
+declare t text;
+begin
+  foreach t in array array['customers', 'service_requests', 'quotes', 'bookings', 'work_orders',
+                           'conversations'] loop
+    execute format('create trigger a_created before insert on public.%I
+                    for each row execute function app.stamp_created()', t);
+  end loop;
+  foreach t in array array['customers', 'service_requests', 'quotes', 'bookings', 'work_orders',
+                           'payment_references', 'conversations'] loop
+    execute format('create trigger d_state before insert or update on public.%I
+                    for each row execute function app.enforce_state()', t);
+  end loop;
+  foreach t in array array['stock_movements', 'ledger_entries', 'messages', 'consent_records'] loop
+    execute format('create trigger append_only before update or delete on public.%I
+                    for each row execute function app.forbid_change()', t);
+    execute format('create trigger no_truncate before truncate on public.%I
+                    for each statement execute function app.forbid_change()', t);
+  end loop;
+  -- dados de negócio: a auditoria guarda quais colunas mudaram, não os valores
+  foreach t in array array['customers', 'customer_assets', 'catalog_items', 'service_requests', 'quotes',
+    'quote_lines', 'resources', 'bookings', 'work_orders', 'stock_items', 'stock_movements', 'ledger_entries',
+    'payment_references', 'conversations', 'messages', 'consent_records', 'external_links'] loop
+    execute format('create trigger zz_audit after insert or update or delete on public.%I
+                    for each row execute function app.audit_row(''keys'')', t);
+  end loop;
+end $$;
+
+-- ───────────────────────── RLS por módulo, permissão e unidade ─────────────────────────
+-- Leitura exige permissão (o histórico segue visível com o módulo desativado).
+-- Escrita exige também o módulo ativo.
+
+do $$
+declare
+  r record;
+  v_read text;
+  v_write text;
+  v_base text;
+begin
+  for r in
+    select * from (values
+      -- tabela,            módulo,       leitura,             escrita,               escopo,     atualiza
+      ('customers',          'crm',        'customers.read',     'customers.write',     'shared', true),
+      ('customer_assets',    'crm',        'customers.read',     'customers.write',     'shared', true),
+      ('consent_records',    'crm',        'customers.read',     'customers.write',     'shared', false),
+      ('catalog_items',      'crm',        'catalog.read',       'catalog.write',       'shared', true),
+      ('conversations',      'crm',        'conversations.read', 'conversations.write', 'unit',   true),
+      ('messages',           'crm',        'conversations.read', 'conversations.write', 'unit',   false),
+      ('service_requests',   'sales',      'requests.read',      'requests.write',      'unit',   true),
+      ('quotes',             'sales',      'quotes.read',        'quotes.write',        'unit',   true),
+      ('quote_lines',        'sales',      'quotes.read',        'quotes.write',        'unit',   true),
+      ('resources',          'scheduling', 'schedule.read',      'schedule.write',      'unit',   true),
+      ('bookings',           'scheduling', 'schedule.read',      'schedule.write',      'unit',   true),
+      ('work_orders',        'service',    'workorders.read',    'workorders.write',    'unit',   true),
+      ('stock_items',        'inventory',  'stock.read',         'stock.write',         'unit',   false),
+      ('stock_movements',    'inventory',  'stock.read',         'stock.write',         'unit',   false),
+      ('ledger_entries',     'finance',    'finance.read',       'finance.write',       'unit',   false),
+      ('payment_references', 'finance',    'finance.read',       'finance.write',       'unit',   true),
+      ('external_links',     'connect',    'integrations.read',  'integrations.write',  'tenant', true)
+    ) as s(tbl, module, read_perm, write_perm, scope, can_update)
+  loop
+    -- unit: vale a unidade do registro; shared: qualquer unidade; tenant: empresa inteira
+    v_base := case r.scope when 'unit' then 'app.has_perm(tenant_id, %L, unit_id)'
+                           when 'shared' then 'app.has_perm_any(tenant_id, %L)'
+                           else 'app.has_perm(tenant_id, %L)' end;
+    v_read := format(v_base, r.read_perm);
+    v_write := format(v_base, r.write_perm);
+    -- aprovar um orçamento não exige permissão de editar
+    if r.tbl = 'quotes' then
+      v_write := format('(%s or app.has_perm(tenant_id, %L, unit_id))', v_write, 'quotes.approve');
+    end if;
+    if r.tbl = 'payment_references' then
+      v_write := format('(%s or app.has_perm(tenant_id, %L, unit_id))', v_write, 'finance.reverse');
+    end if;
+    v_write := format('app.module_enabled(tenant_id, %L) and %s', r.module, v_write);
+
+    execute format('alter table public.%I enable row level security', r.tbl);
+    execute format('revoke all on public.%I from public, anon, authenticated, bortys_worker', r.tbl);
+    execute format('create policy read on public.%I for select to authenticated using (%s)', r.tbl, v_read);
+    execute format('create policy ins on public.%I for insert to authenticated with check (%s)', r.tbl,
+      case when r.tbl = 'quotes'
+           then format('app.module_enabled(tenant_id, %L) and app.has_perm(tenant_id, %L, unit_id)',
+                       r.module, r.write_perm)
+           when r.tbl = 'payment_references'
+           then format('app.module_enabled(tenant_id, %L) and app.has_perm(tenant_id, %L, unit_id)',
+                       r.module, r.write_perm)
+           else v_write end);
+    execute format('grant select, insert on public.%I to authenticated', r.tbl);
+    if r.can_update then
+      execute format('create policy upd on public.%I for update to authenticated using (%s) with check (%s)',
+                     r.tbl, v_write, v_write);
+      execute format('grant update on public.%I to authenticated', r.tbl);
+    end if;
+  end loop;
+end $$;
+
+-- Quem só aprova (ou só estorna) muda apenas o estado, nunca o conteúdo.
+create function app.guard_status_only() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if app.uid() is not null and not app.has_perm(new.tenant_id, tg_argv[0], new.unit_id)
+     and (to_jsonb(new) - 'status') is distinct from (to_jsonb(old) - 'status') then
+    raise exception 'permission % required to edit', tg_argv[0] using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger b_status_only before update on public.quotes
+  for each row execute function app.guard_status_only('quotes.write');
+create trigger b_status_only before update on public.payment_references
+  for each row execute function app.guard_status_only('finance.write');
+
+-- única exclusão permitida ao cliente: linha de orçamento em rascunho
+create policy del on public.quote_lines for delete to authenticated using
+  (app.module_enabled(tenant_id, 'sales') and app.has_perm(tenant_id, 'quotes.write', unit_id));
+grant delete on public.quote_lines to authenticated;
+
+revoke execute on all functions in schema app from public;

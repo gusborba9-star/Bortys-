@@ -1,0 +1,27 @@
+# ADR-0003 — Multiempresa e autorização
+
+- **Data:** 2026-11-29
+- **Estado:** aceito; implementado no modelo de referência (`db/reference`)
+
+## Decisão
+1. Toda tabela de empresa tem `tenant_id`; toda chave estrangeira entre elas inclui `tenant_id`. O banco recusa ligação entre empresas mesmo sem RLS.
+2. RLS em todas as tabelas. `anon` não tem privilégio algum.
+3. A identidade vem das claims validadas da sessão, nunca de parâmetro do cliente. O `tenant_id` informado só vale se houver vínculo ativo.
+4. Permissão = vínculo ativo e vigente + empresa ativa + atribuição de papel (empresa inteira ou unidade).
+5. Tabelas de controle (acessos, módulos, direitos, auditoria) não aceitam escrita direta: só funções que validam quem chama.
+6. Quem administra acessos só alcança papéis e pessoas com poder menor ou igual ao seu; sempre resta um proprietário ativo; revogar remove os papéis; convite só vira acesso quando a própria pessoa aceita.
+7. Equipe da plataforma não tem acesso implícito a dados de empresas. Operações de plataforma exigem papel interno e MFA (`aal2`).
+8. Funções com privilégio elevado fixam `search_path` e, quando rodam antes da RLS, autorizam antes de consultar outras linhas.
+
+## Escopo por unidade
+- **Por unidade:** solicitações, orçamentos, agenda, ordens de serviço, estoque, financeiro, conversas.
+- **Compartilhado na empresa** (basta a permissão em qualquer unidade): clientes, itens atendidos, consentimentos e catálogo.
+- **Somente empresa inteira:** vínculos externos e administração.
+
+Compartilhar clientes entre unidades é uma escolha de produto. Se uma empresa exigir carteiras separadas por unidade, o modelo precisa de uma extensão antes de atendê-la.
+
+## Consequências e limites
+- A atualização de linha sem permissão afeta zero linhas, sem erro: a API deve tratar isso como recusa.
+- Unicidades que valem para a empresa inteira (origem de lançamento, identificador de pagamento externo) permitem a quem escreve em uma unidade descobrir que um identificador já existe em outra.
+- Campo, relação, finalidade e equipe estão especificados em [05](../05-contexto-schema-autorizacao.md) e ainda não aplicados no banco.
+- O custo das funções de permissão por linha não foi medido com volume.

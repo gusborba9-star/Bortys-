@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "machines": {
+    "customers": {
+      "initial": ["active"],
+      "transitions": [
+        {"from": "active", "to": "inactive", "permission": "customers.write"},
+        {"from": "inactive", "to": "active", "permission": "customers.write"},
+        {"from": "active", "to": "closed", "permission": "customers.write"},
+        {"from": "inactive", "to": "closed", "permission": "customers.write"}
+      ]
+    },
+    "service_requests": {
+      "initial": ["new"],
+      "transitions": [
+        {"from": "new", "to": "triaged", "permission": "requests.write"},
+        {"from": "new", "to": "cancelled", "permission": "requests.write"},
+        {"from": "triaged", "to": "converted", "permission": "requests.write"},
+        {"from": "triaged", "to": "cancelled", "permission": "requests.write"}
+      ]
+    },
+    "quotes": {
+      "initial": ["draft"],
+      "transitions": [
+        {"from": "draft", "to": "sent", "permission": "quotes.write"},
+        {"from": "draft", "to": "cancelled", "permission": "quotes.write"},
+        {"from": "sent", "to": "approved", "permission": "quotes.approve"},
+        {"from": "sent", "to": "rejected", "permission": "quotes.approve"},
+        {"from": "sent", "to": "expired", "permission": "quotes.write"},
+        {"from": "sent", "to": "cancelled", "permission": "quotes.write"}
+      ]
+    },
+    "bookings": {
+      "initial": ["held", "confirmed"],
+      "transitions": [
+        {"from": "held", "to": "confirmed", "permission": "schedule.write"},
+        {"from": "held", "to": "cancelled", "permission": "schedule.write"},
+        {"from": "held", "to": "expired", "permission": "schedule.write"},
+        {"from": "confirmed", "to": "in_progress", "permission": "schedule.write"},
+        {"from": "confirmed", "to": "cancelled", "permission": "schedule.write"},
+        {"from": "confirmed", "to": "no_show", "permission": "schedule.write"},
+        {"from": "in_progress", "to": "completed", "permission": "schedule.write"}
+      ]
+    },
+    "work_orders": {
+      "initial": ["open"],
+      "transitions": [
+        {"from": "open", "to": "in_progress", "permission": "workorders.write"},
+        {"from": "open", "to": "cancelled", "permission": "workorders.write"},
+        {"from": "in_progress", "to": "waiting", "permission": "workorders.write"},
+        {"from": "in_progress", "to": "done", "permission": "workorders.write"},
+        {"from": "in_progress", "to": "cancelled", "permission": "workorders.write"},
+        {"from": "waiting", "to": "in_progress", "permission": "workorders.write"},
+        {"from": "waiting", "to": "cancelled", "permission": "workorders.write"}
+      ]
+    },
+    "payment_references": {
+      "initial": ["pending"],
+      "transitions": [
+        {"from": "pending", "to": "confirmed", "permission": "finance.write"},
+        {"from": "pending", "to": "failed", "permission": "finance.write"},
+        {"from": "confirmed", "to": "refunded", "permission": "finance.reverse"}
+      ]
+    },
+    "conversations": {
+      "initial": ["open"],
+      "transitions": [
+        {"from": "open", "to": "waiting_customer", "permission": "conversations.write"},
+        {"from": "waiting_customer", "to": "open", "permission": "conversations.write"},
+        {"from": "open", "to": "closed", "permission": "conversations.write"},
+        {"from": "waiting_customer", "to": "closed", "permission": "conversations.write"},
+        {"from": "closed", "to": "open", "permission": "conversations.write"}
+      ]
+    }
+  }
+}

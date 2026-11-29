@@ -3,6 +3,8 @@
 **Data:** 2026-11-28  
 **Status:** Planejamento inicial — fases e gates propostos
 
+> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em [onda-1](onda-1/README.md); ordem de execução em [ondas](ROADMAP_ONDAS.md). Item marcado = definição ou modelo de referência verificado; **não** significa funcionalidade em produção.
+
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, stack, orçamento e disponibilidade.
 
 ## Visão de entrega
@@ -16,16 +18,16 @@ Não desenvolver todos os seis pilares em paralelo. O risco de dispersão é mai
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [ ] escolher 2–3 segmentos-piloto;
+- [x] escolher 2–3 segmentos-piloto;
 - [ ] entrevistar pelo menos 5–10 empresas por segmento candidato;
 - [ ] mapear jornadas reais e exceções;
 - [ ] definir ICP e comprador;
-- [ ] selecionar o fluxo principal do MVP;
-- [ ] definir stack, ambientes e estratégia de deploy;
-- [ ] definir modelo de dados inicial;
-- [ ] definir requisitos LGPD e classificação de dados;
+- [x] selecionar o fluxo principal do MVP;
+- [x] definir stack, ambientes e estratégia de deploy;
+- [x] definir modelo de dados inicial;
+- [x] definir requisitos LGPD e classificação de dados;
 - [ ] definir hipótese de preço e disposição a pagar;
-- [ ] criar ADRs das decisões técnicas centrais.
+- [x] criar ADRs das decisões técnicas centrais.
 
 Gate de saída:
 - problema e usuário comprador definidos;
@@ -485,13 +487,13 @@ Convites enviados por profissionais e organizações são um canal de distribui�
 **Objetivo:** elevar a Bortys com mecanismos transversais já especificados no Tysvora, sem fundir os produtos nem ampliar desnecessariamente o MVP.
 
 ### Trilha A — contratos e arquitetura compartilhável
-- [ ] inventariar capacidades equivalentes nos dois Blueprints;
-- [ ] classificar cada item como Core Universal, Shared Capability, Bortys Composition ou Domain Extension;
-- [ ] definir ownership, contratos, eventos, schemas, permissões e versionamento;
-- [ ] identificar duplicidades em identidade, relacionamentos, workflow, tarefas, comunicação, integração, auditoria, documentos e analytics;
-- [ ] decidir o nível correto de reutilização: especificação, biblioteca, pacote ou serviço;
-- [ ] manter bancos, tenants, deploys e dados separados salvo decisão arquitetural explícita;
-- [ ] criar testes de compatibilidade e isolamento.
+- [x] inventariar capacidades equivalentes nos dois Blueprints;
+- [x] classificar cada item como Core Universal, Shared Capability, Bortys Composition ou Domain Extension;
+- [x] definir ownership, contratos, eventos, schemas, permissões e versionamento;
+- [x] identificar duplicidades em identidade, relacionamentos, workflow, tarefas, comunicação, integração, auditoria, documentos e analytics;
+- [x] decidir o nível correto de reutilização: especificação, biblioteca, pacote ou serviço;
+- [x] manter bancos, tenants, deploys e dados separados salvo decisão arquitetural explícita;
+- [x] criar testes de compatibilidade e isolamento.
 
 **Gate:** nenhuma capacidade compartilhada possui semântica ambígua, dependência circular ou acesso transversal não autorizado. Reutilização não exige microserviços.
 
@@ -701,13 +703,13 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 **Objetivo:** transformar padrões comprovados por plataformas de mercado em capacidades Bortys completas, integradas e mensuráveis.
 
 ### Etapa A — lacunas estruturais antes de congelar o Core
-- [ ] especificar políticas avançadas de agenda, buffers, recursos, lista de espera, prioridade, aceite e reoferta;
-- [ ] especificar depósitos, pré-pagamento, cancelamento, no-show, reembolso e trilha de aceite;
-- [ ] definir checkout/POS básico, múltiplas formas de pagamento, caixa, estorno e conciliação;
-- [ ] definir ledger financeiro operacional e fronteiras com contabilidade/fiscal;
-- [ ] definir importação/migração com prévia, mapeamento, deduplicação, validação e rollback;
-- [ ] definir busca global com autorização e relevância contextual;
-- [ ] definir formulários, documentos, contratos e aceites eletrônicos.
+- [x] especificar políticas avançadas de agenda, buffers, recursos, lista de espera, prioridade, aceite e reoferta;
+- [x] especificar depósitos, pré-pagamento, cancelamento, no-show, reembolso e trilha de aceite;
+- [x] definir checkout/POS básico, múltiplas formas de pagamento, caixa, estorno e conciliação;
+- [x] definir ledger financeiro operacional e fronteiras com contabilidade/fiscal;
+- [x] definir importação/migração com prévia, mapeamento, deduplicação, validação e rollback;
+- [x] definir busca global com autorização e relevância contextual;
+- [x] definir formulários, documentos, contratos e aceites eletrônicos.
 
 **Gate:** contratos e regras estão documentados; estados e exceções são testáveis; nenhuma decisão estrutural depende de um segmento único.
 
@@ -840,12 +842,12 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 **Objetivo:** permitir que empresas configurem seus próprios processos, dados e interfaces sobre o Core Bortys, com integração e governança nativas, reduzindo customização sob demanda e tempo de implantação.
 
 ### Etapa A — fundação de contexto e schema (P0 estrutural)
-- [ ] definir catálogo de entidades canônicas e relações tipadas do Context Graph;
-- [ ] especificar cardinalidade, papéis, validade temporal, origem e proveniência das relações;
-- [ ] criar Schema Registry com versionamento, compatibilidade e migrações;
-- [ ] definir política para campos/entidades de extensão e detecção de redundância;
-- [ ] especificar autorização por objeto, campo, relação, finalidade, unidade, equipe e ação;
-- [ ] criar análise de impacto de schema sobre telas, relatórios, workflows, integrações e automações.
+- [x] definir catálogo de entidades canônicas e relações tipadas do Context Graph;
+- [x] especificar cardinalidade, papéis, validade temporal, origem e proveniência das relações;
+- [x] criar Schema Registry com versionamento, compatibilidade e migrações;
+- [x] definir política para campos/entidades de extensão e detecção de redundância;
+- [x] especificar autorização por objeto, campo, relação, finalidade, unidade, equipe e ação;
+- [x] criar análise de impacto de schema sobre telas, relatórios, workflows, integrações e automações.
 
 **Gate:** entidades e relações centrais possuem contratos e testes; extensões não duplicam fontes de verdade nem contornam isolamento; mudanças de schema têm plano de migração e rollback.
 
@@ -1807,11 +1809,11 @@ Scores must be based on test evidence or clearly labeled as specification-level 
 
 ### 32.2 P0 — Shared platform contracts
 
-- [ ] Freeze minimum contracts for identity/relationships, customer, catalog/offer, request, quote, booking/capacity, job/work item, payment reference, conversation/ticket and external-system link.
-- [ ] Specify versioned process/policy configuration, permission evaluation, event contracts and source-of-truth registry.
-- [ ] Implement the smallest reliable integration runtime: credentials vault, connector health, webhook inbox, polling checkpoint, idempotency, retry and reconciliation queue.
-- [ ] Ensure the customer channel works in mobile browser/PWA with secure expiring links.
-- [ ] Define audit and observability fields consistently across UI, API, automation and AI actions.
+- [x] Freeze minimum contracts for identity/relationships, customer, catalog/offer, request, quote, booking/capacity, job/work item, payment reference, conversation/ticket and external-system link.
+- [x] Specify versioned process/policy configuration, permission evaluation, event contracts and source-of-truth registry.
+- [ ] Implement the smallest reliable integration runtime: credentials vault, connector health, webhook inbox, polling checkpoint, idempotency, retry and reconciliation queue. _(movido para a Onda 2)_
+- [ ] Ensure the customer channel works in mobile browser/PWA with secure expiring links. _(movido para a Onda 3)_
+- [x] Define audit and observability fields consistently across UI, API, automation and AI actions.
 
 **Gate:** contract tests, tenant-boundary tests, authorization tests, concurrency tests and failure/replay tests pass before broad module expansion.
 
