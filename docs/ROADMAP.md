@@ -1790,3 +1790,66 @@ Scores must be based on test evidence or clearly labeled as specification-level 
 - [ ] Documentation, support, monitoring and rollback ready.
 
 **Principle:** design from the complete customer and operator journey; release only after the complete journey is tested, not when an individual screen is finished.
+
+
+## 32. Relevance-Based Delivery Priorities — Build the Shared Advantage First
+
+### 32.1 P0 — Prove one complete business lifecycle
+
+- [ ] Select one initial service-business workflow with a real pilot customer; do not select a vertical solely because its competitor list is large.
+- [ ] Deliver request/lead → quote → approval → booking/job → assignment → execution evidence → completion → invoice/payment status → follow-up.
+- [ ] Support one customer-facing secure web journey for quote approval, status, documents/evidence and payment handoff.
+- [ ] Define source of truth per entity/field and action; support primary, connected and hybrid customer deployments.
+- [ ] Validate tenant isolation, role/action authorization, audit, idempotency, retries, outbox/inbox and recovery paths.
+- [ ] Establish baseline metrics with the pilot before claiming productivity or conversion gains.
+
+**Gate:** one real operator and customer can complete the full journey without spreadsheet/manual duplication for the agreed scope; failures are recoverable and auditable.
+
+### 32.2 P0 — Shared platform contracts
+
+- [ ] Freeze minimum contracts for identity/relationships, customer, catalog/offer, request, quote, booking/capacity, job/work item, payment reference, conversation/ticket and external-system link.
+- [ ] Specify versioned process/policy configuration, permission evaluation, event contracts and source-of-truth registry.
+- [ ] Implement the smallest reliable integration runtime: credentials vault, connector health, webhook inbox, polling checkpoint, idempotency, retry and reconciliation queue.
+- [ ] Ensure the customer channel works in mobile browser/PWA with secure expiring links.
+- [ ] Define audit and observability fields consistently across UI, API, automation and AI actions.
+
+**Gate:** contract tests, tenant-boundary tests, authorization tests, concurrency tests and failure/replay tests pass before broad module expansion.
+
+### 32.3 P1 — Expand only where the first lifecycle proves reuse
+
+- [ ] Add subscription/package entitlements and commission calculation when pilot economics or a second segment requires them.
+- [ ] Add workforce skill/availability, multi-visit scheduling, field evidence and operational costing where execution complexity warrants it.
+- [ ] Add customer recovery, SLA/ticket depth and AI-assisted resolution after consent, routing and quality measurement exist.
+- [ ] Add direct commerce, marketplace lead distribution and seller governance only after supply, demand, dispute handling and payment responsibilities are validated.
+- [ ] Add advanced financial reconciliation and provider-specific split flows when Bortys assumes the corresponding operational role.
+- [ ] Add agent evaluation, staged release and rollback before enabling agents to execute consequential production actions.
+
+**Gate:** each expansion must reuse shared contracts, have a named customer/problem, measurable benefit, support owner and sustainable unit economics.
+
+### 32.4 P2 — Partner, preset or defer
+
+- [ ] Prefer connectors for statutory accounting/tax, payroll, banking, government identity/signature, clinical records and mature vertical ERP systems.
+- [ ] Defer deep fleet routing, truck replenishment, full WMS/MES/PMS, full LMS/SIS, full recruiting, advanced ad-tech and broad marketing automation until a paying segment requires them.
+- [ ] Package vertical-specific semantics as governed extensions/presets, not forks of the universal core.
+- [ ] Public-sector adapters require institution sponsorship, formal authorization, homologation, retention and procurement/security approval.
+
+**Gate:** no specialist domain is represented as production-ready based only on a generic schema, mock screen or connector existence.
+
+### 32.5 Feature admission scorecard
+
+Score each proposal 1–5 on: cross-segment reuse (20%), customer pain/frequency (20%), revenue or retention impact (20%), strategic differentiation (15%), implementation and support affordability (15%), and risk/compliance manageability (10%). A high weighted score does not override a failed security, legal, source-of-truth or operational feasibility gate.
+
+- 4.0–5.0: candidate for core/P0-P1, subject to gates.
+- 3.0–3.9: optional module, preset or connector; validate demand.
+- Below 3.0: defer or reject unless required by a signed strategic contract.
+
+### 32.6 Required evidence before claiming superiority
+
+- [ ] Baseline and post-deployment measurements from real workflows.
+- [ ] Completion time, conversion, manual touches, error/rework and customer effort.
+- [ ] Integration freshness, reconciliation accuracy and recovery time.
+- [ ] Security/permission test results and audit completeness.
+- [ ] Support burden, gross margin and cost per successful outcome.
+- [ ] Comparison against at least two relevant alternatives using the same scenario.
+
+**Operating rule:** do not expand the product surface faster than the team can implement, support, secure and measure it. The next release should deepen the first complete lifecycle before adding unrelated modules.
