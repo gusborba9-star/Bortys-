@@ -693,3 +693,87 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 - incidentes de cobrança, divergência de ledger e consumo anômalo.
 
 **Regra de lançamento:** começar com franquias e packs limitados em piloto, observar distribuição de consumo e margem por segmento e só então consolidar preços e limites. Não assumir que o custo baixo de tokens, isoladamente, garante margem sustentável.
+
+
+## 22. Auditoria competitiva e evolução das capacidades de mercado
+
+**Referência:** `docs/COMPETITIVE_AUDIT.md`  
+**Objetivo:** transformar padrões comprovados por plataformas de mercado em capacidades Bortys completas, integradas e mensuráveis.
+
+### Etapa A — lacunas estruturais antes de congelar o Core
+- [ ] especificar políticas avançadas de agenda, buffers, recursos, lista de espera, prioridade, aceite e reoferta;
+- [ ] especificar depósitos, pré-pagamento, cancelamento, no-show, reembolso e trilha de aceite;
+- [ ] definir checkout/POS básico, múltiplas formas de pagamento, caixa, estorno e conciliação;
+- [ ] definir ledger financeiro operacional e fronteiras com contabilidade/fiscal;
+- [ ] definir importação/migração com prévia, mapeamento, deduplicação, validação e rollback;
+- [ ] definir busca global com autorização e relevância contextual;
+- [ ] definir formulários, documentos, contratos e aceites eletrônicos.
+
+**Gate:** contratos e regras estão documentados; estados e exceções são testáveis; nenhuma decisão estrutural depende de um segmento único.
+
+### Etapa B — receita recorrente e retenção
+- [ ] memberships, assinaturas, pacotes, créditos, gift cards e consumo parcial;
+- [ ] validade, saldo, renovação, pausa, cancelamento, inadimplência, estorno e reembolso;
+- [ ] fidelidade, pontos, recompensas e indicação/referral;
+- [ ] jornadas lifecycle: orçamento abandonado, reativação, renovação, aniversário e pós-serviço;
+- [ ] consentimento, frequência máxima, supressão e atribuição;
+- [ ] medir receita incremental, recompra, retenção, churn e LTV.
+
+**Gate:** operações comerciais são idempotentes e auditáveis; saldo e cobranças conciliam; pilotos comprovam efeito em recorrência ou receita.
+
+### Etapa C — Booking & Capacity Intelligence
+- [ ] recursos humanos e físicos, competências, buffers, deslocamento e restrições;
+- [ ] lista de espera configurável e ofertas com janela de aceite;
+- [ ] redução de lacunas e sugestão de horários;
+- [ ] políticas de sinal, pré-pagamento, cancelamento e ausência;
+- [ ] previsão de ocupação e capacidade.
+
+**Gate:** testes concorrentes preservam dupla reserva zero; sugestões respeitam regras; preenchimento de lacunas é mensurado.
+
+### Etapa D — Customer Service Management
+- [ ] tickets, filas, categorias, prioridades, SLA e escalonamento;
+- [ ] base de conhecimento pública/privada ligada ao Customer Channel;
+- [ ] autosserviço para acompanhar, aprovar, remarcar e cancelar;
+- [ ] transferência humano/IA com contexto e trilha de auditoria;
+- [ ] medir resolução no primeiro contato, reabertura, tempo de resposta e satisfação.
+
+**Gate:** solicitações possuem responsável e próxima ação; SLA é rastreável; IA não contorna autorização nem inventa status.
+
+### Etapa E — Field Service e operação externa
+- [ ] despacho, atribuição, território, rota e janela de chegada;
+- [ ] checklists, fotos, materiais, despesas e prova de execução;
+- [ ] aceite do cliente e atualização de status;
+- [ ] modo offline e sincronização idempotente;
+- [ ] integrar mapas, roteirização e pagamentos especializados quando vantajoso.
+
+**Gate:** piloto de campo completa ordens com evidências, rastreabilidade e recuperação de falhas de conectividade.
+
+### Etapa F — Financial Operations & Reconciliation
+- [ ] contas a receber/pagar, fluxo de caixa, cobrança e inadimplência;
+- [ ] conciliação de Pix, PSPs, taxas, estornos e recebíveis;
+- [ ] fechamento de caixa e margem por serviço/produto/equipe/unidade;
+- [ ] comissões versionadas e demonstrativos;
+- [ ] conectores para contabilidade, fiscal, folha e bancos, sem reconstruir sistemas regulados.
+
+**Gate:** divergências são detectáveis; valores conciliados têm origem e trilha; controles gerenciais não são confundidos com escrituração legal.
+
+### Etapa G — Analytics e inteligência acionável
+- [ ] coortes, retenção, LTV, churn, CAC/ROI e margem;
+- [ ] ocupação, produtividade e receita por hora disponível;
+- [ ] previsão de demanda/caixa e alertas com explicação;
+- [ ] medir impacto líquido de recomendações e ações;
+- [ ] benchmarks somente com agregação, proteção contra reidentificação e governança.
+
+**Gate:** indicadores têm denominadores e janelas explícitos; recomendações são avaliadas por resultado, não por volume de alertas.
+
+### Etapa H — Onboarding, extensibilidade e ecossistema
+- [ ] configuração guiada, presets e checklist de ativação;
+- [ ] importação/migração assistida e treinamento contextual;
+- [ ] catálogo de conectores e extensões com versões, compatibilidade e permissões;
+- [ ] sandbox, revisão de segurança e SDKs versionados;
+- [ ] low-code controlado e parceiros de implantação.
+
+**Gate:** redução demonstrável do tempo de implantação; extensões não quebram isolamento, auditoria ou contratos.
+
+### Regra de execução
+P0 significa especificar antes de congelar decisões estruturais, não antecipar a implementação completa para o MVP. Priorizar por evidência de demanda, frequência, impacto em receita/custo, risco, dependências e esforço. Toda capacidade precisa de Definition of Done, piloto e métricas antes de ser considerada entregue.
