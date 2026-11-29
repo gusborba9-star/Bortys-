@@ -652,7 +652,7 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 
 ### Etapa A — especificação comercial e unidade de consumo
 - [ ] validar níveis de franquia de referência: 1.000, 2.000, 3.000 e 4.000 créditos/mês;
-- [ ] validar os packs propostos: 200 por R$ 49,90; 400 por R$ 89,90; 800 por R$ 149,90;
+- [ ] validar os packs propostos de 200, 400 e 800 créditos e seus preços, mantidos fora do repositório;
 - [ ] definir preço-base do módulo independente e quais recursos entram em cada nível;
 - [ ] definir ciclo de renovação, validade de packs, rollover, ordem de consumo, reembolso e chargeback;
 - [ ] definir claramente a unidade comercial "crédito de atendimento" e sua apresentação como mensagem;
@@ -1594,8 +1594,10 @@ Evidence states must remain distinct: Discovered → Documented → Designed →
 - [ ] Separate Bortys commercial ledger from payment provider ledger and accounting ledger.
 - [ ] Specify refund/chargeback effects on orders, entitlements, commissions and marketplace participants.
 - [ ] Support partial and full refunds: several per transaction, cumulative limit, idempotency, provider reconciliation, financial history and audit (provider reconciliation depends on provider integration).
-- [ ] Link every receipt to its work order, so an earlier loosely recorded receipt cannot be received twice.
-- [ ] Decide how to settle unfinished orders of a force-closed unit without reopening it.
+- [ ] **Required before any real financial operation:** allocate receipts explicitly to obligations (never by matching equal amounts); allocated value may exceed neither the receipt nor the open balance; keep the history of allocations, reversals and reconciliation; cover concurrency and duplication with tests.
+- [x] Resolve what a closed unit left pending by reopening it only for resolution, without new sales or orders (ADR-0009).
+- [ ] Decide whether the account may return a force-closed unit to operation without a Bortys release.
+- [ ] Decide how an approved quote without an order is resolved in a unit reopened for resolution.
 - [ ] Validate Asaas and Mercado Pago sandbox flows before production.
 - [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
 

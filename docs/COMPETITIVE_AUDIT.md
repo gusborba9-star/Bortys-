@@ -1904,7 +1904,7 @@ Packaging should distinguish:
 - users, locations, storage, records and support/SLA;
 - enterprise governance and deployment requirements.
 
-A low entry price such as a hypothetical R$99/month for a basic inventory module must be validated against onboarding, connector, support, storage, event volume and gross-margin costs. Price cannot be determined by feature count alone.
+A low entry price for a basic inventory module must be validated against onboarding, connector, support, storage, event volume and gross-margin costs. Price cannot be determined by feature count alone.
 
 ### 21.10 Competitive and strategic conclusion
 

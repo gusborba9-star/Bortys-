@@ -108,7 +108,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Estorno só pelo valor integral; reembolso parcial não existe.
 - Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir (de preferência para resolver pendências), o que precisa de vaga.
 - Na unidade reaberta para resolver pendências, um orçamento aprovado que nunca teve ordem não tem saída: orçamento aprovado não pode ser cancelado e a ordem é recusada. O encerramento comum fica impedido; resta o forçado pela Bortys. Ver decisão em aberto.
-- O recebimento de ordem não tem vínculo formal obrigatório: um recebimento lançado antes de forma solta não impede o registro por ordem.
+- O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
 - Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
 - A validação por um serviço de aplicação (assinatura de provedor, conferência de valores externos) entra na Onda 2; hoje a validação é a do banco.
 - Os privilégios padrão de funções no Supabase ainda precisam ser conferidos no projeto real (Onda 2).
