@@ -2088,3 +2088,110 @@ A ordem final depende de entrevistas com clientes, análise de base instalada, v
 - Cada conector deve ser sustentável, observável, reversível e desconectável sem aprisionar dados do cliente.
 
 **Status:** auditoria documental inicial de múltiplos ecossistemas. Próxima evolução é validar cobertura por endpoint/operação, termos, custos, limites, requisitos de produção e demanda real; nenhuma integração deste inventário deve ser marcada como implementada por constar no Blueprint.
+
+
+## 37. Market Capability Architecture — Cross-Ecosystem Audit
+
+### 37.1 Purpose and scope
+
+This section translates the broad market audit into reusable Bortys product capabilities. The audit covers eight connected ecosystems: (1) enterprise ERP and business management; (2) CRM, marketing and customer service; (3) vertical service operations and workforce; (4) commerce, marketplaces and distribution; (5) payments, finance and settlement; (6) integration and automation platforms; (7) AI agents and operational intelligence; (8) public-sector and institutional interoperability. Adjacent domains audited include education, construction, real estate, logistics, HR, healthcare, documents and digital signatures.
+
+The objective is not to replicate every competitor or become the deepest specialist in every vertical. Bortys must provide a universal operational and relationship core, specialized domain extensions where semantics require them, and governed connectivity to specialist systems.
+
+### 37.2 Cross-market findings and product implications
+
+**A. ERP and business suites**
+- Zoho One, Odoo, Bitrix24, HubSpot, TOTVS and Senior demonstrate that customers value integrated workflows across sales, finance, people, inventory, service and analytics.
+- Product implication: preserve shared identity, relationship, transaction, financial reference, work-item and event contracts. Do not duplicate customer, product, order or employee records across modules.
+- Bortys should support primary-system, connected-system and hybrid adoption; source of truth must be defined per entity/field and tenant.
+
+**B. CRM, marketing and customer service**
+- HubSpot, RD Station, Salesforce, Zendesk and Intercom show that CRM is no longer only contact storage: lead prioritization, pipeline, omnichannel inbox, ticketing, SLAs, knowledge, workflows, AI assistance, quality measurement and human handoff are commercially established capabilities.
+- Product implication: separate Customer Engagement, Customer Service and Customer Recovery & Conversion as coordinated capabilities with distinct permissions, lifecycle states and metrics.
+- AI must be evaluated through resolution, quality, escalation, conversion, customer experience and cost—not message volume alone.
+
+**C. Vertical service operations and workforce**
+- ServiceTitan and Jobber demonstrate end-to-end field-service operations: leads, estimates, quotes, scheduling, dispatch, technician/crew management, equipment history, inventory, purchasing, time, commissions, client portal, payments and job history.
+- Trinks, Vagaro and Mindbody demonstrate appointment capacity, waitlists, subscriptions, packages, commissions, loyalty, resource scheduling and multi-location operations.
+- iClinic demonstrates specialist workflows that combine agenda, patient communication, financial management, inventory, multi-clinic administration and clinical records. Clinical records, diagnosis and treatment decisions remain a regulated domain extension and must not be generalized into the horizontal core.
+- Product implication: Universal Service Execution Engine with request, quote, approval, booking, work order, assignment, resources, materials, expenses, evidence, completion, invoice/payment, warranty and follow-up. Support both appointment-based and project/field-based work.
+- Workforce capabilities should cover availability, skills, assignment, attendance references, absence, work evidence, commissions and variable compensation. Payroll calculation and statutory HR obligations should normally remain with specialist providers.
+
+**D. Commerce and marketplace**
+- Shopify, VTEX and WooCommerce demonstrate the need for catalog, variants/SKUs, pricing, promotions, cart/checkout, orders, inventory, fulfillment, subscriptions, reviews, seller operations, APIs and webhooks.
+- GetNinjas demonstrates a lead-distribution/quote-request marketplace rather than immediate checkout.
+- Product implication: a universal transaction and contracting engine must support (1) direct purchase, (2) reservation/booking and (3) request-for-quote/negotiation. Do not force service procurement into a product-cart model.
+- Marketplace ranking, sponsored placement, seller onboarding, dispute handling, cancellation, refunds and attribution require explicit policies.
+
+**E. Payments, finance and settlement**
+- Asaas and Mercado Pago document charges, Pix, boleto, cards, subscriptions, split, subaccounts, refunds, chargebacks, disputes and webhooks.
+- Product implication: distinguish order, charge, authorization, capture, confirmation, receipt, settlement, split transfer, refund, chargeback and reconciliation. A successful API response is not proof of settlement.
+- Webhook ingestion must be authenticated, idempotent, replayable and reconciled. Preserve provider event IDs and raw evidence; do not promise exactly-once delivery.
+- Bortys must not assume it is a payment institution or take on regulated custody/settlement responsibilities without a separately validated legal and partner model.
+
+**F. Integration and automation**
+- Workato, MuleSoft, Boomi, Make, Zapier, n8n, Merge and Apideck demonstrate connector catalogs, API abstraction, authentication, triggers/actions, workflow execution, monitoring and governance.
+- Product implication: retain the Integration Fabric architecture and add connector capability/maturity metadata, lifecycle management, data provenance, permission scopes, contract tests, retries, dead-letter handling and reconciliation.
+- Unified APIs accelerate coverage but can hide provider-specific gaps. Native connectors remain appropriate for high-value transactional domains. Passthrough/custom API and local agents cover exceptions and legacy systems.
+- External runtimes must pass commercial-license, hosted-service, white-label, security, tenant-isolation, support and exit-strategy review before embedding.
+
+**G. AI agents**
+- Intercom Fin, Salesforce Agentforce, Microsoft Copilot Studio, Google Gemini Enterprise and ServiceNow demonstrate agent configuration, knowledge grounding, testing, deployment, workflow actions, human handoff, monitoring and governance.
+- Product implication: Bortys Assistant is an execution layer, not merely a chatbot. It may propose or request actions, but authoritative services must validate tenant, identity, permission, business rules and current state before committing transactions.
+- Maintain evaluation datasets, prompt/tool versions, action audit trails, usage budgets, fallback, quality metrics and safe escalation.
+
+**H. Public-sector and institutional interoperability**
+- Conecta gov.br, Compras.gov.br, Transferegov, SEI/Barramento, SIAFIC, NFS-e Nacional, RNDS and GOV.BR signature/identity expose distinct authorization, credential, homologation and legal boundaries.
+- Product implication: separate public-data ingestion from authenticated institutional operations. Government APIs are not automatically available to private SaaS vendors; some are restricted to public bodies or formally authorized integrations.
+- Government deployments require individual identities, least privilege, segregation of duties, immutable audit evidence, data lineage, environment separation, retention and formal homologation.
+- SIAFIC and clinical/health integrations require domain-specific compliance and must not be represented as generic connectors.
+
+### 37.3 Domain extensions and reusable capabilities
+
+The audit supports the following capability families. These are architectural capabilities, not a mandate to build every vertical product immediately:
+
+1. **Universal Service Execution:** requests, estimates, approvals, work orders, assignment, resources, field evidence, completion and warranty.
+2. **Subscription & Entitlement:** subscriptions, prepaid packages, credits, vouchers, gift cards, benefit eligibility, consumption limits, renewals and arrears.
+3. **Commission & Compensation:** versioned rules, split allocation, assistant participation, calculation memory, approval and professional transparency.
+4. **Customer Benefits & Loyalty:** points, tiers, partner benefits, shared network benefits and redemption ledger.
+5. **Revenue & Capacity Optimization:** utilization, idle capacity, controlled dynamic pricing, profitability and yield indicators.
+6. **Customer Recovery & Conversion:** abandoned quotes, missed calls, canceled bookings, inactive customers, failed renewals and payment recovery.
+7. **Supplier & Procurement:** supplier registry, quote collection, purchase approvals, purchase orders, receiving and cost allocation.
+8. **Multi-Party Operations:** contracting parties, beneficiaries, sellers, partners, subcontractors, units and revenue allocation.
+9. **Reputation & Trust:** reviews, responses, dispute workflows, verified transaction context and moderation.
+10. **Institutional Interoperability:** organization-controlled credentials, formal authorization, protocol adapters, homologation evidence and segregated execution.
+
+Before creating a new engine, map it against existing Universal Business Core, Process Studio, Context Graph, Work Items, Event Fabric, Integration Fabric and financial ledgers. Extend existing contracts where possible; avoid parallel ledgers and duplicated workflow runtimes.
+
+### 37.4 Transactional and financial invariants
+
+- Every transaction has a tenant-scoped idempotency key and a durable lifecycle.
+- Reservation, order, quote acceptance and financial state transitions are server-authoritative.
+- Payment state and settlement state are separate.
+- Split distribution is not complete until the provider confirms settlement for each recipient.
+- Refund and chargeback events must reconcile against the original charge and any split recipients.
+- External event delivery is at-least-once unless the provider contract explicitly guarantees otherwise; consumers must deduplicate and reconcile.
+- Webhook payloads must tolerate additive fields and unknown enum values without breaking ingestion.
+- Failed notifications must not silently roll back a committed business transaction.
+- Financial records use append-only evidence/ledger patterns; corrections are compensating entries, not destructive edits.
+
+### 37.5 Product boundaries and exclusions
+
+- Bortys is not automatically a full accounting, tax, payroll, clinical-record, banking, payment-institution, government identity or public procurement system.
+- Specialist capabilities may be connected, embedded through licensed providers, or implemented as regulated domain extensions after legal and operational validation.
+- A public API, public dataset or published documentation does not imply permission to write, transact, authenticate citizens, access restricted data or act on behalf of an institution.
+- No connector is considered production-ready merely because its API was discovered or documented.
+
+### 37.6 Market audit evidence register
+
+Primary evidence reviewed in this audit includes:
+- Service operations: https://www.servicetitan.com/features ; https://www.getjobber.com/features/field-service-management-software/ ; https://www.getninjas.com.br/central-de-ajuda/geral/quem-somos/como-funciona-o-getninjas
+- Vertical operations: https://negocios.trinks.com/solucoes/ ; https://www.iclinic.com.br/funcionalidades/
+- CRM and AI service: https://www.rdstation.com/produtos/crm/ ; https://www.intercom.com/help/en/articles/7120684-fin-ai-agent-explained
+- Commerce: https://developers.vtex.com/docs/guides ; https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/
+- Payments: https://docs.asaas.com/docs/visao-geral ; https://docs.asaas.com/docs/payment-events ; https://www.mercadopago.com.br/developers/pt/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace
+- Workforce: https://apidoc.factorialhr.com/docs/getting-started ; https://www.gupy.io/ ; https://www.senior.com.br/produtos-e-segmentos
+- Education/construction/real estate/logistics: https://www.totvs.com/educacional/totvs-educacional/ ; https://store.sienge.com.br/products/sienge-plataforma ; https://www.kenlo.com.br/produtos/imob ; https://www.totvs.com/logistica/tms/
+- Public/institutional: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual ; https://www.gov.br/transferegov/pt-br/sobre/apis-integracao/sistemas-de-compras ; https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/interoperabilidade/conecta-gov.br ; https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/decreto/d10540.htm ; https://manual-integracao-assinatura-eletronica.servicos.gov.br/pt-br/latest/index.html
+
+**Audit status:** broad cross-market capability audit completed at product/category level using official product and technical documentation. This is not an exhaustive endpoint certification, pricing survey, customer-interview study or proof of demand. Detailed connector-level validation and implementation gates remain in Roadmap.
