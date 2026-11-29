@@ -11,6 +11,7 @@ import itertools
 import json
 import os
 import pathlib
+import threading
 import uuid
 
 import psycopg
@@ -75,8 +76,11 @@ class Db:
 
     @contextlib.contextmanager
     def pooled(self):
-        """Conexão em modo de confirmação automática; no remoto é reaproveitada, pelo custo de abrir."""
-        if not remote.ENABLED:
+        """Conexão em modo de confirmação automática; no remoto é reaproveitada, pelo custo de abrir.
+
+        Linhas de execução paralelas abrem e fecham a própria conexão: o pool tem poucas vagas.
+        """
+        if not remote.ENABLED or threading.current_thread() is not threading.main_thread():
             with self.connect() as conn:
                 yield conn
         else:

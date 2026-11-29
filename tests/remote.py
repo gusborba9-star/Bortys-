@@ -6,6 +6,8 @@ Dois modos (BORTYS_REMOTE_MODE):
   Reproduz instalação, reversão e privilégios no banco real; lento.
 - `clone`: cria um banco molde no mesmo servidor e clona um por teste. Serve à suíte completa.
 
+O pool do plano gratuito aceita poucas sessões por banco; as disputas rodam em levas de até 10.
+
 Só liga quando todas as travas conferem:
 
 - BORTYS_REMOTE=1 e BORTYS_REMOTE_REF=<referência do projeto>;

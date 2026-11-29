@@ -6,6 +6,7 @@ import threading
 import psycopg
 import pytest
 
+import remote
 from conftest import ROOT, insert
 
 MACHINES = json.loads((ROOT / "contracts" / "state-machines.json").read_text())["machines"]
@@ -221,10 +222,15 @@ def test_holds_expire(db, a):
     assert db.admin("select status from public.bookings where id = %s", [held])[0][0] == "expired"
 
 
-def hammer(db, user, sql, params_list):
-    barrier, results = threading.Barrier(len(params_list)), []
+# o pool do projeto de teste remoto aceita poucas sessões simultâneas por banco
+MAX_PARALLEL = 10 if remote.ENABLED else 100
 
-    def work(params):
+
+def hammer(db, user, sql, params_list):
+    """Dispara os comandos ao mesmo tempo, em levas que cabem nas conexões disponíveis."""
+    results = []
+
+    def work(barrier, params):
         try:
             with db.session(user) as conn:
                 barrier.wait()
@@ -233,9 +239,12 @@ def hammer(db, user, sql, params_list):
         except psycopg.Error as err:
             results.append(err.sqlstate)
 
-    threads = [threading.Thread(target=work, args=(p,)) for p in params_list]
-    [t.start() for t in threads]
-    [t.join() for t in threads]
+    for start in range(0, len(params_list), MAX_PARALLEL):
+        wave = params_list[start:start + MAX_PARALLEL]
+        barrier = threading.Barrier(len(wave), timeout=60)  # falta de conexão reprova em vez de travar
+        threads = [threading.Thread(target=work, args=(barrier, p)) for p in wave]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
     return results
 
 
