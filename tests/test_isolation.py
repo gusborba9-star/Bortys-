@@ -43,6 +43,54 @@ def test_anon_and_public_have_nothing(db):
     assert db.admin("select has_schema_privilege('anon', 'app', 'usage')")[0][0] is False
 
 
+def privileges(db, role):
+    """Todo privilégio efetivo do papel sobre tabelas, sequências e funções do modelo."""
+    tables = db.admin("""select c.relname, p from pg_class c,
+        unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p', 'f')
+          and (has_table_privilege(%(r)s, c.oid, p)
+               or (p in ('select','insert','update','references') and has_any_column_privilege(%(r)s, c.oid, p)))""",
+        {"r": role})
+    sequences = db.admin("""select c.relname, p from pg_class c, unnest(array['usage','select','update']) p
+        where c.relnamespace in ('public'::regnamespace, 'app'::regnamespace) and c.relkind = 'S'
+          and has_sequence_privilege(%s, c.oid, p)""", [role])
+    functions = db.admin("""select p.proname from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
+          and has_function_privilege(%s, p.oid, 'execute')""", [role])
+    return tables, sequences, functions
+
+
+@pytest.mark.parametrize("role", ["anon", "service_role"])
+def test_roles_outside_the_model_have_no_privilege_at_all(db, role):
+    """`service_role` ignora RLS: sem concessão, uma chave vazada não alcança o modelo."""
+    assert privileges(db, role) == ([], [], [])
+    assert db.admin("select has_schema_privilege(%s, 'app', 'usage')", [role])[0][0] is False
+
+
+@pytest.mark.parametrize("role", ["authenticated", "bortys_worker"])
+def test_no_client_role_touches_a_sequence(db, role):
+    assert privileges(db, role)[1] == []
+
+
+def test_the_worker_reaches_no_table(db):
+    assert privileges(db, "bortys_worker")[0] == []
+
+
+def test_objects_created_later_are_born_closed(db):
+    """Uma migração futura que esqueça de revogar não expõe nada."""
+    try:
+        db.admin("create table public.zz_probe (id bigint generated always as identity)")
+        db.admin("create function public.zz_probe_fn() returns int language sql as 'select 1'")
+        for role in ("anon", "authenticated", "service_role"):
+            tables, sequences, functions = privileges(db, role)
+            assert not [t for t in tables if t[0] == "zz_probe"], role
+            assert not [s for s in sequences if s[0].startswith("zz_probe")], role
+            assert "zz_probe_fn" not in [f[0] for f in functions], role
+    finally:
+        db.admin("drop function if exists public.zz_probe_fn()")
+        db.admin("drop table if exists public.zz_probe")
+
+
 def test_authenticated_table_privileges_are_exactly_the_expected(db):
     got = {}
     for name, priv in db.admin("""select c.relname, p from pg_class c,

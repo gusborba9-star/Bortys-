@@ -9,7 +9,7 @@ create extension if not exists btree_gist schema extensions;
 do $$
 declare r text;
 begin
-  foreach r in array array['anon', 'authenticated', 'bortys_worker'] loop
+  foreach r in array array['anon', 'authenticated', 'service_role', 'bortys_worker'] loop
     if not exists (select 1 from pg_roles where rolname = r) then
       execute format('create role %I nologin', r);
     end if;
@@ -18,6 +18,11 @@ end $$;
 
 -- Funções novas não ficam executáveis por qualquer papel.
 alter default privileges revoke execute on functions from public;
+-- O Supabase concede tudo a anon, authenticated e service_role no que se cria em public. Aqui nada
+-- nasce concedido: cada acesso é dado por nome. service_role ignora RLS e não recebe nenhum.
+alter default privileges in schema public revoke all on tables from anon, authenticated, service_role;
+alter default privileges in schema public revoke all on sequences from anon, authenticated, service_role;
+alter default privileges in schema public revoke all on functions from anon, authenticated, service_role;
 
 create schema app;  -- auxiliares internos; nunca exposto pela API
 revoke all on schema app from public;

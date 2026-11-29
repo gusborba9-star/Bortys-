@@ -4,8 +4,7 @@ Os testes agem como o cliente real: papel `authenticated` com claims JWT.
 A conexão administrativa serve só para preparar cenários e para ataques
 "por dentro" (por exemplo, tentar violar chaves estrangeiras sem RLS).
 
-Com BORTYS_REMOTE=1 os testes rodam num projeto Supabase descartável: cada teste
-apaga e reinstala o modelo no banco `postgres`. Ver `tests/remote.py`.
+Com BORTYS_REMOTE=1 os testes rodam num projeto Supabase descartável. Ver `tests/remote.py`.
 """
 import contextlib
 import itertools
@@ -37,6 +36,23 @@ OWNER_A, OWNER_B = uid(10), uid(20)
 TAX_ROOTS = {"a": "10000001", "b": "20000002"}
 NEW_UNIT = "select public.create_unit(%s, %s, %s, %s)"
 _branches = itertools.count(100)
+
+# O que o Supabase concede, por padrão, a tudo que é criado em `public`. Reproduzido no banco local
+# para que a instalação seja testada contra os mesmos privilégios do projeto real.
+SUPABASE_DEFAULTS = """
+do $$
+declare r text;
+begin
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    if not exists (select 1 from pg_roles where rolname = r) then
+      execute format('create role %I nologin', r);
+    end if;
+  end loop;
+end $$;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+"""
 
 
 def cnpj(root, branch="0001"):
@@ -200,17 +216,32 @@ def seed(db):
     return {"A": seed_company(db, "a", OWNER_A), "B": seed_company(db, "b", OWNER_B)}
 
 
+MOLD = "bortys_molde"
+
+
 @pytest.fixture(scope="session")
 def template():
-    """Local: um banco molde, instalado e semeado uma vez. Remoto: nada a preparar."""
-    if remote.ENABLED:
+    """Um banco molde, instalado e semeado uma vez. No modo `reset` remoto, nada a preparar."""
+    root = Db("postgres")
+    if remote.RESET:
         yield None
-        remote.wipe(Db("postgres"), sql_text("down.sql"))
+        remote.wipe(root, sql_text("down.sql"))
         return
-    Db("postgres").admin("create database molde")
-    db = Db("molde")
+    if remote.CLONE:
+        remote.check(root)
+        root.admin(f"drop database if exists {MOLD} with (force)")
+    root.admin(f"create database {MOLD}")
+    db = Db(MOLD)
+    db.admin(SUPABASE_DEFAULTS)
     install(db)
-    yield seed(db)
+    if remote.CLONE:
+        remote.allow_test_roles(db)
+    world = seed(db)
+    if remote.CLONE:
+        remote.seal(root, MOLD)
+    yield world
+    if remote.CLONE:
+        root.admin(f"drop database {MOLD} with (force)")
 
 
 _counter = [0]
@@ -219,7 +250,7 @@ _counter = [0]
 @pytest.fixture
 def prepared(template):
     """(banco do teste, cenário semeado)."""
-    if remote.ENABLED:
+    if remote.RESET:
         db = Db("postgres")
         remote.wipe(db, sql_text("down.sql"))
         install(db)
@@ -227,10 +258,12 @@ def prepared(template):
         yield db, seed(db)
         return
     _counter[0] += 1
-    name = f"t{_counter[0]}"
+    name = f"bortys_t{_counter[0]}"
     root = Db("postgres")
-    root.admin(f"create database {name} template molde")
+    root.admin(f"drop database if exists {name} with (force)")
+    root.admin(f"create database {name} template {MOLD}")
     yield Db(name), template
+    remote.forget(name)
     root.admin(f"drop database {name} with (force)")
 
 

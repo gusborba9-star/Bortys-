@@ -7,7 +7,7 @@ import pytest
 import remote
 
 import schema_check
-from conftest import ROOT, SQL_FILES, Db, sql_text
+from conftest import MOLD, ROOT, SQL_FILES, Db, sql_text
 
 REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
 BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
@@ -116,11 +116,11 @@ def test_impact_reaches_every_kind_of_consumer():
 
 
 def test_rollback_removes_everything_and_the_model_applies_again(db):
-    name = "rollback_check"
-    if remote.ENABLED:  # no projeto real o próprio banco é revertido e reinstalado
+    name = "bortys_rollback_check"
+    if remote.RESET:  # o próprio banco do projeto é revertido e reinstalado
         target = db
     else:
-        Db("postgres").admin(f"create database {name} template molde")
+        Db("postgres").admin(f"create database {name} template {MOLD}")
         target = Db(name)
     try:
         with target.connect(autocommit=False) as conn:
@@ -128,10 +128,17 @@ def test_rollback_removes_everything_and_the_model_applies_again(db):
         assert target.admin("""select count(*) from pg_class where relnamespace = 'public'::regnamespace""")[0][0] == 0
         assert target.admin("""select count(*) from pg_proc where pronamespace = 'public'::regnamespace""")[0][0] == 0
         assert target.admin("select count(*) from pg_namespace where nspname = 'app'")[0][0] == 0
+        # a reversão devolve os privilégios padrão que o projeto tinha antes da instalação
+        restored = target.admin("""select d.defaclobjtype::text, g.rolname::text from pg_default_acl d,
+            aclexplode(d.defaclacl) x join pg_roles g on g.oid = x.grantee
+            where d.defaclrole = current_user::regrole and d.defaclnamespace = 'public'::regnamespace
+              and g.rolname <> current_user""")
+        assert set(restored) == {(k, r) for k in "rSf" for r in ("anon", "authenticated", "service_role")}
         with target.connect(autocommit=False) as conn:
             for file in SQL_FILES:
                 conn.execute(sql_text(file))
         assert target.admin("select count(*) from public.permissions")[0][0] > 0
     finally:
-        if not remote.ENABLED:
+        if not remote.RESET:
+            remote.forget(name)
             Db("postgres").admin(f"drop database {name} with (force)")

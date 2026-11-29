@@ -1,6 +1,12 @@
 """Execução da suíte num projeto Supabase **descartável**.
 
-Apaga o modelo inteiro antes de cada teste. Só liga quando todas as travas conferem:
+Dois modos (BORTYS_REMOTE_MODE):
+
+- `reset` (padrão): usa o banco `postgres` do projeto e apaga o modelo inteiro antes de cada teste.
+  Reproduz instalação, reversão e privilégios no banco real; lento.
+- `clone`: cria um banco molde no mesmo servidor e clona um por teste. Serve à suíte completa.
+
+Só liga quando todas as travas conferem:
 
 - BORTYS_REMOTE=1 e BORTYS_REMOTE_REF=<referência do projeto>;
 - o usuário da conexão (pooler de sessão) termina com `.<referência>`;
@@ -19,6 +25,8 @@ import os
 import threading
 
 ENABLED = os.environ.get("BORTYS_REMOTE") == "1"
+CLONE = ENABLED and os.environ.get("BORTYS_REMOTE_MODE") == "clone"
+RESET = ENABLED and not CLONE
 _local = threading.local()
 _checked = set()
 
@@ -42,15 +50,30 @@ def check(db):
 
 @contextlib.contextmanager
 def reused(db):
-    """Uma conexão por linha de execução; descartada se ficar em estado ruim."""
-    conn = getattr(_local, "conn", None)
+    """Uma conexão por banco e linha de execução; descartada se ficar em estado ruim."""
+    cache = _local.__dict__.setdefault("conns", {})
+    conn = cache.get(db.name)
     if conn is None or conn.closed or conn.broken:
-        conn = _local.conn = db.connect()
+        conn = cache[db.name] = db.connect()
     try:
         yield conn
     finally:
         if conn.broken or conn.info.transaction_status != 0:
             conn.close()
+
+
+def forget(name):
+    conn = _local.__dict__.setdefault("conns", {}).pop(name, None)
+    if conn is not None:
+        conn.close()
+
+
+def seal(root, name):
+    """Fecha o molde para conexões (o pool as reabriria e impediria a clonagem)."""
+    forget(name)
+    root.admin(f"alter database {name} with allow_connections false")
+    root.admin("""select pg_terminate_backend(pid) from pg_stat_activity
+                  where datname = %s and usename = current_user""", [name])
 
 
 def wipe(db, down_sql):

@@ -34,3 +34,7 @@ end $$;
 
 drop schema if exists app cascade;
 alter default privileges grant execute on functions to public;
+-- devolve os privilégios padrão de um projeto Supabase
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
