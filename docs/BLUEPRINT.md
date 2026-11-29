@@ -1154,3 +1154,134 @@ Incorporar à arquitetura, como capacidades compostas e compartilhadas:
 Não criar silos: reutilizar Core, ledger, Context Graph, Customer Channel, Booking, Billing/Payments, Growth, Workforce e Connect. Regras de preço, cobrança, cancelamento e remuneração devem ser versionadas e auditáveis. Recursos de alto impacto financeiro exigem confirmação, idempotência e reconciliação.
 
 A precificação dinâmica deve começar como recomendação controlada pela empresa. Prioridade em lista de espera deve ser configurável e transparente, sem presumir que maior valor sempre deve prevalecer. A IA não pode efetuar cobranças ou alterar reservas sem autorização e confirmação adequadas.
+
+
+## 31. Process Studio, Context Graph e configuração operacional avançada
+
+**Origem:** auditoria competitiva de Zoho One, HubSpot, Bitrix24 e Odoo, registrada em `docs/COMPETITIVE_AUDIT.md`, seção 12.
+
+**Objetivo:** permitir que uma empresa adapte processos, telas, dados e regras à sua operação sem depender de desenvolvimento sob demanda para cada alteração, preservando o Core universal, a segurança multi-tenant e a consistência entre módulos.
+
+### 31.1 Context Graph e Schema Registry
+
+O Context Graph será a representação tipada das entidades e relações de negócio que conectam a operação e o relacionamento com o consumidor.
+
+Deve suportar:
+- entidades canônicas: pessoa, organização, tenant, grupo econômico, empresa legal, unidade, equipe, profissional, serviço, produto, ativo, contrato, assinatura, reserva, pedido, atendimento, pagamento, tarefa e execução;
+- relações tipadas com cardinalidade, papel, validade temporal, origem e estado;
+- entidades e campos de extensão quando o domínio realmente exigir;
+- associação de registros sem duplicar a mesma informação em objetos paralelos;
+- proveniência de dados: sistema de origem, autor, regra de transformação, data de sincronização e histórico;
+- autorização contextual em leitura, escrita, busca, exportação, automação e uso pela IA.
+
+O Schema Registry mantém versões, compatibilidade, migrações e dependências. Antes de criar um objeto ou campo, o sistema deve recomendar reutilização de estrutura existente e identificar risco de redundância. Extensões não podem alterar a segurança nem redefinir entidades centrais sem governança.
+
+### 31.2 Bortys Process Studio
+
+Construtor visual de processos sobre entidades e capacidades nativas, não um construtor de aplicações isoladas sem integração.
+
+Elementos configuráveis:
+- gatilhos por evento, estado, prazo, condição, entrada de canal e webhook;
+- estados, transições, pré-condições e pós-condições;
+- responsáveis, grupos, filas, prioridade, SLA e escalonamento;
+- formulários, campos obrigatórios, validações e documentos;
+- ações nativas: criar tarefa, solicitar aprovação, notificar, atribuir, gerar documento, atualizar estado, iniciar cobrança autorizada ou acionar conector;
+- ramificações, condições, temporizadores, espera, retry e tratamento de exceções;
+- histórico de execução, versão da regra, dados de entrada e resultado.
+
+Processos devem ser versionados. Uma alteração publicada não modifica silenciosamente execuções históricas nem contratos já iniciados. Deve existir política de migração para instâncias em andamento.
+
+### 31.3 App Composer e In-context Studio
+
+Permitir personalizar no contexto da operação:
+- formulários e páginas de registro;
+- listas, filtros, views e quadros;
+- dashboards por papel;
+- páginas de portal e áreas do cliente;
+- botões e ações disponíveis;
+- modelos de documentos e relatórios;
+- nomenclaturas, campos, seções e instruções.
+
+As configurações reutilizam componentes, design system, entidades, permissões e APIs Bortys. Não permitir HTML/JavaScript arbitrário nem acesso direto ao banco por usuários finais. Extensões de código, quando justificadas, devem usar SDK/API versionados, sandbox e revisão.
+
+### 31.4 Approval Engine
+
+Aprovações devem ser uma capacidade transversal, acionável por valor, risco, tipo de operação, unidade, centro de custo, papel ou regra.
+
+Requisitos:
+- aprovadores individuais ou grupos;
+- etapas sequenciais ou paralelas;
+- substituição/delegação com período e trilha;
+- segregação de funções e prevenção de autoaprovação quando exigido;
+- prazo, lembrete, escalonamento, rejeição e solicitação de correção;
+- evidência da versão dos dados e política aprovada;
+- confirmação final antes de ações financeiras ou irreversíveis.
+
+Aplicações: descontos acima de limite, compras, despesas, reembolsos, alteração de contrato, publicação, concessão de crédito, ajuste de comissão e operações intercompany.
+
+### 31.5 Automation Runtime e governança de execução
+
+Toda automação deve ser executada por runtime controlado, com:
+- idempotência e chave de execução;
+- prevenção de loops e limite de encadeamento;
+- limites por tenant, processo e janela de tempo;
+- retry com backoff e dead-letter;
+- transactional outbox para eventos que acompanham transações;
+- sandbox de teste e simulação com dados mascarados;
+- versionamento, publicação, pausa, rollback e histórico;
+- trilha de auditoria e observabilidade por execução;
+- segregação entre ações de leitura e escrita;
+- confirmação humana para ações sensíveis;
+- política de timeout, orçamento e circuit breaker para conectores e IA.
+
+Nenhum processo configurável pode contornar RLS, RBAC/ABAC, entitlements, limites de plano ou validação no servidor.
+
+### 31.6 Sync Policy Manager e proveniência
+
+Cada integração define fonte de verdade por entidade, campo ou operação, direção, frequência, mapeamento, filtros, precedência, resolução de conflito, política de exclusão, retenção e reconciliação.
+
+A sincronização de registros não implica sincronização automática de relações. Associações, dependências e integridade referencial devem ter mapeamento próprio e testes. O sistema deve exibir proveniência e divergências, sem sobrescrever silenciosamente dados de maior autoridade.
+
+### 31.7 Universal Work Item e Operations Board
+
+Tarefas, solicitações, aprovações, incidentes, pendências e atividades compartilham um contrato operacional comum, preservando tipos e regras específicos.
+
+Campos essenciais: tipo, origem, entidade relacionada, estado, responsável, equipe/fila, prioridade, prazo, SLA, evidências, dependências e histórico. As mesmas instâncias devem poder ser vistas em lista, Kanban, calendário e linha do tempo, sem duplicação de registros.
+
+Distribuição deve considerar competência, disponibilidade, unidade, território, turno, carga de trabalho e regras de negócio. Métricas de equipe precisam considerar qualidade e complexidade, não apenas volume bruto.
+
+### 31.8 Hierarquia organizacional e operações intercompany
+
+Distinguir explicitamente:
+- tenant Bortys (fronteira de isolamento e cobrança);
+- grupo econômico (relação empresarial autorizada);
+- empresa legal (identidade jurídica e contexto fiscal);
+- unidade operacional;
+- equipe e centro de responsabilidade.
+
+Compartilhamento de catálogo, contatos, profissionais e benefícios deve ser explícito e granular. Financeiro, contratos, dados pessoais e documentos permanecem segregados por padrão. Operações intercompany exigem contrapartidas, autorização, reconciliação e trilha de auditoria. Acesso multiempresa não equivale a isolamento multi-tenant.
+
+### 31.9 Data Quality Workbench e impacto de mudanças
+
+Ferramentas de migração e manutenção devem oferecer:
+- prévia de importação e mapeamento;
+- validação, normalização e deduplicação;
+- detecção de registros sem correspondência;
+- relatório de conflitos e relações não resolvidas;
+- reconciliação antes/depois;
+- histórico e rollback quando tecnicamente possível;
+- análise de impacto de alterações de schema, campos, processos e permissões sobre telas, relatórios, automações e integrações.
+
+### 31.10 SDK e ecossistema de extensões
+
+A evolução do ecossistema deve incluir APIs e eventos versionados, documentação, sandbox, credenciais por escopo, quotas, testes de compatibilidade, revisão de segurança, assinatura de artefatos, ciclo de vida, desinstalação e rollback. Componentes open-source podem ser incorporados após avaliação de licença, manutenção e segurança, mantendo a experiência, os contratos e a governança sob controle da Bortys.
+
+### 31.11 Priorização
+
+- **P0 estrutural:** Context Graph, Schema Registry, versionamento de processos, autorização contextual, Automation Runtime, Sync Policy Manager e hierarquia organizacional.
+- **P1 de produto:** Process Studio visual, App Composer, Approval Engine, Universal Work Item, Operations Board, Data Quality Workbench e análise de impacto.
+- **P2 de ecossistema:** SDK avançado, marketplace de extensões, biblioteca de processos e BI/datasets avançados.
+
+P0 significa especificar contratos e decisões antes de congelar a fundação, não implementar toda a capacidade antes do MVP. A entrega será incremental e guiada por pilotos.
+
+**Critério de superioridade:** um administrador de negócio deve conseguir configurar e publicar um fluxo real com validação, permissões, simulação e rastreabilidade sem código; um desenvolvedor deve conseguir estendê-lo sem quebrar isolamento, contratos ou upgrade; e a empresa deve demonstrar redução do tempo de implantação e do retrabalho.
