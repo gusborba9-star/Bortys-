@@ -1447,3 +1447,208 @@ Protocolos A2A ou equivalentes poderão ser avaliados para interoperabilidade; n
 P0 representa contratos e decisões estruturais a especificar antes de congelar a fundação. A implementação será incremental, por fluxos reais e pilotos.
 
 **Critério de superioridade:** processos longos devem retomar após falha, tarefas humanas devem ser concluídas uma única vez, eventos devem ser reprocessáveis sem duplicar efeitos, configurações devem ser promovidas entre ambientes com segurança e integrações devem ter proveniência e reconciliação. A Bortys só poderá declarar essa capacidade entregue após testes e operação comprovada.
+
+## 33. Arquitetura SaaS escalável, isolamento adaptável e integração híbrida confiável
+
+**Escopo:** padrões arquiteturais observados em AWS, Microsoft Azure e Google Cloud. A análise extrai princípios aplicáveis à Bortys; não determina adoção de um provedor específico nem implica implementação concluída.
+
+### 33.1 Princípio: uma plataforma, múltiplas células operacionais
+
+A Bortys manterá um produto, um modelo de governança, um ciclo de vida de tenant e uma base de código. A infraestrutura poderá ser organizada em células ou *deployment stamps* independentes, cada uma atendendo um conjunto de tenants ou um tenant Enterprise.
+
+Cada célula deverá ter limites explícitos de capacidade, região, versão, dependências, política de atualização e recuperação. A camada de controle mantém o registro de tenants, planos, direitos, localização lógica, célula atribuída, configuração e estado operacional. A camada de execução atende requisições e processos dentro dos limites autorizados.
+
+A arquitetura não deve começar com muitas células nem com microserviços distribuídos por antecipação. Primeiro devem existir contratos, métricas e critérios de extração. A criação de novas células será motivada por limites mensuráveis de capacidade, isolamento, residência de dados, ruído entre tenants, recuperação ou requisitos contratuais.
+
+### 33.2 Tenant Isolation & Placement Engine
+
+O isolamento é um espectro aplicável por camada, e não uma escolha binária para toda a plataforma.
+
+Modelos suportados conceitualmente:
+- **Pool:** aplicação e dados compartilhados com isolamento lógico rigoroso.
+- **Bridge:** aplicação compartilhada com separação adicional por schema, banco, namespace ou componente.
+- **Silo:** recursos dedicados a um tenant, grupo econômico ou carga específica.
+- **Híbrido por componente:** combinações diferentes para dados, processamento, arquivos, chaves, conectores e serviços.
+
+O Tenant Isolation & Placement Engine deverá manter:
+- política de isolamento por tenant, módulo e classe de dado;
+- mapeamento tenant → célula/região/recursos;
+- critérios de elegibilidade e migração entre modelos;
+- limites de capacidade e proteção contra noisy neighbor;
+- quotas, rate limits e budgets por tenant;
+- criptografia e gestão de chaves conforme plano/contrato;
+- provisionamento e desprovisionamento automatizados;
+- verificação de isolamento antes e depois de migrações;
+- trilha auditável de mudanças de placement.
+
+**Regra:** o cliente pode receber isolamento mais forte sem receber um fork do produto. A mesma experiência de onboarding, administração, suporte, observabilidade e atualização deve cobrir os modelos de implantação.
+
+A opção de infraestrutura dedicada não será oferecida como promessa comercial até existir automação, monitoramento, recuperação, atualização e suporte para operá-la com segurança.
+
+### 33.3 Control Plane e Data/Execution Plane
+
+Separar responsabilidades:
+
+**Control Plane**
+- cadastro e ciclo de vida de tenants;
+- planos, direitos, políticas e quotas;
+- provisionamento e placement;
+- catálogo de células, regiões e capacidades;
+- gestão de versões e rollout;
+- políticas de segurança e conectores;
+- inventário de dependências e estado de saúde;
+- medição de consumo e custo por tenant.
+
+**Data/Execution Plane**
+- APIs e interfaces;
+- dados operacionais e transacionais;
+- workflows e automações;
+- eventos e filas;
+- execução de conectores;
+- sincronização e processamento;
+- arquivos e dados do cliente.
+
+A falha do Control Plane não deve interromper desnecessariamente operações já autorizadas no Data Plane. O desenho precisa definir quais políticas podem operar com cache seguro, por quanto tempo e sob quais limites, sem permitir expansão de privilégios durante indisponibilidade.
+
+### 33.4 Deployment Stamps, células e rollout progressivo
+
+Uma célula é um conjunto operacional independente, com capacidade delimitada e telemetria própria. Pode atender vários tenants ou um tenant dedicado. O sistema deverá permitir:
+- implantação e atualização independentes;
+- distribuição gradual por anéis de rollout;
+- feature flags por tenant/célula;
+- canary e validação automatizada;
+- rollback de aplicação e configuração;
+- migração planejada de tenants entre células;
+- limites de blast radius;
+- testes de recuperação e failover;
+- compatibilidade de versões de schemas, eventos e conectores.
+
+Não criar uma célula por cliente por padrão. O custo operacional de cada modelo deve ser medido e refletido no plano comercial.
+
+### 33.5 Bortys Connect — Hybrid Agent Runtime
+
+O Local Connector Agent evolui para um runtime controlado de integração, não para um agente de acesso remoto irrestrito.
+
+Requisitos:
+1. Identidade criptográfica própria por instalação, registro, rotação e revogação.
+2. Comunicação outbound criptografada; nenhuma porta de entrada pública deve ser requisito padrão.
+3. Pareamento explícito com tenant, unidade, ambiente e conector.
+4. Manifesto declarativo de capacidades, permissões, dependências e versões.
+5. Adaptadores executados em sandbox ou processo isolado, conforme risco.
+6. Separação entre operações de leitura, escrita e execução administrativa.
+7. Cofre/armazenamento protegido de credenciais, sem exposição em logs ou interface.
+8. Buffer local limitado, criptografado e com política de expiração.
+9. Checkpoints, cursor de CDC, retomada, deduplicação e reprocessamento.
+10. Atualizações assinadas, compatibilidade de versão, rollback e política de suporte.
+11. Telemetria de saúde, atraso de sincronização, falhas, consumo e versão.
+12. Controle de recursos, concorrência, backpressure e circuit breaker.
+13. Revogação remota e desligamento seguro.
+14. Auditoria de comandos, consultas, registros lidos/alterados e identidade solicitante.
+15. Modo degradado explícito: informar quais operações continuam, ficam enfileiradas ou são bloqueadas durante desconexão.
+
+O agente não poderá executar shell arbitrário por padrão. Operações administrativas exigem capacidade separada, escopo específico, aprovação e evidência.
+
+### 33.6 Conectividade por capacidade e não por marca
+
+O Registry de conectores deverá descrever capacidades reais do sistema externo, não apenas seu nome comercial.
+
+Cada conector declara:
+- entidades e operações suportadas;
+- leitura, escrita, streaming e CDC disponíveis;
+- autenticação e escopos;
+- limites, paginação e rate limits;
+- semântica de exclusão e atualização;
+- ordenação e garantias de entrega;
+- campos obrigatórios e opcionais;
+- limites conhecidos e incompatibilidades;
+- versões testadas;
+- origem e proveniência;
+- estratégia de reconciliação;
+- nível de confiança e status de certificação.
+
+A Unified API Layer não pode fingir equivalência funcional entre fornecedores. Capacidades ausentes ou parciais devem permanecer explícitas.
+
+### 33.7 Data Synchronization & Reconciliation
+
+Toda sincronização precisa definir fonte de verdade por entidade e, quando necessário, por campo ou operação.
+
+Contratos mínimos:
+- direção: inbound, outbound ou bidirecional com regras explícitas;
+- frequência e latência esperada;
+- cursor/checkpoint;
+- idempotency key;
+- versão de schema;
+- ordenação por agregado quando necessária;
+- resolução de conflito;
+- tombstones e exclusão;
+- retenção e replay;
+- dead-letter e política de retry;
+- reconciliação periódica;
+- métricas de atraso, divergência e completude.
+
+CDC é mecanismo de captura de alterações, não uma política de sincronização completa. A Bortys precisa mapear, validar, autorizar, deduplicar e reconciliar o que recebe. Quando CDC não estiver disponível, priorizar API/webhook, polling incremental e arquivos; RPA permanece último recurso.
+
+### 33.8 Reliable Event Delivery — Outbox, Inbox e idempotência
+
+Toda operação que grava estado de negócio e precisa publicar evento deve usar Transactional Outbox ou mecanismo equivalente que preserve atomicidade entre a alteração e o registro do evento.
+
+O padrão transversal inclui:
+- outbox gravada na mesma transação do estado de negócio;
+- relay assíncrono com retry e backoff;
+- identificador estável do evento;
+- consumidores idempotentes com Inbox/deduplicação;
+- sequência por agregado quando a ordem for requisito;
+- dead-letter com motivo e contexto;
+- replay controlado e auditável;
+- retenção e política de limpeza;
+- observabilidade de idade da fila, tentativas e eventos bloqueados;
+- reconciliação entre estado de negócio e eventos pendentes.
+
+Não prometer exactly-once end-to-end. O contrato padrão será entrega pelo menos uma vez, deduplicação e efeitos idempotentes. Operações síncronas críticas continuam exigindo confirmação transacional no serviço responsável; eventos não substituem essa confirmação.
+
+### 33.9 Observability, SLO e FinOps por tenant
+
+A observabilidade precisa permitir responder: qual cliente foi afetado, qual operação falhou, qual sistema externo está atrasado, quanto custa servir esse tenant e qual ação recupera o fluxo.
+
+Dimensões mínimas:
+- tenant, unidade, célula, módulo e ambiente;
+- request/trace/correlation ID;
+- usuário e identidade técnica efetiva;
+- conector, fornecedor e versão;
+- workflow, evento e execução;
+- latência, erro, retry, fila e atraso;
+- custo de infraestrutura, armazenamento, IA e integrações;
+- consumo de quotas e créditos;
+- origem e classificação de dados.
+
+Criar SLOs por capacidade crítica: disponibilidade de API, sucesso de reserva, atraso de sincronização, entrega de notificações, conclusão de workflows e tempo de recuperação. Definir error budgets e alertas operacionais.
+
+FinOps deve apurar custo unitário por tenant, módulo, célula e operação, incluindo custo compartilhado alocado por critério documentado. Usar esses dados para detectar tenants com consumo anômalo, proteger margem e fundamentar planos Enterprise. Não expor custo interno sensível a outros tenants.
+
+### 33.10 Segurança e governança operacional
+
+- Identidade de workload separada da identidade humana solicitante.
+- Privilégio mínimo e credenciais de curta duração quando suportadas.
+- Segredos fora de código, logs, manifests públicos e arquivos exportados.
+- Segregação de ambientes e dados reais em desenvolvimento.
+- Políticas de região, residência e retenção.
+- Criptografia em trânsito e repouso; chaves dedicadas quando justificadas.
+- DLP e classificação de dados entre conectores, arquivos, IA e canais.
+- Inventário de dependências, SBOM e verificação de assinatura de artefatos.
+- Testes de isolamento e acesso negativo automatizados.
+- Plano de resposta a incidentes e revogação de agente/conector.
+- Backup, restauração e disaster recovery testados por célula.
+
+### 33.11 Decisões arquiteturais resultantes
+
+1. Manter aplicação modular e banco compartilhado como ponto de partida; não adotar microserviços ou células prematuramente.
+2. Projetar contratos de tenant placement e isolamento desde a fundação para permitir evolução Pool → Bridge → Silo.
+3. Separar Control Plane e Data/Execution Plane logicamente, mesmo que inicialmente compartilhem parte da infraestrutura.
+4. Tratar o agente local como runtime de conectores com identidade, capacidades, sandbox, checkpoints e revogação.
+5. Padronizar Outbox/Inbox, idempotência, replay e reconciliação para eventos e sincronizações.
+6. Medir custo e qualidade por tenant e capacidade antes de alterar planos ou infraestrutura.
+7. Preservar um único produto, base de código e governança entre modelos de hospedagem.
+8. Adotar serviços cloud gerenciados quando reduzirem custo e risco, sem tornar contratos internos dependentes de APIs proprietárias irreversíveis.
+
+**Status:** especificação arquitetural proposta. Não representa implementação, certificação de segurança, capacidade de operar células dedicadas ou suporte comercial já disponível.
+
