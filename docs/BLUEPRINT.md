@@ -2195,3 +2195,213 @@ Primary evidence reviewed in this audit includes:
 - Public/institutional: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual ; https://www.gov.br/transferegov/pt-br/sobre/apis-integracao/sistemas-de-compras ; https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/interoperabilidade/conecta-gov.br ; https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/decreto/d10540.htm ; https://manual-integracao-assinatura-eletronica.servicos.gov.br/pt-br/latest/index.html
 
 **Audit status:** broad cross-market capability audit completed at product/category level using official product and technical documentation. This is not an exhaustive endpoint certification, pricing survey, customer-interview study or proof of demand. Detailed connector-level validation and implementation gates remain in Roadmap.
+
+
+## 38. Functional Superiority Audit — End-to-End Journeys and Acceptance Contracts
+
+### 38.1 Objective
+
+This section converts the market audit into functional contracts. The objective is to make Bortys demonstrably stronger in complete business journeys, not merely broader in menu count. The audit distinguishes:
+- **Market-proven pattern:** a capability documented by one or more market providers.
+- **Bortys specified:** a related capability or architecture already exists in this Blueprint.
+- **Gap to validate:** depth, lifecycle, exception handling, UX, integration or commercial proof still needs specification or testing.
+- **Not a delivery claim:** Blueprint coverage does not mean implemented, tested or commercially available.
+
+### 38.2 Service request-to-cash journey
+
+Market evidence:
+- Jobber distinguishes request, quote, job and visit; requests can collect custom fields, photos and measurements, and can be converted to assessment, quote or job.
+- Jobber models one-off and recurring jobs with multiple visits, including scheduled, anytime and unscheduled visits; completion can trigger a follow-up visit.
+- Client Hub enables quote approval, appointment visibility, invoice payment, receipts and new work requests.
+- ServiceTitan adds dispatch, crew management, equipment history, technician tracking, job costing, purchasing, inventory, timesheets, change orders and customer portal.
+
+Bortys decision:
+- Define separate but linked entities: Service Request, Assessment, Quote, Quote Revision, Contract/Authorization, Job/Work Order, Visit/Appointment, Assignment, Resource Reservation, Work Evidence, Change Order, Completion, Invoice and Warranty Case.
+- One Job may have multiple visits; one visit may have multiple assigned people/resources; one customer request may create multiple quote options; approved quote version is immutable evidence for execution.
+- Allow scheduled, date-only/anytime and unscheduled work. Do not force all field operations into a fixed calendar slot.
+- Completion must support partial completion, blocked work, rework, return visit and customer acceptance.
+- Change orders must preserve original scope, revised scope, price delta, approval identity and timestamp.
+- The customer channel must expose only permitted milestones, assigned arrival window, approved quote, invoice and evidence selected for customer visibility.
+- Costing must reconcile labor, materials, travel, subcontractor, commission, discount and overhead assumptions.
+
+Acceptance contract:
+1. Request can be submitted from public form, customer channel, internal staff or integration.
+2. Request intake supports conditional fields, attachments, address, site/property, preferred window, urgency and consent.
+3. Request may be qualified, rejected, merged, converted to assessment or quoted.
+4. Quote has version, line items, tax/discount treatment, expiry, optional alternatives and approval evidence.
+5. Approval creates a job from the accepted version without losing quote provenance.
+6. Job supports one-off/recurring schedules and multiple visits.
+7. Visit assignment validates skills, working hours, territory, equipment and resource conflicts.
+8. Field user can record arrival, start, pause, materials, photos, checklist, customer signature/approval and completion.
+9. Incomplete visit can generate a return visit without duplicating the parent job.
+10. Invoice/payment and follow-up are triggered only according to configured policy and authoritative transaction state.
+
+### 38.3 Appointment, capacity and waitlist journey
+
+Market evidence:
+- Vagaro and Mindbody document appointment booking, waitlists, deposits, cancellation/no-show policies, memberships and packages.
+- Jobber demonstrates that field-service work also needs date-only and unscheduled work, not only appointments.
+
+Bortys decision:
+- Keep appointment capacity and field-work capacity as compatible but distinct scheduling modes.
+- Model service duration, buffers, staff, rooms, equipment, location, skills, operating hours, travel/transition time, booking horizon and cancellation policy.
+- Waitlist is an allocation engine, not merely a text list: eligibility, requested windows, service compatibility, resource compatibility, priority, expiry and offer response must be explicit.
+- Support simultaneous offers only under a deterministic claim/lock mechanism; otherwise use ordered offers. Never let notification race create double booking.
+- Deposits and no-show fees are policy-controlled financial actions, not arbitrary manual penalties.
+
+Acceptance contract:
+1. Availability is computed from all required resources and buffers.
+2. Booking uses temporary hold, expiry, server-side revalidation and atomic confirmation.
+3. Duplicate submissions are idempotent.
+4. Cancellation/release returns capacity and evaluates eligible waitlist entries.
+5. Waitlist offer has TTL, response state, offer history and conflict-safe acceptance.
+6. Deposit/no-show policy records disclosure, customer acceptance, cancellation window and payment outcome.
+7. Time zone, daylight-saving transitions, recurring rules and resource-specific calendars are tested.
+
+### 38.4 Subscription, package, entitlement and commission journey
+
+Market evidence:
+- Trinks differentiates recurring subscription club from one-time package.
+- Subscription benefits can have quantity limits or unlimited use, monthly or fixed-date consumption periods, and item-level commission basis.
+- Commission by service differs from a shared commission pool. In pool mode, a percentage of subscription revenue is allocated and distributed by service points; Trinks exposes monthly closure and professional-level reporting.
+- Trinks documents lifecycle states including active, overdue, canceled with remaining consumption and ended.
+
+Bortys decision:
+- Separate Subscription Contract, Package Sale, Entitlement, Entitlement Balance, Consumption, Payment Obligation, Commission Accrual, Commission Pool and Payout Statement.
+- Entitlement must be governed independently from payment status: paid, overdue, suspended, canceled and remaining consumption can have policy-specific behavior.
+- Every consumption references customer, entitlement, service/product, unit, professional, appointment/job, timestamp and source transaction.
+- Commission rules are versioned and applied to the relevant service event; historical calculation must not change when an administrator edits future rules.
+- Support individual commission, team split, assistant participation, pooled allocation and fixed/variable bonus as different calculation strategies.
+- Close periods with immutable calculation snapshots and controlled adjustments.
+
+Acceptance contract:
+1. One-time package and recurring subscription have different commercial lifecycle.
+2. Entitlement has balance, validity, scope, unit, limits, eligible services/products/locations and transferability policy.
+3. Consumption is atomic and cannot overdraw unless explicit policy allows it.
+4. Failed/canceled service can reverse or compensate consumption according to policy.
+5. Delinquency changes entitlement availability only according to the published contract.
+6. Commission statement shows formula version, source revenue, eligible service, points/weights, participants, deductions and adjustment history.
+7. Period close locks the calculation snapshot; correction creates a traceable adjustment.
+
+### 38.5 Payment, split and settlement journey
+
+Market evidence:
+- Asaas distinguishes payment confirmed from funds available/received.
+- Payment lifecycle includes authorization, capture, confirmation, receipt, overdue, refund, partial refund, chargeback and dispute.
+- Split has separate divergence, cancellation and settlement events; a split divergence may block funds and require correction within a limited period.
+- Asaas webhook delivery is at least once; event IDs must be used for idempotency.
+
+Bortys decision:
+- Separate Commercial Order, Payment Intent/Charge, Provider Transaction, Settlement, Recipient Allocation, Refund, Dispute and Reconciliation Case.
+- Keep provider raw event, normalized event and resulting domain transition.
+- Unknown event types are stored and quarantined for safe handling, not discarded.
+- Financial state transition requires a valid transition rule and evidence; do not infer settlement from payment confirmation.
+- Split allocations are recipient-specific, with expected amount, fee basis, net amount, provider status, settlement timestamp and reconciliation difference.
+- Refund/chargeback must trace back to original transaction and affect entitlements, commissions, marketplace balances and accounting export under explicit policy.
+
+Acceptance contract:
+1. Webhook signature/authentication is validated before processing.
+2. Durable inbox persists payload before acknowledging delivery.
+3. Duplicate event ID produces no duplicate financial mutation.
+4. Event processing is replayable and observable.
+5. Payment confirmation and available balance are separate states.
+6. Split divergence creates an actionable case with deadline and owner.
+7. Recipient settlement requires provider evidence.
+8. Daily/periodic reconciliation detects missing, delayed, duplicate and mismatched events.
+9. Manual adjustments require role, reason, evidence and immutable audit.
+
+### 38.6 Customer engagement, support and recovery journey
+
+Market evidence:
+- Intercom combines AI agent with human inbox, tickets, workflows, omnichannel, help center, reporting and outbound messaging.
+- Fin supports training, testing, deployment, analysis and human handoff, and reports deflection, resolution and customer-experience indicators.
+- RD Station CRM webhooks send a provider-defined immutable payload when configured events occur; custom webhook payload shaping is not available in that documented flow.
+
+Bortys decision:
+- Distinguish marketing campaign, sales conversation, support conversation, ticket, service request and recovery opportunity, while linking them through shared customer context.
+- Model consent and contact preferences by person, channel, purpose and jurisdiction.
+- Ticket lifecycle includes classification, queue, owner, SLA clock, priority, status, escalation, linked entity, resolution code and reopen reason.
+- Recovery engine identifies abandoned quote, missed call, canceled appointment, failed renewal, inactive customer and overdue payment; every recommendation includes source event, eligibility and suppression check.
+- AI agent must have test sets, versioned instructions/tools, confidence/permission checks, human handoff, transcript/action audit and resolution-quality reporting.
+- Outbound AI actions are constrained by customer consent, channel policy, rate limit, frequency cap and business hours.
+
+Acceptance contract:
+1. Conversation and ticket can link to customer, order, quote, booking, job and subscription.
+2. Ticket routing supports skill/queue, availability, priority and SLA.
+3. Escalation preserves full context and avoids duplicate customer requests.
+4. Campaign suppression checks opt-out, channel consent and recent contact frequency.
+5. Recovery action is idempotent and stops after conversion, opt-out or invalid state.
+6. AI resolution metrics distinguish answer, assisted resolution, full resolution, deflection and handoff.
+7. Customer feedback and reopen rate feed quality evaluation.
+
+### 38.7 Marketplace and commerce journey
+
+Market evidence:
+- VTEX OMS describes multiple order flows and integration with ERP/back office.
+- WooCommerce and Mercado Livre rely on event notifications/webhooks; Mercado Livre explicitly requires HTTPS and origin validation to protect webhook endpoints.
+- GetNinjas uses request/lead distribution and quote negotiation rather than mandatory immediate checkout.
+
+Bortys decision:
+- Provide three transaction modes: direct purchase, capacity-backed reservation and quote/lead negotiation.
+- Product catalog and service catalog share discoverability but retain different pricing, stock, fulfillment and availability semantics.
+- Marketplace seller identity, catalog ownership, inventory source, offer eligibility, sponsored ranking, dispute, cancellation, refund and commission must be explicit.
+- Order lifecycle and service-job lifecycle are linked but not collapsed into one status field.
+- External marketplace event ingestion uses source validation, idempotency, replay and reconciliation.
+
+Acceptance contract:
+1. Search result distinguishes available-to-buy, request-only and bookable offers.
+2. Direct purchase validates stock/price and reserves inventory atomically.
+3. Reservation uses capacity holds and conflict-safe confirmation.
+4. Quote request supports seller eligibility, offer limits, expiry and negotiation history.
+5. Seller order updates are reconciled with source system.
+6. Sponsored ranking is labeled and does not silently override relevance.
+7. Cancellation, refund, dispute and seller suspension have auditable workflows.
+
+### 38.8 Workforce and domain extensions
+
+Market evidence:
+- Factorial API supports employee/organization, time tracking, attendance, leave/absence, payroll variables, recruitment and finance.
+- Its payroll integration separates employee lifecycle, approved absences and variable pay inputs from the external payroll engine's calculation and payslip outputs.
+- TOTVS Protheus documentation states that standard APIs may not cover every customer requirement; custom REST development can be required.
+
+Bortys decision:
+- Workforce core owns assignment, skills, availability, task/work evidence and operational time references.
+- Specialist HR/payroll remains authoritative for statutory payroll calculations, labor events and eSocial unless a dedicated compliance program is approved.
+- Connector capability is per operation, not per product label: a vendor may support read for one object, write for another and no events for a third.
+- Vertical extensions preserve domain invariants (clinical, education, construction, real estate, logistics) without contaminating universal primitives.
+
+### 38.9 AI agent build-test-operate lifecycle
+
+Market evidence:
+- Microsoft Copilot Studio combines agent/workflow authoring, tools, human review, testing/evaluation, analytics, administration and cost management.
+- Microsoft documentation recommends environment separation, RBAC, data policies, gated releases, evaluation strategy, ALM, transcript review and consumption controls.
+- Intercom documents test and analysis cycles for its AI agent.
+
+Bortys decision:
+- Bortys Assistant requires a lifecycle: Draft → Configured → Tested → Approved → Published → Monitored → Suspended/Retired.
+- Each agent version pins model, prompt, knowledge sources, tools, policies, channel, limits and evaluation suite.
+- Tool authorization is separate from conversational access; service layer validates actor, tenant, resource, action and current state.
+- Production release requires regression evaluation, permission tests, abuse tests, cost budgets, fallback and rollback.
+- Agent inventory records owner, business purpose, data classification, connected tools, audiences, cost center and review date.
+
+### 38.10 Bortys superiority principles
+
+Bortys should aim to outperform competitors through:
+1. Cross-domain continuity: one customer and transaction context across discovery, contracting, execution, payment and aftercare.
+2. Operational completeness: explicit lifecycle, exception and recovery handling rather than a collection of disconnected screens.
+3. Customer participation: a self-service channel that allows approvals, requests, status, payments, evidence and follow-up without requiring app installation.
+4. Integration neutrality: use Bortys as primary, connected or hybrid system without forced replacement.
+5. Governed intelligence: AI can act through approved tools, with evaluation, traceability and rollback.
+6. Transparent economics: profitability, commissions, entitlements and settlement reconcile to source evidence.
+7. Configurable without uncontrolled customization: versioned processes, policies, forms and presets with sandbox and impact analysis.
+
+### 38.11 Competitive boundaries
+
+- ServiceTitan's depth in field-service and trade operations is not matched by a generic work-order form; Bortys must validate resource scheduling, dispatch, job costing, equipment history, procurement and mobile field workflows before claiming comparable depth.
+- Jobber's client portal and quote-to-job-to-visit flow should be treated as minimum reference quality for service businesses, not a unique Bortys differentiator.
+- Trinks' subscription consumption and commission pool are deeper than a simple recurring payment flag; Bortys needs entitlement and calculation ledgers.
+- Intercom's agent quality lifecycle and service reporting are mature references; a generic AI chat does not constitute equivalent capability.
+- Asaas financial event granularity and split reconciliation require provider-specific adapters; a generic payment status field is insufficient.
+- Microsoft Copilot Studio's governance/evaluation lifecycle is a reference for agent operations; Bortys must implement equivalent controls before positioning its Assistant for enterprise-critical execution.
+
+**Status:** functional contracts specified at architecture level. Implementation, usability validation, automated acceptance tests and commercial superiority remain to be demonstrated.
