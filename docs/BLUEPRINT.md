@@ -1058,3 +1058,80 @@ Acompanhar por tenant, plano, canal, tarefa e modelo:
 - consumo anômalo, abuso e tentativas de esgotamento de franquia.
 
 **Princípio comercial:** vender capacidade de atendimento e execução operacional, não tokens ou chamadas de API. O preço deve cobrir o custo total de servir, manter margem e ser previsível para o cliente.
+
+
+## 30. Inteligência competitiva e capacidades de excelência de mercado
+
+**Objetivo:** incorporar padrões de produto já validados no mercado e aprofundá-los de forma integrada à arquitetura horizontal da Bortys, sem copiar interfaces, criar módulos redundantes ou ampliar o escopo sem retorno demonstrável.
+
+A análise detalhada está em `docs/COMPETITIVE_AUDIT.md`. A classificação deve permanecer explícita: coberto, parcial, lacuna ou integrar por fornecedor.
+
+### 30.1 Revenue & Retention Engine
+Compor Core, Customer Relationships, Growth, Billing/Payments e Customer Channel para suportar:
+- orçamento, proposta, pedido, checkout e pagamento;
+- depósitos, pré-pagamento, cobranças, recorrência e conciliação;
+- memberships, assinaturas, pacotes, créditos, gift cards e consumo parcial;
+- fidelidade, indicação, reativação e campanhas lifecycle;
+- atribuição de origem e medição de receita incremental.
+
+Regras de validade, saldo, consumo, estorno, reembolso, inadimplência e expiração devem ser transacionais, auditáveis e versionadas. Não criar um segundo CRM ou ledger paralelo.
+
+### 30.2 Booking & Capacity Intelligence
+Evoluir a agenda para contemplar:
+- profissionais, salas, equipamentos, equipes e demais recursos;
+- buffers, preparação, deslocamento, competências e restrições;
+- lista de espera com prioridades configuráveis, janelas de aceite e reoferta;
+- depósitos, pré-pagamento e políticas de cancelamento/no-show;
+- otimização de lacunas e capacidade, sempre subordinada às regras e preferências;
+- histórico de cancelamento/no-show com políticas transparentes e proporcionais.
+
+### 30.3 Service Delivery & Field Operations
+Capacidade modular para serviços externos:
+- despacho, atribuição, território, rota e janela de chegada;
+- checklist, fotos, documentos, materiais e despesas;
+- aceite/prova de execução pelo cliente;
+- aplicativo operacional mobile-first e modo offline com sincronização idempotente;
+- SLA, exceções, reatribuição e rastreabilidade.
+
+### 30.4 Customer Service Management
+Evoluir atendimento conversacional para gestão de serviço:
+- tickets, filas, categorias, prioridade, SLA e escalonamento;
+- contexto do cliente, histórico e próxima ação;
+- base de conhecimento pública/privada;
+- autosserviço para acompanhar, alterar ou cancelar solicitações;
+- transferência humano/IA e análise de resolução, reabertura e satisfação.
+
+### 30.5 Financial Operations & Reconciliation
+Aprofundar o financeiro operacional com:
+- contas a receber/pagar, fluxo de caixa e cobrança;
+- conciliação de PSPs, Pix, taxas, estornos e recebíveis;
+- fechamento de caixa e visão de margem por serviço, produto, equipe e unidade;
+- integração com sistemas bancários, contábeis e fiscais;
+- separação clara entre controle gerencial e escrituração/obrigações legais.
+
+### 30.6 Business Intelligence & Decision Support
+Evoluir analytics para coortes, retenção, LTV, margem, CAC/ROI, ocupação, produtividade, previsão de caixa/demanda e alertas acionáveis com explicação, impacto estimado e próxima ação. Benchmarks só poderão usar dados agregados e protegidos contra reidentificação, com base legal e governança adequadas.
+
+### 30.7 Onboarding & Adoption Engine
+Tratar implantação como capacidade de produto:
+- configuração guiada e presets por atividade;
+- importação com mapeamento, prévia, deduplicação, validação e relatório de erros;
+- migração assistida e rollback;
+- checklist de ativação, treinamento contextual e health score;
+- métricas de time-to-value, ativação e adoção por capacidade.
+
+### 30.8 Extensibility & Ecosystem
+Evoluir Connect e extensibilidade com catálogo de conectores/extensões, contratos e SDKs versionados, compatibilidade declarada, sandbox, revisão de segurança, permissões, auditoria, parceiros de implantação e low-code controlado. Não permitir código arbitrário ou bypass de isolamento pelo tenant.
+
+### 30.9 Prioridade e regra de escopo
+- P0: especificar contratos de agenda avançada, lista de espera, no-show/cancelamento, checkout básico, ledger financeiro, migração/importação, busca global e aceites antes de congelar o Core operacional.
+- P1: memberships, pacotes, créditos, gift cards, fidelidade/indicação, lifecycle marketing, conciliação, comissões, tickets/SLA, analytics de coorte/margem e onboarding assistido.
+- P1 por segmento: Field Service, estoque avançado, compras/fornecedores e roteirização, ativados por módulos/presets.
+- P2: marketplace de extensões, low-code avançado, benchmarking e otimização preditiva.
+
+P0 significa especificar e proteger decisões estruturais, não implementar todo o escopo antes do MVP. Cada entrega exige problema validado, jornada, regras, exceções, permissões, métrica, custo de servir e gate de qualidade.
+
+### 30.10 Métricas de excelência
+Receita recuperada; conversão e recompra; churn e LTV; ocupação e receita por hora disponível; margem por serviço/equipe/unidade; redução de no-show; tempo de ativação e migração; resolução no primeiro contato; cumprimento de SLA; conciliação automática; retrabalho e erros; adoção e resultado de recomendações.
+
+**Princípio:** incorporar o que o mercado já provou que precisa, executar com profundidade e integração superiores e validar o ganho em operações reais. Não confundir amplitude de catálogo com excelência de produto.
