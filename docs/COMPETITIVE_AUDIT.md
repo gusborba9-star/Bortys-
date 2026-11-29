@@ -1254,3 +1254,277 @@ Este ranking é de prioridade de investigação, não ordem definitiva de desenv
 - RNDS Integração: https://fhir.saude.gov.br/pt-BR/integracao.html
 
 **Limite desta rodada:** Shopify, VTEX, Mercado Livre, Microsoft Graph, bancos/Open Finance, SEI, SIAFIC, plataformas de RH/folha, assinatura digital e fornecedores verticais foram identificados como alvos de aprofundamento, mas não foram auditados em nível de endpoint nesta rodada. Permanecem na fila, sem status de integração validada.
+
+
+## 18. Broad Market Audit — Eight Ecosystems and Adjacent Verticals
+
+### 18.1 Scope and method
+
+This audit broadens the competitive perimeter beyond ERP and CRM. It examines eight connected ecosystems relevant to Bortys: (1) ERP/business suites; (2) CRM, marketing and customer service; (3) vertical service operations and workforce; (4) commerce and marketplaces; (5) payments, finance and settlement; (6) integration/automation; (7) AI agents; (8) public-sector/institutional interoperability. Adjacent verticals include education, construction, real estate, logistics, healthcare, HR and digital signatures.
+
+Evidence priority: official product pages, developer documentation, technical manuals and legislation. Vendor marketing claims are identified as vendor claims and are not treated as independent performance evidence. This is a category-level functional audit, not a full endpoint-by-endpoint certification or customer research study.
+
+### 18.2 ERP and enterprise suites
+
+**Reference vendors:** Zoho One, Odoo, Bitrix24, HubSpot, TOTVS and Senior.
+
+**Observed patterns**
+- Broad suites integrate CRM, finance, sales, inventory, HR, collaboration, automation and analytics.
+- Odoo emphasizes modular apps and configurable business objects.
+- Zoho One emphasizes cross-application suite coverage.
+- Bitrix24 combines CRM, tasks, communications, collaboration and automation.
+- TOTVS and Senior provide deeper Brazilian ERP, fiscal, HCM, logistics and sector-specific capabilities.
+- TOTVS Protheus exposes standard APIs, but official guidance notes that standard APIs may not cover every customer requirement; custom REST/AdvPL work can be necessary.
+
+**Bortys implication**
+- Shared core identity, customer, catalog, transaction, finance references and work lifecycle are essential.
+- Preserve system-of-record selection per entity/field and connected/hybrid adoption.
+- Do not claim to replace accounting, tax, payroll or deep ERP functions before parity and compliance are proven.
+
+Sources:
+- https://www.zoho.com/one/
+- https://www.odoo.com/
+- https://www.bitrix24.com/
+- https://www.totvs.com/
+- https://www.senior.com.br/produtos-e-segmentos
+- https://centraldeatendimento.totvs.com/hc/pt-br/articles/56892113025043-Cross-Segmento-Backoffice-Linha-Protheus-SIGACTB-API-Como-consultar-as-APIs-disponiveis-para-uso
+
+### 18.3 CRM, marketing and customer service
+
+**Reference vendors:** Salesforce, HubSpot, RD Station, Zendesk, Intercom/Fin, Freshworks and Movidesk.
+
+**Observed patterns**
+- CRM includes lead scoring, pipeline, tasks, automation, attribution, sales analytics and AI recommendations.
+- Service platforms combine omnichannel inbox, tickets, knowledge base, routing, SLAs, workflows, reporting and human handoff.
+- Intercom/Fin documents agent training, testing, deployment, performance analysis, multi-channel delivery and escalation.
+- RD Station documents AI-supported opportunity prioritization, activity capture, task suggestions, sales performance and API/webhook integration.
+
+**Bortys implication**
+- Separate engagement/campaigns, customer service/ticketing and conversion/recovery workflows while sharing customer context.
+- Measure resolution, quality, escalation, conversion, retention, response time and cost.
+- Ensure channel consent, suppression and communication policies are first-class objects.
+
+Sources:
+- https://www.rdstation.com/produtos/crm/
+- https://www.intercom.com/help/en/articles/7120684-fin-ai-agent-explained
+- https://www.intercom.com/help/en/articles/7836459-workflows-explained
+- https://www.intercom.com/help/en/articles/591233-our-products-explained
+
+### 18.4 Vertical service operations and workforce
+
+**Reference vendors:** ServiceTitan, Jobber, Housecall Pro, Trinks, Vagaro, Mindbody and Afya iClinic.
+
+**Observed patterns**
+- ServiceTitan combines leads, estimates, proposals, dispatch, crew management, technician apps, equipment history, GPS, inventory, purchasing, timesheets, commissions, customer history, portals and online payments.
+- Jobber combines quotes, scheduling, invoicing, payments, client experience and follow-up.
+- GetNinjas demonstrates a request-to-quote lead marketplace: customer describes a job, up to four professionals may contact them, and professionals select opportunities to unlock.
+- Trinks combines agenda, commissions, cash flow, inventory, packages, subscription clubs, communications, marketing and multi-unit reporting.
+- Afya iClinic combines customizable clinical records, prescriptions, agenda, waiting list, teleconsultation, financial management, stock, multi-clinic administration, patient communication and AI-assisted documentation.
+
+**Bortys implication**
+- Universal Service Execution Engine must model quote-first, appointment and field/project workflows.
+- Include resource capacity, teams, equipment, materials, change orders, work evidence, partial completion, rework, warranty and post-service follow-up.
+- Clinical records and clinical decisions remain regulated extensions; only horizontal administrative and relationship patterns transfer to the universal core.
+
+Sources:
+- https://www.servicetitan.com/features
+- https://www.getjobber.com/features/field-service-management-software/
+- https://www.getninjas.com.br/central-de-ajuda/geral/quem-somos/como-funciona-o-getninjas
+- https://negocios.trinks.com/solucoes/
+- https://www.iclinic.com.br/funcionalidades/
+
+### 18.5 Commerce and marketplace
+
+**Reference vendors:** Shopify, VTEX, WooCommerce, Mercado Livre and GetNinjas.
+
+**Observed patterns**
+- VTEX documents catalog, checkout, promotions, pricing, payment hub, OMS, inventory/logistics, subscriptions, ratings, marketplace and multiple channels through APIs and microservices.
+- WooCommerce exposes REST API and webhooks for products, orders, coupons and customers; webhook deliveries can be paused or disabled after failures.
+- GetNinjas uses lead distribution and quote negotiation rather than direct checkout for many services.
+- Mercado Livre exposes event notifications for orders, payments, listings and messages; webhook endpoint security and source validation are necessary.
+
+**Bortys implication**
+- Three transaction patterns must coexist: direct checkout, reservation/booking, and quote request/negotiation.
+- Product fulfillment and service execution must share customer/transaction context but retain different lifecycle and resource semantics.
+- Marketplace needs seller onboarding, trust, dispute handling, cancellation/refund, ranking transparency, sponsored placement and attribution.
+
+Sources:
+- https://developers.vtex.com/docs/guides
+- https://developers.vtex.com/docs/api-reference
+- https://developer.woocommerce.com/docs/apis/rest-api/v3/webhooks/
+- https://woocommerce.com/document/woocommerce-rest-api/
+- https://developers.mercadolivre.com.br/pt_br/gerenciamento-de-pagamentos/seguranca-de-aplicacoes
+- https://www.getninjas.com.br/central-de-ajuda/geral/quem-somos/como-funciona-o-getninjas
+
+### 18.6 Payments, finance and settlement
+
+**Reference providers:** Asaas, Mercado Pago and Stripe Connect (benchmark reference; commercial availability and product conditions require validation).
+
+**Observed patterns**
+- Asaas supports charges, receipts and payments across Pix, boleto, cards and TED, plus subscriptions, split, subaccounts, invoices and webhooks.
+- Asaas webhook events cover charge creation, authorization, confirmation, receipt, refunds, chargebacks, disputes and split settlement.
+- Asaas explicitly uses at-least-once delivery; event ID-based idempotency is required. Split divergence can block amounts pending correction, and split completion is separately reported.
+- Mercado Pago supports marketplace split checkout with seller OAuth tokens; provider fees and marketplace commission affect net distribution.
+
+**Bortys implication**
+- Distinguish order, charge, authorization, capture, confirmation, receipt, settlement, split, refund, chargeback and reconciliation.
+- Build durable event inbox, provider-event idempotency, replay and reconciliation.
+- Keep Bortys commercial ledger separate from provider ledger and accounting ledger.
+- Marketplace payment flows require legal analysis of Bortys' role, KYC, funds flow, dispute responsibility and partner contracts.
+
+Sources:
+- https://docs.asaas.com/docs/visao-geral
+- https://docs.asaas.com/docs/payment-events
+- https://docs.asaas.com/docs/subscription-events
+- https://central.ajuda.asaas.com/hc/pt-br/articles/55727314680091-Como-tratar-diverg%C3%AAncias-e-eventos-de-webhook-no-split-de-pagamento-via-API
+- https://central.ajuda.asaas.com/hc/pt-br/articles/55668763565979-O-que-%C3%A9-e-como-funciona-o-Webhook-do-Asaas
+- https://www.mercadopago.com.br/developers/pt/docs/split-payments/split-1-1/integration-configuration/integrate-marketplace
+
+### 18.7 Integration and automation platforms
+
+**Reference vendors:** Workato, MuleSoft, Boomi, Make, Zapier, n8n, Merge and Apideck.
+
+**Observed patterns**
+- Integration platforms monetize connector coverage, triggers/actions, authentication, reusable recipes, monitoring, governance and enterprise runtimes.
+- Unified APIs accelerate integration coverage but common models do not guarantee full feature parity with each source.
+- Passthrough is important for provider-specific operations outside common models.
+- External runtimes may carry commercial, hosted-service, white-label and redistribution restrictions.
+
+**Bortys implication**
+- Continue with native connectors for critical transactions, Unified APIs for breadth, custom API for documented gaps, local agent for legacy, CDC only where source and contract allow, and controlled RPA only as temporary exception.
+- Every connector requires capability matrix, maturity status, versioning, credential governance, data lineage, retry/dead-letter strategy, reconciliation and lifecycle/retirement plan.
+- License review is a release gate, not a procurement afterthought.
+
+Existing audit section 15 remains the detailed technical baseline; this section records the market-wide product implications.
+
+### 18.8 AI agents and operational intelligence
+
+**Reference platforms:** Salesforce Agentforce, Microsoft Copilot Studio, Google Gemini Enterprise, ServiceNow AI Agents and Intercom Fin.
+
+**Observed patterns**
+- Agent lifecycle includes creation, knowledge grounding, testing/evaluation, deployment, actions/tools, observability, usage control and human handoff.
+- Intercom documents agents that support service, sales and ecommerce roles, with workflows, quality analysis and escalation.
+- Google Gemini Enterprise documents centralized oversight for employee-created, third-party and internal agents.
+- Microsoft Copilot Studio documents agent creation, testing and evaluation.
+
+**Bortys implication**
+- Bortys Assistant must be a governed operational execution layer, not a chat widget.
+- The AI proposes actions; authoritative services validate permission, tenant, identity, policy and live state before committing.
+- Maintain versioned prompts/tools, test sets, audit trails, usage limits, fallback, evaluation and escalation.
+- Measure task completion, error rate, customer outcome, escalation appropriateness, latency and unit economics.
+
+Sources:
+- https://learn.microsoft.com/en-us/microsoft-copilot-studio/
+- https://docs.cloud.google.com/gemini/enterprise/docs/agents-overview
+- https://www.intercom.com/help/en/articles/7120684-fin-ai-agent-explained
+- https://www.intercom.com/help/en/articles/9638929-leveraging-ai-and-automation
+
+### 18.9 Workforce, HR and payroll
+
+**Reference vendors:** Gupy, Factorial, Senior HCM and TOTVS RH.
+
+**Observed patterns**
+- Gupy covers recruitment, admission, training, engagement, performance and talent management with AI-assisted journeys.
+- Factorial APIs cover employees, organization, time tracking, attendance, absences, payroll variables, recruitment and expenses.
+- Factorial's documented payroll integration separates employee lifecycle/absence/variable inputs from external payroll calculation and results.
+- Senior and TOTVS combine HCM, payroll, point, benefits, recruitment and ERP integration.
+
+**Bortys implication**
+- Workforce should manage skills, availability, assignment, schedules, attendance evidence, absences, task execution and variable compensation.
+- Payroll calculations, statutory labor rules and eSocial submissions should be integrated with specialists until a separate compliance and operational case is proven.
+- Maintain employee identifiers and legal-entity mapping across connected HR systems.
+
+Sources:
+- https://www.gupy.io/
+- https://apidoc.factorialhr.com/docs/getting-started
+- https://apidoc.factorialhr.com/docs/payroll-integrations
+- https://www.senior.com.br/produtos-e-segmentos
+- https://centraldeatendimento.totvs.com/hc/pt-br/articles/40637785977111-RH-Linha-Protheus-GPE-Como-consultar-as-APIs-dispon%C3%ADveis-para-uso
+
+### 18.10 Adjacent verticals: education, construction, real estate and logistics
+
+**Education — TOTVS Educacional**
+- Enrollment, re-enrollment, curriculum, classes, schedules, assessment, contracts, financial plans, billing, student/guardian communication, retention and public APIs.
+- Transferable patterns: lifecycle enrollment, recurring receivables, attendance, stakeholder portals and retention signals.
+- Source: https://www.totvs.com/educacional/totvs-educacional/
+
+**Construction — Sienge**
+- Procurement, quotations, contracts, measurements, inventory, construction lifecycle and post-sale; partner ecosystem and APIs.
+- Transferable patterns: project cost, procurement approval, measurement-based billing, worksite resources and evidence.
+- Source: https://store.sienge.com.br/products/sienge-plataforma
+
+**Real estate — Kenlo**
+- Lead capture/distribution, property inventory, sales pipeline, portals, broker app, rental ERP and AI-assisted interactions.
+- Transferable patterns: asset listing, lead distribution, visit scheduling, proposals and contract lifecycle.
+- Sources: https://www.kenlo.com.br/produtos/imob ; https://www.kenlo.com.br/
+
+**Logistics — TOTVS and Senior**
+- TMS, WMS, route planning, shipment, fleet, warehouse, freight, tracking and control tower.
+- Transferable patterns: dispatch, route, capacity, proof of delivery, inventory movement and cost reconciliation.
+- Sources: https://www.totvs.com/logistica/tms/ ; https://www.senior.com.br/produtos-e-segmentos
+
+**Conclusion:** domain presets may accelerate onboarding, but domain-specific state machines and regulatory semantics must remain explicit extensions rather than generic fields.
+
+### 18.11 Public sector and institutional interoperability
+
+**Conecta gov.br**
+- Intermediates APIs of public administration intended for use by other public bodies; not a universal private-sector API gateway.
+- Technical requirements include REST/HTTPS, homologation and production environments, health check, OpenAPI documentation, test data and data dictionary.
+- Sources: https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/interoperabilidade/conecta-gov.br ; https://www.gov.br/governodigital/pt-br/infraestrutura-nacional-de-dados/interoperabilidade
+
+**Transferegov**
+- Publishes formal manuals and requirements for integration of external electronic procurement systems; integrations are institutional and subject to the program's process.
+- Source: https://www.gov.br/transferegov/pt-br/sobre/apis-integracao/sistemas-de-compras
+
+**SEI / Barramento**
+- The National Electronic Process initiative publishes technical material for the SEI integration module and API for systems that exchange administrative documents/processes through the Barramento.
+- This is not a generic open API; agency configuration, protocol managers and document species matter.
+- Source: https://antigo.processoeletronico.gov.br/index.php/assuntos/produtos/barramento/material-de-apio-barramento
+
+**SIAFIC**
+- Decree 10.540/2020 defines minimum quality standards for the integrated budget execution, financial administration and control system, including segregation of duties, individually identified users, access controls and operation logs.
+- Bortys should integrate with SIAFIC rather than claim to replace it without compliance and procurement validation.
+- Source: https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/decreto/d10540.htm
+
+**NFS-e Nacional**
+- Current documentation includes APIs for taxpayers, municipalities, ADN, CNC, municipal parameters and public issuers, with separate restricted test and production environments and versioned XSD/layouts.
+- The documentation was updated on 25 November 2026; schema and environment versions must be tracked.
+- Sources: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual ; https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/apis-prod-restrita-e-producao
+
+**GOV.BR identity and advanced signature**
+- Signature API credentials are requested by an eligible public-sector manager; the application must already be integrated with Login Único and the user must explicitly authorize signature.
+- This is not a generic private SaaS signature API.
+- Sources: https://manual-integracao-assinatura-eletronica.servicos.gov.br/pt-br/latest/index.html ; https://www.gov.br/iti/pt-br/assuntos/assinatura-eletronica-avancada/assinatura-eletronica-avancada
+
+**Open Finance**
+- Participation is restricted to authorized financial institutions and regulated participants meeting the ecosystem's conditions. Consent creation, consultation, renewal and revocation are governed flows.
+- Bortys should consume through authorized participants/providers and never assume direct participation rights.
+- Sources: https://www.bcb.gov.br/meubc/faqs/s/open-finance ; https://openfinancebrasil.atlassian.net/wiki/spaces/OF/pages/1223819281/Informa%2Bes%2BGerais%2B-%2BDC%2BConsentimento%2B-%2Bv3.3.0
+
+**Public-sector conclusion**
+- Distinguish public-data ingestion, private supplier integration, public-body system integration and citizen identity/signature services.
+- Each has separate authority, purpose, credential, consent, retention, environment, procurement and homologation requirements.
+- Publicly accessible data does not authorize transactional actions or access to restricted records.
+
+### 18.12 Cross-market gaps and Bortys decisions
+
+The audit identifies ten capabilities to deepen or validate against existing Blueprint components:
+
+1. Universal Service Execution Engine — request-to-completion lifecycle across appointment, field and project work.
+2. Payment & Settlement Orchestration — provider-neutral financial state and recipient-level settlement.
+3. Subscription & Entitlement Engine — contracts, packages, credits, vouchers and consumption rights.
+4. Commission & Compensation Engine — versioned formulas and transparent calculation memory.
+5. Customer Recovery & Conversion — recover missed calls, unapproved quotes, canceled bookings, failed renewals and inactive customers.
+6. Customer Benefits & Loyalty — shared benefit and redemption ledger.
+7. Revenue & Capacity Optimization — capacity utilization, idle slots, pricing boundaries and profitability.
+8. Supplier & Procurement Management — quotes, approvals, purchase orders, receipt and cost allocation.
+9. Reputation & Trust Management — verified reviews, response, dispute and moderation.
+10. Institutional Interoperability — formal authorization, segregation, homologation and audit evidence.
+
+These should first be mapped to existing Context Graph, Process Studio, Work Items, Event Fabric, Integration Fabric, Customer Channel and financial ledgers. Create a new engine only when existing contracts cannot represent the required semantics safely.
+
+### 18.13 Prioritization and audit limitations
+
+Priority should be scored using customer pain/willingness to pay (20%), reuse across segments (20%), measurable revenue or operating impact (15%), strategic fit/transaction criticality (15%), implementation and maintenance feasibility (10%), API maturity/access/vendor stability (10%) and compliance/security risk (inverse score, 10%). Critical legal, authorization, security or unit-economics failure overrides any aggregate score.
+
+**Audit status:** broad market/category audit completed using official product, developer and government evidence. Not yet completed: structured customer interviews, current price benchmarking for every vendor, full endpoint matrix for every candidate, commercial/legal contract review, connector certification and production testing. These remain explicit Roadmap gates.
