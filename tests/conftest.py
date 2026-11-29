@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 import threading
+import time
 import uuid
 
 import psycopg
@@ -223,6 +224,18 @@ def seed(db):
 MOLD = "bortys_molde"
 
 
+def drop_database(root, name):
+    """No Supabase um processo interno pode estar no banco, e a conta de teste não pode encerrá-lo."""
+    for attempt in range(30):
+        try:
+            root.admin(f"drop database if exists {name} with (force)")
+            return
+        except (psycopg.errors.InsufficientPrivilege, psycopg.errors.ObjectInUse):
+            if not remote.ENABLED or attempt == 29:
+                raise
+            time.sleep(1)
+
+
 @pytest.fixture(scope="session")
 def template():
     """Um banco molde, instalado e semeado uma vez. No modo `reset` remoto, nada a preparar."""
@@ -233,7 +246,7 @@ def template():
         return
     if remote.CLONE:
         remote.check(root)
-        root.admin(f"drop database if exists {MOLD} with (force)")
+        drop_database(root, MOLD)
     root.admin(f"create database {MOLD}")
     db = Db(MOLD)
     db.admin(SUPABASE_DEFAULTS)
@@ -245,7 +258,7 @@ def template():
         remote.seal(root, MOLD)
     yield world
     if remote.CLONE:
-        root.admin(f"drop database {MOLD} with (force)")
+        drop_database(root, MOLD)
 
 
 _counter = [0]
@@ -264,11 +277,11 @@ def prepared(template):
     _counter[0] += 1
     name = f"bortys_t{_counter[0]}"
     root = Db("postgres")
-    root.admin(f"drop database if exists {name} with (force)")
+    drop_database(root, name)
     root.admin(f"create database {name} template {MOLD}")
     yield Db(name), template
     remote.forget(name)
-    root.admin(f"drop database {name} with (force)")
+    drop_database(root, name)
 
 
 @pytest.fixture

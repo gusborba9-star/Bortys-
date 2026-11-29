@@ -7,7 +7,7 @@ import pytest
 import remote
 
 import schema_check
-from conftest import MOLD, ROOT, SQL_FILES, Db, sql_text
+from conftest import MOLD, ROOT, SQL_FILES, Db, drop_database, sql_text
 
 REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
 BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
@@ -141,4 +141,4 @@ def test_rollback_removes_everything_and_the_model_applies_again(db):
     finally:
         if not remote.RESET:
             remote.forget(name)
-            Db("postgres").admin(f"drop database {name} with (force)")
+            drop_database(Db("postgres"), name)
