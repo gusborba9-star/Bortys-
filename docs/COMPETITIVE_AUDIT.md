@@ -864,3 +864,162 @@ O diferencial potencial é conseguir orquestrar processos que atravessam a próp
 
 **Conclusão:** o benchmark reforça que a vantagem da Bortys não virá de possuir mais infraestrutura, mas de operar uma plataforma única capaz de adaptar isolamento, integrar ambientes heterogêneos e recuperar operações com governança. As capacidades propostas devem fortalecer Bortys Connect, Event Fabric, Control Plane e Observability, sem criar produtos ou motores redundantes.
 
+## 15. Deep dive — iPaaS, Unified APIs, CDC e runtimes de integração
+
+**Data da pesquisa:** 28/11/2026.  
+**Escopo:** Workato, MuleSoft, Boomi, n8n, Merge, Apideck, Nango, Debezium e Airbyte. Fontes oficiais e documentação de produto foram priorizadas. Números de cobertura e desempenho são declarações dos fornecedores quando não houver validação independente.
+
+### 15.1 iPaaS e automação — Workato, MuleSoft, Boomi e n8n
+
+**Workato**
+- Conectores oferecem autenticação, triggers e actions; a documentação lista conectores pré-construídos, universais e comunitários.
+- Universal connectors permitem REST, OpenAPI, GraphQL e SOAP.
+- A plataforma posiciona governança e visibilidade sobre usuários, integrações e processos como parte da operação.
+
+Fontes:
+- https://docs.workato.com/en/connectors
+- https://docs.workato.com/en/getting-started/what-is-workato
+
+**MuleSoft Anypoint**
+- API Manager administra, protege e monitora APIs e instâncias de runtime.
+- API Governance aplica regras e verifica conformidade de APIs, serviços, agentes e gateways.
+- A governança pode alcançar gateways de terceiros, com limites de suporte por provedor.
+
+Fontes:
+- https://docs.mulesoft.com/api-governance/
+- https://docs.mulesoft.com/api-manager/latest/latest-overview-concept
+- https://docs.mulesoft.com/agent-fabric/services-govern
+
+**Boomi**
+- Integration Runtime pode ser hospedado pelo fornecedor ou executado localmente pelo cliente.
+- Conectores possuem SDK para criação de adaptadores próprios, privados ou públicos.
+
+Fontes:
+- https://help.boomi.com/docs/Atomsphere/Integration/Getting%20started/int-Atoms_Molecules_and_Atom_Clouds_d8fe8ad8-3ba5-4eb1-967d-cd0fc9ffb062
+- https://developer.boomi.com/docs/Connectors/Connectors_overview
+
+**n8n**
+- Queue mode separa instância principal, Redis e workers, permitindo escalar execuções.
+- Task runners podem ser isolados em processos/containers externos; a documentação alerta contra execução interna em produção para certos cenários de risco.
+- Segredos externos podem ser integrados a cofres, conforme plano.
+- A licença Sustainable Use restringe usos comerciais em que clientes configuram automações ou o produto é oferecido como serviço; n8n orienta contratar licença comercial para esses cenários.
+
+Fontes:
+- https://docs.n8n.io/deploy/host-n8n/configure-n8n/scaling/enable-queue-mode/
+- https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-task-runners/
+- https://docs.n8n.io/administer/manage-credentials/use-external-secret-stores/
+- https://support.n8n.io/article/can-i-use-your-license-for-my-use-case
+- https://docs.n8n.io/n8n-community-license/
+
+**Síntese:** iPaaS resolve conectividade e execução de fluxos; não deve substituir o modelo de domínio, permissões, Context Graph, Process Studio e transações do Core Bortys. A Bortys pode usar runtimes externos sob abstração, mas não deve depender deles como fonte de verdade.
+
+### 15.2 Unified APIs — Merge, Apideck e Nango
+
+**Merge**
+- Modelos comuns por categoria e experiência de integração unificada.
+- Merge Link auxilia o usuário final a conectar contas.
+- Passthrough oferece acesso autenticado a endpoints específicos não cobertos pelos modelos comuns; o retorno permanece no formato nativo do fornecedor.
+
+Fontes:
+- https://docs.merge.dev/merge-unified/overview
+- https://help.merge.dev/articles/6520444519-passthrough-and-async-passthrough-guide
+- https://www.merge.dev/features/common-models
+
+**Apideck**
+- Unified API, Vault e Proxy API separam normalização de dados e autenticação/acesso direto.
+- Cobertura possui estados de maturidade como Live, Beta, Auth-only, Early Access e Development.
+
+Fontes:
+- https://help.apideck.com/en/articles/7772738
+- https://help.apideck.com/en/articles/7773186
+- https://www.apideck.com/vault
+
+**Nango**
+- Primitivas de autenticação, proxy, syncs, ações e webhooks.
+- OAuth, refresh de tokens, execução de funções e sincronização podem ser combinados.
+- A licença Elastic License 2.0 restringe oferecer o software como serviço hospedado/gerenciado a terceiros; funcionalidades e direitos comerciais dependem do modelo contratado.
+
+Fontes:
+- https://nango.dev/platform/auth
+- https://nango.dev/platform/request-proxy
+- https://nango.dev/platform/webhooks
+- https://github.com/NangoHQ/nango/blob/master/LICENSE
+
+**Síntese:** Unified APIs aceleram cobertura, mas criam risco de perda semântica e dependência. A Bortys precisa manter modelo canônico próprio, extensões nativas, passthrough controlado, matriz de capacidades e estratégia de saída.
+
+### 15.3 CDC e replicação — Debezium e Airbyte
+
+**Debezium**
+- Captura mudanças por logs de transação e mantém offsets.
+- Alguns conectores também exigem histórico interno de schema.
+- Reiniciar sem persistência de offsets pode perder continuidade; armazenamento em memória não é adequado para produção com exigência de retomada.
+
+Fontes:
+- https://debezium.io/documentation/reference/development/engine.html
+- https://debezium.io/documentation/reference/nightly/configuration/storage.html
+
+**Airbyte**
+- Distingue modo de leitura da origem (incremental ou full refresh) e modo de escrita no destino (append, overwrite e deduplicação).
+- CDC só existe em fontes compatíveis e usa snapshot inicial, offsets/log position e captura posterior de mudanças.
+- Conexões podem definir streams e comportamento diante de schema drift.
+
+Fontes:
+- https://docs.airbyte.com/platform/using-airbyte/core-concepts/sync-modes
+- https://docs.airbyte.com/platform/understanding-airbyte/cdc
+- https://docs.airbyte.com/platform/using-airbyte/getting-started/set-up-a-connection
+
+**Síntese:** CDC é uma estratégia de captura/replicação, não substitui autorização, transformação, propriedade de dados, resolução de conflitos e reconciliação. O suporte depende da origem, permissões, retenção de logs e schema history.
+
+### 15.4 Matriz comparativa
+
+| Capacidade | iPaaS | Unified API | CDC/Replication | Direção Bortys |
+|---|---|---|---|---|
+| Conectar SaaS | Forte | Forte por categoria | Não é foco principal | Native + Unified API |
+| Orquestrar processos | Forte | Limitado | Limitado | Process Studio + Runtime |
+| Normalizar entidades | Variável | Forte dentro da categoria | Estrutural/técnico | Canonical Model + Extensions |
+| Acessar endpoint exclusivo | Universal/custom | Passthrough quando suportado | Não aplicável | Native Adapter + Controlled Passthrough |
+| Capturar alterações de DB | Via conectores | Não é foco | Forte em fontes suportadas | CDC opcional no Connect |
+| Executar on-premises | Conforme runtime | Normalmente via API/proxy | Conforme arquitetura | Local Agent |
+| Governança de API | Forte em suites enterprise | Variável | Não é foco | Connector Governance |
+| Preservar semântica do fornecedor | Depende do conector | Pode exigir passthrough | Preserva mudança estrutural | Extensões e proveniência |
+| Fonte de verdade de negócio | Não deve ser | Não deve ser | Não deve ser | Bortys ou sistema designado |
+
+### 15.5 Capacidades a incorporar
+
+**P0 — contratos**
+1. Capability Matrix por conector, fornecedor, versão e conta.
+2. Modelo canônico com extensões, relações e proveniência.
+3. Estados de maturidade e cobertura funcional.
+4. Modos de sincronização independentes para origem e destino.
+5. Manifesto de capacidades, permissões e operações.
+6. Política de credenciais, escopos e revogação.
+7. Revisão de licenças e direitos comerciais antes de embutir runtimes.
+
+**P1 — produto**
+1. Integration Setup Assistant com descoberta, teste, preview e ativação.
+2. Prova de conceito de Unified API com dois fornecedores de uma categoria.
+3. Conector nativo para um fluxo crítico.
+4. Painel de saúde, atraso, falha e reconciliação.
+5. SDK e harness de testes de conectores.
+6. Runtime assíncrono com quotas, workers, retry e dead-letter.
+
+**P2 — ecossistema**
+1. Marketplace de conectores certificados.
+2. Templates de integração e automação por atividade.
+3. Descoberta assistida de mapeamentos com revisão humana.
+4. Execução isolada de conectores de terceiros e extensões.
+
+### 15.6 Decisão estratégica
+
+A Bortys não deve tentar competir com Workato/MuleSoft em profundidade de iPaaS generalista nem com Merge/Apideck em volume de APIs unificadas desde o início. Deve compor:
+- conectores nativos onde profundidade e transações importam;
+- Unified APIs onde cobertura acelera o time-to-market;
+- passthrough para capacidades específicas;
+- CDC/replicação quando a origem justificar;
+- agente local para legado e dados internos;
+- runtime governado para executar e recuperar integrações.
+
+O diferencial potencial é a experiência unificada: o cliente sabe o que conectar, o que será compartilhado, o que pode ser executado, quem autorizou, quais limitações existem e como recuperar divergências.
+
+**Regra:** ferramenta externa só será incorporada após avaliação de licença, segurança, custo total, suporte, portabilidade, isolamento multi-tenant e capacidade de substituição.
+
