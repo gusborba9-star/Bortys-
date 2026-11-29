@@ -1285,3 +1285,165 @@ A evolução do ecossistema deve incluir APIs e eventos versionados, documentaç
 P0 significa especificar contratos e decisões antes de congelar a fundação, não implementar toda a capacidade antes do MVP. A entrega será incremental e guiada por pilotos.
 
 **Critério de superioridade:** um administrador de negócio deve conseguir configurar e publicar um fluxo real com validação, permissões, simulação e rastreabilidade sem código; um desenvolvedor deve conseguir estendê-lo sem quebrar isolamento, contratos ou upgrade; e a empresa deve demonstrar redução do tempo de implantação e do retrabalho.
+
+
+## 32. Enterprise Orchestration, Event Fabric e Governed Operations
+
+**Origem:** auditoria competitiva de Salesforce, Microsoft Dynamics 365 / Power Platform e ServiceNow, registrada em `docs/COMPETITIVE_AUDIT.md`, seção 13.
+
+**Objetivo:** permitir que a Bortys coordene processos duráveis que atravessam pessoas, equipes, unidades, empresas e sistemas externos, com estado persistente, evidência, segurança e recuperação de falhas.
+
+### 32.1 Durable Orchestration Engine
+
+O motor de orquestração executa processos longos sem manter transações de banco abertas enquanto aguarda pessoas, pagamentos ou sistemas externos.
+
+Contratos:
+- instância durável de processo, com ID, tenant, versão, estado, contexto e histórico;
+- etapas sequenciais, paralelas, condicionais, temporizadas e compensatórias;
+- steps humanos, automáticos, integração externa e decisão/aprovação;
+- condições de entrada/saída, timeout, expiração, cancelamento e retomada;
+- checkpoints persistidos e retomada após indisponibilidade;
+- política de conclusão configurável: todas, qualquer uma, quorum ou condição;
+- caminhos de erro, retry, escalonamento e compensação;
+- versão do processo e das regras fixada para cada instância;
+- migração explícita de instâncias ativas, com validação e trilha;
+- separação entre identidade do solicitante, identidade de execução e identidade técnica.
+
+Uma compensação não será apresentada como rollback se o sistema externo já concluiu uma ação irreversível. O estado deve registrar sucesso, falha, compensação solicitada, compensação concluída ou intervenção manual.
+
+### 32.2 Human Work Items e Work Guide
+
+Toda etapa humana gera um item de trabalho associado à instância e à entidade de negócio.
+
+Requisitos:
+- atribuição a usuário, equipe, grupo ou fila;
+- aceite, recusa, delegação e reatribuição;
+- prazo, SLA, prioridade e escalonamento;
+- bloqueio de conclusão duplicada por concorrência;
+- formulário/tela contextual com dados mínimos autorizados;
+- evidências, anexos e comentários com controle de acesso;
+- histórico de atribuição, início, conclusão, duração e autor;
+- filas pessoais e coletivas;
+- Work Guide transversal para executar tarefas de vários módulos sem perder contexto.
+
+A execução em grupo precisa de claim/lease ou controle equivalente; a primeira conclusão válida vence e as demais recebem estado atualizado, sem efeitos duplicados.
+
+### 32.3 Event Fabric e Event Contract Registry
+
+A plataforma publica eventos de domínio para desacoplar módulos e permitir integrações confiáveis.
+
+Requisitos:
+- envelope padronizado com event_id, tenant_id, tipo, versão, aggregate_id, occurred_at, correlation_id, causation_id e classificação;
+- schemas versionados e compatibilidade;
+- transactional outbox na publicação vinculada a transação;
+- entrega pelo menos uma vez, com deduplicação idempotente no consumidor;
+- checkpoint/replay por consumidor;
+- retry com backoff, dead-letter e reprocessamento controlado;
+- retenção por classe de evento e política de dados;
+- assinatura autorizada por tenant, finalidade e escopo;
+- observabilidade de atraso, falhas, duplicidade e consumidores atrasados;
+- proteção para que eventos não exponham payload sensível a assinantes não autorizados.
+
+Eventos assíncronos não substituem APIs síncronas para operações que exigem confirmação imediata. Eventos não devem ser usados como atalho para ignorar autorização ou integridade transacional.
+
+### 32.4 Environment Lifecycle e Deployment Pipeline
+
+Ambientes de desenvolvimento, homologação e produção são espaços de ciclo de vida de configuração, não fronteiras alternativas ao isolamento multi-tenant.
+
+Requisitos:
+- dados sintéticos ou mascarados em desenvolvimento/homologação;
+- separação de credenciais e conexões;
+- pacote versionado de schemas, processos, formulários, automações, conectores e políticas;
+- validação de dependências, compatibilidade e permissões antes da promoção;
+- aprovação e registro de quem publicou;
+- promoção controlada entre ambientes;
+- rollback de configuração e estratégia de migração de dados;
+- detecção de drift entre configuração aprovada e ativa;
+- auditoria de mudanças manuais;
+- limites e políticas de conectores por ambiente.
+
+Nenhum ambiente de teste poderá consultar dados de produção sem autorização explícita, minimização, mascaramento e trilha.
+
+### 32.5 Maker, Operator e Security Governance
+
+Separar funções de construção, operação e administração:
+- Maker: configura formulários, processos e automações dentro de permissões delegadas;
+- Operator: executa tarefas e ações operacionais;
+- Process Owner: aprova regras e versões do processo;
+- Security Administrator: define políticas e acessos;
+- Platform Administrator: governa infraestrutura e tenants;
+- Service Identity: executa integrações com escopo e finalidade delimitados.
+
+RBAC e ABAC devem avaliar tenant, unidade, equipe, papel, registro, campo, relação, finalidade, canal e ação. O motor deve calcular acesso efetivo, apresentar heranças/conflitos e testar cenários permitidos e negados. Concessões amplas não podem ser silenciosamente compensadas por regras frágeis em outra camada.
+
+### 32.6 Policy Simulator, DLP e Connector Governance
+
+Antes da publicação de uma configuração, permitir simular:
+- quem passa a visualizar, editar, excluir, exportar ou compartilhar;
+- quais automações e assistentes ganham acesso;
+- quais conectores podem receber dados;
+- quais campos e classificações atravessam fronteiras;
+- quais políticas de retenção e região se aplicam;
+- quais recursos/quotas são consumidos.
+
+Conectores devem declarar operações, direção, escopos, dados tratados, localização, frequência, limites, permissões e política de falha. DLP deve considerar exportação, canais, arquivos, integrações, agentes e ambientes. Segredos são armazenados em cofre, rotacionáveis e nunca expostos em logs ou interfaces.
+
+### 32.7 Service Catalog e Service Operations
+
+Catálogo de serviços para solicitações internas e externas:
+- itens de catálogo com descrição, elegibilidade, formulário e dados obrigatórios;
+- pré-requisitos, documentos, aprovações e política de preço quando aplicável;
+- criação de caso, solicitação ou ordem de serviço;
+- filas, categorias, prioridade, SLA, escalonamento e base de conhecimento;
+- acompanhamento por solicitante e equipe;
+- transferência entre IA e humano com contexto;
+- evidências, resolução, reabertura e satisfação.
+
+O catálogo deve reutilizar Customer Channel, Process Engine, Booking, Billing e Workforce. Não criar um portal de tickets isolado.
+
+### 32.8 Business Service & Asset Graph
+
+Grafo opcional para representar serviços e dependências de negócio: equipamentos, instalações, sistemas, integrações, fornecedores, profissionais, unidades, recursos e serviços prestados.
+
+Requisitos:
+- relações tipadas, validade temporal, proprietário e origem;
+- identificação e reconciliação de registros;
+- confiança e proveniência para relações descobertas;
+- estado operacional, criticidade, ciclo de vida e manutenção;
+- análise de impacto sobre processos, reservas, clientes e SLAs;
+- atualização manual, importada ou via conector;
+- escopo modular: ativar apenas quando a operação precisar.
+
+Não replicar integralmente uma CMDB de TI para todo cliente. O modelo deve ser leve e extensível, com classes e relações relevantes para cada domínio.
+
+### 32.9 Data Product Registry e Reconciliation Workbench
+
+Conjuntos de dados reutilizáveis devem ter proprietário, finalidade, schema, classificação, qualidade, linhagem, política de acesso, SLA de atualização e consumidores conhecidos.
+
+Workbench deve permitir identificar divergências, duplicidades, relações ausentes, origem conflitante e registros sem proprietário. Cada decisão de reconciliação tem autor, motivo, evidência e resultado. Inferência automática deve ser marcada como hipótese com nível de confiança, não como dado confirmado.
+
+### 32.10 Agentes e orquestração entre sistemas
+
+Assistentes e agentes especializados podem cooperar somente por contratos de ferramenta e identidade explícitos.
+
+Requisitos:
+- catálogo de agentes/capacidades e ferramentas disponíveis;
+- autenticação e propagação de identidade/tenant/finalidade;
+- delegação de escopo mínimo e curta duração;
+- limites de execução, orçamento, dados e ferramentas;
+- confirmação humana para operações sensíveis;
+- trilha de plano, chamadas, resultados e decisões;
+- tratamento de agente externo como sistema não confiável;
+- validação de saída e autorização no serviço de domínio, nunca apenas no prompt.
+
+Protocolos A2A ou equivalentes poderão ser avaliados para interoperabilidade; não constituem dependência arquitetural nem substituem API contracts e autorização.
+
+### 32.11 Priorização
+
+- **P0 estrutural:** Durable Orchestration, Event Fabric, Human Work Items, identidade de execução, ambientes, política de acesso efetivo e lifecycle de conectores.
+- **P1 operacional:** Work Guide, Service Catalog, Service Operations, Deployment Pipeline, DLP, Policy Simulator e Business Service & Asset Graph.
+- **P2 avançado:** Data Product Registry completo, descoberta assistida de dependências e interoperabilidade agent-to-agent.
+
+P0 representa contratos e decisões estruturais a especificar antes de congelar a fundação. A implementação será incremental, por fluxos reais e pilotos.
+
+**Critério de superioridade:** processos longos devem retomar após falha, tarefas humanas devem ser concluídas uma única vez, eventos devem ser reprocessáveis sem duplicar efeitos, configurações devem ser promovidas entre ambientes com segurança e integrações devem ter proveniência e reconciliação. A Bortys só poderá declarar essa capacidade entregue após testes e operação comprovada.
