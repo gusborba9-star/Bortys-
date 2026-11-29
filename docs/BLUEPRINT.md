@@ -2950,3 +2950,178 @@ Acceptance requirements:
 **Architecture decision:** Bortys Start orchestrates the path from contract to first operational value; Bortys Guide remains the persistent orientation and adoption layer. Both reuse the existing platform foundations and preserve native, connected and hybrid deployment choices.
 
 **Status:** product and architecture requirements specified. UI, provisioning automation, guided installation, role-aware assistance, attribution entitlements and measured onboarding outcomes require implementation and validation; this section does not imply production availability.
+
+
+## 43. Global Experience System — Themes, Internationalization & Consistent Interfaces
+
+**Objective:** deliver one coherent Bortys product experience across consumer, business, employee, public-sector and internal administration surfaces, with controlled visual identity and language adaptation. Personalization must not fragment the product into tenant-specific forks or change the universal information architecture.
+
+### 43.1 Universal interface architecture
+
+Bortys shall maintain shared interaction patterns, navigation principles, component contracts and design-system foundations across all tenants and sectors. The same capability should behave consistently regardless of whether the tenant is a private company, clinic, public UBS, UPA, public clinic or hospital.
+
+- Maintain a shared design system with semantic tokens, reusable components, responsive patterns, accessibility states and documented interaction behavior.
+- Separate information architecture and functional behavior from tenant presentation settings.
+- Do not create a separate application or navigation model for each industry, public entity or customer.
+- Allow role- and permission-based differences in visible actions and workspaces; this is authorization and task relevance, not arbitrary interface forks.
+- Keep public-facing consumer journeys, employee workspaces, organization administration and Bortys internal administration as distinct surfaces with consistent design language.
+
+### 43.2 Theme system: light, dark and system
+
+- Support Light, Dark and System (follow device preference) modes.
+- Store preference per user/account, with cross-device persistence where authenticated.
+- Provide tenant-level brand tokens independently from each user's light/dark preference.
+- Ensure semantic colors remain legible in both modes; do not derive accessibility solely from arbitrary customer brand colors.
+- Cover charts, tables, forms, validation, overlays, navigation, notifications, empty/loading/error states and embedded components.
+- Define contrast and keyboard/focus requirements; respect reduced-motion preferences.
+- White-label themes must use constrained tokens and validated palettes, not arbitrary CSS or executable tenant code.
+
+### 43.3 Tenant identity and white-label presentation
+
+Each organization may configure its permitted brand presentation across the surfaces covered by its plan and contract:
+- logo and approved brand assets;
+- primary/secondary/accent colors within accessible token constraints;
+- typography from supported font sets;
+- organization name, descriptions and approved terminology;
+- approved domain/subdomain and attribution presentation;
+- public pages, customer portal and organization-facing communication templates where entitled.
+
+Brand configuration must be tenant-scoped, versioned, previewable and reversible. It must not alter the shared product's core navigation, security boundaries, data model, permission rules or functional contracts. A tenant cannot inject arbitrary scripts, stylesheets, tracking code or executable content into privileged application surfaces.
+
+The same white-label system applies to future public-sector tenants. A municipal or state health authority may apply its official identity and approved institutional presentation to its authorized organization surfaces, while Bortys retains shared components, consistent workflows, accessibility and security controls. Public-sector branding must not imply government endorsement beyond the actual contract and authorization.
+
+### 43.4 Public-sector and health-service interface profiles
+
+Support configurable institutional profiles for public entities and their units, including UBS, UPA, public clinics, outpatient services and hospitals.
+
+- Allow organization, department, unit and service-level identity where authorized by the public entity's governance.
+- Support approved institutional logos, color palettes, terminology, contact information, service notices and localized content.
+- Preserve consistent patient/citizen journeys and staff workflows across units, while exposing only services and actions authorized for each unit and role.
+- Support municipal/state/federal hierarchy where applicable without assuming every deployment has the same governance structure.
+- Keep public-service eligibility, clinical/administrative rules, records access and operational workflows in governed domain configuration and authorization—not in visual theme settings.
+- Apply stricter review and approval to official marks, public notices, emergency messaging and changes that could be mistaken for authoritative government communication.
+- Meet accessibility requirements applicable to public digital services and test with assistive technologies and low-bandwidth/mobile contexts.
+
+A visual profile does not itself establish integration with GERCON, e-SUS, national systems or any municipal platform. Each interoperability claim requires a separately tested connector, data-sharing agreement, authorization and technical acceptance.
+
+### 43.5 Internationalization and localization
+
+- Architect interface strings, validation messages, notifications, emails, help content and system-generated documents for localization from the start.
+- Initial supported interface languages: Brazilian Portuguese and English.
+- Store language preference per user; allow an organization to define a recommended/default language without overriding a user's permitted preference.
+- Separate language from country, legal jurisdiction, currency, timezone, tax rules and data residency.
+- Localize dates, times, number formats, pluralization, calendars and currencies through locale-aware formatting.
+- Store timestamps consistently and render them in the relevant user's or unit's timezone; preserve the timezone context for appointments and operational events.
+- Do not translate customer-entered names, legal identifiers, clinical records or source data automatically as if the translation were authoritative.
+- Ensure Bortys Assistant and Guide respond in the selected language while preserving source terminology, permissions and factual context.
+- Avoid hard-coded UI text and unreviewed machine translation in legal, financial, public-sector, safety-critical or regulated communications.
+
+### 43.6 Governance, quality and acceptance
+
+- Maintain versioned theme tokens, locale catalogs and translation review status.
+- Validate every supported surface in both themes and both initial languages.
+- Test responsive behavior, contrast, keyboard navigation, screen readers, text expansion and long localized labels.
+- Verify tenant isolation of brand assets, language preferences and templates.
+- Provide preview, staged publication and rollback for tenant brand changes.
+- Track theme errors, localization gaps, accessibility defects and user-reported inconsistencies.
+
+**Architecture decision:** one universal Bortys interface system, multiple controlled tenant identities, per-user theme/language preferences and explicit institutional profiles. Public-sector presentation is a governed configuration of the shared platform, not a separate product fork.
+
+**Status:** architecture and product requirements specified. Themes, localization, accessibility qualification and public-sector identity profiles require implementation and validation; no availability or government integration is implied.
+
+## 44. Bortys Platform Control Center & Central Policy Governance
+
+**Objective:** provide Bortys with a secure internal command and governance environment for operating the platform, managing commercial rules, releases, modules, agents, support, incidents and compliance—without exposing global control to customer organizations or bypassing domain services.
+
+### 44.1 Two strictly separated administration domains
+
+1. **Bortys Platform Control Center:** internal Bortys-only administration for authorized platform owners and staff. Controls platform-wide operations, product availability, commercial catalog, global policies, incidents and support workflows.
+2. **Business Admin Panel:** tenant-scoped administration for each customer organization. Controls that organization's users, units, roles, brand, contracted modules, operational settings, integrations and customer relationships.
+
+These are separate authorization domains, not merely different menu items. Tenant administrators must never gain access to global platform controls, another tenant's records, internal support data or platform-wide secrets. Internal staff access to tenant data must be purpose-limited, approved where appropriate and audited.
+
+### 44.2 Platform Control Center capability domains
+
+The internal center shall progressively provide:
+- **Organizations and tenants:** provisioning, lifecycle, contractual status, units, deployment mode and tenant health.
+- **Users and access:** internal staff identities, privileged roles, account status, sessions, MFA and access review.
+- **Plans and monetization:** plans, prices, add-ons, quotas, credits, usage, discounts, billing states and contract-specific entitlements.
+- **Agents and AI services:** registry, technical health, homologation, provider/model configuration, limits, availability, cost and staged release.
+- **Modules and features:** catalog, implementation status, compatibility, feature flags, tenant/plan eligibility, rollout, suspension and rollback.
+- **Platform health:** API, database, queues, storage, event fabric, connectors, synchronization, latency, SLOs, cost and incidents.
+- **Complaints and reports:** intake, classification, assignment, evidence, investigation, decision, appeal and closure.
+- **Refunds and disputes:** transaction lookup, eligibility, evidence, review, approval, payment-provider execution, reconciliation and confirmation.
+- **Support operations:** tickets, SLA, escalations, service history and authorized tenant context.
+- **Announcements and notices:** global, segment, plan, tenant, role and incident-targeted communications with scheduling and delivery status.
+- **Terms, rules and policies:** versioned documents, approval, effective date, scope, acceptance evidence and supersession.
+- **Global configuration:** operational parameters, provider settings, security controls and governed feature configuration.
+
+### 44.3 Central Platform Configuration & Policy Engine
+
+Create a shared policy/configuration capability used by the Control Center and enforced by backend services. It should support:
+- global defaults;
+- country/jurisdiction policies where legally and operationally appropriate;
+- plan and entitlement rules;
+- module and feature policies;
+- segment and deployment-mode settings;
+- tenant-specific contractual exceptions;
+- quotas, limits, thresholds and service availability;
+- version, owner, approval, effective period and change reason.
+
+The engine must resolve precedence deterministically and expose the effective policy and its provenance. Tenant-level settings cannot override platform security, isolation, integrity, legal or financial invariants. Configuration must not become arbitrary code execution or a substitute for tested software changes.
+
+### 44.4 Agent, module and feature lifecycle governance
+
+Do not represent an agent or module as simply on/off. Track distinct states such as designed, implemented, tested, security-reviewed, homologated, commercially released, entitled, enabled for a tenant, operational, degraded and suspended.
+
+- Feature flags control exposure and rollout; they do not prove implementation, quality or homologation.
+- Support internal-only, allowlisted tenant, plan-based, percentage and staged rollout.
+- Provide canary, health gates, kill switch, rollback and compatibility checks.
+- Enforce plan entitlements and usage limits server-side.
+- Never advertise a capability as available merely because it exists in a registry or development environment.
+
+### 44.5 Commercial and monetization governance
+
+- Version plans, prices, add-ons, quotas, credit packs, discounts, commissions and Enterprise terms.
+- Define effective dates, new-customer versus existing-contract applicability, grandfathering, notice and acceptance requirements.
+- Preserve the terms of active contracts; do not silently or retroactively change prices, limits or entitlements without contractual basis and required communication/consent.
+- Maintain immutable change history, before/after values, actor, reason and approval.
+- Reconcile subscription, invoice, usage ledger, payment provider and entitlement state.
+- Require explicit authorization and confirmation for refunds, credits, charge reversals and financial adjustments.
+
+### 44.6 Security and administrative control model
+
+- Require MFA and strong session controls for privileged users.
+- Use granular roles and separation of duties: view, configure, approve and execute are distinct permissions.
+- Apply dual control to critical operations such as price/contract changes, mass suspension, privileged access, refunds above configured thresholds, global policy changes and destructive actions.
+- Maintain append-only audit events for actor, target, tenant scope, reason, request, approval, execution result and correlation ID.
+- Provide rollback or compensating actions where technically safe; never imply that every financial or external action can be reversed.
+- Use time-bounded, justified break-glass access with alerts and mandatory review.
+- Mask sensitive data by default and require purpose-bound access for support or investigations.
+- Never allow unrestricted direct database editing from the Control Center. Changes must pass through authorized domain services and validations.
+- Test cross-tenant isolation and internal privilege escalation as release blockers.
+
+### 44.7 Operational health, incidents and customer protection
+
+- Correlate service health with tenant, module, connector and provider impact without exposing one tenant's data to another.
+- Define incident severity, owner, timeline, affected capabilities, customer communication and post-incident review.
+- Allow safe suspension of a faulty agent, connector, model, module or feature while preserving unrelated native operations.
+- Track complaint and refund handling time, outcomes, repeat incidents and appeal rates.
+- Separate customer reports from verified policy violations; preserve evidence and human review for consequential decisions.
+
+### 44.8 Acceptance and scope boundaries
+
+The Control Center is accepted only when:
+- global and tenant administration are technically isolated;
+- every privileged action is authorized and audited;
+- critical changes support approval and effective dating;
+- feature flags cannot bypass release/homologation state;
+- prices and entitlements reconcile with contracts and billing;
+- refund workflows reconcile with the payment provider;
+- tenant-impacting incidents are observable and communicable;
+- policy precedence is deterministic and testable;
+- rollback/compensation behavior is documented for each critical operation.
+
+**Architecture decision:** the Control Center is the internal operational surface; the Policy Engine is the shared enforcement/configuration capability; the Business Admin Panel remains tenant-scoped. They must reuse identity, entitlements, audit, billing, module registry, observability and domain services rather than create parallel sources of truth.
+
+**Status:** target architecture and governance requirements specified. Internal console, policy engine, financial workflows, operational integrations and security controls require staged implementation, penetration testing and operational validation.
