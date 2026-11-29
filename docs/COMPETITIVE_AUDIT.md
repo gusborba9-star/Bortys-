@@ -575,3 +575,167 @@ A Bortys não deve competir com Zoho pela quantidade de aplicativos, com HubSpot
 A vantagem potencial está na composição de cinco elementos: **modelo contextual comum + processos configuráveis + execução operacional + conectividade governada + canal do consumidor**. Essa vantagem só estará comprovada quando clientes criarem e alterarem processos sem desenvolvimento sob demanda, com segurança, tempo de implantação menor e resultado operacional mensurável.
 
 **Princípio de incorporação:** nenhuma capacidade será considerada entregue por constar no Blueprint. Cada uma precisa de contrato, implementação, testes de isolamento/concorrência/falha, piloto, adoção e resultado mensurável.
+
+
+## 13. Deep dive — Salesforce, Microsoft Dynamics 365 / Power Platform e ServiceNow
+
+**Escopo:** padrões de arquitetura empresarial, orquestração de processos, governança de ambientes, integração, gestão de serviços e contexto de ativos. Fontes primárias oficiais consultadas em 28/11/2026. A análise separa capacidades documentadas de recomendações arquiteturais para Bortys; não presume que todos os recursos estejam incluídos em todos os planos.
+
+### 13.1 Salesforce — orquestração de processos longos e integração orientada a eventos
+
+**Capacidades observadas**
+- Flow Orchestration organiza processos em stages e steps; etapas podem ser sequenciais, e steps podem operar sequencialmente ou em paralelo.
+- Steps interativos geram work items atribuídos a usuários, grupos ou filas; steps em background executam fluxos sem intervenção humana; steps MuleSoft invocam operações de APIs.
+- Há condições para iniciar/concluir etapas, decisões, fluxos de avaliação, caminhos de falha e versionamento da orquestração e dos fluxos associados.
+- O trabalho pode ser reatribuído; registros de work item mantêm marcos e duração.
+- A arquitetura orientada a eventos usa Platform Events e Change Data Capture; a documentação recomenda mecanismos de replay e alerta que a entrega pode ocorrer mais de uma vez, exigindo idempotência no consumidor.
+- A orientação de arquitetura da Salesforce diferencia interações síncronas de eventos assíncronos e recomenda eventos para desacoplamento, processamento de volume e resiliência.
+
+**O que isso prova**
+Um workflow empresarial não é apenas uma sequência de automações. É uma instância de processo que coordena pessoas, filas, sistemas, prazos e falhas. A execução precisa sobreviver a pausas, reatribuições, indisponibilidade de sistemas e mudanças de versão.
+
+**Oportunidades para Bortys**
+1. **Long-running Orchestration Engine:** processos duráveis que podem permanecer abertos por horas, dias ou meses, aguardando aprovação, documento, pagamento, resposta de cliente ou evento externo.
+2. **Human Work Items:** tarefas atribuídas a pessoa, equipe ou fila, com aceite, prazo, delegação, reatribuição, evidência, conclusão concorrente e histórico de quem executou.
+3. **Parallel & Sequential Steps:** etapas sequenciais, paralelas, condicionais e compensatórias, com política explícita de conclusão (todas, qualquer uma, quorum ou condição de negócio).
+4. **Process Fault & Compensation Paths:** caminhos de falha, retomada, compensação e escalonamento. Não presumir rollback automático em sistemas externos; registrar o que foi efetivamente compensado.
+5. **Event Fabric:** eventos de domínio versionados, publicação desacoplada, assinatura por consumidores autorizados, replay, dead-letter, retenção e observabilidade.
+6. **Event Contract Registry:** catálogo de eventos com schema, produtor, consumidores, finalidade, classificação de dados, compatibilidade e política de retenção.
+7. **Process Version Pinning:** instâncias em andamento mantêm a versão de processo e das regras com que começaram, salvo migração explícita e auditada.
+8. **Orchestration Work Guide:** área unificada de trabalho para o colaborador visualizar tarefas de vários processos e concluir ações sem navegar por módulos desconectados.
+
+**Limitações e cuidados**
+- Eventos podem ser entregues mais de uma vez. Consumidores devem ser idempotentes e armazenar checkpoints/replay cursors.
+- Um processo assíncrono não substitui uma transação síncrona quando o usuário precisa de confirmação imediata.
+- Processos longos exigem timeouts de negócio, expiração, escalonamento, cancelamento e compensação; não manter transações de banco abertas enquanto se espera por humanos.
+- Não permitir que a identidade técnica do orquestrador herde acesso irrestrito do administrador. O contexto de execução e a identidade efetiva devem ser explícitos.
+
+**Fontes primárias**
+- https://help.salesforce.com/s/articleView?id=platform.orchestrator_concepts_building_blocks.htm&language=en_US&type=5
+- https://help.salesforce.com/s/articleView?id=platform.orchestrator_concepts_steps.htm&language=en_US&type=5
+- https://help.salesforce.com/s/articleView?id=platform.orchestrator_concepts_work_items.htm&language=en_US&type=5
+- https://help.salesforce.com/s/articleView?id=platform.orchestrator_design.htm&language=en_US&type=5
+- https://architect.salesforce.com/docs/architect/decision-guides/guide/event-driven.html
+- https://architect.salesforce.com/docs/architect/well-architected/guide/operational-excellence.html
+- https://architect.salesforce.com/docs/architect/fundamentals/guide/integration-informatica-mulesoft
+
+### 13.2 Microsoft Dynamics 365 / Power Platform — ambientes, segurança e governança de makers
+
+**Capacidades observadas**
+- Power Platform organiza recursos em ambientes, que podem separar desenvolvimento, teste, produção, departamentos, projetos, residência e privacidade.
+- A segurança é distribuída em camadas: funções do ambiente, permissões dos recursos (apps, flows, connectors) e papéis de segurança do Dataverse.
+- Dataverse aplica permissões por tabela/registro e papéis associados a usuários, equipes e unidades de negócio; há níveis de acesso e privilégios específicos.
+- Maker de ambiente pode criar recursos sem necessariamente ter acesso aos dados do Dataverse; personalizador de sistema e administrador têm permissões distintas.
+- Políticas de governança e prevenção de perda de dados podem controlar conectores e recursos utilizados em ambientes.
+- A documentação alerta que privilégios são cumulativos/aditivos em partes do modelo de segurança: concessões amplas podem impedir restrições posteriores pretendidas.
+
+**O que isso prova**
+A capacidade de construir aplicativos e automações precisa ser separada do direito de consultar ou modificar dados de produção. Também é necessário administrar o ciclo de vida dos recursos: desenvolvimento, revisão, teste, publicação e operação.
+
+**Oportunidades para Bortys**
+1. **Environment Lifecycle:** ambientes isolados de desenvolvimento, homologação e produção, com dados sintéticos ou mascarados e promoção controlada.
+2. **Maker / Operator Separation:** separar quem desenha processos, quem administra políticas, quem aprova publicação e quem executa operações.
+3. **Connector Governance & DLP:** classificar conectores por risco, permitir/bloquear combinações, controlar transferência de dados e exigir aprovação para credenciais privilegiadas.
+4. **Policy Simulator:** calcular acesso efetivo antes de publicar uma mudança de permissão; mostrar heranças, concessões acumuladas, conflitos e exposição potencial.
+5. **Permission Test Suite:** testes positivos e negativos por tenant, unidade, equipe, papel, campo, relação e finalidade, inclusive em busca, IA, exportação e automação.
+6. **Deployment Pipeline:** empacotar schemas, processos, formulários, conectores e configurações; validar dependências e promover versões entre ambientes com aprovação e rollback.
+7. **Configuration Drift Detection:** comparar configuração aprovada com a configuração ativa e identificar alterações manuais fora do fluxo de publicação.
+8. **Tenant Guardrails:** quotas, limites de execução, conectores permitidos, retenção, região, classificação de dados e políticas por plano/contrato.
+
+**Limitações e cuidados**
+- Ambiente de desenvolvimento/homologação não deve ser confundido com tenant ou fronteira de isolamento SaaS. O isolamento entre clientes Bortys continua obrigatório em todos os ambientes.
+- Papéis e permissões acumulativos podem gerar acesso excessivo. A Bortys precisa de política explícita de deny/allow, precedência e testes; não depender apenas de composição intuitiva de papéis.
+- Maker não deve receber acesso automático a segredos, dados reais ou produção apenas por poder construir automações.
+- DLP precisa considerar canais, exportações, conectores, IA e cópias locais, não somente uma lista de integrações bloqueadas.
+
+**Fontes primárias**
+- https://learn.microsoft.com/en-us/power-platform/admin/database-security
+- https://learn.microsoft.com/en-us/power-platform/admin/control-user-access
+- https://learn.microsoft.com/en-us/power-platform/admin/governance-considerations
+- https://learn.microsoft.com/en-us/power-platform/guidance/adoption/data-protection
+- https://learn.microsoft.com/en-us/power-platform/admin/wp-security-cds
+- https://learn.microsoft.com/en-us/power-automate/desktop-flows/desktop-flows-security
+
+### 13.3 ServiceNow — gestão de serviços, CMDB, catálogo e dados governados
+
+**Capacidades observadas**
+- A CMDB representa ativos, serviços e relações entre componentes, com recursos de saúde, identificação, reconciliação e ciclo de vida dos dados.
+- A integração de dados externos à CMDB utiliza mecanismos como IntegrationHub ETL, transform maps e Service Graph Connectors, com gestão e monitoramento do ciclo de vida dos conectores.
+- Workflow Data Fabric oferece opções progressivas: gestão central de conexões; catálogo de dados e metadados com linhagem; e produtos de dados governados reutilizáveis em interfaces, workflows, GenAI, agentes e processos.
+- Now Assist apresenta workflows agentic por domínio, como triagem de casos, insights Customer 360, criação de work orders e governança de CMDB.
+- A plataforma enfatiza serviços e processos operacionais com estados, responsáveis, evidências e integração.
+
+**O que isso prova**
+Em operações complexas, saber que um registro existe não basta. É necessário conhecer dependências, impacto, origem, confiabilidade e ciclo de vida. Um catálogo de serviços também reduz ambiguidade: o usuário solicita algo definido, com dados obrigatórios, elegibilidade, aprovação e resultado esperado.
+
+**Oportunidades para Bortys**
+1. **Business Service & Asset Graph:** grafo opcional de serviços, recursos, equipamentos, sistemas, instalações, fornecedores e dependências. Não copiar uma CMDB de TI inteira; usar o padrão de relações e impacto no domínio de negócio.
+2. **Service Catalog Engine:** catálogo de solicitações internas e externas com formulários, elegibilidade, pré-requisitos, aprovações, SLAs, execução e acompanhamento.
+3. **Impact Analysis:** quando um ativo, sistema, profissional, unidade ou fornecedor fica indisponível, identificar processos, reservas, clientes e operações afetados.
+4. **Data Product Registry:** conjuntos de dados reutilizáveis com proprietário, finalidade, schema, qualidade, linhagem, classificação, política de acesso e SLA de atualização.
+5. **Connector Lifecycle Management:** descoberta, configuração, credenciais, teste, ativação, monitoramento, renovação, suspensão e desativação de conectores.
+6. **Reconciliation Workbench:** identificar registros duplicados, divergências de origem, relacionamentos inconsistentes e conflitos; atribuir steward e registrar decisão de reconciliação.
+7. **Service Operations Management:** catálogo, casos, filas, prioridade, SLA, escalonamento, base de conhecimento e métricas de resolução.
+8. **AI Governance by Workflow:** agentes e assistentes recebem ferramentas limitadas por processo, fonte e finalidade; ações devem produzir evidência e respeitar aprovação e contexto de execução.
+
+**Limitações e cuidados**
+- Uma CMDB completa pode ser complexa e cara para clientes que não precisam de gestão de ativos e serviços. A Bortys deve ativar o grafo de ativos/dependências conforme necessidade e oferecer um núcleo leve.
+- Catálogo de dados não significa que qualquer dado pode ser exposto. Produtos de dados precisam de classificação, finalidade, autorização e retenção.
+- Agentes que triagem casos ou criam work orders devem operar por contratos e ferramentas específicas, não por acesso genérico ao banco.
+- Descoberta automática de ativos e dependências precisa indicar confiança e fonte; inferência não deve ser tratada como verdade sem validação.
+
+**Fontes primárias**
+- https://www.servicenow.com/docs/r/servicenow-platform/configuration-management-database-cmdb/c_ITILConfigurationManagement.html
+- https://www.servicenow.com/docs/r/servicenow-platform/configuration-management-database-cmdb/cmdb-third-party-integrations.html
+- https://www.servicenow.com/docs/r/integrate-applications/workflow-data-fabric/configuring-workflow-data-fabric.html
+- https://www.servicenow.com/docs/r/pt-BR/intelligent-experiences/sn-aia-use-cases-list.html
+
+### 13.4 Matriz comparativa e direção Bortys
+
+| Dimensão | Salesforce | Microsoft | ServiceNow | Direção Bortys |
+|---|---|---|---|---|
+| Processos longos | Stages, steps e work items | Power Automate/flows | Workflows e cases | Durable Orchestration Engine |
+| Trabalho humano | Filas, atribuição e reatribuição | Teams e papéis | Assignment groups e SLAs | Human Work Items + Work Guide |
+| Eventos | Platform Events e CDC | Eventos/conectores Power Platform | Integrações e workflows | Event Fabric + Event Registry |
+| Ambientes | Org e versões | Dev/test/prod environments | Instâncias e aplicações | Lifecycle de ambientes com promoção |
+| Governança de makers | Permissões e execução de flows | Maker separado de acesso a dados | Papéis e escopos | Maker/Operator separation + Policy Simulator |
+| Ativos/dependências | Objetos e relações | Dataverse e dados conectados | CMDB e Service Graph | Business Service & Asset Graph |
+| Integração | MuleSoft/API-led e eventos | Connectors, gateways e DLP | IntegrationHub/ETL/connectors | Connect + Connector Lifecycle |
+| Dados governados | Data Cloud/ecossistema | Dataverse e políticas | Data Catalog/Data Products | Data Product Registry |
+| Atendimento/serviços | Service Cloud | Customer Service/Field Service | CSM/ITSM | Service Catalog + Service Operations |
+
+### 13.5 Capacidades novas a incorporar
+
+**P0 — contratos arquiteturais**
+1. Durable Orchestration Engine com persistência de estado e execução longa.
+2. Event Fabric com entrega pelo menos uma vez, replay, idempotência, dead-letter e contratos versionados.
+3. Human Work Items com fila, atribuição, reatribuição, concorrência e evidência.
+4. Separação entre tenant, ambiente, identidade de maker, operador, administrador e executor técnico.
+5. Policy Simulator e Permission Test Suite, incluindo negação explícita e avaliação de acesso efetivo.
+6. Lifecycle de conectores, credenciais, escopos, quotas e políticas de dados.
+7. Versionamento e pinning de processos e contratos em execuções ativas.
+
+**P1 — capacidades operacionais**
+1. Work Guide para trabalho humano transversal.
+2. Service Catalog Engine e Service Operations Management.
+3. Environment Lifecycle e Deployment Pipeline.
+4. Connector Governance & DLP.
+5. Business Service & Asset Graph com análise de impacto.
+6. Data Product Registry e Reconciliation Workbench.
+7. Configuration Drift Detection e trilhas de publicação.
+
+**P2 — inteligência e ecossistema**
+1. Descoberta assistida de ativos e dependências com confiança/proveniência.
+2. Agentes especializados por domínio, com ferramentas e permissões limitadas.
+3. Orquestração entre agentes/sistemas por contratos padronizados e identidade propagada.
+4. Catálogo de serviços e dados compartilháveis entre unidades ou parceiros sob autorização.
+
+### 13.6 Decisão estratégica
+
+A Bortys deve incorporar o rigor de orquestração da Salesforce, a disciplina de ambientes e segurança da Microsoft e a gestão de serviços, relações e dados governados da ServiceNow, sem reproduzir a complexidade e o custo de uma plataforma enterprise completa para todo cliente.
+
+A composição recomendada passa a ser: **Context Graph + Process Studio + Durable Orchestration + Event Fabric + Governed Connect + Service Operations + Consumer Channel**.
+
+O diferencial potencial é conseguir orquestrar processos que atravessam a própria Bortys e sistemas externos, com uma experiência única para empresa, equipe e consumidor. Para ser defensável, isso exige evidência de processos concluídos, falhas recuperadas, tempo reduzido, integração reconciliada e ausência de vazamento entre tenants.
+
+**Regra de incorporação:** as capacidades são especificações e prioridades, não entregas implementadas. Cada uma requer Definition of Done, testes negativos de autorização, concorrência, replay, falhas externas, observabilidade e validação em operação real.
