@@ -739,3 +739,128 @@ A composição recomendada passa a ser: **Context Graph + Process Studio + Durab
 O diferencial potencial é conseguir orquestrar processos que atravessam a própria Bortys e sistemas externos, com uma experiência única para empresa, equipe e consumidor. Para ser defensável, isso exige evidência de processos concluídos, falhas recuperadas, tempo reduzido, integração reconciliada e ausência de vazamento entre tenants.
 
 **Regra de incorporação:** as capacidades são especificações e prioridades, não entregas implementadas. Cada uma requer Definition of Done, testes negativos de autorização, concorrência, replay, falhas externas, observabilidade e validação em operação real.
+
+## 14. Deep dive — AWS, Microsoft Azure e Google Cloud: padrões de SaaS e integração híbrida
+
+**Data da pesquisa:** 28/11/2026.  
+**Escopo:** arquitetura SaaS multi-tenant, isolamento, deployment stamps/células, integração híbrida, agentes locais, CDC, mensageria confiável, observabilidade e custo. Foram priorizadas documentações oficiais dos provedores. Os produtos e serviços citados são referências de padrão, não recomendações de adoção literal.
+
+### 14.1 AWS — modelos de isolamento e operação SaaS
+
+**Padrões documentados**
+- A AWS descreve os modelos Silo, Bridge e Pool para isolamento de tenants. Silo dedica infraestrutura; Bridge compartilha aplicação e separa schema; Pool compartilha recursos e depende de isolamento lógico, por exemplo RLS.
+- A orientação SaaS Lens recomenda combinar os modelos conforme requisitos e operar onboarding, analytics e gestão de tenants de forma unificada.
+- A AWS descreve níveis de isolamento por camada e tiering comercial: clientes SMB podem compartilhar recursos, enquanto Enterprise pode receber limites mais fortes.
+- Systems Manager oferece registro/gestão de servidores locais, edge e VMs em outros ambientes por agente e processo de ativação híbrida.
+- A documentação AWS do Transactional Outbox explica o problema de dual-write, entrega duplicada, idempotência e ordenação.
+
+**Implicações para Bortys**
+1. O isolamento deve ser configurável por tenant e componente, sem criar forks.
+2. O onboarding e a operação precisam ser unificados independentemente do modelo de infraestrutura.
+3. O agente local deve possuir identidade e ciclo de vida próprios, não ser um túnel de administração irrestrito.
+4. Eventos de negócio precisam de outbox/inbox, idempotência e replay.
+
+**Fontes primárias**
+- https://docs.aws.amazon.com/solutions/multi-tenant-architectures-on-aws/
+- https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html
+- https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/software-and-architecture-patterns.html
+- https://aws.amazon.com/isv/resources/5-multi-tenant-saas-architecture/
+- https://docs.aws.amazon.com/systems-manager/latest/userguide/activations.html
+- https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
+
+### 14.2 Microsoft Azure — deployment stamps, integração e recuperação
+
+**Padrões documentados**
+- Azure Architecture Center define Deployment Stamps: cópias independentes de componentes e dados, cada uma atendendo um tenant ou grupo de tenants. Novas stamps ampliam escala e permitem separação de dados, região e atualizações.
+- O modelo de tenancy é um espectro: infraestrutura compartilhada, dedicada ou híbrida. A documentação alerta que cada modelo adicional aumenta custos de engenharia, teste, release, suporte e documentação.
+- Azure Integration Architecture diferencia APIs síncronas, mensageria e eventos; orienta integração entre cloud, on-premises e edge.
+- O padrão Transactional Outbox registra mudança de negócio e evento na mesma transação, publicando posteriormente e exigindo consumidores idempotentes.
+- Azure Arc Connected Machine Agent administra máquinas Windows/Linux fora do Azure com identidade e componentes de configuração.
+
+**Implicações para Bortys**
+1. Introduzir células apenas quando limites de capacidade, isolamento, residência ou blast radius justificarem.
+2. Definir rollout progressivo, canary, rollback e migração de tenants entre células.
+3. Tratar APIs, eventos e orquestração como mecanismos distintos.
+4. Implementar agentes locais com identidade, telemetria, atualização e revogação.
+5. Não introduzir mensageria em fluxos simples que podem permanecer síncronos.
+
+**Fontes primárias**
+- https://learn.microsoft.com/azure/architecture/patterns/deployment-stamp
+- https://learn.microsoft.com/azure/architecture/guide/multitenant/considerations/tenancy-models
+- https://learn.microsoft.com/azure/architecture/guide/integration/integration-start-here
+- https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven
+- https://learn.microsoft.com/en-us/azure/architecture/databases/guide/transactional-out-box-cosmos
+- https://learn.microsoft.com/en-us/azure/azure-arc/servers/agent-overview
+
+### 14.3 Google Cloud — gestão do ciclo de vida e CDC
+
+**Padrões documentados**
+- Google Cloud App Lifecycle Manager (anteriormente SaaS Runtime) automatiza deployments Terraform, provisionamento de tenants, staged rollouts e feature flags.
+- A documentação apresenta modelos Pool, Silo e híbrido, com recursos compartilhados e componentes isolados por projeto/tenant.
+- Datastream fornece CDC e replicação gerenciada para fontes como PostgreSQL, MySQL, Oracle, SQL Server, MongoDB e outras, com tratamento de mudanças de schema e opções de conectividade privada.
+- Pub/Sub separa data plane e control plane e oferece mensageria escalável com assinaturas e confirmação de processamento.
+- Google Cloud recomenda isolamento por projeto para workloads que executam código não confiável de clientes; esse padrão é especialmente relevante para plataformas extensíveis que executem código fornecido por terceiros.
+
+**Implicações para Bortys**
+1. Automatizar lifecycle de tenants e rollout desde que os contratos estejam estáveis.
+2. Usar CDC como mecanismo de captura quando suportado, não como substituto de mapeamento, autorização e reconciliação.
+3. Separar extensões/código não confiável da aplicação principal e de seus segredos.
+4. Manter eventos com confirmação, deduplicação e consumidores idempotentes.
+5. Projetar gestão de custos e quotas junto com o lifecycle, não depois.
+
+**Fontes primárias**
+- https://docs.cloud.google.com/app-lifecycle-manager/overview
+- https://docs.cloud.google.com/datastream/docs/overview
+- https://docs.cloud.google.com/pubsub/architecture
+- https://docs.cloud.google.com/run/docs/securing/multi-tenant
+
+### 14.4 Matriz comparativa
+
+| Dimensão | AWS | Azure | Google Cloud | Direção Bortys |
+|---|---|---|---|---|
+| Isolamento SaaS | Silo/Bridge/Pool | Espectro e deployment stamps | Pool/Silo/híbrido | Tenant Isolation & Placement Engine |
+| Escala horizontal | Combinação de modelos | Deployment Stamps | Lifecycle e unidades compartilhadas/isoladas | Células sob demanda |
+| Ciclo de vida | Control plane e onboarding SaaS | Stamps, rings e feature flags | App Lifecycle Manager | Tenant Lifecycle unificado |
+| Integração híbrida | Systems Manager híbrido | Arc e integração cloud/on-prem | CDC/serviços de dados | Bortys Connect + Local Agent |
+| CDC | Conectores/serviços de migração | Serviços de integração e eventos | Datastream | CDC opcional com checkpoint e reconciliação |
+| Mensageria | SQS/EventBridge e Outbox | Service Bus/Event Grid e Outbox | Pub/Sub | Event Fabric |
+| Recuperação | Retry/idempotência | Outbox, DLQ e sessões | Ack/subscriptions | Outbox/Inbox, replay e idempotência |
+| Observabilidade | CloudWatch e centralização | Azure Monitor | Cloud Monitoring | Observability por tenant/célula |
+| Extensibilidade não confiável | Isolamento de workloads | Ambientes e governança | Projetos/isolamento de execução | Sandbox e execução segregada |
+
+### 14.5 Capacidades a incorporar
+
+**P0 — contratos estruturais**
+1. Tenant Isolation & Placement Engine, com Pool/Bridge/Silo e política híbrida por componente.
+2. Separação lógica de Control Plane e Data/Execution Plane.
+3. Contratos de células/deployment stamps, capacidade, blast radius e rollout.
+4. Hybrid Agent Runtime com identidade, permissões, checkpoints, buffer, atualização e revogação.
+5. Manifesto de capacidades de conectores e políticas de sincronização.
+6. Outbox/Inbox, idempotência, replay e dead-letter.
+7. Observabilidade com contexto de tenant, conector, célula e custo.
+
+**P1 — automação e operação**
+1. Provisionamento automatizado e placement.
+2. Células com rollout progressivo, canary e rollback.
+3. Painel de saúde do agente e reconciliação de sincronização.
+4. FinOps por tenant, módulo e operação.
+5. SLOs e error budgets para fluxos críticos.
+
+**P2 — escala e ecossistema**
+1. Sandbox para extensões e código de terceiros.
+2. Isolamento dedicado automatizado para contratos Enterprise.
+3. Otimização assistida de placement por capacidade, custo e risco.
+4. Catálogo de adaptadores certificados e telemetria comparativa de qualidade.
+
+### 14.6 Decisões e limites
+
+- **Não adotar multi-cloud ativo por princípio.** Benchmark de AWS/Azure/GCP serve para aprender padrões; operação em múltiplos provedores aumenta custo, latência, segurança, observabilidade e complexidade.
+- **Não criar células por cliente antecipadamente.** Começar com pool rigorosamente isolado e preparar contratos para bridge/silo.
+- **Não usar CDC universal.** Disponibilidade, permissões, carga, retenção de logs e semântica variam por banco.
+- **Não confundir agente local com RMM.** O agente Bortys é um runtime de integração com capacidades limitadas.
+- **Não prometer exactly-once end-to-end.** Usar entrega pelo menos uma vez, deduplicação e idempotência.
+- **Não adicionar event broker a toda operação.** Fluxos simples e transacionais podem permanecer síncronos; eventos entram quando desacoplamento, volume, múltiplos consumidores ou resiliência justificarem.
+- **Não oferecer isolamento dedicado sem automação operacional.** A capacidade só vira oferta comercial após provisionamento, suporte, backup, atualização, recuperação e custo validados.
+
+**Conclusão:** o benchmark reforça que a vantagem da Bortys não virá de possuir mais infraestrutura, mas de operar uma plataforma única capaz de adaptar isolamento, integrar ambientes heterogêneos e recuperar operações com governança. As capacidades propostas devem fortalecer Bortys Connect, Event Fabric, Control Plane e Observability, sem criar produtos ou motores redundantes.
+
