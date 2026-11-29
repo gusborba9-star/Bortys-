@@ -1988,3 +1988,66 @@ For every module/agent release, capture:
 **Delivery principle:** reuse existing foundations first. The first objective is not to ship a large catalog; it is to prove one complete, reliable, measurable cross-module operation and then expand by reusing the same contracts.
 
 **Status:** roadmap defined. No item in this section is considered implemented until code, automated tests, pilot evidence and operational measurements exist.
+
+## 34. Independent Business Channels & Marketplace Network Growth
+
+**Objective:** ensure every Bortys customer can use the platform as its own commercial and relationship infrastructure, while making participation in the shared Marketplace an optional additional distribution channel.
+
+### 34.1 P0 — Define channel and data contracts
+
+- [ ] Define channel taxonomy: business-owned website/storefront, direct links/QR, Customer Channel, external channels, referrals/campaigns and Bortys Marketplace.
+- [ ] Add channel/source identifiers and attribution contracts to the customer lifecycle: discovery, click, contact, quote, booking/order, completion, payment state and repeat activity.
+- [ ] Define publication permissions and data projections for business profile, catalog, offers, price, schedule, inventory and availability.
+- [ ] Define business ownership and control of customer relationships, customer data export, consent, communication preferences and purpose limitation.
+- [ ] Ensure Marketplace participation is not required to activate or use Business Web Engine, Customer Channel or Bortys Modules.
+- [ ] Define channel-specific offer, pricing, eligibility, capacity and campaign rules without duplicating the operational source of truth.
+
+**Gate:** a business can operate a complete direct customer journey without Marketplace listing; public and Marketplace views expose only authorized information and reflect source freshness.
+
+### 34.2 P1 — Deliver business-owned distribution
+
+- [ ] Provide branded business pages/storefront and supported custom-domain configuration.
+- [ ] Publish indexable product/service/location pages with controlled metadata and publication lifecycle.
+- [ ] Generate shareable links and QR codes for profiles, services, quote requests, bookings and orders.
+- [ ] Connect direct customer journeys to Customer Channel, customer relationships and operational records.
+- [ ] Provide campaign controls, consent-aware audience selection and source attribution.
+- [ ] Support business-controlled publication, channel enablement, customer communication and data export.
+- [ ] Measure direct-channel conversion, repeat activity, customer effort and cost by channel.
+
+**Gate:** direct traffic can complete the relevant contact/quote/booking/order journey, with reliable attribution and no duplicate customer or operational records.
+
+### 34.3 P1 — Connect optional Marketplace distribution
+
+- [ ] Allow businesses to publish selected profiles, catalog items, offers and availability to Marketplace.
+- [ ] Reuse authorized operational data and clearly display freshness or unavailable states.
+- [ ] Support Marketplace discovery, contact, quote, booking and order flows according to category.
+- [ ] Distinguish organic ranking from clearly labeled sponsored placements.
+- [ ] Attribute Marketplace-originated leads and transactions separately from direct, external, referral and campaign sources.
+- [ ] Ensure a business can pause or withdraw Marketplace publication without disabling its own site, links, customer channel or modules.
+- [ ] Provide seller controls for content, offers, service areas, availability, response expectations and dispute handling.
+
+**Gate:** Marketplace listing changes do not corrupt the business's own channel; source attribution is testable; sponsored placement does not masquerade as organic relevance.
+
+### 34.4 P1 — Validate network liquidity by region and category
+
+- [ ] Establish supply coverage and actual availability by geography, category, service and time.
+- [ ] Measure search success, no-result rate, search-to-contact, response time and search-to-book/order.
+- [ ] Measure completion, cancellations, no-shows, disputes, repeat use and cohort retention.
+- [ ] Attribute incremental customers and revenue to Marketplace rather than counting all business transactions as Marketplace growth.
+- [ ] Seed initial supply through Bortys SaaS customers and demand through their own customer channels, shareable links and QR codes.
+- [ ] Expand regional/category coverage only when trust, service quality, liquidity and unit economics pass defined gates.
+- [ ] Track acquisition, support and contribution costs separately for direct-channel and Marketplace value.
+
+**Gate:** each launch region/category demonstrates sufficient relevant supply, consumer demand, fulfillment quality and sustainable contribution economics; registrations alone do not qualify.
+
+### 34.5 Commercial packaging and governance
+
+- [ ] Separate platform/module entitlements from optional storefront, domain, campaign, advanced analytics and Marketplace distribution features.
+- [ ] Avoid double-charging shared Core, catalog, identity, Customer Channel or operational capabilities.
+- [ ] Validate lead/transaction fees only where measurable incremental value and legal/payment responsibilities are defined.
+- [ ] Preserve business data export, channel portability and non-exclusive participation.
+- [ ] Define privacy, consent, sponsored ranking, review authenticity, complaints, fraud and dispute controls.
+
+**Priority boundary:** P0 contracts and permissions precede broad rollout. P1 direct-channel and Marketplace capabilities are delivered in slices, validated with real businesses. Do not launch a broad national Marketplace before local/category liquidity and transaction economics are demonstrated.
+
+**Status:** roadmap specified; no implementation or market validation is implied by this section.
