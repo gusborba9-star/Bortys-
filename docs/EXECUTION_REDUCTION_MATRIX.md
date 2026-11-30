@@ -139,15 +139,15 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 
 | Artefato/capacidade existente | Decisão | Ação necessária |
 |---|---|---|
-| Blueprint Mestre | Preservar | Manter como visão de produto e atualizar referências ao MVP/ondas para refletir a nova sequência |
-| Roadmap detalhado | Preservar como backlog de longo prazo | Reclassificar itens por P0/P1/P2 e não usar quantidade de itens como meta de entrega |
+| Blueprint Mestre | Fonte autoritativa | Preservar a visão completa; atualizar somente inconsistências e referências de execução |
+| Roadmap detalhado | Backlog completo vigente | Usar como lista de capacidades a construir; P0/P1/P2 e gates ordenam dependências, não retiram itens do escopo pré-piloto |
 | Plano de Ondas | Revisar | Reafirmar a decisão de construir todo o escopo antes dos pilotos; organizar dependências, contratos e gates sem postergar capacidades aprovadas |
-| Modelo de referência e contratos | Preservar, auditar e reduzir migrações futuras | Implementar só o subconjunto necessário; evitar antecipar tabelas/fluxos sem consumidor real |
+| Modelo de referência e contratos | Preservar, auditar e completar conforme o escopo aprovado | Implementar os objetos previstos conforme dependências e consumidores definidos; não criar estruturas órfãs sem contrato |
 | Testes de isolamento, autorização, concorrência e idempotência | Preservar | São gates obrigatórios em cada fatia funcional |
 | Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
 | ADRs de organização, limites e ciclo de vida | Preservar | Não alterar invariantes comerciais/administrativas sem novo ADR |
 | PR #1 e PR #2 | Não fazer merge automaticamente | Revisão independente e reconciliação com a nova sequência; PR #2 depende do #1 |
-| 273/577 testes e validações documentadas | Não generalizar como aplicação pronta | Distinguir versão, ambiente e escopo; repetir validação após mudanças relevantes |
+| 273/577 testes e validações documentadas | Evidência do modelo de referência | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes |
 
 **Atenção:** o README declara que não existe aplicação e nada está em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A validação atual de 577 testes descrita no README é local em PostgreSQL 16; a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão independente ainda está pendente e o financeiro não está homologado para operações reais.
 
