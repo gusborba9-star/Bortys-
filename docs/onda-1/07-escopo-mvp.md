@@ -30,4 +30,4 @@ Portal e site completos, assistente e agentes, split e provedores de pagamento p
 2. Nenhuma reserva dupla e nenhuma baixa duplicada sob concorrência ou repetição.
 3. Uma empresa não vê nem altera dado de outra; cada papel só faz o que pode.
 4. Falha no meio do fluxo é recuperável e fica na auditoria.
-5. Medição de partida com a empresa piloto antes de afirmar ganho.
+5. Medição de partida antes do piloto externo e comparação de resultados após a implantação.
