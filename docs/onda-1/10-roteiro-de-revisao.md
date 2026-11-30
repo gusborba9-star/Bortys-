@@ -31,11 +31,12 @@ Limitações conhecidas no [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md),
 Registre cada achado com o cenário que o reproduz.
 
 
+
 ---
 
-## Resultado da revisão técnica independente — 2026-11-30
+## Resultado parcial da revisão técnica independente — 2026-11-30
 
-**Escopo revisado:** modelo SQL de referência (`0001_foundation.sql`, `0002_operations_contracts.sql`), contratos, testes de isolamento/autorização, ciclo de vida, operações financeiras de referência, eventos/idempotência, reversão e harness de testes.
+**Escopo efetivamente revisado nesta passagem:** políticas RLS e grants da fundação, funções `SECURITY DEFINER` e seus `search_path`, visibilidade de tenants/memberships, habilitação de módulos, testes de isolamento/autorização, harness da CI e catálogo de sabotagens. Também foram feitos exames direcionados de contratos e operações críticas; isto não equivale a uma revisão linha a linha de todos os fluxos.
 
 ### Achados corrigidos
 
@@ -50,11 +51,12 @@ Registre cada achado com o cenário que o reproduz.
 - Auditoria adversarial: **277/277 sabotagens detectadas** (4 shards: 70 + 69 + 69 + 69).
 - Etapa agregadora concluída com sucesso.
 
-### Limites e decisões ainda explícitos
+### Limites e itens ainda pendentes no roteiro integral
 
+- A revisão integral dos fluxos de ciclo de vida, encerramento forçado, limites, operações financeiras e integrações ainda precisa ser concluída; os testes existentes são evidência, não substituto de análise dos contratos e invariantes.
 - O modelo de referência não é uma aplicação executável nem prova integração com Supabase Auth, API, frontend ou Control Center.
 - A versão atual não foi reaplicada ao projeto Supabase conectado; a validação remota anterior de 404 testes pertence a uma versão anterior.
 - O financeiro operacional não está homologado para operações reais nem substitui integração de pagamentos/contabilidade.
 - Permanecem como decisões de produto a formalizar antes dos fluxos de UI: alcance do bloqueio após encerramento forçado para outras unidades de uma empresa com CNPJ e tratamento de orçamento aprovado sem ordem após vencimento do encerramento comum.
 
-**Conclusão:** revisão técnica do modelo de referência concluída para os caminhos examinados; os dois achados de autorização foram corrigidos e cobertos por regressões e sabotagens, com CI PostgreSQL 17 aprovada. Isto não é autorização de produção nem substitui a homologação de aplicação e integrações na Onda 2 em diante.
+**Conclusão:** a passagem direcionada de segurança/autorização foi concluída; os dois achados foram corrigidos e cobertos por regressões e sabotagens, com CI PostgreSQL 17 aprovada. **A revisão integral do roteiro continua pendente.** Isto não é autorização de produção nem substitui homologação de aplicação e integrações na Onda 2 em diante.
