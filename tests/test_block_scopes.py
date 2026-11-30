@@ -170,7 +170,7 @@ def test_closed_unit_accepts_wider_blocks_without_new_closure_or_retention(db, a
     before = db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
                       [t, unit])
     for scope in ["legal_entity", "account"]:
-        db.platform(SCOPED, [t, unit, scope], aal="aal2")
+        db.platform(SCOPED, [t, unit, scope])
     db.fails("22023", PLATFORM, SCOPED, [t, uid(999), "legal_entity"], aal="aal2")
     assert state(db, unit) == "closed"
     assert db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
