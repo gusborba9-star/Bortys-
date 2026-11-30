@@ -4,7 +4,7 @@
 
 **Versão:** 1.1  
 **Data:** 2026-11-30  
-**Status:** referência operacional de execução; escopo completo aprovado, implementação ainda não iniciada  
+**Status:** modelo de referência parcialmente implementado e testado; aplicação executável ainda não iniciada; escopo completo aprovado  
 **Base:** Blueprint 1.1, Roadmap 1.1, Plano de Ondas 1.1 e artefatos da Onda 1.
 
 > **Vigência:** esta matriz organiza dependências, profundidade e sequência de construção. Não reduz o escopo do Blueprint/Roadmap. Todo o escopo aprovado deve estar implementado, integrado, testado, revisado em segurança e homologado antes dos pilotos externos. A ativação por tenant e a liberação comercial continuam progressivas e governadas.
