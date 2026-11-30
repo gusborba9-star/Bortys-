@@ -1,20 +1,19 @@
 # BORTYS — Roadmap do Produto
-**Versão:** 1.0  
-**Data:** 2026-11-28  
-**Status:** Planejamento inicial — fases e gates propostos
+**Versão:** 1.1  
+**Data:** 2026-11-30  
+**Status:** backlog completo vigente — sequência de execução governada por ADR-0011
 
-> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em [onda-1](onda-1/README.md); ordem de execução em [ondas](ROADMAP_ONDAS.md). Item marcado = definição ou modelo de referência verificado; **não** significa funcionalidade em produção.
+> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
-> Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, stack, orçamento e disponibilidade.
+> Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
 
-> **Direção vigente (2026-11-30):** aplicar a [ADR-0010 — Redução da sequência de entrega e entrada comercial](onda-1/adr/ADR-0010-reducao-sequencia-entrega.md) e a [Matriz de redução de escopo e execução](EXECUTION_REDUCTION_MATRIX.md). O backlog completo permanece como visão de longo prazo; a entrega comercial é incremental, orientada por fluxo funcional e gates. Não interpretar a quantidade de itens como escopo obrigatório antes dos pilotos.
+> **Direção vigente (2026-11-30):** construir e homologar o escopo completo deste Roadmap e do Blueprint antes dos pilotos externos. Executar a ordem definida em ROADMAP_ONDAS.md: Fase 0 → Fase 1 → Fase 2 → Fases 4 a 9 → Fase 3 (pilotos). A Fase 3 mantém seu identificador histórico, mas é executada por último. P0/P1/P2 definem prioridade e dependências, não itens que podem ser adiados para depois dos pilotos. Ver ADR-0011 e docs/EXECUTION_GOVERNANCE.md.
 
 ## Visão de entrega
 
-A ordem recomendada é: **fundação segura → fluxo operacional vendável → validação em empresas reais → presença digital e relacionamento → inteligência e integrações → marketplace**.
+A ordem de execução é: **definições → fundação segura → núcleo operacional → presença digital, relacionamento, inteligência, conectividade, marketplace e escala → integração e homologação do escopo completo → pilotos externos**.
 
-Não desenvolver todos os seis pilares em paralelo. O risco de dispersão é maior do que o benefício de amplitude no estágio inicial.
-
+O trabalho deve ser organizado por dependências e fatias verticais. Não reabrir decisões já aprovadas nem repetir auditorias sem mudança de código, falha ou evidência nova.
 ## Fase 0 — Definição e redução de risco
 **Prioridade:** P0  
 **Objetivo:** converter a visão em decisões implementáveis.
@@ -89,13 +88,14 @@ Gate de saída:
 - usuários conseguem executar tarefas sem assistência contínua;
 - métricas de ativação e falhas estão instrumentadas.
 
-## Fase 3 — Pilotos pagos e adequação produto-mercado inicial
-**Prioridade:** P0  
-**Objetivo:** provar valor e viabilidade comercial antes de expandir.
+## Fase 3 — Pilotos externos e validação final do produto completo
+**Prioridade:** gate final  
+**Dependência:** executar somente após as Fases 4 a 9 e os respectivos gates.  
+**Objetivo:** validar valor, confiabilidade, implantação e viabilidade comercial do escopo completo antes da liberação comercial ampla.
 
 Entregas:
 - [ ] onboarding assistido e templates por segmento;
-- [ ] implantação em 5–10 empresas piloto;
+- [ ] implantação em 1–2 empresas piloto de dois nichos distintos (pet shop e assistência técnica/manutenção);
 - [ ] telemetria de uso e funis de ativação;
 - [ ] entrevistas de acompanhamento;
 - [ ] correção de fricções e bugs;
@@ -109,7 +109,7 @@ Gate de saída:
 - há evidência de disposição a pagar;
 - retenção e ativação apresentam tendência aceitável;
 - custo de implantação e suporte é conhecido;
-- principais lacunas do MVP estão priorizadas por impacto.
+- defeitos e lacunas comprovadas são priorizados e corrigidos antes da liberação comercial ampla; os pilotos não decidem se capacidades já aprovadas serão construídas.
 
 ## Fase 4 — Presença digital e portal do cliente
 **Prioridade:** P1  
@@ -258,10 +258,10 @@ Avaliar cada iniciativa por:
 7. dependências.
 
 Classificação:
-- **P0:** necessário para provar e operar o MVP;
-- **P1:** amplia adoção, retenção e valor após validação;
-- **P2:** amplia integrações, escala e diferenciação;
-- **P3:** expansão opcional ou dependente de maturidade do mercado.
+- **P0:** fundação, invariantes e dependências que desbloqueiam a construção;
+- **P1:** capacidades de produto que dependem do Core e devem estar prontas antes dos pilotos;
+- **P2:** capacidades avançadas, ecossistema e escala previstas no escopo, também construídas antes dos pilotos;
+- **P3:** itens explicitamente opcionais ou condicionados por maturidade/contratos, com status e decisão documentados. P0/P1/P2 não significam pós-piloto.
 
 ## Indicadores de acompanhamento do roadmap
 
@@ -280,7 +280,7 @@ Revisar mensalmente:
 
 | Risco | Mitigação |
 |---|---|
-| Escopo excessivo e produto genérico | MVP estreito e segmentos-piloto |
+| Lentidão e retrabalho de execução | contratos fechados antes de codificar, fatias verticais, ownership claro, CI seletiva por impacto e uma revisão consolidada por etapa |
 | Customizações por cliente | presets, extensões e critérios de produto |
 | Vazamento entre tenants | RLS, autorização server-side e testes negativos |
 | Marketplace sem liquidez | lançar por região/categoria após densidade |
@@ -294,7 +294,7 @@ Revisar mensalmente:
 Não avançar de fase apenas porque o código foi escrito. Avançar quando os critérios de saída forem demonstrados em ambiente de teste ou com empresas reais, conforme o gate.
 
 ---
-**Próxima revisão:** depois da seleção de segmentos-piloto, definição do MVP e decisão da stack.
+**Próxima revisão:** após conclusão e homologação do escopo completo, antes dos pilotos externos.
 
 
 ## 10. Diretriz transversal: validar amplitude, não escolher um nicho para a arquitetura
@@ -807,7 +807,7 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 **Gate:** redução demonstrável do tempo de implantação; extensões não quebram isolamento, auditoria ou contratos.
 
 ### Regra de execução
-P0 significa especificar antes de congelar decisões estruturais, não antecipar a implementação completa para o MVP. Priorizar por evidência de demanda, frequência, impacto em receita/custo, risco, dependências e esforço. Toda capacidade precisa de Definition of Done, piloto e métricas antes de ser considerada entregue.
+P0/P1/P2 definem a sequência de implementação e dependências, não a exclusão ou postergação de capacidades aprovadas. Todo item previsto no escopo deve atingir Definition of Done e homologação interna antes dos pilotos externos; os pilotos externos são um gate final de validação integrada.
 
 
 ## 23. Deep dive competitivo — Vagaro, Trinks e Mindbody
@@ -961,7 +961,7 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 - redução de retrabalho e tempo operacional no cliente.
 
 ### Regra de priorização e entrega
-P0 representa contratos e decisões que precisam existir antes de congelar a fundação; não exige antecipar a implementação integral ao MVP. As etapas serão fatiadas por fluxos reais e validadas em pilotos. Não iniciar um marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
+P0 representa contratos e decisões que condicionam a fundação. P1/P2 representam capacidades subsequentes do escopo completo, ordenadas por dependência. Todas devem ser implementadas e homologadas internamente antes dos pilotos externos. Não iniciar marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
 
 **Definition of Done transversal:** especificação aprovada, implementação, testes funcionais e negativos de autorização, testes de concorrência/falha, observabilidade, documentação, piloto com cliente, métrica de resultado e status explícito de maturidade. Blueprint não equivale a entrega.
 
@@ -1081,7 +1081,7 @@ P0 representa contratos e decisões que precisam existir antes de congelar a fun
 - redução de interrupções, retrabalho e tempo operacional.
 
 ### Regra de execução
-Não implementar uma plataforma enterprise inteira antes de validar os fluxos centrais. P0 fixa contratos e decisões de arquitetura; P1/P2 são entregues por jornadas de negócio. Começar com poucos processos reais que atravessem atendimento, aprovação, execução e sistema externo. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
+Construir as capacidades Enterprise previstas no escopo antes dos pilotos, respeitando dependências e evitando complexidade sem consumidor. P0 fixa contratos e decisões; P1/P2 definem a ordem de implementação por jornadas de negócio. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
 
 **Definition of Done:** especificação, implementação, testes de isolamento e autorização, concorrência, replay e falha, observabilidade, documentação, piloto, métrica de resultado e status de maturidade. Blueprint e roadmap não significam funcionalidade entregue.
 
