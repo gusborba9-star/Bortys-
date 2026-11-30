@@ -25,6 +25,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
 - [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
 - [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
+- [Ajustes pendentes](11-ajustes-pendentes.md)
 - [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
 - [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
 
