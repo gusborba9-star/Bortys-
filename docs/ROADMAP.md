@@ -19,7 +19,7 @@ O trabalho deve ser organizado por dependências e fatias verticais. Não reabri
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [x] escolher 2–3 segmentos-piloto;
+- [x] selecionar dois nichos-piloto: pet shop e assistência técnica/manutenção;
 - [ ] entrevistar pelo menos 5–10 empresas por segmento candidato;
 - [ ] mapear jornadas reais e exceções;
 - [ ] definir ICP e comprador;
@@ -33,9 +33,9 @@ Entregas:
 Gate de saída:
 - problema e usuário comprador definidos;
 - pelo menos um fluxo ponta a ponta priorizado;
-- segmentos-piloto justificados por evidência;
+- os dois nichos-piloto e o perfil de comprador justificados por evidência;
 - arquitetura e stack aprovadas;
-- escopo MVP congelado para o primeiro ciclo.
+- escopo completo e dependências congelados; fluxo operacional definido como marco técnico de integração.
 
 ## Fase 1 — Fundação da plataforma
 **Prioridade:** P0  
@@ -83,7 +83,7 @@ Entregas:
 - [ ] testes de ponta a ponta.
 
 Gate de saída:
-- empresa-piloto completa o fluxo sem planilhas paralelas para o processo escolhido;
+- tenant de teste completa o fluxo sem planilhas paralelas para o processo escolhido;
 - dados e estados são consistentes;
 - usuários conseguem executar tarefas sem assistência contínua;
 - métricas de ativação e falhas estão instrumentadas.
