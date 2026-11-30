@@ -184,13 +184,13 @@ m('orçamento: cancelamento com trava exclusiva da unidade', B, "  where tenant_
 m('bloqueio: operador amplia', B, "  if p_scope <> 'unit' then perform app.require_platform(array['owner']); end if;\n", "")
 m('bloqueio: alcance desconhecido aceito', B, "  if p_scope is null or p_scope not in ('unit', 'legal_entity', 'account') then", "  if p_scope is null then")
 m('bloqueio: unidade encerrada não recebe decisão', B, "  if v_state = 'closed' then\n    -- Bloqueio posterior não é um novo encerramento:", "  if v_state = 'closed' then\n    raise exception 'unit cannot be closed' using errcode = '22023';\n  end if;\n  if v_state = 'closed' then\n    -- Bloqueio posterior não é um novo encerramento:")
-m('bloqueio: ampliado não gravado', B, "  perform app.close_now(p_tenant, p_unit, p_scope, app.unit_pending_items(p_tenant, p_unit), p_reason);\n  if p_scope <> 'unit' then\n    perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);\n  end if;", "  perform app.close_now(p_tenant, p_unit, p_scope, app.unit_pending_items(p_tenant, p_unit), p_reason);\n  if p_scope <> 'unit' then\n    null;\n  end if;")
+m('bloqueio: ampliado não gravado', B, "    perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);\n", "    null;\n")
 
 
-m('bloqueio: ativo ignorado', F, "             where (b.released_at is null\n                    or not ((p_tenant is not null and b.tenant_id = p_tenant)\n                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))\n                            or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))\n               and not (p_skip_own and b.tenant_id = p_tenant)) then", "             where false) then")
+m('bloqueio: ativo ignorado', F, "             where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then", "             where false) then")
 m('bloqueio: liberação nunca usada', F, "  where ob.used_at is null and ob.released_at is not null\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)", "  where false\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)")
 m('bloqueio: terceiro usa liberação', F, "             where (b.released_at is null\n                    or not ((p_tenant is not null and b.tenant_id = p_tenant)\n                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))\n                            or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))", "             where b.released_at is null")
-
+m('bloqueio: provisionamento sem tenant ignora titulares', F, "coalesce(app.account_owners(p_tenant), '{}')", "app.account_owners(p_tenant)")
 m('bloqueio: provisionamento sem tenant confunde identidade', F, "(p_tenant is not null and b.tenant_id = p_tenant)", "b.tenant_id = p_tenant")
 m('bloqueio: só raízes do retrato', F, "    union\n    select g.tax_root from public.legal_entities g where g.tenant_id = b.tenant_id\n      and g.tax_root is not null and (b.scope = 'account' or g.id = b.legal_entity_id)\n", "\n")
 m('bloqueio: só raízes atuais', F, "    select unnest(b.tax_roots) as root\n    union\n    select g.tax_root from", "    select g.tax_root as root from")
@@ -239,7 +239,7 @@ m('bloqueio: histórico truncável', F, "create trigger operation_blocks_no_trun
 m('bloqueio: tabela sem auditoria', F, "create trigger zz_audit after insert or update or delete on public.operation_blocks\n  for each row execute function app.audit_row('keys');", "")
 m('bloqueio: lista aberta ao cliente', F, "  perform app.require_platform(array['owner', 'operator']);\n  return query\n  select b.id, b.tenant_id", "  return query\n  select b.id, b.tenant_id")
 
-m('bloqueio: decisão sem registro de trava', B, "  perform app.lock_blocks(true);\n  select state, operation_release into v_state, v_release", "  select state, operation_release into v_state, v_release")
+m('bloqueio: decisão sem registro de trava', B, "  perform app.lock_blocks(true);\n  select state into v_state", "  select state into v_state")
 m('bloqueio: liberação sem trava do registro', F, "  perform app.lock_blocks(true);\n  -- unidades antes", "  -- unidades antes")
 m('bloqueio: cadastro sem trava', F, "  perform app.lock_blocks(false);\n", "")
 m('bloqueio: decisão sem fila', F, "    perform pg_advisory_xact_lock(hashtextextended('bortys.operation_blocks', 0));\n", "")
