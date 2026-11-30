@@ -13,7 +13,7 @@
 Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35.
 
 ## Complementos
-- [Fluxo principal e escopo dos pilotos](07-escopo-mvp.md)
+- [Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos](07-escopo-mvp.md)
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
 - [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
 - [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
@@ -34,7 +34,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 | Hipótese de preço e disposição a pagar | ⬜ decisão do responsável |
 | ADRs | ✅ [adr/](adr/) |
 
-**Gate da Fase 0:** fluxo priorizado, arquitetura, stack e escopo de entrada dos pilotos definidos. **Segue aberto:** segmentos justificados por evidência e comprador confirmado.
+**Gate da Fase 0:** fluxo técnico de referência, arquitetura, stack e escopo completo/dependências definidos. A validação externa ocorre somente na Onda 4, após as demais ondas. **Segue aberto:** segmentos justificados por evidência e comprador confirmado.
 
 ## Testes
 ```
@@ -45,7 +45,9 @@ Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um ban
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-São 577 testes, executados em PostgreSQL 16 local. A versão com 404 testes também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a atual ainda não. Também foram removidas ou enfraquecidas, uma por vez, 273 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. Uma sabotagem da etapa de encerramento forçado era redundante com outra trava e saiu da contagem. Na rodada mais recente, três passaram sem ser notadas e ganharam teste. A verificação é feita à parte e ainda não está automatizada no repositório.
+A suíte-base da PR #1 registra 577 testes executados localmente em PostgreSQL 16. Na PR #2 foi acrescentado um teste de imutabilidade do histórico de redução de limites; a suíte combinada executou **578 testes em PostgreSQL 17**, em dois shards de 289, no workflow `auditoria` (run 46356886667), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
+
+A auditoria automatizada da PR #2 contém **275 sabotagens**. No mesmo workflow, os quatro shards detectaram 69 + 69 + 69 + 68 sabotagens, totalizando **275/275**, sem falhas. A execução está comprovada na branch da PR #2, ainda não integrada à linha principal. Histórico: na primeira rodada, nove sabotagens passaram sem ser notadas ou eram redundantes, e uma foi contada como detectada só por quebrar o SQL; testes e detectores foram corrigidos. Uma sabotagem redundante foi removida e, na rodada seguinte, três lacunas adicionais ganharam testes. A automação agora roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
