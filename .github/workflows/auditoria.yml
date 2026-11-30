@@ -1,0 +1,20 @@
+name: auditoria
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+jobs:
+  acesso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: nproc; ls /usr/lib/postgresql
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pytest "psycopg[binary]" jsonschema
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - run: tools/test_db.sh -c tests/pytest.ini --durations=15
