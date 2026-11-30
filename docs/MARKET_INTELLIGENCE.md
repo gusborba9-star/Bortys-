@@ -132,7 +132,7 @@ No período de 01/05/2026 a 31/10/2026, páginas públicas do Reclame Aqui exibi
 - TOTVS: 186 reclamações recebidas, 74,7% resolvidas e nota média do consumidor 5,92/10.
 - vhsys: 79 reclamações recebidas, 91,3% resolvidas e nota média do consumidor 7,37/10.
 
-Esses números medem a experiência de atendimento/reclamação no período, não a qualidade de cada módulo, a participação de mercado nem a taxa real de defeitos. As próprias páginas de reclamação exibem reputação geral elevada para Bling (8,3/10), Omie (9,1/10) e vhsys (8,4/10), o que reforça que casos negativos isolados não representam a experiência média. Devem ser atualizados e comparados na mesma janela temporal antes de qualquer conclusão.
+Esses números medem a experiência de atendimento/reclamação no período, não a qualidade de cada módulo, a participação de mercado nem a taxa real de defeitos. As páginas consultadas exibiam reputação geral elevada para [Conta Azul](https://www.reclameaqui.com.br/empresa/contaazul/) (8,5/10), [Omie](https://www.reclameaqui.com.br/empresa/omiexperience/) (9,1/10) e [vhsys](https://www.reclameaqui.com.br/empresa/vhsys-informacoes/) (8,4/10); a [TOTVS](https://www.reclameaqui.com.br/empresa/totvs/) aparecia com 7,0/10. Isso reforça que casos negativos isolados não representam a experiência média. Devem ser atualizados e comparados na mesma janela temporal antes de qualquer conclusão.
 
 ## 7. Implicações iniciais para a Bortys
 
