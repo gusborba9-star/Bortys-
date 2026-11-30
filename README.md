@@ -31,7 +31,7 @@ tools/test_db.sh -c tests/pytest.ini
 
 The approved product scope is the complete scope described by docs/BLUEPRINT.md and docs/ROADMAP.md. External pilots begin only after planned capabilities have been implemented, integrated, tested, security-reviewed and internally homologated. Modules may remain unavailable to tenants until their release gates and entitlements allow activation. The pilot cohort is 1–2 companies across two distinct niches.
 
-Execution rules: [Execution Governance](docs/EXECUTION_GOVERNANCE.md). Monetization source of truth: Blueprint sections 11, 25, 29 and 44; proposed prices, limits and allowances remain hypotheses until validated. No standalone monetization document exists in the current repository tree.
+Execution rules: [Execution Governance](docs/EXECUTION_GOVERNANCE.md). Commercial pricing and package details are maintained in the private document `bortys-valores-comerciais-privado.md`, intentionally kept outside GitHub. Blueprint sections 11, 25, 29 and 44 describe monetization architecture, entitlements and usage mechanics; they do not replace the private commercial source. Do not copy prices or commercial limits into this repository.
 
 The PostgreSQL 17 CI and 273-sabotage audit workflow are in the separate PR #2 branch and are not yet part of this branch's tree.
 
