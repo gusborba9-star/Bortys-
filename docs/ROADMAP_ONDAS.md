@@ -83,6 +83,8 @@ Integrações, agente local, low-code avançado, marketplace, escala Enterprise 
 
 **Cobertura:** 1037 itens nas ondas + 37 transversais = 1074 itens do Roadmap.
 
+> **Rebaseline em 2026-11-30:** a decisão D7 abaixo foi supersedida pela **ADR-0010**. A direção ativa deixa de ser “construir todo o escopo antes dos pilotos” e passa a ser entrega incremental de um fluxo comercial completo, com expansão guiada por evidência. A [Matriz de redução de escopo e execução](EXECUTION_REDUCTION_MATRIX.md) é a referência de profundidade P0/P1/P2. Os totais de itens abaixo representam backlog mapeado, não volume que precisa ser implementado antes da primeira venda.
+
 ## Decisões aprovadas em 2026-11-29
 
 | # | Questão | Decisão |
