@@ -243,7 +243,7 @@ Não declarar product-market fit com poucos pilotos. A meta inicial é validar q
 | Integração consumir o cronograma | iniciar com importação/exportação, API e webhooks; conectores por demanda |
 | Personalização gerar forks | presets, configuração limitada e extensões com contratos |
 | Especificação parecer software pronto | manter status de implementação e evidência por módulo |
-| Dependência de poucos pilotos | entrevistas e validação de jornadas em paralelo, sem generalizar conclusões de uma empresa |
+| Dependência de poucos pilotos | auditoria competitiva, sinais públicos de adoção, telemetria e métricas; observar jornadas reais nos pilotos e entrevistar apenas para lacunas específicas |
 
 ## 12. Critério de encerramento da consolidação documental
 
