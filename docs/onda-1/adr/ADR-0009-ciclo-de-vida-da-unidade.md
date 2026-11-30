@@ -235,6 +235,10 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 
 - **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
 - **Divergência de titularidade/liberação:** revisar o consumo de liberações e garantir que apenas conta/titulares abrangidos possam consumi-las; cadastro de terceiro não pode consumir nem impedir revogação.
-- **SQL de referência, contratos e testes de regressão/sabotagem:** pendentes; executar como correção da Onda 1 antes da aplicação da Onda 2 consumir esses fluxos.
+- **SQL de referência, contratos e testes de regressão/sabotagem:** pendentes; executar como correção da Onda 1 antes da aplicação da Onda 2 consumir esses fluxos:
+  1. substituir a decisão binária atual de raiz compartilhada por adjudicação explícita, autorizada e auditada por conta/raiz; preservar contas distintas já operando e impedir que operador escolha sozinho propagar bloqueio sobre terceiro; tratar titularidade inconclusiva como revisão administrativa;
+  2. alterar o consumo de `operation_blocks.used_at` para que só operação da conta bloqueada ou de proprietário registrado no bloqueio consuma a liberação; cadastros de terceiros não podem consumir nem impedir revogação;
+  3. permitir registrar/ampliar bloqueio sobre unidade `closed` sem chamar `close_now`, mudar estado, alterar `retain_until`, ocupar/liberar vaga ou reescrever pendências; aplicar o bloqueio em tentativas futuras de reativação;
+  4. adicionar testes positivos, negativos, concorrentes e sabotagens para os três cenários, preservando a ordem de locks, idempotência, auditoria e isolamento.
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
 - Até a correção do modelo, os comportamentos atuais do SQL não devem ser apresentados como conformes às três decisões acima.
