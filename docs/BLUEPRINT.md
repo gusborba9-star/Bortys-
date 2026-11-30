@@ -2049,7 +2049,7 @@ A primeira onda deve equilibrar reutilização e capacidade de provar valor:
 - Governo: Compras.gov.br dados abertos, Transferegov e NFS-e Nacional; GOV.BR apenas em parceria/contrato com órgão elegível.
 - Saúde: RNDS e sistemas municipais/estaduais, incluindo GERCON, sob credenciamento e autorização.
 
-A ordem final depende de entrevistas com clientes, análise de base instalada, viabilidade de credenciais, custo de suporte e economia unitária. O número de APIs ou endpoints, isoladamente, não determina prioridade.
+A ordem final depende da auditoria de mercado e da base instalada dos sistemas, demanda observada, telemetria da Bortys, viabilidade de credenciais, custo de suporte e economia unitária. Conversas com clientes são complementares e só devem ser usadas para resolver lacunas específicas que não possam ser respondidas por essas evidências. O número de APIs ou endpoints, isoladamente, não determina prioridade.
 
 ### 36.7 Política de produto
 
