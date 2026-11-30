@@ -57,6 +57,7 @@ Entregas:
 - [ ] logs, métricas e monitoramento de erros;
 - [ ] backups e teste de restauração;
 - [ ] documentação de segurança e threat model inicial.
+- [ ] revisão jurídica e operacional LGPD: bases legais, finalidades, papéis controlador/operador, retenção, direitos dos titulares, contratos, compartilhamentos e resposta a incidentes; pode ocorrer em paralelo à implementação com dados sintéticos, mas deve estar concluída antes de processar dados pessoais reais em piloto/produção.
 
 Gate de saída:
 - dois tenants de teste não conseguem acessar dados um do outro;
@@ -97,6 +98,7 @@ Gate de saída:
 
 Entregas:
 - [ ] selecionar empresas-piloto por cobertura de jornadas e diversidade operacional, não apenas por rótulo setorial; considerar pet shop, assistência técnica/manutenção, clínicas e outros perfis compatíveis com os controles de dados e a maturidade do produto;
+- [ ] confirmar que a revisão jurídica LGPD, contratos de tratamento, segurança, retenção e resposta a incidentes está concluída antes de inserir dados pessoais reais; sem isso, pilotos usam apenas dados sintéticos ou anonimizados de forma efetiva;
 - [ ] definir ICP, comprador e segmento inicial de aquisição com base em evidência competitiva, telemetria, custo de servir e potencial econômico;
 - [ ] consolidar onboarding assistido e templates por perfil operacional;
 - [ ] implantar em 1–2 empresas de pelo menos dois perfis operacionais distintos; ampliar a amostra se necessário para testar jornadas materialmente diferentes;
