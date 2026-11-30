@@ -408,6 +408,7 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
 - [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
 - [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [ ] alinhar SQL de referência, contratos e testes às três decisões fechadas do ADR-0009 (CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada); gate obrigatório antes da aplicação consumir esses fluxos;
 - [x] permitir bloqueio administrativo sobre unidade já encerrada, sem reabertura, sem reiniciar retenção e com efeito sobre tentativas futuras de reativação (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
 - [x] tratar CNPJ compartilhado entre contas como conflito de titularidade que exige decisão explícita e auditada, sem bloqueio silencioso de terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
 - [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
