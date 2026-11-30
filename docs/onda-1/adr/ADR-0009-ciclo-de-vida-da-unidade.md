@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** regras-base aprovadas e implementadas no modelo de referência (`db/reference`), incluindo alcance do bloqueio e cancelamento após vencimento. Três decisões de borda permanecem explicitamente abertas em “Decisões em aberto” e no Roadmap §14; não estão resolvidas por esta ADR. Não está em produção.
+- **Estado:** regras-base aprovadas e implementadas parcialmente no modelo de referência (`db/reference`). As três decisões de borda foram fechadas em 2026-11-30 nesta ADR. **A implementação SQL/testes dessas três decisões permanece pendente** e deve ser concluída antes de integrar os fluxos afetados na aplicação (Onda 2). Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
@@ -208,7 +208,32 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Fechar unidade exige isolamento `read committed`.
 - Não há avisos de prazo nem de fim de retenção.
 
-## Decisões em aberto
-1. **Mesmo CNPJ em outra conta no bloqueio só da unidade.** Hoje a outra conta também não abre nem reativa aquele estabelecimento, sem pergunta, mesmo aplicado pelo operador. Isso impede o atalho por outro cadastro, mas, se alguém cadastrou CNPJ alheio e foi encerrado, o titular fica impedido até o proprietário da Bortys corrigir o cadastro ou a unidade encerrada voltar a operar. Alternativa: perguntar, como no bloqueio ampliado, quando o CNPJ já existe em outra conta. Ligado a isso: uma liberação de unidade ainda não usada vale para a primeira volta mesmo que outra conta com o mesmo CNPJ tenha sido bloqueada depois dela; dos ciclos seguintes em diante o bloqueio posterior vale.
-2. **Uso da liberação por terceiro.** O cadastro da raiz liberada por outra conta conta como uso e impede revogar. Alternativa: só contam operações da conta bloqueada e dos proprietários dela.
-3. **Bloqueio sobre unidade já encerrada.** Não se aplica nem se amplia. Um encerramento de escopo unidade feito pelo operador impede o proprietário de ampliar sem reabrir a unidade para pendências.
+## Decisões fechadas em 2026-11-30
+
+As três decisões abaixo encerram as lacunas de política. A implementação correspondente no SQL de referência e nos testes é um item explícito de correção da Onda 1; nenhum fluxo da aplicação que dependa delas pode ser integrado antes dessa correção.
+
+1. **Mesmo CNPJ em outra conta — conflito explícito, sem bloqueio silencioso de terceiro.**
+   - A coincidência de CNPJ/raiz entre contas é um sinal de conflito, não prova suficiente de identidade do titular, controle comum ou fraude.
+   - Antes de bloquear, impedir abertura/reativação ou propagar bloqueio para outra conta por causa de uma raiz compartilhada, a Bortys deve registrar uma decisão explícita e auditada sobre as contas/unidades alcançadas.
+   - Contas já operando com a raiz e comprovadamente pertencentes a titular distinto não são bloqueadas por associação automática. A decisão de poupar deve ser específica por conta e raiz e não pode isentar cadastros futuros sem análise.
+   - Se a titularidade não puder ser determinada, o caso fica em revisão administrativa; não se converte em bloqueio automático de terceiro. A plataforma pode impedir temporariamente a operação que introduziria novo vínculo até concluir a análise, sem suspender operações legítimas já existentes.
+   - A liberação de uma unidade continua específica à unidade, à conta e ao conjunto de titulares considerados no ato. Um bloqueio posterior só alcança a unidade liberada após decisão explícita posterior, nunca por efeito colateral silencioso.
+
+2. **Uso da liberação — vinculação à conta e aos titulares alcançados.**
+   - A liberação é consumida somente por uma operação da conta bloqueada ou de proprietário abrangido pelo registro do bloqueio, dentro do escopo autorizado.
+   - Cadastro, correção ou operação iniciado por terceiro não consome a liberação e não impede sua revogação.
+   - A identidade da conta e dos proprietários considerados é congelada no registro de decisão; alterações posteriores de titularidade não transferem nem ampliam a liberação.
+   - A primeira operação elegível da conta/titular autorizado consome a liberação de forma atômica e idempotente. A revogação só é possível enquanto não houver esse uso.
+
+3. **Bloqueio sobre unidade já encerrada — permitido sem reabertura.**
+   - A Bortys pode registrar ou ampliar administrativamente um bloqueio sobre unidade já encerrada, respeitando as mesmas regras de alcance, titularidade, justificativa, MFA e auditoria aplicáveis ao bloqueio.
+   - O ato não reabre a unidade, não reinicia nem estende os 30 dias de retenção, não libera vaga e não altera ou elimina pendências, obrigações ou direitos de terceiros.
+   - O bloqueio passa a ser verificado em qualquer tentativa futura de reativação, abertura de unidade substituta ou operação que esteja dentro do alcance decidido.
+   - Reabrir a unidade para resolver pendências continua sendo uma operação separada e restrita; não é pré-requisito para registrar o bloqueio.
+
+## Estado de implementação
+
+- **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
+- **SQL de referência, contratos e testes de regressão/sabotagem:** pendentes; executar como correção da Onda 1 antes da aplicação da Onda 2 consumir esses fluxos.
+- **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
+- Até a correção do modelo, os comportamentos atuais do SQL não devem ser apresentados como conformes às três decisões acima.
