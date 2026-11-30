@@ -53,3 +53,8 @@ resultado. Mudanças nesses arquivos precisam ser olhadas na revisão.
 ## Proteções adicionadas na correção final da Onda 1
 
 A cobertura inclui consumo de liberação restrito à conta e aos proprietários congelados no bloqueio, além da aplicação de bloqueio administrativo a unidades já encerradas sem criar novo ciclo de encerramento. As sabotagens correspondentes devem ser executadas na auditoria completa.
+
+
+### Mutação redundante removida
+
+A mutação `bloqueio: provisionamento sem tenant confunde identidade` foi removida após análise do fluxo completo. Ela enfraquecia a pré-verificação de `platform_provision_tenant`, mas não alterava o resultado transacional: a inserção da empresa legal executa `guard_entity_blocks`, que repete a verificação de raiz e reverte a criação antes do commit. A proteção efetiva de titular bloqueado em nova conta permanece coberta pela mutação `bloqueio: conta nova do dono livre` e pelo teste `test_entity_block_and_new_accounts_of_the_same_owner`. A auditoria não deve contar uma mutação sem efeito observável como proteção independente.
