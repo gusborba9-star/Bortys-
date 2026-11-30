@@ -237,6 +237,6 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 - **CNPJ compartilhado:** escolha explícita, exclusão apenas de titulares ativos disjuntos e não propagação de exceção para novos cadastros implementadas no SQL de referência; adjudicação individual pela interface é Onda 2.
 - **Consumo e alcance da liberação:** restritos à conta bloqueada ou a titulares abrangidos; terceiro com raiz coincidente e titularidade distinta continua bloqueado e não consome a liberação — implementado no SQL de referência.
 - **Unidade encerrada:** bloqueio administrativo sem novo ciclo, retenção ou mudança de estado — implementado no SQL de referência.
-- **Testes:** testes de regressão e sabotagens adicionados; validação automatizada PostgreSQL 17 e auditoria completa pendentes:
+- **Testes:** validação final concluída em 2026-11-30: 583/583 testes PostgreSQL 17 e 280/280 sabotagens detectadas na CI `auditoria`, run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461). A matriz cobre regressão, autorização, concorrência e sabotagem dos três cenários.
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
-- Até a conclusão dos testes automatizados e da auditoria completa, a Onda 1 permanece aberta; não declarar conformidade final nem homologação real.
+- A política e o modelo de referência estão implementados e validados; isso não declara aplicação, banco Supabase, integração ou operação real homologados.
