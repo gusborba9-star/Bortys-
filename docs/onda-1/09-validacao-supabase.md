@@ -1,0 +1,40 @@
+# Validação do modelo num projeto Supabase
+
+**Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.
+
+> **Vale para a versão com 404 testes.** As mudanças posteriores (alcance do bloqueio forçado e cancelamento no prazo vencido) foram testadas só em PostgreSQL 16 local. Os números abaixo são daquela versão; falta repetir a validação no Supabase.
+
+## Resultado
+| Verificação | Resultado |
+|---|---|
+| Instalação, reversão e reinstalação no banco `postgres` do projeto | aprovado |
+| Privilégios e superfície de funções no banco `postgres` (9 testes, modo `reset`) | 9 de 9 |
+| Suíte completa no servidor do projeto (modo `clone`) | 404 de 404 |
+| Reversão ao final | nenhum objeto em `public` nem schema `app` |
+| Avisos de segurança do Supabase | nenhum erro |
+
+Privilégios efetivos com o modelo instalado (41 tabelas, todas com RLS; nenhuma função privilegiada sem `search_path`):
+
+| Papel | Tabelas alcançadas | Sequências | Funções em `public` |
+|---|---|---|---|
+| `anon` | 0 | 0 | 0 |
+| `service_role` | 0 | 0 | 0 |
+| `bortys_worker` | 0 | 0 | 4 |
+| `authenticated` | 36 (sob RLS) | 0 | 46 |
+
+## Falha encontrada e corrigida
+O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso, `service_role` (que ignora RLS) alcançava todas as tabelas do modelo, `anon` e `authenticated` alcançavam sequências internas, e objetos criados depois nasciam concedidos. O modelo agora revoga esses padrões; a reversão os devolve. O banco local de testes reproduz os padrões do Supabase, para a falha não voltar sem ser notada.
+
+## Avisos que permanecem, e por quê
+- **Funções privilegiadas executáveis por usuário autenticado (46):** são a interface do modelo. Cada uma autoriza antes de agir, e um teste fixa a lista exata.
+- **RLS sem política (5 tabelas internas):** intencional; ninguém acessa essas tabelas diretamente.
+- **Desempenho:** 39 relacionamentos sem índice de cobertura (informativo; contagem repetida por consulta ao catálogo) e índices ainda sem uso num banco vazio. Fica no Roadmap para a Onda 2.
+
+## Diferenças em relação a produção
+- A instalação foi feita por um papel de teste sem superusuário (`createrole`, `bypassrls`), que passou a ser dono dos objetos; não por `postgres`, cuja senha não se define por SQL. Os privilégios padrão desse papel foram igualados aos de `postgres`.
+- A suíte completa roda em bancos temporários criados no mesmo servidor, com os privilégios padrão reproduzidos; só a verificação do modo `reset` usa o banco `postgres`.
+- A identidade é simulada em `request.jwt.claims`; o login real e a API não foram exercitados.
+- As disputas de agenda, estoque e estorno rodam em levas de até 10 chamadas simultâneas, pelo limite de conexões do plano gratuito (no banco local, todas de uma vez).
+
+## Como repetir
+Ver o cabeçalho de [`tests/remote.py`](../../tests/remote.py). Os testes se recusam a rodar num banco sem a marca de descartável ou com usuários cadastrados. O papel de teste fica sem login e sem senha entre as execuções.

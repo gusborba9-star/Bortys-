@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Compatibilidade, redundância e impacto sobre contracts/schema-registry.json.
+
+Uso:
+  schema_check.py compat ANTIGO.json NOVO.json
+  schema_check.py extension REGISTRO.json ENTIDADE CAMPO
+  schema_check.py impact REGISTRO.json ENTIDADE[.CAMPO]
+"""
+import json
+import re
+import sys
+
+# Nomes que significam a mesma coisa: um campo de extensão não pode recriar o dado.
+SYNONYMS = [
+    {"name", "nome", "full_name", "nome_completo", "razao_social"},
+    {"phone", "telefone", "celular", "fone", "whatsapp", "phone_number"},
+    {"email", "e_mail", "mail", "correio"},
+    {"price_cents", "price", "preco", "valor"},
+    {"status", "situacao", "estado"},
+    {"created_at", "criado_em", "data_cadastro"},
+    {"tenant_id", "empresa_id", "company_id"},
+]
+STRICTNESS = ["public", "internal", "confidential", "personal", "sensitive"]
+CONSUMER_KINDS = {"screen", "report", "workflow", "integration", "automation"}
+
+
+def _norm(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def compat(old, new):
+    """Retorna (mudanças incompatíveis, mudanças compatíveis, erros de versão)."""
+    breaking, safe, errors = [], [], []
+    for name, entity in old["entities"].items():
+        if name not in new["entities"]:
+            breaking.append(f"entidade removida: {name}")
+            continue
+        nxt = new["entities"][name]
+        changes_b, changes_s = [], []
+        for key in ("table", "owner", "sourceOfTruth"):
+            if entity[key] != nxt[key]:
+                changes_b.append(f"{name}: {key} mudou")
+        for field, spec in entity["fields"].items():
+            if field not in nxt["fields"]:
+                changes_b.append(f"campo removido: {name}.{field}")
+                continue
+            n = nxt["fields"][field]
+            if n["type"] != spec["type"]:
+                changes_b.append(f"tipo mudou: {name}.{field}")
+            if n["required"] and not spec["required"]:
+                changes_b.append(f"campo passou a obrigatório: {name}.{field}")
+            if spec["required"] and not n["required"]:
+                changes_b.append(f"campo deixou de ser garantido: {name}.{field}")
+            before, after = STRICTNESS.index(spec["classification"]), STRICTNESS.index(n["classification"])
+            if after < before:
+                changes_b.append(f"classificação rebaixada: {name}.{field}")
+            elif after > before:
+                changes_s.append(f"classificação elevada: {name}.{field}")
+        for field in nxt["fields"].keys() - entity["fields"].keys():
+            target = changes_b if nxt["fields"][field]["required"] else changes_s
+            target.append(f"campo novo: {name}.{field}")
+        if (changes_b or changes_s) and nxt["version"] <= entity["version"]:
+            errors.append(f"{name}: mudou sem subir a versão")
+        if changes_b:
+            plan = nxt.get("migration") or {}
+            if not (plan.get("up") and plan.get("rollback")):
+                errors.append(f"{name}: mudança incompatível sem plano de migração e rollback")
+        breaking += changes_b
+        safe += changes_s
+    safe += [f"entidade nova: {n}" for n in new["entities"].keys() - old["entities"].keys()]
+    old_rel = {r["name"]: r for r in old["relations"]}
+    new_rel = {r["name"]: r for r in new["relations"]}
+    for name, rel in old_rel.items():
+        if name not in new_rel:
+            breaking.append(f"relação removida: {name}")
+        elif new_rel[name] != rel:
+            breaking.append(f"relação alterada: {name}")
+    safe += [f"relação nova: {n}" for n in new_rel.keys() - old_rel.keys()]
+    return breaking, safe, errors
+
+
+def extension(registry, entity, field):
+    """Motivos para recusar um campo de extensão; lista vazia = permitido."""
+    if entity not in registry["entities"]:
+        return [f"entidade desconhecida: {entity}"]
+    wanted = _norm(field)
+    family = next((s for s in SYNONYMS if wanted in s), {wanted})
+    found = family & {_norm(f) for f in registry["entities"][entity]["fields"]}
+    if found:
+        return [f"já existe como {entity}.{f}" for f in sorted(found)]
+    # o nome informado, e não a versão normalizada, precisa ser um identificador seguro
+    if not re.fullmatch(r"[a-z][a-z0-9_]{1,62}", field):
+        return ["nome de campo inválido"]
+    return []
+
+
+def impact(registry, target):
+    """Quem é afetado ao mudar uma entidade ou campo."""
+    entity, _, field = target.partition(".")
+    if entity not in registry["entities"] or (field and field not in registry["entities"][entity]["fields"]):
+        raise KeyError(target)
+    hits = []
+    for consumer in registry["consumers"]:
+        for used in consumer["fields"]:
+            if used == target or (not field and used.startswith(entity + ".")):
+                hits.append((consumer["kind"], consumer["ref"]))
+                break
+    for rel in registry["relations"]:
+        uses_from = rel["from"] == entity and (not field or field in rel["columns"])
+        uses_to = rel["to"] == entity and (not field or field in rel["references"])
+        if uses_from or uses_to:
+            hits.append(("relation", rel["name"]))
+    return sorted(set(hits))
+
+
+def main(argv):
+    load = lambda p: json.load(open(p, encoding="utf-8"))
+    if len(argv) == 3 and argv[0] == "compat":
+        breaking, safe, errors = compat(load(argv[1]), load(argv[2]))
+        for title, items in (("INCOMPATÍVEL", breaking), ("compatível", safe), ("ERRO", errors)):
+            for item in items:
+                print(f"{title}: {item}")
+        return 1 if errors else 0
+    if len(argv) == 4 and argv[0] == "extension":
+        reasons = extension(load(argv[1]), argv[2], argv[3])
+        print("\n".join(reasons) or "permitido")
+        return 1 if reasons else 0
+    if len(argv) == 3 and argv[0] == "impact":
+        for kind, ref in impact(load(argv[1]), argv[2]):
+            print(f"{kind}: {ref}")
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,144 @@
+"""O registro de esquemas é a fonte descritiva; o banco não pode divergir dele."""
+import copy
+import json
+
+import pytest
+
+import remote
+
+import schema_check
+from conftest import MOLD, ROOT, SQL_FILES, Db, drop_database, sql_text
+
+REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
+BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
+
+
+def test_entities_and_fields_match_the_database(db):
+    rows = db.admin("""select c.relname, a.attname, format_type(a.atttypid, a.atttypmod),
+        a.attnotnull and not (a.atthasdef or a.attidentity <> '')
+        from pg_attribute a join pg_class c on c.oid = a.attrelid
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped""")
+    got = {(r[0], r[1]): (r[2], r[3]) for r in rows}
+    want = {(e["table"], f): (s["type"], s["required"]) for e in REG["entities"].values() for f, s in e["fields"].items()}
+    assert got == want
+
+
+def test_relations_match_foreign_keys(db):
+    rows = db.admin("""select con.conname from pg_constraint con join pg_class f on f.oid = con.conrelid
+        where con.contype = 'f' and f.relnamespace = 'public'::regnamespace""")
+    assert sorted(r[0] for r in rows) == sorted(r["name"] for r in REG["relations"])
+    for rel in REG["relations"]:
+        assert set(rel["columns"]) <= set(REG["entities"][rel["from"]]["fields"])
+        assert set(rel["references"]) <= set(REG["entities"][rel["to"]]["fields"])
+
+
+def test_classifications_and_consumers_are_valid():
+    for entity in REG["entities"].values():
+        assert {f["classification"] for f in entity["fields"].values()} <= set(REG["classifications"])
+    for consumer in REG["consumers"]:
+        assert consumer["kind"] in schema_check.CONSUMER_KINDS
+        for used in consumer["fields"]:
+            entity, field = used.split(".")
+            assert field in REG["entities"][entity]["fields"], used
+
+
+def changed(mutate):
+    new = copy.deepcopy(REG)
+    mutate(new["entities"]["customer"])
+    return new
+
+
+def test_incompatible_changes_need_version_and_rollback_plan():
+    breaking, _, errors = schema_check.compat(REG, changed(lambda e: e["fields"].pop("phone")))
+    assert breaking == ["campo removido: customer.phone"]
+    assert len(errors) == 2
+
+    def planned(e):
+        e["fields"].pop("phone")
+        e["version"] = 2
+        e["migration"] = {"up": "x.sql", "rollback": "x.down.sql"}
+
+    assert schema_check.compat(REG, changed(planned))[2] == []
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda e: e["fields"]["phone"].update(type="integer"),
+    lambda e: e["fields"]["phone"].update(required=True),
+    lambda e: e["fields"]["name"].update(classification="public"),
+    lambda e: e["fields"].update(cpf={"type": "text", "required": True, "classification": "personal"}),
+    lambda e: e.update(sourceOfTruth="external"),
+])
+def test_breaking_changes_are_detected(mutate):
+    assert schema_check.compat(REG, changed(mutate))[0]
+
+
+def test_optional_field_is_compatible_but_needs_version():
+    def add(e):
+        e["fields"]["note"] = {"type": "text", "required": False, "classification": "personal"}
+
+    breaking, safe, errors = schema_check.compat(REG, changed(add))
+    assert breaking == [] and safe == ["campo novo: customer.note"] and errors
+    assert schema_check.compat(REG, REG) == ([], [], [])
+
+
+def test_removed_relation_is_breaking():
+    new = copy.deepcopy(REG)
+    new["relations"].pop()
+    assert schema_check.compat(REG, new)[0]
+
+
+@pytest.mark.parametrize("field", ["name", "Nome", "telefone", "WhatsApp", "e-mail", "empresa_id"])
+def test_extension_cannot_duplicate_a_source_of_truth(field):
+    assert schema_check.extension(REG, "customer", field)
+
+
+def test_new_extension_is_allowed_and_bad_names_are_not():
+    assert schema_check.extension(REG, "customer", "tamanho_do_porte") == []
+    assert schema_check.extension(REG, "customer", "'; drop table x; --") == ["nome de campo inválido"]
+    assert schema_check.extension(REG, "customer", "1abc") == ["nome de campo inválido"]
+    assert schema_check.extension(REG, "nada", "x")
+
+
+def test_impact_lists_consumers():
+    hits = schema_check.impact(REG, "booking.starts_at")
+    assert ("automation", "booking-conflict-constraint") in hits
+    assert any(kind == "relation" for kind, _ in schema_check.impact(REG, "customer"))
+    with pytest.raises(KeyError):
+        schema_check.impact(REG, "customer.inexistente")
+
+
+def test_impact_reaches_every_kind_of_consumer():
+    new = copy.deepcopy(REG)
+    new["consumers"] = [{"kind": k, "ref": f"x-{k}", "fields": ["customer.phone"]} for k in schema_check.CONSUMER_KINDS]
+    new["consumers"].append({"kind": "screen", "ref": "outra-tela", "fields": ["customer.name"]})
+    hits = set(schema_check.impact(new, "customer.phone"))
+    assert hits == {(k, f"x-{k}") for k in schema_check.CONSUMER_KINDS}
+
+
+def test_rollback_removes_everything_and_the_model_applies_again(db):
+    name = "bortys_rollback_check"
+    if remote.RESET:  # o próprio banco do projeto é revertido e reinstalado
+        target = db
+    else:
+        Db("postgres").admin(f"create database {name} template {MOLD}")
+        target = Db(name)
+    try:
+        with target.connect(autocommit=False) as conn:
+            conn.execute(sql_text("down.sql"))
+        assert target.admin("""select count(*) from pg_class where relnamespace = 'public'::regnamespace""")[0][0] == 0
+        assert target.admin("""select count(*) from pg_proc where pronamespace = 'public'::regnamespace""")[0][0] == 0
+        assert target.admin("select count(*) from pg_namespace where nspname = 'app'")[0][0] == 0
+        # a reversão devolve os privilégios padrão que o projeto tinha antes da instalação
+        restored = target.admin("""select d.defaclobjtype::text, g.rolname::text from pg_default_acl d,
+            aclexplode(d.defaclacl) x join pg_roles g on g.oid = x.grantee
+            where d.defaclrole = current_user::regrole and d.defaclnamespace = 'public'::regnamespace
+              and g.rolname <> current_user""")
+        assert set(restored) == {(k, r) for k in "rSf" for r in ("anon", "authenticated", "service_role")}
+        with target.connect(autocommit=False) as conn:
+            for file in SQL_FILES:
+                conn.execute(sql_text(file))
+        assert target.admin("select count(*) from public.permissions")[0][0] > 0
+    finally:
+        if not remote.RESET:
+            remote.forget(name)
+            drop_database(Db("postgres"), name)

@@ -3,6 +3,8 @@
 **Data:** 2026-11-28  
 **Status:** Planejamento inicial — fases e gates propostos
 
+> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em [onda-1](onda-1/README.md); ordem de execução em [ondas](ROADMAP_ONDAS.md). Item marcado = definição ou modelo de referência verificado; **não** significa funcionalidade em produção.
+
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, stack, orçamento e disponibilidade.
 
 ## Visão de entrega
@@ -16,16 +18,16 @@ Não desenvolver todos os seis pilares em paralelo. O risco de dispersão é mai
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [ ] escolher 2–3 segmentos-piloto;
+- [x] escolher 2–3 segmentos-piloto;
 - [ ] entrevistar pelo menos 5–10 empresas por segmento candidato;
 - [ ] mapear jornadas reais e exceções;
 - [ ] definir ICP e comprador;
-- [ ] selecionar o fluxo principal do MVP;
-- [ ] definir stack, ambientes e estratégia de deploy;
-- [ ] definir modelo de dados inicial;
-- [ ] definir requisitos LGPD e classificação de dados;
+- [x] selecionar o fluxo principal do MVP;
+- [x] definir stack, ambientes e estratégia de deploy;
+- [x] definir modelo de dados inicial;
+- [x] definir requisitos LGPD e classificação de dados;
 - [ ] definir hipótese de preço e disposição a pagar;
-- [ ] criar ADRs das decisões técnicas centrais.
+- [x] criar ADRs das decisões técnicas centrais.
 
 Gate de saída:
 - problema e usuário comprador definidos;
@@ -384,13 +386,36 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 **Objetivo:** permitir que uma organização distribua acessos profissionais individuais e mantenha relacionamentos digitais contínuos com seus clientes.
 
 ### Fundação — incorporar à Fase 1
+> Antecipado no modelo de referência (2026-11-29): limites de unidades, acessos e empresas legais, alterados só pela Bortys ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)); estados da unidade, retenção de vaga por 30 dias, redução agendada, validação de CNPJ e operações financeiras após o encerramento ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md)). Categorias de usuário, adicionais, cobrança e telas seguem abertos.
+
 - [ ] modelar organizações, unidades, memberships, profissionais e vínculos com escopos;
 - [ ] separar identidade de autenticação, perfil profissional e vínculo institucional;
 - [ ] implementar papéis e permissões por módulo, recurso, ação e unidade;
 - [ ] criar entitlements para franquia de acessos, categorias de usuário e adicionais;
 - [ ] suportar convite, ativação, suspensão, revogação e desligamento;
 - [ ] garantir que a conta principal não receba acesso irrestrito a dados privados por padrão;
-- [ ] criar testes negativos de isolamento entre organizações, profissionais e clientes.
+- [ ] criar testes negativos de isolamento entre organizações, profissionais e clientes;
+- [ ] papel limitado a uma empresa legal inteira;
+- [ ] controlar sessões e dispositivos, para tratar login compartilhado;
+- [ ] medir volume por unidade, para detectar várias lojas lançando em uma só;
+- [ ] validar no serviço de aplicação as operações financeiras de unidade encerrada (autenticidade do provedor e valores externos);
+- [x] bloquear o retorno à operação depois de encerramento forçado, com liberação própria da Bortys ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
+- [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [ ] decidir se a Bortys poderá aplicar ou ampliar um bloqueio sobre unidade já encerrada (hoje o alcance é escolhido no encerramento);
+- [ ] decidir se o bloqueio só da unidade deve alcançar, sem pergunta, o mesmo CNPJ já cadastrado em outra conta;
+- [ ] decidir se o cadastro feito por terceiro durante uma liberação conta como uso dela;
+- [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
+- [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
+- [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
+- [ ] repetir no projeto Supabase de teste a validação da versão atual do modelo;
+- [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
+- [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
+- [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
+- [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
+- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado com escolha do alcance, consulta dos bloqueios e liberação ou revogação do retorno à operação e de cada bloqueio (Blueprint §44);
+- [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
 
@@ -415,7 +440,11 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] definir recursos premium por organização para acompanhamento, comunicação, automação e analytics;
 - [ ] manter contas pessoais básicas gratuitas;
 - [ ] validar disposição a pagar e elasticidade de expansão por profissional;
-- [ ] medir custo de servir por usuário ativo, mensagem, armazenamento e acompanhamento.
+- [ ] medir custo de servir por usuário ativo, mensagem, armazenamento e acompanhamento;
+- [ ] ligar a cobrança de unidades e acessos aos limites contratados;
+- [ ] governar a estrutura dos planos (progressão, adicional de preço único, tetos e margem), com valores apenas em documentação privada ou no Platform Control Center;
+- [ ] alertar, sem bloquear, quando o CNPJ informado divergir de dado público, mostrando fonte e data;
+- [ ] consultar a situação cadastral do CNPJ em fonte oficial ou autorizada.
 
 ### Métricas
 - profissionais ativos por organização;
@@ -485,13 +514,13 @@ Convites enviados por profissionais e organizações são um canal de distribui�
 **Objetivo:** elevar a Bortys com mecanismos transversais já especificados no Tysvora, sem fundir os produtos nem ampliar desnecessariamente o MVP.
 
 ### Trilha A — contratos e arquitetura compartilhável
-- [ ] inventariar capacidades equivalentes nos dois Blueprints;
-- [ ] classificar cada item como Core Universal, Shared Capability, Bortys Composition ou Domain Extension;
-- [ ] definir ownership, contratos, eventos, schemas, permissões e versionamento;
-- [ ] identificar duplicidades em identidade, relacionamentos, workflow, tarefas, comunicação, integração, auditoria, documentos e analytics;
-- [ ] decidir o nível correto de reutilização: especificação, biblioteca, pacote ou serviço;
-- [ ] manter bancos, tenants, deploys e dados separados salvo decisão arquitetural explícita;
-- [ ] criar testes de compatibilidade e isolamento.
+- [x] inventariar capacidades equivalentes nos dois Blueprints;
+- [x] classificar cada item como Core Universal, Shared Capability, Bortys Composition ou Domain Extension;
+- [x] definir ownership, contratos, eventos, schemas, permissões e versionamento;
+- [x] identificar duplicidades em identidade, relacionamentos, workflow, tarefas, comunicação, integração, auditoria, documentos e analytics;
+- [x] decidir o nível correto de reutilização: especificação, biblioteca, pacote ou serviço;
+- [x] manter bancos, tenants, deploys e dados separados salvo decisão arquitetural explícita;
+- [x] criar testes de compatibilidade e isolamento.
 
 **Gate:** nenhuma capacidade compartilhada possui semântica ambígua, dependência circular ou acesso transversal não autorizado. Reutilização não exige microserviços.
 
@@ -635,7 +664,7 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 
 ### Etapa A — especificação comercial e unidade de consumo
 - [ ] validar níveis de franquia de referência: 1.000, 2.000, 3.000 e 4.000 créditos/mês;
-- [ ] validar os packs propostos: 200 por R$ 49,90; 400 por R$ 89,90; 800 por R$ 149,90;
+- [ ] validar os packs propostos de 200, 400 e 800 créditos e seus preços, mantidos fora do repositório;
 - [ ] definir preço-base do módulo independente e quais recursos entram em cada nível;
 - [ ] definir ciclo de renovação, validade de packs, rollover, ordem de consumo, reembolso e chargeback;
 - [ ] definir claramente a unidade comercial "crédito de atendimento" e sua apresentação como mensagem;
@@ -701,13 +730,13 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 **Objetivo:** transformar padrões comprovados por plataformas de mercado em capacidades Bortys completas, integradas e mensuráveis.
 
 ### Etapa A — lacunas estruturais antes de congelar o Core
-- [ ] especificar políticas avançadas de agenda, buffers, recursos, lista de espera, prioridade, aceite e reoferta;
-- [ ] especificar depósitos, pré-pagamento, cancelamento, no-show, reembolso e trilha de aceite;
-- [ ] definir checkout/POS básico, múltiplas formas de pagamento, caixa, estorno e conciliação;
-- [ ] definir ledger financeiro operacional e fronteiras com contabilidade/fiscal;
-- [ ] definir importação/migração com prévia, mapeamento, deduplicação, validação e rollback;
-- [ ] definir busca global com autorização e relevância contextual;
-- [ ] definir formulários, documentos, contratos e aceites eletrônicos.
+- [x] especificar políticas avançadas de agenda, buffers, recursos, lista de espera, prioridade, aceite e reoferta;
+- [x] especificar depósitos, pré-pagamento, cancelamento, no-show, reembolso e trilha de aceite;
+- [x] definir checkout/POS básico, múltiplas formas de pagamento, caixa, estorno e conciliação;
+- [x] definir ledger financeiro operacional e fronteiras com contabilidade/fiscal;
+- [x] definir importação/migração com prévia, mapeamento, deduplicação, validação e rollback;
+- [x] definir busca global com autorização e relevância contextual;
+- [x] definir formulários, documentos, contratos e aceites eletrônicos.
 
 **Gate:** contratos e regras estão documentados; estados e exceções são testáveis; nenhuma decisão estrutural depende de um segmento único.
 
@@ -840,12 +869,12 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 **Objetivo:** permitir que empresas configurem seus próprios processos, dados e interfaces sobre o Core Bortys, com integração e governança nativas, reduzindo customização sob demanda e tempo de implantação.
 
 ### Etapa A — fundação de contexto e schema (P0 estrutural)
-- [ ] definir catálogo de entidades canônicas e relações tipadas do Context Graph;
-- [ ] especificar cardinalidade, papéis, validade temporal, origem e proveniência das relações;
-- [ ] criar Schema Registry com versionamento, compatibilidade e migrações;
-- [ ] definir política para campos/entidades de extensão e detecção de redundância;
-- [ ] especificar autorização por objeto, campo, relação, finalidade, unidade, equipe e ação;
-- [ ] criar análise de impacto de schema sobre telas, relatórios, workflows, integrações e automações.
+- [x] definir catálogo de entidades canônicas e relações tipadas do Context Graph;
+- [x] especificar cardinalidade, papéis, validade temporal, origem e proveniência das relações;
+- [x] criar Schema Registry com versionamento, compatibilidade e migrações;
+- [x] definir política para campos/entidades de extensão e detecção de redundância;
+- [x] especificar autorização por objeto, campo, relação, finalidade, unidade, equipe e ação;
+- [x] criar análise de impacto de schema sobre telas, relatórios, workflows, integrações e automações.
 
 **Gate:** entidades e relações centrais possuem contratos e testes; extensões não duplicam fontes de verdade nem contornam isolamento; mudanças de schema têm plano de migração e rollback.
 
@@ -894,12 +923,16 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 **Gate:** reconciliação identifica divergências e relações ausentes; nenhuma sobrescrita silenciosa; importação é auditável e recuperável; testes comprovam comportamento sob falhas e reprocessamento.
 
 ### Etapa F — hierarquia empresarial e operações intercompany (P1)
+> Antecipado no modelo de referência (2026-11-29): conta, empresa legal e unidade, com clientes separados por empresa legal ([ADR-0008](onda-1/adr/ADR-0008-hierarquia-e-limites.md)). O Blueprint §31.11 trata a hierarquia como P0. Os demais itens seguem abertos. Para franquias, a direção aprovada é uma conta própria por franqueada, reunidas por um grupo de rede ainda não implementado.
+
 - [ ] distinguir tenant, grupo econômico, empresa legal, unidade, equipe e centro de responsabilidade;
 - [ ] regras explícitas de compartilhamento de catálogo, contatos, profissionais e benefícios;
 - [ ] segregação padrão de dados financeiros, contratos e documentos;
 - [ ] operações intercompany com documentos de contrapartida e reconciliação;
 - [ ] permissões e auditoria por empresa/unidade;
-- [ ] testes negativos de isolamento entre tenants e positivos de compartilhamento autorizado dentro de grupo.
+- [ ] testes negativos de isolamento entre tenants e positivos de compartilhamento autorizado dentro de grupo;
+- [ ] grupo de rede para franquias: cada franqueada em conta própria, sem acesso automático da franqueadora;
+- [ ] compartilhamento entre contas somente explícito, autorizado, com escopo definido e auditável.
 
 **Gate:** compartilhamento ocorre apenas por política explícita; nenhuma relação cruza tenants indevidamente; operações intercompany são conciliáveis e auditáveis.
 
@@ -1572,6 +1605,12 @@ Evidence states must remain distinct: Discovered → Documented → Designed →
 - [ ] Model recipient-level split allocation and settlement evidence.
 - [ ] Separate Bortys commercial ledger from payment provider ledger and accounting ledger.
 - [ ] Specify refund/chargeback effects on orders, entitlements, commissions and marketplace participants.
+- [ ] Support partial and full refunds: several per transaction, cumulative limit, idempotency, provider reconciliation, financial history and audit (provider reconciliation depends on provider integration).
+- [ ] **Required before any real financial operation:** allocate receipts explicitly to obligations (never by matching equal amounts); allocated value may exceed neither the receipt nor the open balance; keep the history of allocations, reversals and reconciliation; cover concurrency and duplication with tests.
+- [x] Resolve what a closed unit left pending by reopening it only for resolution, without new sales or orders (ADR-0009).
+- [x] A force-closed unit returns to operation only after an explicit, separate release by the Bortys owner (ADR-0009).
+- [x] In a unit reopened for resolution, an approved quote that never originated a work order can be cancelled; approval and financial records are preserved (ADR-0009).
+- [x] In a normal closing past its deadline, the account itself cancels an approved quote that never originated a work order, under the same restrictions (ADR-0009).
 - [ ] Validate Asaas and Mercado Pago sandbox flows before production.
 - [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
 
@@ -1807,11 +1846,11 @@ Scores must be based on test evidence or clearly labeled as specification-level 
 
 ### 32.2 P0 — Shared platform contracts
 
-- [ ] Freeze minimum contracts for identity/relationships, customer, catalog/offer, request, quote, booking/capacity, job/work item, payment reference, conversation/ticket and external-system link.
-- [ ] Specify versioned process/policy configuration, permission evaluation, event contracts and source-of-truth registry.
-- [ ] Implement the smallest reliable integration runtime: credentials vault, connector health, webhook inbox, polling checkpoint, idempotency, retry and reconciliation queue.
-- [ ] Ensure the customer channel works in mobile browser/PWA with secure expiring links.
-- [ ] Define audit and observability fields consistently across UI, API, automation and AI actions.
+- [x] Freeze minimum contracts for identity/relationships, customer, catalog/offer, request, quote, booking/capacity, job/work item, payment reference, conversation/ticket and external-system link.
+- [x] Specify versioned process/policy configuration, permission evaluation, event contracts and source-of-truth registry.
+- [ ] Implement the smallest reliable integration runtime: credentials vault, connector health, webhook inbox, polling checkpoint, idempotency, retry and reconciliation queue. _(movido para a Onda 2)_
+- [ ] Ensure the customer channel works in mobile browser/PWA with secure expiring links. _(movido para a Onda 3)_
+- [x] Define audit and observability fields consistently across UI, API, automation and AI actions.
 
 **Gate:** contract tests, tenant-boundary tests, authorization tests, concurrency tests and failure/replay tests pass before broad module expansion.
 

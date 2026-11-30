@@ -1,0 +1,90 @@
+# Onda 1 — Definições
+
+**Situação em 2026-11-29:** 29 de 33 itens concluídos. Os 4 abertos dependem de conversas com empresas. Nada disto está em produção.
+
+| Bloco | Concluídos | Evidência |
+|---|---|---|
+| Fase 0 | 6 de 10 | tabela abaixo |
+| §18-A Reuso | 7 de 7 | [03](03-capacidades-compartilhadas.md), [ADR-0006](adr/ADR-0006-reuso-tysvora.md), testes |
+| §22-A Regras estruturais | 7 de 7 | [04](04-regras-operacionais.md) (agenda e livro também testados) |
+| §24-A Contexto e esquema | 6 de 6 | [05](05-contexto-schema-autorizacao.md), registro e verificador |
+| §32.2 Contratos | 3 de 3 | [06](06-contratos-de-plataforma.md), modelo e testes |
+
+Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35.
+
+## Complementos
+- [Fluxo principal e escopo dos pilotos](07-escopo-mvp.md)
+- [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
+- [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
+- [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
+- [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
+- [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
+
+## Fase 0
+| Item | Situação |
+|---|---|
+| Escolher segmentos-piloto | ✅ pet shop e assistência técnica ([ADR-0001](adr/ADR-0001-ondas-e-decisoes.md)) |
+| Entrevistar empresas | ⬜ [roteiro pronto](01-nichos-jornadas-e-entrevistas.md) |
+| Mapear jornadas reais e exceções | ⬜ hipóteses prontas |
+| Definir ICP e comprador | ⬜ proposta a aprovar e confirmar |
+| Selecionar o fluxo principal | ✅ [fluxo e escopo](07-escopo-mvp.md) |
+| Stack, ambientes e deploy | ✅ [ADR-0002](adr/ADR-0002-stack-ambientes-deploy.md) |
+| Modelo de dados inicial | ✅ `db/reference` |
+| LGPD e classificação | ✅ requisitos em [02](02-dados-e-lgpd.md); falta revisão jurídica |
+| Hipótese de preço e disposição a pagar | ⬜ decisão do responsável |
+| ADRs | ✅ [adr/](adr/) |
+
+**Gate da Fase 0:** fluxo priorizado, arquitetura, stack e escopo de entrada dos pilotos definidos. **Segue aberto:** segmentos justificados por evidência e comprador confirmado.
+
+## Testes
+```
+pip install pytest "psycopg[binary]" jsonschema
+tools/test_db.sh -c tests/pytest.ini
+```
+Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um banco descartável e o remove ao final.
+
+Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
+
+São 577 testes, executados em PostgreSQL 16 local. A versão com 404 testes também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a atual ainda não. Também foram removidas ou enfraquecidas, uma por vez, 273 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. Uma sabotagem da etapa de encerramento forçado era redundante com outra trava e saiu da contagem. Na rodada mais recente, três passaram sem ser notadas e ganharam teste. A verificação é feita à parte e ainda não está automatizada no repositório.
+
+## Falhas encontradas no próprio modelo e corrigidas
+1. Convite podia virar acesso sem aceite, passando por “suspenso”.
+2. Gatilhos privilegiados podiam revelar a situação de registros de outra empresa.
+3. Total do orçamento em rascunho podia ser sobrescrito pelo cliente.
+4. Quem atuava em uma unidade podia sondar a agenda e o estoque de outra.
+5. Estado dos módulos de uma empresa era consultável por quem não era dela.
+6. Data de criação podia ser forjada.
+7. Orçamento podia ser enviado com validade infinita.
+8. Ordem concluída podia ser alterada.
+9. Quem não era da empresa podia segurar a trava de administração dela.
+10. Não havia empresa legal: clientes eram compartilhados por toda a conta (Blueprint §31.8 não considerado no primeiro congelamento).
+11. Não havia limite contratado: a conta criava unidades e acessos sem teto.
+12. Na primeira versão do bloqueio de unidade desativada, uma função privilegiada sem vínculo do usuário (como um futuro link externo) gravaria mesmo assim.
+13. Registro de encerramento, com valores, era visível a quem só gere unidades, e os valores eram copiados para a auditoria.
+14. Em encerramento, um orçamento aprovado aceitava segunda ordem de serviço depois de a primeira ser cancelada.
+15. Em isolamento diferente de `read committed`, o encerramento podia não enxergar pendências recém-gravadas.
+16. A correção do tipo de uma empresa não exigia confirmação para usar raiz de CNPJ de outra conta.
+17. A trava de administração da conta podia entrar em impasse com gravações simultâneas.
+18. A consulta de pendências de uma unidade inexistente respondia zero em vez de erro.
+19. Quem lançava no financeiro podia reapontar ou soltar o lançamento de uma referência de pagamento, e trocar sua identificação no provedor.
+20. Com os privilégios padrão do Supabase, `service_role` alcançava todas as tabelas, `anon` e `authenticated` alcançavam sequências internas e objetos novos nasciam concedidos.
+21. Autônomo com unidade encerrada à força podia voltar a operar reabrindo outra unidade, encerrada antes pelo caminho normal.
+22. Uma ordem de serviço podia ser desligada do orçamento que a originou, ou apontada para outro, e o orçamento passava a parecer nunca executado.
+23. Correção cadastral permitia ao operador, ou à própria conta, desfazer ou estender um bloqueio: trocar ou apagar CNPJ, mudar o tipo da empresa, trocar o dono do autônomo, gravar CNPJ em unidade bloqueada.
+24. Poupar um CNPJ compartilhado isentava cadastros novos e, depois, raízes que a conta poupada nunca tinha usado.
+25. Novo encerramento forçado, ou o bloqueio ampliado sobre ele, esquecia os donos anteriores; proprietário suspenso não era alcançado; integrante da Bortys que fosse cliente escapava do bloqueio da própria conta.
+26. Duas unidades bloqueadas com o mesmo CNPJ ficavam presas mesmo liberadas, e a liberada podia travar de novo no ciclo seguinte.
+27. Operações que só resolviam pendências gastavam a liberação.
+28. Cadastros em sequência podiam adiar a decisão da Bortys indefinidamente, e uma correção podia se cruzar com ela.
+29. Uma gravação em várias unidades podia empatar com uma decisão, e o banco abortava um dos lados.
+
+Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
+
+## Limites conhecidos
+- A versão atual foi validada só em PostgreSQL local; a validação no projeto Supabase de teste é de uma versão anterior e tem [diferenças em relação a produção](09-validacao-supabase.md).
+- Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
+- Sem desempenho medido com volume.
+- Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
+- Limitações do ciclo de vida da unidade e das operações financeiras: [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).
+- Ainda não existem: limite de requisições, links seguros, cofre de segredos, arquivos, MFA para administradores de empresa, aprovação dupla, acesso de suporte controlado, retenção e eliminação de dados.
+- Ver também os limites do [ADR-0003](adr/ADR-0003-multiempresa-e-autorizacao.md).

@@ -977,15 +977,9 @@ Franquias mensais de referência para planos ou níveis do módulo:
 | Business | 4.000 créditos |
 | Enterprise | Personalizada |
 
-Packs adicionais propostos:
+Packs adicionais propostos: 200, 400 e 800 créditos.
 
-| Pack | Preço de referência |
-|---|---:|
-| 200 créditos | R$ 49,90 |
-| 400 créditos | R$ 89,90 |
-| 800 créditos | R$ 149,90 |
-
-Esses valores e franquias registram a proposta comercial inicial, não preços definitivamente validados. A assinatura dos planos Bortys e o preço-base do módulo independente permanecem sujeitos a pesquisa de mercado, custo total de servir e testes de disposição a pagar.
+Preços não são registrados neste repositório. Franquias e tamanhos de pack registram a proposta comercial inicial, não uma oferta definitivamente validada. A assinatura dos planos Bortys e o preço-base do módulo independente permanecem sujeitos a pesquisa de mercado, custo total de servir e testes de disposição a pagar.
 
 A franquia incluída renova conforme o ciclo contratual. Packs são saldo adicional separado. Validade, rollover, reembolso, chargeback e ordem de consumo dos saldos devem ser definidos na política comercial antes do lançamento. O sistema deve exibir saldo, origem, expiração quando aplicável e histórico de consumo.
 

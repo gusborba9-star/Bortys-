@@ -8,10 +8,19 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 - [Master Product Blueprint](docs/BLUEPRINT.md)
 - [Product Roadmap](docs/ROADMAP.md)
+- [Execution Plan in Waves](docs/ROADMAP_ONDAS.md)
+- [Wave 1: definitions and evidence](docs/onda-1/README.md)
 
 ## Current status
 
-This repository currently contains the founding product direction and proposed roadmap. It does not imply that the product, architecture or features have been implemented.
+This repository contains the product direction, roadmap, Wave 1 definitions and a tested reference database model (`db/reference`, `contracts`, `tests`). There is no application and nothing runs in production.
+
+Run the model tests (PostgreSQL 16 required):
+
+```
+pip install pytest "psycopg[binary]" jsonschema
+tools/test_db.sh -c tests/pytest.ini
+```
 
 ## Working principles
 

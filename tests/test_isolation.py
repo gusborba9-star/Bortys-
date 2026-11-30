@@ -1,0 +1,295 @@
+"""Isolamento entre empresas e superfície de privilégios."""
+import uuid
+
+import psycopg
+import pytest
+from psycopg.types.json import Jsonb
+
+from conftest import insert
+
+BUSINESS = ["customers", "customer_assets", "catalog_items", "service_requests", "quotes", "quote_lines",
+            "resources", "bookings", "work_orders", "stock_items", "stock_movements", "ledger_entries",
+            "payment_references", "conversations", "messages", "consent_records", "external_links"]
+
+
+def tenant_tables(db):
+    return [r[0] for r in db.admin(
+        """select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+           where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attname = 'tenant_id'
+             and not a.attisdropped order by 1""")]
+
+
+def test_every_table_has_rls(db):
+    rows = db.admin("""select relname from pg_class where relnamespace = 'public'::regnamespace
+                       and relkind in ('r', 'p') and not relrowsecurity""")
+    assert rows == []
+
+
+def test_no_views_that_could_bypass_rls(db):
+    assert db.admin("""select relname from pg_class where relnamespace = 'public'::regnamespace
+                       and relkind in ('v', 'm')""") == []
+
+
+def test_anon_and_public_have_nothing(db):
+    tables = db.admin("""select c.relname, p from pg_class c,
+        unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+        where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+          and has_table_privilege('anon', c.oid, p)""")
+    assert tables == []
+    functions = db.admin("""select p.oid::regprocedure::text from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
+          and has_function_privilege('anon', p.oid, 'execute')""")
+    assert functions == []
+    assert db.admin("select has_schema_privilege('anon', 'app', 'usage')")[0][0] is False
+
+
+def privileges(db, role):
+    """Todo privilégio efetivo do papel sobre tabelas, sequências e funções do modelo."""
+    tables = db.admin("""select c.relname, p from pg_class c,
+        unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+        where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p', 'f')
+          and (has_table_privilege(%(r)s, c.oid, p)
+               or (p in ('select','insert','update','references') and has_any_column_privilege(%(r)s, c.oid, p)))""",
+        {"r": role})
+    sequences = db.admin("""select c.relname, p from pg_class c, unnest(array['usage','select','update']) p
+        where c.relnamespace in ('public'::regnamespace, 'app'::regnamespace) and c.relkind = 'S'
+          and has_sequence_privilege(%s, c.oid, p)""", [role])
+    functions = db.admin("""select p.proname from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
+          and has_function_privilege(%s, p.oid, 'execute')""", [role])
+    return tables, sequences, functions
+
+
+@pytest.mark.parametrize("role", ["anon", "service_role"])
+def test_roles_outside_the_model_have_no_privilege_at_all(db, role):
+    """`service_role` ignora RLS: sem concessão, uma chave vazada não alcança o modelo."""
+    assert privileges(db, role) == ([], [], [])
+    assert db.admin("select has_schema_privilege(%s, 'app', 'usage')", [role])[0][0] is False
+
+
+@pytest.mark.parametrize("role", ["authenticated", "bortys_worker"])
+def test_no_client_role_touches_a_sequence(db, role):
+    assert privileges(db, role)[1] == []
+
+
+def test_the_worker_reaches_no_table(db):
+    assert privileges(db, "bortys_worker")[0] == []
+
+
+def test_objects_created_later_are_born_closed(db):
+    """Uma migração futura que esqueça de revogar não expõe nada."""
+    try:
+        db.admin("create table public.zz_probe (id bigint generated always as identity)")
+        db.admin("create function public.zz_probe_fn() returns int language sql as 'select 1'")
+        for role in ("anon", "authenticated", "service_role"):
+            tables, sequences, functions = privileges(db, role)
+            assert not [t for t in tables if t[0] == "zz_probe"], role
+            assert not [s for s in sequences if s[0].startswith("zz_probe")], role
+            assert "zz_probe_fn" not in [f[0] for f in functions], role
+    finally:
+        db.admin("drop function if exists public.zz_probe_fn()")
+        db.admin("drop table if exists public.zz_probe")
+
+
+def test_authenticated_table_privileges_are_exactly_the_expected(db):
+    got = {}
+    for name, priv in db.admin("""select c.relname, p from pg_class c,
+            unnest(array['select','insert','update','delete','truncate','references','trigger']) p
+            where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+              and (has_table_privilege('authenticated', c.oid, p)
+                   or (p in ('select','insert','update','references')
+                       and has_any_column_privilege('authenticated', c.oid, p)))"""):
+        got.setdefault(name, set()).add(priv)
+    read = {"select"}
+    expected = {t: read for t in ["tenants", "units", "memberships", "permissions", "roles", "role_permissions",
+                "role_assignments", "audit_events", "modules", "module_dependencies", "tenant_entitlements",
+                "tenant_modules", "legal_entities", "tenant_limits", "quota_events", "limit_changes",
+                "unit_closures", "post_closure_operations", "quote_cancellations"]}
+    append = {"select", "insert"}
+    for t in ["consent_records", "messages", "stock_items", "stock_movements", "ledger_entries"]:
+        expected[t] = append
+    for t in BUSINESS:
+        expected.setdefault(t, {"select", "insert", "update"})
+    expected["quote_lines"] = {"select", "insert", "update", "delete"}
+    assert got == expected
+
+
+def test_function_surface_is_exactly_the_expected(db):
+    def callable_by(role):
+        return {r[0] for r in db.admin(
+            """select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname in ('public', 'app') and has_function_privilege(%s, p.oid, 'execute')""", [role])}
+
+    helpers = {f"app.{n}" for n in ["claims", "uid", "member_active", "has_perm", "has_perm_any", "has_perm_entity",
+                                    "is_owner", "belongs", "module_visible", "module_enabled"]}
+    rpcs = {f"public.{n}" for n in [
+        "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
+        "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
+        "create_unit", "invite_member", "accept_invitation", "set_membership_status", "save_role", "assign_role",
+        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage",
+        "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_tax_id",
+        "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
+        "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",
+        "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
+        "platform_release_unit_operation", "platform_revoke_unit_operation_release", "cancel_approved_quote",
+        "platform_release_operation_block", "platform_revoke_operation_block_release", "platform_operation_blocks",
+        "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
+        "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
+        "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",
+        "post_closure_link_payment"]}
+    assert callable_by("authenticated") == helpers | rpcs
+    assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
+                                            ["claim_events", "consume_once", "complete_event", "fail_event"]}
+
+
+def test_security_definer_functions_pin_search_path(db):
+    rows = db.admin("""select p.oid::regprocedure::text from pg_proc p
+        where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace) and p.prosecdef
+          and not coalesce(p.proconfig, '{}') @> array['search_path=""']""")
+    assert rows == []
+
+
+def test_every_reference_between_company_tables_carries_the_tenant(db):
+    """Garantia estrutural: nenhuma chave estrangeira liga registros de empresas diferentes."""
+    tables = set(tenant_tables(db))
+    rows = db.admin("""select con.conname, f.relname, t.relname,
+        (select array_agg(a.attname::text) from pg_attribute a where a.attrelid = con.conrelid and a.attnum = any(con.conkey)),
+        (select array_agg(a.attname::text) from pg_attribute a where a.attrelid = con.confrelid and a.attnum = any(con.confkey))
+        from pg_constraint con join pg_class f on f.oid = con.conrelid join pg_class t on t.oid = con.confrelid
+        where con.contype = 'f' and f.relnamespace = 'public'::regnamespace""")
+    bad = [r for r in rows if r[1] in tables and r[2] in tables and ("tenant_id" not in r[3] or "tenant_id" not in r[4])]
+    assert bad == []
+
+
+def test_other_company_reads_nothing(db, a, b):
+    for table in tenant_tables(db):
+        total = db.admin(f"select count(*) from public.{table} where tenant_id = %s", [a["tenant"]])[0][0]
+        try:
+            seen = db.one(b["owner"], f"select count(*) from public.{table} where tenant_id = %s", [a["tenant"]])
+        except psycopg.errors.InsufficientPrivilege:
+            continue
+        assert seen == 0, table
+        if table in BUSINESS:
+            assert total > 0, f"cenário vazio para {table}"
+            assert db.one(a["owner"], f"select count(*) from public.{table} where tenant_id = %s", [a["tenant"]]) == total
+    assert db.run(b["owner"], "select id from public.tenants") == [(uuid.UUID(b["tenant"]),)]
+
+
+def test_request_without_identity_sees_nothing_and_writes_nothing(db, a):
+    assert db.one(None, "select app.module_enabled(%s, 'crm')", [a["tenant"]]) is False
+    for table in BUSINESS:
+        assert db.one(None, f"select count(*) from public.{table}") == 0, table
+    db.fails("42501", None, "insert into public.customers (tenant_id, name) values (%s, 'x')", [a["tenant"]])
+    db.fails("42501", None, "select public.create_unit(%s, 'x')", [a["tenant"]])
+
+
+def row_of(db, table, tenant):
+    with db.connect() as conn:
+        cur = conn.execute(f"select * from public.{table} where tenant_id = %s limit 1", [tenant])
+        row = dict(zip([d.name for d in cur.description], cur.fetchone()))
+    return {k: (Jsonb(v) if isinstance(v, dict) else v) for k, v in row.items() if k != "busy"}
+
+
+INITIAL = {"customers": "active", "service_requests": "new", "quotes": "draft", "bookings": "confirmed",
+           "work_orders": "open", "payment_references": "pending", "conversations": "open"}
+
+
+@pytest.mark.parametrize("table", BUSINESS)
+def test_other_company_cannot_insert(db, a, b, table):
+    row = row_of(db, table, a["tenant"])
+    row["id"] = uuid.uuid4()
+    if table == "stock_items":
+        row["on_hand"] = 0
+    if table in INITIAL:
+        row["status"] = INITIAL[table]
+    cols = ", ".join(row) + (", busy" if table == "bookings" else "")
+    marks = ", ".join(["%s"] * len(row)) + (", 'empty'" if table == "bookings" else "")
+    db.fails("42501", b["owner"], f"insert into public.{table} ({cols}) values ({marks})", list(row.values()))
+
+
+@pytest.mark.parametrize("table", BUSINESS)
+def test_other_company_cannot_change_or_delete(db, a, b, table):
+    before = db.admin(f"select md5(string_agg(t::text, ',' order by id)) from public.{table} t")
+    for sql in (f"update public.{table} set tenant_id = tenant_id where tenant_id = %s",
+                f"update public.{table} set tenant_id = %s",
+                f"delete from public.{table} where tenant_id = %s"):
+        target = b["tenant"] if sql.endswith("= %s") and "where" not in sql else a["tenant"]
+        try:
+            changed = db.run(b["owner"], sql, [target])
+        except psycopg.Error as err:
+            assert err.sqlstate in ("42501", "23514", "23503", "23505"), f"{table}: {err}"
+        else:
+            if "where" in sql:
+                assert changed == 0, f"{table}: {sql}"
+    assert db.admin(f"select md5(string_agg(t::text, ',' order by id)) from public.{table} t") == before
+
+
+def test_cannot_move_own_rows_into_another_company(db, a, b):
+    db.fails("23514", b["owner"], "update public.customers set tenant_id = %s where id = %s",
+             [a["tenant"], b["customer"]])
+
+
+def test_database_refuses_cross_company_links_even_without_rls(db, a, b):
+    sql = """insert into public.service_requests (tenant_id, unit_id, customer_id, summary, legal_entity_id)
+             values (%s, %s, %s, 'x', %s)"""
+    entity = db.admin("select legal_entity_id from public.units where id = %s", [a["unit"]])[0][0]
+    forged = [[a["tenant"], a["unit"], b["customer"], entity], [a["tenant"], b["unit"], a["customer"], entity]]
+    # com o gatilho que deriva a empresa legal: sem origem válida, nada entra
+    for params in forged:
+        with pytest.raises(psycopg.errors.IntegrityError):
+            db.admin(sql, params)
+    # sem ele, as chaves estrangeiras sozinhas ainda recusam
+    db.admin("alter table public.service_requests disable trigger user")
+    for params in forged:
+        db.admin_fails("23503", sql, params)
+
+
+def test_triggers_do_not_reveal_other_company_records(db, a, b):
+    """Gatilhos com privilégio elevado respondem igual para registro alheio e inexistente."""
+    ghost = str(uuid.uuid4())
+    attempts = {
+        "line": """insert into public.quote_lines (tenant_id, unit_id, quote_id, description, quantity, unit_price_cents)
+                   values (%(t)s, %(u)s, %(x)s, 'x', 1, 1)""",
+        "order": """insert into public.work_orders (tenant_id, unit_id, customer_id, quote_id)
+                    values (%(t)s, %(u)s, %(c)s, %(x)s)""",
+        "ledger": """insert into public.ledger_entries (tenant_id, unit_id, direction, amount_cents, source_type,
+                     source_id, reverses_id) values (%(t)s, %(u)s, 'out', 10000, 'probe', '1', %(x)s)""",
+        "link": """insert into public.external_links (tenant_id, entity_type, entity_id, system, external_id,
+                   direction, source_of_truth) values (%(t)s, 'customer', %(x)s, 'probe', '1', 'inbound', 'bortys')""",
+    }
+    real = {"line": a["quote"], "order": a["quote"], "ledger": a["ledger"], "link": a["customer"]}
+    for name, sql in attempts.items():
+        for tenant in (b, a):  # com a própria empresa e forjando a empresa alvo
+            answers = []
+            for target in (real[name], ghost):
+                with pytest.raises(psycopg.Error) as err:
+                    db.run(b["owner"], sql, {"t": tenant["tenant"], "u": tenant["unit"],
+                                             "c": tenant["customer"], "x": target})
+                answers.append((err.value.sqlstate, err.value.diag.message_primary))
+            assert answers[0] == answers[1], f"{name}: {answers}"
+
+
+def test_suspended_member_expired_member_and_suspended_company_lose_access(db, a):
+    user, membership, _ = db.member(a["tenant"], a["owner"], 101, ["customers.read", "customers.write"])
+    count = "select count(*) from public.customers"
+    assert db.one(user, count) == 1
+    assert db.one(user, "select count(*) from public.tenants") == 1
+    db.run(a["owner"], "select public.set_membership_status(%s, %s, 'suspended')", [a["tenant"], membership])
+    assert db.one(user, count) == 0
+    db.run(a["owner"], "select public.set_membership_status(%s, %s, 'active')", [a["tenant"], membership])
+    db.admin("""update public.memberships set valid_from = now() - interval '2 days',
+                valid_until = now() - interval '1 day' where id = %s""", [membership])
+    assert db.one(user, count) == 0
+    assert db.one(user, "select count(*) from public.tenants") == 0
+    db.platform("select public.platform_set_tenant_status(%s, 'suspended', 'inadimplência de teste')", [a["tenant"]])
+    assert db.one(a["owner"], count) == 0
+    assert db.one(a["owner"], "select count(*) from public.tenants") == 0
+    db.fails("42501", a["owner"], "insert into public.customers (tenant_id, name) values (%s, 'x')", [a["tenant"]])
+
+
+def test_membership_in_two_companies_keeps_contexts_apart(db, a, b):
+    user, _, _ = db.member(a["tenant"], a["owner"], 102, ["customers.read", "customers.write"])
+    db.member(b["tenant"], b["owner"], 102, ["catalog.read"])
+    assert db.run(user, "select tenant_id::text from public.customers") == [(a["tenant"],)]
+    db.fails("42501", user, "insert into public.customers (tenant_id, name) values (%s, 'x')", [b["tenant"]])
+    insert(db, user, "customers", {"tenant_id": a["tenant"], "name": "ok"})
