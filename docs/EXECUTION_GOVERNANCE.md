@@ -89,6 +89,8 @@ Rastreabilidade obrigatória:
 
 Blueprint → Roadmap → ADR/contrato → implementação → testes → revisão → homologação → estado do módulo.
 
+**Todo item deve ter um estado inequívoco e uma etapa de destino.** Usar os estados: `decidido`, `especificado`, `implementado`, `testado`, `revisado`, `homologado`, `liberado`, `ativado` e `operacional`. Quando ainda não for o momento, registrar `planejado para Onda/Fase N`, com dependência e critério de entrada; não deixar itens apenas como “pendentes” sem destino. Uma decisão aprovada não equivale a implementação; uma implementação sem teste não equivale a conclusão; homologação externa não pode ser simulada.
+
 Não marcar como implementado com base em documentação, SQL de referência, feature flag ou tela sem backend. Não marcar como homologado sem evidência do ambiente e versão correspondentes.
 
 ## 7. Regras para agentes de implementação
