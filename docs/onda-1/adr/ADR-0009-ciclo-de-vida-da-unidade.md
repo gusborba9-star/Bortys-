@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1, reabertura para resolver pendências e as três brechas sobre encerramento forçado, orçamento aprovado e novos ciclos, e as decisões finais da Onda 1: alcance do bloqueio e cancelamento no prazo vencido); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
+- **Estado:** regras-base aprovadas e implementadas no modelo de referência (`db/reference`), incluindo alcance do bloqueio e cancelamento após vencimento. Três decisões de borda permanecem explicitamente abertas em “Decisões em aberto” e no Roadmap §14; não estão resolvidas por esta ADR. Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
