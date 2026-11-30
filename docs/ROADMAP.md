@@ -19,7 +19,8 @@ O trabalho deve ser organizado por dependências e fatias verticais. Não reabri
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [x] mapear e auditar categorias de soluções concorrentes, capacidades consolidadas, modelos de operação e sinais públicos de adoção; evidências em `COMPETITIVE_AUDIT.md`;
+- [x] mapear e auditar categorias de soluções concorrentes, capacidades consolidadas, modelos de operação e sinais públicos de adoção; evidências em [`docs/COMPETITIVE_AUDIT.md`](COMPETITIVE_AUDIT.md) e [`docs/MARKET_INTELLIGENCE.md`](MARKET_INTELLIGENCE.md);
+- [x] estabelecer método de mineração de avaliações, reclamações, fóruns, comentários técnicos e vagas, com primeira amostra rastreável; manter a inteligência de mercado como frente contínua, sem entrevistas obrigatórias nem bloqueio da construção;
 - [x] estabelecer a tese de produto horizontal: Core adaptativo, experiências Solo/Business e operação nativa, conectada ou híbrida;
 - [x] selecionar pet shop e assistência técnica/manutenção como perfis iniciais de referência para os fluxos operacionais, sem exclusividade de mercado ou limitação arquitetural;
 - [x] selecionar o fluxo principal do MVP como marco técnico de integração;
@@ -46,6 +47,7 @@ Gate de saída:
 Entregas:
 - [ ] estrutura do repositório, padrões e CI;
 - [ ] ambientes local, staging e produção;
+- [ ] manter registro contínuo de evidências públicas de mercado, com fonte, data, cluster, confiança, contraprovas e vínculo a requisitos; automação de coleta depende de revisão dos termos das fontes e privacidade;
 - [ ] autenticação e gestão de sessão;
 - [ ] organizações/tenants e unidades;
 - [ ] memberships, convites e RBAC;
@@ -424,6 +426,7 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
 - [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado com escolha do alcance, consulta dos bloqueios e liberação ou revogação do retorno à operação e de cada bloqueio (Blueprint §44);
+- [ ] adjudicação individual de CNPJ/raiz compartilhada no Control Center: visualizar contas/titulares alcançados, registrar decisão de incluir ou poupar cada par conta/raiz, exigir motivo, MFA e trilha de auditoria; não liberar terceiros por coincidência cadastral;
 - [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
