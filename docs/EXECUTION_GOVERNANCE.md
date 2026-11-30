@@ -110,6 +110,7 @@ O agente deve:
 | `ROADMAP_ONDAS.md` | Vigente | Ordem efetiva de execução; pilotos na última onda |
 | `EXECUTION_GOVERNANCE.md` | Vigente | Regras obrigatórias para agentes e integradores |
 | `EXECUTION_REDUCTION_MATRIX.md` | Vigente, nome histórico | Matriz de capacidades e dependências; não autoriza redução do escopo |
+| `adr/ADR-0001-ondas-e-decisoes.md` | Vigente para D1–D6; D7 corrigida por ADR-0011 | Registra nichos, premissas e decisões originais; a sequência de execução atual é a da ADR-0011 |
 | `adr/ADR-0011-escopo-completo-e-eficiencia-de-execucao.md` | Vigente | Decisão atual sobre escopo pré-piloto e eficiência |
 | `adr/ADR-0010-reducao-sequencia-entrega.md` | Histórico, parcialmente supersedido | Preserva decisões compatíveis; não é instrução operacional vigente |
 | `onda-1/01` a `06` | Vigentes como especificações da Onda 1 | Definições, dados, capacidades, regras e contratos |
