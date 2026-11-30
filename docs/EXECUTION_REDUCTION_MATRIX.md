@@ -1,11 +1,11 @@
-# BORTYS — Matriz de redução de escopo e execução comercial
+# BORTYS — Matriz de capacidades, dependências e execução
 
 **Versão:** 1.0  
 **Data:** 2026-11-30  
-**Status:** decisão de direção registrada; implementação ainda não iniciada  
+**Status:** referência operacional de execução; escopo completo aprovado, implementação ainda não iniciada  
 **Base:** Blueprint 1.0, Roadmap 1.0, Plano de Ondas e artefatos da Onda 1.
 
-> Este documento reorganiza a sequência de entrega. Não reduz a ambição horizontal do produto nem autoriza tratar capacidades especificadas como implementadas. O backlog completo permanece como visão de longo prazo; a liberação comercial passa a depender de fluxos utilizáveis, segurança, evidência e custo de servir.
+> **Vigência:** esta matriz organiza dependências, profundidade e sequência de construção. Não reduz o escopo do Blueprint/Roadmap. Todo o escopo aprovado deve estar implementado, integrado, testado, revisado em segurança e homologado antes dos pilotos externos. A ativação por tenant e a liberação comercial continuam progressivas e governadas.
 
 ## 1. Decisão executiva
 
@@ -16,27 +16,27 @@ A Bortys será construída como **uma plataforma, um Core e duas experiências c
 
 Não serão dois produtos, bancos ou aplicações independentes. Compartilham identidade, dados canônicos, permissões, motores, eventos, auditoria e conectividade. Solo não é o produto principal de uma empresa estruturada; é a porta de entrada de quem opera individualmente. O crescimento do cliente não exige migração de produto nem reconstrução dos dados.
 
-**Diretriz de engenharia: capacidade estrutural completa dentro de limites claros, ativação progressiva.** Construir motores com contratos, estados, segurança, extensibilidade e observabilidade suficientes para evoluir; implementar primeiro o subconjunto que fecha o fluxo comercial. Não implementar todas as opções futuras antes de validar uso e receita.
+**Diretriz de engenharia: escopo completo, construção por dependências e liberação governada.** Construir todas as capacidades aprovadas no Blueprint/Roadmap antes dos pilotos. Cada módulo deve ter contratos, estados, segurança, extensibilidade, observabilidade e testes próprios. A ativação progressiva controla exposição e direitos; não é justificativa para adiar a construção.
 
 ### Decisões de escopo
 
-1. Marketplace, rede social e ecossistema de extensões não fazem parte da entrada comercial.
+1. Marketplace, relacionamento e ecossistema de extensões permanecem no escopo aprovado e devem estar implementados/homologados antes dos pilotos; sua abertura ao público depende dos gates de densidade, segurança e governança.
 2. O fluxo comercial ponta a ponta é o centro do primeiro produto.
 3. Bortys Assistant entra cedo, mas como assistência contextual e ferramenta de trabalho com limites e aprovação; não como agente autônomo irrestrito.
-4. Business Web começa como página pública/perfil e formulário de captação conectados à operação; construtor de sites completo fica para depois.
-5. Bortys Connect começa com importação/exportação, API/webhooks essenciais e mapeamento explícito. Agente local, CDC e APIs unificadas amplas ficam para expansão.
-6. Estoque e compras não devem bloquear a entrada de empresas que não dependem deles. O fluxo de pet shop valida estoque básico em trilha própria.
+4. Business Web inclui as capacidades previstas no Blueprint/Roadmap; a construção completa precede os pilotos, com publicação e recursos avançados liberados por gate.
+5. Bortys Connect inclui a arquitetura e as capacidades de integração previstas, incluindo importação/exportação, APIs, webhooks, conectores, agente local, CDC quando suportado e Unified APIs justificadas; todas as entregas previstas são construídas antes dos pilotos.
+6. Estoque e compras fazem parte do escopo; a profundidade e os presets variam por domínio, mas as capacidades aprovadas devem estar implementadas e homologadas antes dos pilotos.
 7. Financeiro inicial é operacional/gerencial, não contábil, fiscal ou escrituração homologada.
 8. O monólito modular continua sendo a arquitetura inicial. Não criar microserviços por engine.
-9. A seleção de pilotos limita a profundidade inicial, não o mercado-alvo nem a arquitetura horizontal.
+9. A seleção de 1–2 empresas em dois nichos valida a plataforma completa; não limita o escopo, a profundidade aprovada nem a arquitetura horizontal.
 10. Nenhum módulo será anunciado como disponível só por estar no Blueprint, no modelo SQL ou atrás de feature flag.
 
 ## 2. Matriz de capacidades, prioridade e profundidade
 
 Legenda:
-- **P0:** necessário para a primeira entrega comercial utilizável.
-- **P1:** expansão de curto prazo, ativada conforme evidência e perfil.
-- **P2:** escala, ecossistema ou domínio especializado.
+- **P0:** dependência estrutural e primeira ordem de implementação.
+- **P1:** capacidade subsequente do escopo aprovado, ordenada por dependência e criticidade.
+- **P2:** capacidade avançada/ecossistêmica do escopo aprovado, também construída antes dos pilotos. P0/P1/P2 definem sequência, não exclusão ou adiamento para depois dos pilotos.
 - **Integrar:** não reconstruir uma especialidade madura quando um fornecedor adequado resolver melhor.
 - **Estrutural agora:** contrato e limites precisam existir desde a fundação, mesmo que a interface avançada venha depois.
 
@@ -138,7 +138,7 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 |---|---|---|
 | Blueprint Mestre | Preservar | Manter como visão de produto e atualizar referências ao MVP/ondas para refletir a nova sequência |
 | Roadmap detalhado | Preservar como backlog de longo prazo | Reclassificar itens por P0/P1/P2 e não usar quantidade de itens como meta de entrega |
-| Plano de Ondas | Revisar | Substituir a decisão de “construir todo o escopo antes dos pilotos” por entrega incremental e expansão após evidência |
+| Plano de Ondas | Revisar | Reafirmar a decisão de construir todo o escopo antes dos pilotos; organizar dependências, contratos e gates sem postergar capacidades aprovadas |
 | Modelo de referência e contratos | Preservar, auditar e reduzir migrações futuras | Implementar só o subconjunto necessário; evitar antecipar tabelas/fluxos sem consumidor real |
 | Testes de isolamento, autorização, concorrência e idempotência | Preservar | São gates obrigatórios em cada fatia funcional |
 | Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
@@ -148,7 +148,7 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 
 **Atenção:** o README declara que não existe aplicação e nada está em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A validação atual de 577 testes descrita no README é local em PostgreSQL 16; a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão independente ainda está pendente e o financeiro não está homologado para operações reais.
 
-## 8. O que reduzir, adiar ou integrar
+## 8. Fronteiras de domínio e decisões de implementação
 
 ### Adiar sem remover da arquitetura
 - marketplace Bortys, feed social e descoberta horizontal;
@@ -171,16 +171,16 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 - provedores de e-mail/SMS/WhatsApp;
 - mapas/roteirização especializada quando a demanda justificar.
 
-### Simplificar na primeira entrega
+### Decisões de implementação que reduzem retrabalho sem reduzir escopo
 - uma experiência responsiva/PWA em vez de apps nativos por segmento;
 - um monólito modular em vez de microserviços;
 - poucos presets validados em vez de dezenas;
 - regras configuráveis limitadas e versionadas em vez de construtor no-code irrestrito;
-- uma página pública de captação em vez de CMS completo;
+- Business Web completo conforme escopo, sem construtor arbitrário de código;
 - margem estimada após custos diretos em vez de “lucro líquido” sem base fiscal/contábil;
 - links seguros e tokenizados em vez de exigir conta de consumidor no primeiro contato.
 
-## 9. Sequência de execução revisada
+## 9. Sequência de execução do escopo completo
 
 | Etapa | Objetivo | Saída verificável |
 |---|---|---|
@@ -238,7 +238,7 @@ Não declarar product-market fit com poucos pilotos. A meta inicial é validar q
 | Especificação parecer software pronto | manter status de implementação e evidência por módulo |
 | Dependência de poucos pilotos | entrevistas e validação de jornadas em paralelo, sem generalizar conclusões de uma empresa |
 
-## 12. Critério de encerramento desta revisão
+## 12. Critério de encerramento da consolidação documental
 
 Esta revisão documental está concluída quando:
 - a matriz de capacidades e prioridades está versionada;
@@ -247,6 +247,6 @@ Esta revisão documental está concluída quando:
 - os invariantes técnicos estão preservados;
 - os itens adiados e integrados estão identificados;
 - PRs existentes permanecem sem merge automático;
-- a próxima execução é código funcional da fundação, não nova expansão do Blueprint.
+- a próxima execução é implementação conforme Blueprint/Roadmap, sem reabrir decisões já aprovadas.
 
-**Próximo trabalho técnico:** revisar a Onda 2 e iniciar a aplicação executável com autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, CI e deploy. A documentação não deve crescer novamente antes que exista uma aplicação mínima rodando.
+**Próximo trabalho técnico:** executar a Onda 2 com autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, observabilidade, CI e deploy. O trabalho documental só reabre por inconsistência real, decisão nova, mudança de contrato ou evidência de falha.
