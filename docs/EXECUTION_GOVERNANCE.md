@@ -118,6 +118,7 @@ O agente deve:
 | `onda-1/08-antecipacoes-do-modelo.md` | Vigente como análise de referência | Classificação do modelo para ondas futuras; não autoriza excluir capacidades |
 | `onda-1/09-validacao-supabase.md` | Evidência versionada | Registra ambientes, versões e resultados; não generalizar validação antiga |
 | `onda-1/10-roteiro-de-revisao.md` | Revisão direcionada de segurança concluída; checklist integral pendente | Achados corrigidos e evidência CI; fluxos de ciclo de vida/financeiro ainda requerem revisão integral |
+| `bortys-valores-comerciais-privado.md` | Fonte comercial privada externa ao GitHub | Preços, planos, franquias e condições comerciais; nunca copiar o conteúdo para o repositório |
 | `COMPETITIVE_AUDIT.md` | Evidência de mercado | Pesquisa e oportunidades; não altera arquitetura ou escopo sem ADR |
 
 ### Metadados mínimos para novas revisões
