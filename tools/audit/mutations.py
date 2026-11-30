@@ -188,7 +188,7 @@ m('bloqueio: ampliado não gravado', B, "    perform app.block_operations(p_tena
 
 
 m('bloqueio: ativo ignorado', F, "             where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then", "             where false) then")
-m('bloqueio: liberação nunca usada', F, "  where used_at is null and released_at is not null\n    and id in", "  where false\n    and id in")
+m('bloqueio: liberação nunca usada', F, "  where ob.used_at is null and ob.released_at is not null\n    and (ob.tenant_id = p_tenant", "  where false\n    and (ob.tenant_id = p_tenant")
 m('bloqueio: terceiro consome liberação', F, "    and (ob.tenant_id = p_tenant\n         or (p_new_owner is not null and p_new_owner = any(ob.owner_ids)))", "    and true")
 m('bloqueio: só raízes do retrato', F, "    union\n    select g.tax_root from public.legal_entities g where g.tenant_id = b.tenant_id\n      and g.tax_root is not null and (b.scope = 'account' or g.id = b.legal_entity_id)\n", "\n")
 m('bloqueio: só raízes atuais', F, "    select unnest(b.tax_roots) as root\n    union\n    select g.tax_root from", "    select g.tax_root as root from")
