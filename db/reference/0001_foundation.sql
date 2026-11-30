@@ -2305,7 +2305,7 @@ end $$;
 
 create function app.belongs(p_tenant uuid) returns boolean
 language sql stable security definer set search_path = '' as
-$$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $$;
+$ select app.member_active(p_tenant) $;
 
 create function app.module_visible(p_module text) returns boolean
 language sql stable security definer set search_path = '' as
