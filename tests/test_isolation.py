@@ -176,6 +176,7 @@ def test_other_company_reads_nothing(db, a, b):
 
 
 def test_request_without_identity_sees_nothing_and_writes_nothing(db, a):
+    assert db.one(None, "select app.module_enabled(%s, 'crm')", [a["tenant"]]) is False
     for table in BUSINESS:
         assert db.one(None, f"select count(*) from public.{table}") == 0, table
     db.fails("42501", None, "insert into public.customers (tenant_id, name) values (%s, 'x')", [a["tenant"]])
