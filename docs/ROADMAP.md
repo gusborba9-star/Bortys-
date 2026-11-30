@@ -183,7 +183,7 @@ Gate de saída:
 
 ## Fase 7 — Bortys Connect: conectividade SaaS e sistemas existentes
 **Prioridade:** P1/P2  
-**Objetivo:** permitir que a Bortys opere como sistema principal, conectado ou híbrido, sem obrigar a empresa a substituir imediatamente seus sistemas atuais.
+**Objetivo:** permitir que a Bortys opere como sistema principal, conectado ou híbrido e também como camada adaptativa de operação/orquestração sobre sistemas concorrentes existentes, ampliando a capacidade do ecossistema sem obrigar a empresa a substituir imediatamente o que já funciona. A integração deve agregar contexto, continuidade, automação, governança e visão centralizada, respeitando a fonte de verdade e as permissões de cada domínio.
 
 Entregas:
 - [ ] definir contratos internos de integração e modelo de fonte de verdade por entidade/domínio;
@@ -192,6 +192,7 @@ Entregas:
 - [ ] importadores adicionais e sincronização incremental;
 - [ ] Unified API Layer para categorias prioritárias, sem ocultar diferenças dos fornecedores;
 - [ ] adaptadores nativos priorizados por demanda real;
+- [ ] modo de operação complementar sobre SaaS concorrentes: conectar dados e fluxos autorizados, acrescentar capacidades Bortys e centralizar acompanhamento sem presumir que a Bortys substitui a fonte de verdade externa;
 - [ ] Connector Registry com capacidades, versões e compatibilidade;
 - [ ] mapeamento, validação, normalização e proveniência dos dados;
 - [ ] sincronização idempotente, reprocessamento e resolução de conflitos;
