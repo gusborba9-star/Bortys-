@@ -112,3 +112,28 @@ Na branch de consolidação, o repositório contém:
 Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
 
 A validação final da referência foi executada na CI com PostgreSQL 17: 583/583 testes aprovados e 280/280 sabotagens detectadas (run 46525241461). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
+
+
+## Status de fechamento da Onda 1 — 2026-11-30
+
+### Concluído e validado
+- Três decisões do ADR-0009 aprovadas e implementadas no SQL de referência e nos contratos.
+- Testes de regressão para CNPJ compartilhado, consumo da liberação e bloqueio pós-encerramento.
+- CI PostgreSQL 17: **583/583 testes aprovados**.
+- Auditoria adversarial: **280/280 sabotagens detectadas**; quatro shards de 70/70 e agregador aprovado.
+- PR #4 sincronizada com a ponta da PR #1; diff documental final de 18 arquivos e branch reportada como mergeável.
+
+### Pendente para concluir a integração da Onda 1
+- Merge explícito das PRs #1 (modelo e testes), #2 (CI/auditoria) e #4 (documentação consolidada). As três permanecem abertas; nenhuma foi mesclada nesta atualização.
+- Revalidar a CI após a integração das PRs, preservando a evidência da versão final.
+
+### Alocado às etapas seguintes — não é falha da referência
+- **Onda 2:** migrations versionadas, aplicação, autenticação real, APIs, Control Center, runtime inicial, integração com o Supabase atual e homologação dos fluxos com dados sintéticos.
+- **Antes de dados pessoais reais e dos pilotos:** revisão jurídica/operacional LGPD; controles de privacidade e segurança implantados; revisão independente de segurança e testes de carga com critérios de aceite.
+- **Ondas 3 e 5:** fechar o ciclo financeiro e a reconciliação antes de habilitar operações financeiras reais.
+- **Ondas 5 e 6:** runtime completo de eventos, conectores e integrações externas; credenciais, contratos e autorizações de terceiros são gates próprios.
+- **Antes da Onda 4:** ICP/comprador, seleção de empresas-piloto, hipótese de preço e critérios de disposição a pagar.
+
+Entrevistas não são gate obrigatório de construção. Usar somente quando avaliações, reclamações, fóruns, comentários técnicos, vagas, telemetria e testes representativos deixarem uma pergunta relevante sem resposta.
+
+**Limite atual:** não existe aplicação executável, migrations de negócio no Supabase ou operação em produção. A validação concluída é do modelo de referência PostgreSQL 17, não de um produto implantado.
