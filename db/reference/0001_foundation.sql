@@ -2160,7 +2160,7 @@ $$
     union
     select md.depends_on from public.module_dependencies md join need on md.module_key = need.k)
   -- o estado de módulos de uma empresa só é informado a quem pertence a ela ou à plataforma
-  select (app.uid() is null or app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']))
+  select (coalesce(current_setting('role', true), '') not in ('authenticated', 'anon') or app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']))
     and not exists (
     select 1 from need
     where not exists (
