@@ -53,7 +53,7 @@
   "bloqueio: empresa pega outra empresa do dono": "test_block_scopes.py::test_entity_block_and_new_accounts_of_the_same_owner",
   "bloqueio: exclui mesmo ao alcançar": "test_block_scopes.py::test_shared_tax_root_reached_by_the_block_when_decided",
   "bloqueio: exclusão não gravada": "test_block_scopes.py::test_shared_tax_root_needs_an_explicit_decision",
-  "bloqueio: forçado sem donos": "test_block_scopes.py::test_co_owner_added_after_the_block_is_covered_and_the_original_stays_covered",
+  "bloqueio: forçado sem donos": "test_block_scopes.py::test_replacing_the_owner_does_not_free_a_blocked_self_employed",
   "bloqueio: histórico reescrevível": "test_block_scopes.py::test_block_history_cannot_be_rewritten_or_read_by_the_account",
   "bloqueio: histórico truncável": "test_block_scopes.py::test_block_history_cannot_be_rewritten_or_read_by_the_account",
   "bloqueio: libera sem motivo": "test_block_scopes.py::test_only_the_bortys_owner_releases_or_revokes_a_wider_block",
