@@ -215,7 +215,7 @@ def test_lifecycle_steps_follow_the_order(db, a):
     db.fails("55000", owner, START, [t, unit])
     db.fails("55000", owner, CLOSE, [t, unit])
     retained = db.admin("select retain_until from public.units where tenant_id = %s and id = %s", [t, unit])
-    db.platform(FORCE, [t, unit], aal="aal2")  # bloqueio posterior não inicia novo encerramento
+    db.platform(FORCE, [t, unit])  # bloqueio posterior não inicia novo encerramento
     assert state(db, unit) == "closed"
     assert db.admin("select retain_until, operation_release from public.units where tenant_id = %s and id = %s",
                     [t, unit]) == [(retained[0][0], "required")]
