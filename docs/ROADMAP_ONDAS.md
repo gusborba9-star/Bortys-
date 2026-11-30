@@ -27,13 +27,13 @@ A plataforma pode ter módulos concluídos e homologados ainda desativados para 
 | Onda | Concluídos | Situação |
 |---|---:|---|
 | 1 — Definições | 29 de 33 | 4 itens e parte do gate dependem de conversas com empresas (evidências em onda-1/README.md) |
-| 2 — Fundação | 5 de 190 | próxima execução técnica após consolidação |
-| 3 — Núcleo operacional | 4 de 124 | depende da fundação executável |
+| 2 — Fundação | 5 de 190 marcados no plano de referência | contratos/decisões preliminares; não representam aplicação, deploy ou fundação executável |
+| 3 — Núcleo operacional | 4 de 124 marcados no plano de referência | modelo/contratos iniciais; não representam fluxos de aplicação executáveis |
 | 5 — Expansão e capacidades de produto | 0 de 314 | construir antes dos pilotos; paralelizar por dependência |
 | 6 — Ecossistema e escala | 0 de 339 | construir antes dos pilotos; dependências externas registradas |
 | 4 — Pilotos | 0 de 37 | última onda; inicia após escopo completo homologado |
 
-Os números representam itens mapeados no Roadmap, não software já entregue. Item marcado na Onda 1 significa definição ou modelo de referência verificado, não funcionalidade em produção.
+Os números representam marcações documentais e de modelo de referência no Roadmap, não software já entregue. Itens marcados nas Ondas 1, 2 e 3 não comprovam aplicação, API, tela ou implantação em produção. O status executável deve ser demonstrado por código integrado e evidência de homologação.
 
 ## Onda 1 — Definições (33 itens)
 
