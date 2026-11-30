@@ -495,7 +495,7 @@ def test_third_party_cannot_use_or_consume_another_account_release(db, a, b):
     # A liberação de A não autoriza uma conta de titular distinto só porque compartilha a raiz.
     db.fails("55000", b["owner"], NEW_ENTITY, [b["tenant"], a["tax_root"]])
     db.fails("55000", PLATFORM, PROVISION,
-             ["terceiro", uid(901), "company", a["tax_root"]], aal="aal2")
+             ["terceiro-release", b["owner"], "company", a["tax_root"]], aal="aal2")
     assert situation(db, t) == ["released"]
     db.platform(UNDO, [t, block])
     assert situation(db, t) == ["active"]
