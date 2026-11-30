@@ -282,6 +282,7 @@ def test_suspended_member_expired_member_and_suspended_company_lose_access(db, a
     assert db.one(user, "select count(*) from public.tenants") == 0
     db.platform("select public.platform_set_tenant_status(%s, 'suspended', 'inadimplência de teste')", [a["tenant"]])
     assert db.one(a["owner"], count) == 0
+    assert db.one(a["owner"], "select count(*) from public.tenants") == 0
     db.fails("42501", a["owner"], "insert into public.customers (tenant_id, name) values (%s, 'x')", [a["tenant"]])
 
 
