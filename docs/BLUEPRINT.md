@@ -995,7 +995,7 @@ Ordem de consumo recomendada: franquia mensal incluída primeiro, depois packs v
 
 O AI Gateway deverá permitir múltiplos provedores e modelos intercambiáveis, selecionados por tarefa, qualidade, latência, custo, disponibilidade, privacidade e requisitos de dados.
 
-A estratégia inicial poderá avaliar Claude Haiku e modelos GPT disponíveis e contratualmente acessíveis no momento da implementação. Os nomes comerciais mencionados durante o planejamento — incluindo "Claude Haiku 5.5" e "GPT-6 Luna" — são referências a validar: não devem ser tratados como IDs de API, disponibilidade ou preço confirmados sem verificação na documentação oficial e na conta do fornecedor.
+A estratégia inicial poderá avaliar Claude Haiku e modelos GPT disponíveis e contratualmente acessíveis no momento da implementação. Os nomes comerciais mencionados durante o planejamento — incluindo nomes comerciais citados em discussões preliminares — são referências a validar: não devem ser tratados como IDs de API, disponibilidade ou preço confirmados sem verificação na documentação oficial e na conta do fornecedor.
 
 Requisitos:
 - roteamento por classe de tarefa e política de tenant;
