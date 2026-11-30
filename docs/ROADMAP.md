@@ -7,6 +7,8 @@
 
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, stack, orçamento e disponibilidade.
 
+> **Direção vigente (2026-11-30):** aplicar a [ADR-0010 — Redução da sequência de entrega e entrada comercial](onda-1/adr/ADR-0010-reducao-sequencia-entrega.md) e a [Matriz de redução de escopo e execução](EXECUTION_REDUCTION_MATRIX.md). O backlog completo permanece como visão de longo prazo; a entrega comercial é incremental, orientada por fluxo funcional e gates. Não interpretar a quantidade de itens como escopo obrigatório antes dos pilotos.
+
 ## Visão de entrega
 
 A ordem recomendada é: **fundação segura → fluxo operacional vendável → validação em empresas reais → presença digital e relacionamento → inteligência e integrações → marketplace**.
