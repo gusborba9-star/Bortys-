@@ -3,7 +3,7 @@
 - **Data:** 2026-11-30
 - **Estado:** aceito como direção de produto; implementação pendente
 - **Responsável pela decisão:** fundador do produto
-- **Documento operacional:** [Matriz de redução de escopo e execução](../EXECUTION_REDUCTION_MATRIX.md)
+- **Documento operacional:** [Matriz de redução de escopo e execução](../../EXECUTION_REDUCTION_MATRIX.md)
 
 ## Contexto
 
