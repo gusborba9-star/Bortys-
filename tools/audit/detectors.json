@@ -61,6 +61,7 @@
  "bloqueio: liberação nunca usada": "test_block_scopes.py::test_releasing_the_block_does_not_release_the_closed_unit_and_vice_versa",
  "bloqueio: terceiro usa liberação": "test_block_scopes.py::test_third_party_cannot_use_or_consume_another_account_release",
  "bloqueio: provisionamento sem tenant ignora titulares": "test_block_scopes.py::test_third_party_cannot_use_or_consume_another_account_release",
+ "bloqueio: provisionamento sem tenant confunde identidade": "test_block_scopes.py::test_third_party_cannot_use_or_consume_another_account_release",
  "bloqueio: liberação sem trava do registro": "test_block_scopes.py::test_third_party_registration_cannot_slip_past_a_revocation",
  "bloqueio: lista aberta ao cliente": "test_block_scopes.py::test_block_history_cannot_be_rewritten_or_read_by_the_account",
  "bloqueio: marca de conta gravável": "test_block_scopes.py::test_scope_is_recorded_and_audited_with_the_reason",
