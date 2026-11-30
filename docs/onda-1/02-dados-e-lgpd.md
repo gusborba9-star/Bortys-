@@ -20,7 +20,9 @@ A classe de cada campo está em [`schema-registry.json`](../../contracts/schema-
 - Razão social e CNPJ de empresário individual ou MEI podem identificar uma pessoa: nome, raiz e CNPJ são classificados como dado pessoal.
 - A aprovação e o cancelamento de orçamento guardam o identificador de quem decidiu; o motivo do cancelamento é texto livre. Os dois são classificados como dado pessoal.
 - A correção de CNPJ guarda o valor anterior e o novo na auditoria. Para MEI, isso é dado pessoal e entra na regra de retenção (L5 e L7).
-- O registro de encerramento de unidade guarda identificadores e valores das pendências, sem nome de cliente; o acesso exige leitura financeira.
+- O registro de encerramento de unidade guarda identificadores e valores das pendências, sem nome de cliente; o acesso exige leitura financeira. No encerramento forçado guarda também os identificadores dos proprietários daquele momento.
+- O bloqueio de empresa legal ou de conta (`operation_blocks`) guarda raízes de CNPJ, identificadores dos proprietários e o motivo em texto livre. É dado pessoal, só a Bortys o lê e a auditoria registra apenas os nomes dos campos. Esses dados ficam depois do bloqueio liberado: definir retenção e base legal (L5 e L7), inclusive para barrar novo cadastro.
+- A unidade que voltou por liberação guarda o CNPJ daquela volta (`released_tax_id`). Para MEI e autônomo regularizado, é dado pessoal e segue a mesma retenção.
 
 ## Requisitos
 | # | Requisito | Situação |

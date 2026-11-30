@@ -95,6 +95,12 @@ create table public.units (
   -- encerramento forçado: 'required' impede voltar a operar; 'granted' é a liberação expressa
   -- da Bortys, consumida na reativação. Nulo: sem bloqueio.
   operation_release  text check (operation_release in ('required', 'granted')),
+  -- a conta está sob bloqueio de escopo "conta": só se resolve o que já existe
+  account_blocked    boolean not null default false,
+  -- CNPJ e momento em que a unidade voltou por liberação da Bortys: outra do mesmo número bloqueada
+  -- antes disso não a prende de novo; bloqueio posterior prende. Só o ciclo de vida os grava.
+  released_tax_id    text,
+  released_at        timestamptz,
   created_at      timestamptz not null default now(),
   check (state <> 'closing' or (closing_started_at is not null and closing_deadline is not null)),
   check ((state = 'closed') = (closed_at is not null)),
@@ -137,6 +143,9 @@ create table public.limit_changes (
 );
 create unique index limit_changes_one_pending on public.limit_changes (tenant_id) where status = 'pending';
 
+-- a conferência de CNPJ bloqueado roda a cada cadastro
+create index units_blocked_tax_idx on public.units (tax_id) where operation_release is not null;
+
 -- Cada encerramento efetivo é um ciclo: datas, janela de retenção e o que ficou pendente.
 create table public.unit_closures (
   tenant_id uuid not null,
@@ -148,13 +157,58 @@ create table public.unit_closures (
   retain_until timestamptz not null, -- janela deste ciclo, como nasceu
   resolution_only boolean not null,  -- encerrou uma reabertura só para pendências
   forced    boolean not null,
+  block_scope text check (block_scope in ('unit', 'legal_entity', 'account')), -- só no forçado
+  -- proprietários no momento do forçado: trocar o proprietário depois não desfaz o bloqueio
+  owner_ids uuid[] not null default '{}',
   pendings  jsonb not null,
   closed_by uuid not null,
   reason    text,
   primary key (tenant_id, id),
   foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
-  check (not forced or reason is not null)
+  check (not forced or reason is not null),
+  check (forced = (block_scope is not null))
 );
+
+-- Bloqueio ampliado, decidido pela Bortys num encerramento forçado. O bloqueio só da unidade fica
+-- nela mesma (`operation_release`). Aqui ficam os de empresa legal e de conta, com a identificação
+-- capturada para que outro cadastro não sirva de atalho. Situação: sem `released_at`, ativo; com
+-- `released_at` e sem `used_at`, liberado e ainda revogável; com `used_at`, liberação já usada.
+create table public.operation_blocks (
+  tenant_id       uuid not null,
+  id              uuid not null default gen_random_uuid(),
+  unit_id         uuid not null,             -- unidade cujo encerramento originou o bloqueio
+  scope           text not null check (scope in ('legal_entity', 'account')),
+  legal_entity_id uuid,                      -- só no escopo de empresa legal
+  tax_roots       text[] not null,           -- raízes de CNPJ no momento do bloqueio
+  -- pares (conta, raiz) poupados por decisão da Bortys: mesma posição nas duas listas
+  excluded_roots  text[] not null,
+  excluded_tenants uuid[] not null,
+  owner_ids       uuid[] not null,           -- proprietários da conta no momento do bloqueio
+  reason          text not null,
+  created_by      uuid not null,
+  created_at      timestamptz not null default clock_timestamp(),
+  released_by     uuid,
+  released_at     timestamptz,
+  release_reason  text,
+  used_at         timestamptz,
+  primary key (tenant_id, id),
+  unique (id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, legal_entity_id) references public.legal_entities (tenant_id, id),
+  check ((scope = 'legal_entity') = (legal_entity_id is not null)),
+  check ((released_at is null) = (released_by is null) and (released_at is null) = (release_reason is null)),
+  check (used_at is null or released_at is not null),
+  check (cardinality(excluded_roots) = cardinality(excluded_tenants))
+);
+
+-- Linha única: quem cria ou libera um bloqueio, ou corrige identificação, a atualiza; quem registra
+-- ou reativa a trava para leitura. Nenhum cadastro passa no meio de uma decisão, nem com retrato
+-- antigo (outro isolamento). A ordem de chegada é garantida em `app.lock_blocks`.
+create table app.block_registry (
+  only_row boolean primary key default true check (only_row),
+  revision bigint not null default 0
+);
+insert into app.block_registry default values;
 
 -- Histórico de ocupação: mostra pico e rodízio, que a contagem do momento esconde.
 create table public.quota_events (
@@ -621,6 +675,7 @@ begin
     end if;
     new.closing_started_at := null; new.closing_deadline := null;
     new.closed_at := null; new.retain_until := null; new.operation_release := null;
+    new.account_blocked := false; new.released_tax_id := null; new.released_at := null;
     -- autônomo tem uma só operação: outra unidade seria voltar a operar sem a liberação
     if app.is_self_employed(new.tenant_id) and exists (select 1 from public.units
          where tenant_id = new.tenant_id and operation_release is not null) then
@@ -629,8 +684,12 @@ begin
     return new;
   end if;
   -- o bloqueio só muda com a autorização de uso único deixada pela função que decide
+  new.released_tax_id := old.released_tax_id; new.released_at := old.released_at;
   if not app.consume_grant('units', new.id, 'operation_release') then
     new.operation_release := old.operation_release;
+  end if;
+  if not app.consume_grant('units', new.id, 'account_block') then
+    new.account_blocked := old.account_blocked;
   end if;
   if new.state = old.state then
     new.resolution_only := old.resolution_only;
@@ -642,6 +701,9 @@ begin
         and app.is_self_employed(new.tenant_id) and exists (select 1 from public.units
           where tenant_id = new.tenant_id and id <> new.id and operation_release is not null)) then
       raise exception 'return to operation requires Bortys release' using errcode = '55000';
+    end if;
+    if new.operation_release = 'granted' then
+      new.released_tax_id := new.tax_id; new.released_at := clock_timestamp();
     end if;
     new.operation_release := null;
   end if;
@@ -689,6 +751,84 @@ begin
 end $$;
 create trigger c_tax_id before insert or update on public.units
   for each row execute function app.check_unit_tax_id();
+
+-- Abrir, reativar ou registrar CNPJ passa pelos bloqueios, por qualquer caminho.
+create function app.guard_unit_blocks() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_enters boolean; v_root text; v_released boolean := false; v_correction boolean;
+  v_since timestamptz;
+begin
+  -- só uma correção da Bortys, autorizada pela própria função, atravessa o bloqueio da conta
+  v_correction := app.consume_grant('units', new.id, 'platform_correction');
+  if tg_op = 'INSERT' then
+    v_enters := true;
+  else
+    -- unidade sob bloqueio: gravar um CNPJ nela o estenderia a quem usa o mesmo número, e isso é
+    -- decisão da Bortys, inclusive enquanto a liberação não foi usada
+    if old.operation_release is not null and new.tax_id is distinct from old.tax_id and not v_correction then
+      raise exception 'blocked by Bortys: release required' using errcode = '55000';
+    end if;
+    v_enters := new.state = 'active' and old.state <> 'active';
+    v_released := v_enters and coalesce(old.operation_release = 'granted', false);
+    if old.released_tax_id = new.tax_id then v_since := old.released_at; end if;
+    if not v_enters and (new.tax_id is null or new.tax_id is not distinct from old.tax_id) then
+      return new;
+    end if;
+  end if;
+  select coalesce(left(new.tax_id, 8), g.tax_root) into v_root from public.legal_entities g
+  where g.tenant_id = new.tenant_id and g.id = new.legal_entity_id;
+  perform app.enforce_blocks(new.tenant_id, new.legal_entity_id, v_root, null,
+    v_correction and not v_enters);
+  -- o CNPJ de uma unidade bloqueada não volta em outro cadastro; a unidade que o proprietário da
+  -- Bortys liberou pode voltar, mesmo que outra com o mesmo CNPJ siga bloqueada, e nos ciclos
+  -- seguintes só é alcançada por bloqueio decidido depois do retorno
+  if not v_released and exists (select 1 from public.units u where u.tax_id = new.tax_id
+             and u.operation_release is not null and (u.tenant_id, u.id) <> (new.tenant_id, new.id)
+             and (v_since is null or exists (select 1 from public.unit_closures c
+                  where c.tenant_id = u.tenant_id and c.unit_id = u.id and c.forced
+                    and c.closed_at > v_since))) then
+    raise exception 'blocked by Bortys: release required' using errcode = '55000';
+  end if;
+  return new;
+end $$;
+create trigger e_blocks before insert or update on public.units
+  for each row execute function app.guard_unit_blocks();
+
+create function app.guard_entity_blocks() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_correction boolean := app.consume_grant('legal_entities', new.id, 'platform_correction');
+begin
+  if tg_op = 'UPDATE' then
+    if new.tax_root is not distinct from old.tax_root then return new; end if;
+    perform app.enforce_blocks(new.tenant_id, new.id, new.tax_root, null, v_correction);
+  else
+    perform app.enforce_blocks(new.tenant_id, new.id, new.tax_root, null, false);
+  end if;
+  return new;
+end $$;
+create trigger e_blocks before insert or update on public.legal_entities
+  for each row execute function app.guard_entity_blocks();
+
+-- Do bloqueio só mudam a liberação e a marca de uso; usada, não muda mais.
+create function app.guard_operation_block() returns trigger
+language plpgsql set search_path = '' as
+$$
+declare k text[] := array['released_by', 'released_at', 'release_reason', 'used_at'];
+begin
+  if tg_op = 'DELETE' or (to_jsonb(new) - k) is distinct from (to_jsonb(old) - k)
+     or old.used_at is not null
+     or (new.used_at is not null
+         and (old.released_at is null or new.released_at is distinct from old.released_at)) then
+    raise exception 'operation block history cannot be rewritten' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger a_history before update or delete on public.operation_blocks
+  for each row execute function app.guard_operation_block();
+create trigger operation_blocks_no_truncate before truncate on public.operation_blocks
+  for each statement execute function app.forbid_change();
 
 create trigger closures_append_only before update or delete on public.unit_closures
   for each row execute function app.forbid_change();
@@ -949,6 +1089,222 @@ begin
   end if;
 end $$;
 
+-- ───────── bloqueios ampliados ─────────
+
+create function app.account_owners(p_tenant uuid) returns uuid[]
+language sql stable security definer set search_path = '' as
+$$
+  select coalesce(array_agg(distinct m.user_id), '{}')
+  from public.memberships m
+  join public.role_assignments a on a.tenant_id = m.tenant_id and a.membership_id = m.id
+  join public.roles r on r.tenant_id = a.tenant_id and r.id = a.role_id
+  -- suspenso continua proprietário; convite não aceito ainda não é
+  where m.tenant_id = p_tenant and m.status in ('active', 'suspended') and r.is_owner
+$$;
+
+-- Raízes de CNPJ que o bloqueio alcança: as capturadas e as atuais da parte bloqueada.
+create function app.blocked_roots(b public.operation_blocks) returns text[]
+language sql stable security definer set search_path = '' as
+$$
+  select coalesce(array_agg(x.root), '{}') from (
+    select unnest(b.tax_roots) as root
+    union
+    select g.tax_root from public.legal_entities g where g.tenant_id = b.tenant_id
+      and g.tax_root is not null and (b.scope = 'account' or g.id = b.legal_entity_id)
+  ) x
+$$;
+
+-- Bloqueios (em qualquer situação) que alcançam um cadastro: a própria conta ou empresa legal, a
+-- mesma raiz de CNPJ em outro cadastro, ou uma conta nova de quem é proprietário do que está
+-- bloqueado. Numa empresa legal com CNPJ, conta nova com outro CNPJ é outra empresa e não é alcançada.
+create function app.covering_blocks(p_tenant uuid, p_entity uuid, p_root text, p_new_owner uuid)
+returns setof public.operation_blocks
+language sql stable security definer set search_path = '' as
+$$
+  select b.* from public.operation_blocks b
+  where (b.tenant_id = p_tenant and (b.scope = 'account' or b.legal_entity_id = p_entity))
+     or (p_root is not null and p_root = any (app.blocked_roots(b))
+         -- poupadas: só as contas que já tinham a raiz; um cadastro novo noutro lugar é alcançado
+         and not exists (select 1 from unnest(b.excluded_tenants, b.excluded_roots) x(tenant, root)
+                         where x.tenant = p_tenant and x.root = p_root))
+     or (p_new_owner is not null
+         and (p_new_owner = any (b.owner_ids) or p_new_owner = any (app.account_owners(b.tenant_id)))
+         and (b.scope = 'account' or p_root is null or cardinality(app.blocked_roots(b)) = 0))
+$$;
+
+-- A trava de transação põe os pedidos em fila: cadastros que chegam um atrás do outro não adiam a
+-- decisão da Bortys para sempre. A linha derruba quem decide com retrato antigo.
+create function app.lock_blocks(p_decides boolean) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if p_decides then
+    perform pg_advisory_xact_lock(hashtextextended('bortys.operation_blocks', 0));
+    update app.block_registry set revision = revision + 1;
+  else
+    perform pg_advisory_xact_lock_shared(hashtextextended('bortys.operation_blocks', 0));
+    perform 1 from app.block_registry for share;
+  end if;
+end $$;
+
+-- Fila por conta: quem grava operação entra compartilhado antes de travar a unidade; quem decide sobre
+-- unidades (e pode tocar várias delas ou um bloqueio) entra sozinho, sempre já com a trava da empresa.
+-- Assim uma gravação em lote não empata com a decisão.
+create function app.lock_account_writes(p_tenant uuid, p_decides boolean) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if p_decides then
+    perform pg_advisory_xact_lock(hashtextextended('bortys.account:' || p_tenant::text, 0));
+  else
+    perform pg_advisory_xact_lock_shared(hashtextextended('bortys.account:' || p_tenant::text, 0));
+  end if;
+end $$;
+
+-- Correção cadastral que mexe em algo sob bloqueio é decisão do proprietário da Bortys: o operador
+-- não libera nem estende, por correção, o que não pode liberar ou aplicar diretamente.
+create function app.require_correction_authority(p_tenant uuid, p_entity uuid, p_units uuid[], p_roots text[],
+                                                 p_tax_ids text[])
+returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  if exists (select 1 from public.operation_blocks where tenant_id = p_tenant and used_at is null)
+     or exists (select 1 from public.units where tenant_id = p_tenant and id = any (p_units)
+                and operation_release is not null)
+     or exists (select 1 from unnest(p_roots) r
+                cross join lateral app.covering_blocks(p_tenant, p_entity, r, null) b where b.used_at is null)
+     or exists (select 1 from public.units where operation_release is not null and tax_id = any (p_tax_ids)) then
+    perform app.require_platform(array['owner']);
+  end if;
+end $$;
+
+-- Recusa o que um bloqueio ativo alcança; o que passa por uma liberação a marca como usada.
+-- `p_skip_own`: correção cadastral da própria Bortys dentro da conta bloqueada.
+create function app.enforce_blocks(p_tenant uuid, p_entity uuid, p_root text, p_new_owner uuid,
+                                   p_skip_own boolean) returns void
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.lock_blocks(false);
+  if exists (select 1 from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
+             where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then
+    raise exception 'blocked by Bortys: release required' using errcode = '55000';
+  end if;
+  update public.operation_blocks set used_at = clock_timestamp()
+  where used_at is null and released_at is not null
+    and id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
+               where not (p_skip_own and b.tenant_id = p_tenant));
+end $$;
+
+-- Reflete nas unidades o bloqueio de conta: a gravação operacional já trava a linha da unidade.
+create function app.mark_account_blocked(p_tenant uuid, p_blocked boolean) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_unit uuid;
+begin
+  for v_unit in select id from public.units where tenant_id = p_tenant order by id for no key update loop
+    perform app.grant_write('units', v_unit, 'account_block');
+    update public.units set account_blocked = p_blocked where tenant_id = p_tenant and id = v_unit;
+    perform app.require_grant_used('units', v_unit, 'account_block');
+  end loop;
+end $$;
+
+create function app.block_operations(p_tenant uuid, p_unit uuid, p_scope text, p_include_shared boolean,
+                                     p_reason text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v_entity uuid; v_roots text[]; v_shared text[]; v_excluded uuid[]; v_spared text[]; v_id uuid;
+begin
+  select legal_entity_id into v_entity from public.units where tenant_id = p_tenant and id = p_unit;
+  select coalesce(array_agg(tax_root order by tax_root), '{}') into v_roots from public.legal_entities
+  where tenant_id = p_tenant and tax_root is not null and (p_scope = 'account' or id = v_entity);
+  select coalesce(array_agg(r order by r), '{}') into v_shared from unnest(v_roots) r
+  where exists (select 1 from public.legal_entities where tax_root = r and tenant_id <> p_tenant);
+  -- CNPJ usado também por outra conta pode ser de terceiro: a Bortys decide, nunca em silêncio
+  if cardinality(v_shared) > 0 and p_include_shared is null then
+    raise exception 'tax root is registered in another account: state whether the block reaches it'
+      using errcode = '55000';
+  end if;
+  if p_include_shared is not false then v_shared := '{}'; end if;
+  select coalesce(array_agg(x.tenant_id order by x.tenant_id, x.tax_root), '{}'),
+         coalesce(array_agg(x.tax_root order by x.tenant_id, x.tax_root), '{}') into v_excluded, v_spared
+  from (select distinct tenant_id, tax_root from public.legal_entities
+        where tax_root = any (v_shared) and tenant_id <> p_tenant) x;
+  insert into public.operation_blocks (tenant_id, unit_id, scope, legal_entity_id, tax_roots,
+    excluded_roots, excluded_tenants, owner_ids, reason, created_by)
+  values (p_tenant, p_unit, p_scope, case when p_scope = 'legal_entity' then v_entity end, v_roots,
+    v_spared, v_excluded,
+    -- os do encerramento recém-gravado: atuais e os de forçados anteriores ainda valendo
+    (select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
+       and c.forced order by c.closed_at desc limit 1), p_reason, app.uid())
+  returning id into v_id;
+  if p_scope = 'account' then perform app.mark_account_blocked(p_tenant, true); end if;
+  perform app.audit(p_tenant, 'block_operations', 'operation_blocks', v_id::text, null,
+    jsonb_build_object('scope', p_scope, 'unit_id', p_unit, 'include_shared_roots', p_include_shared), p_reason);
+end $$;
+
+-- Liberar e revogar são só do proprietário da Bortys. A liberação vale para o escopo do próprio
+-- bloqueio: não libera a unidade encerrada, que tem o bloqueio dela, nem outro bloqueio.
+create function app.set_block_release(p_tenant uuid, p_block uuid, p_release boolean, p_reason text)
+returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare v public.operation_blocks;
+begin
+  perform app.require_platform(array['owner']);
+  perform app.require_reason(p_reason);
+  perform app.lock_tenant(p_tenant);
+  perform app.lock_account_writes(p_tenant, true);
+  perform app.lock_blocks(true);
+  -- unidades antes do bloqueio: a gravação operacional trava nesta ordem
+  perform 1 from public.units where tenant_id = p_tenant order by id for no key update;
+  select * into v from public.operation_blocks where tenant_id = p_tenant and id = p_block for update;
+  if not found or (v.released_at is null) is distinct from p_release or v.used_at is not null then
+    raise exception 'block is not in the expected situation' using errcode = '22023';
+  end if;
+  update public.operation_blocks set
+    released_by = case when p_release then app.uid() end,
+    released_at = case when p_release then clock_timestamp() end,
+    release_reason = case when p_release then p_reason end
+  where tenant_id = p_tenant and id = p_block;
+  if v.scope = 'account' then
+    perform app.mark_account_blocked(p_tenant, exists (select 1 from public.operation_blocks
+      where tenant_id = p_tenant and scope = 'account' and released_at is null));
+  end if;
+  perform app.audit(p_tenant,
+    case when p_release then 'release_operation_block' else 'revoke_operation_block_release' end,
+    'operation_blocks', p_block::text, null, jsonb_build_object('scope', v.scope), p_reason);
+end $$;
+
+create function public.platform_release_operation_block(p_tenant uuid, p_block uuid, p_reason text)
+returns void
+language sql security definer set search_path = '' as
+$$ select app.set_block_release(p_tenant, p_block, true, p_reason) $$;
+
+create function public.platform_revoke_operation_block_release(p_tenant uuid, p_block uuid, p_reason text)
+returns void
+language sql security definer set search_path = '' as
+$$ select app.set_block_release(p_tenant, p_block, false, p_reason) $$;
+
+create function public.platform_operation_blocks(p_tenant uuid default null)
+returns table (id uuid, tenant_id uuid, scope text, legal_entity_id uuid, unit_id uuid, situation text,
+               tax_roots text[], excluded_roots text[], excluded_tenants uuid[], reason text,
+               created_at timestamptz, released_at timestamptz, used_at timestamptz)
+language plpgsql security definer set search_path = '' as
+$$
+#variable_conflict use_column
+begin
+  perform app.require_platform(array['owner', 'operator']);
+  return query
+  select b.id, b.tenant_id, b.scope, b.legal_entity_id, b.unit_id,
+    case when b.released_at is null then 'active' when b.used_at is null then 'released' else 'used' end,
+    b.tax_roots, b.excluded_roots, b.excluded_tenants, b.reason, b.created_at, b.released_at, b.used_at
+  from public.operation_blocks b
+  where p_tenant is null or b.tenant_id = p_tenant
+  order by b.created_at, b.id;
+end $$;
+
 -- As quantidades vêm do contrato: não há valor presumido para unidades nem acessos.
 create function public.platform_provision_tenant(p_name text, p_slug text, p_owner uuid,
   p_max_units int, p_max_members int, p_max_legal_entities int default 1,
@@ -961,6 +1317,16 @@ begin
   if p_owner is null then raise exception 'owner required' using errcode = '22023'; end if;
   if p_max_units is null or p_max_members is null or p_max_legal_entities is null then
     raise exception 'contracted limits required' using errcode = '22023';
+  end if;
+  -- conta nova não serve de atalho para o que está bloqueado
+  perform app.enforce_blocks(null, null, p_tax_root, p_owner, false);
+  if exists (select 1 from public.units u where u.operation_release is not null
+             and app.is_self_employed(u.tenant_id)
+             and (p_owner = any (app.account_owners(u.tenant_id))
+                  or p_owner = any ((select c.owner_ids from public.unit_closures c
+                       where c.tenant_id = u.tenant_id and c.unit_id = u.id and c.forced
+                       order by c.closed_at desc limit 1)::uuid[]))) then
+    raise exception 'blocked by Bortys: release required' using errcode = '55000';
   end if;
   insert into public.tenants (name, slug) values (p_name, p_slug) returning id into v_tenant;
   insert into public.tenant_limits (tenant_id, max_legal_entities, max_units, max_members)
@@ -1281,6 +1647,7 @@ $$
 begin
   perform app.lock_tenant(p_tenant);
   perform app.require_perm(p_tenant, 'units.manage');
+  perform app.lock_account_writes(p_tenant, true);
   update public.units set tax_id = p_tax_id
   where tenant_id = p_tenant and id = p_unit and p_tax_id is not null;
   if not found then raise exception 'unknown unit or empty tax id' using errcode = '22023'; end if;
@@ -1293,6 +1660,7 @@ declare v public.units;
 begin
   perform app.lock_tenant(p_tenant);
   perform app.require_perm(p_tenant, 'units.manage');
+  perform app.lock_account_writes(p_tenant, true);
   select * into v from public.units where tenant_id = p_tenant and id = p_unit for update;
   if not found then raise exception 'unknown unit' using errcode = '22023'; end if;
   return v;
@@ -1474,6 +1842,8 @@ begin
   perform app.require_platform(array['owner', 'operator']);
   perform app.require_reason(p_reason);
   perform app.lock_tenant(p_tenant);
+  perform app.lock_account_writes(p_tenant, true);
+  perform app.lock_blocks(true);
   perform app.lock_quota(p_tenant);
   select * into v_before from public.legal_entities where tenant_id = p_tenant and id = p_entity for update;
   if not found or p_kind is null or p_kind not in ('company', 'self_employed') or p_kind = v_before.kind then
@@ -1481,6 +1851,16 @@ begin
   end if;
   select jsonb_object_agg(id, tax_id) into v_units from public.units
   where tenant_id = p_tenant and legal_entity_id = p_entity;
+  -- toda unidade da conta entra: mudar o tipo abriria espaço para outra enquanto há bloqueio
+  perform app.require_correction_authority(p_tenant, p_entity,
+    array(select id from public.units where tenant_id = p_tenant),
+    array[v_before.tax_root, left(p_tax_id, 8)],
+    array(select tax_id from public.units where tenant_id = p_tenant and legal_entity_id = p_entity)
+      || p_tax_id);
+  perform app.grant_write('legal_entities', p_entity, 'platform_correction');
+  perform app.grant_write('units', id, 'platform_correction') from public.units
+  where tenant_id = p_tenant and legal_entity_id = p_entity
+    and ((p_kind = 'self_employed' and tax_id is not null) or (p_kind = 'company' and state <> 'closed'));
   if p_kind = 'company' then
     perform app.require_tax_id(p_tax_id);
     perform app.require_root_confirmed(p_tenant, left(p_tax_id, 8), p_confirm_shared);
@@ -1509,12 +1889,15 @@ create function public.platform_correct_unit_tax_id(p_tenant uuid, p_unit uuid, 
                                                     p_confirm_shared boolean default false) returns void
 language plpgsql security definer set search_path = '' as
 $$
-declare v_before text;
+declare v_before text; v_entity uuid;
 begin
   perform app.require_platform(array['owner', 'operator']);
   perform app.require_reason(p_reason);
   perform app.lock_tenant(p_tenant);
-  select tax_id into v_before from public.units where tenant_id = p_tenant and id = p_unit for update;
+  perform app.lock_account_writes(p_tenant, true);
+  perform app.lock_blocks(true);
+  select tax_id, legal_entity_id into v_before, v_entity from public.units
+  where tenant_id = p_tenant and id = p_unit for update;
   if not found or p_tax_id is not distinct from v_before then
     raise exception 'nothing to change' using errcode = '22023';
   end if;
@@ -1522,7 +1905,10 @@ begin
     perform app.require_tax_id(p_tax_id);
     perform app.require_root_confirmed(p_tenant, left(p_tax_id, 8), p_confirm_shared);
   end if;
+  perform app.require_correction_authority(p_tenant, v_entity, array[p_unit],
+    array[left(v_before, 8), left(p_tax_id, 8)], array[v_before, p_tax_id]);
   if v_before is not null then perform app.grant_write('units', p_unit, 'identity'); end if;
+  perform app.grant_write('units', p_unit, 'platform_correction');
   update public.units set tax_id = p_tax_id where tenant_id = p_tenant and id = p_unit;
   perform app.audit(p_tenant, 'correct_tax_id', 'units', p_unit::text,
     jsonb_build_object('tax_id', v_before), jsonb_build_object('tax_id', p_tax_id), p_reason);
@@ -1539,6 +1925,8 @@ begin
   perform app.require_platform(array['owner', 'operator']);
   perform app.require_reason(p_reason);
   perform app.lock_tenant(p_tenant);
+  perform app.lock_account_writes(p_tenant, true);
+  perform app.lock_blocks(true);
   select * into v_before from public.legal_entities where tenant_id = p_tenant and id = p_entity for update;
   if not found or v_before.kind <> 'company' or p_tax_root is null
      or p_tax_root is not distinct from v_before.tax_root then
@@ -1553,7 +1941,12 @@ begin
             and u.id::text = k)) then
     raise exception 'inform the new tax id of every unit of this legal entity' using errcode = '22023';
   end if;
+  perform app.require_correction_authority(p_tenant, p_entity,
+    array(select id from public.units where tenant_id = p_tenant and legal_entity_id = p_entity),
+    array[v_before.tax_root, p_tax_root],
+    array(select value from jsonb_each_text(v_old)) || array(select value from jsonb_each_text(v_map)));
   if v_before.tax_root is not null then perform app.grant_write('legal_entities', p_entity, 'identity'); end if;
+  perform app.grant_write('legal_entities', p_entity, 'platform_correction');
   update public.legal_entities set tax_root = p_tax_root where tenant_id = p_tenant and id = p_entity;
   for v_unit in select u.id, u.tax_id, v_map ->> u.id::text as new_tax_id from public.units u
       where u.tenant_id = p_tenant and u.legal_entity_id = p_entity and v_map ? u.id::text loop
@@ -1561,6 +1954,7 @@ begin
     if v_unit.tax_id is not null and v_unit.tax_id is distinct from v_unit.new_tax_id then
       perform app.grant_write('units', v_unit.id, 'identity');
     end if;
+    perform app.grant_write('units', v_unit.id, 'platform_correction');
     update public.units set tax_id = v_unit.new_tax_id where tenant_id = p_tenant and id = v_unit.id;
   end loop;
   perform app.audit(p_tenant, 'correct_tax_root', 'legal_entities', p_entity::text,
@@ -1890,6 +2284,9 @@ end $$;
 -- o retrato das pendências tem valores e referências: a auditoria não o duplica
 create trigger zz_audit after insert on public.unit_closures
   for each row execute function app.audit_row('keys');
+-- identificadores de pessoas e CNPJ: a auditoria guarda quais colunas mudaram
+create trigger zz_audit after insert or update or delete on public.operation_blocks
+  for each row execute function app.audit_row('keys');
 
 -- ───────────────────────── RLS e privilégios ─────────────────────────
 
@@ -1897,7 +2294,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'limit_changes',
-    'unit_closures', 'quota_events', 'memberships',
+    'unit_closures', 'operation_blocks', 'quota_events', 'memberships',
     'permissions', 'roles', 'role_permissions',
     'role_assignments', 'platform_staff', 'audit_events', 'outbox_events', 'inbox_events', 'idempotency_keys',
     'modules', 'module_dependencies', 'module_allowlist', 'tenant_entitlements', 'tenant_modules'] loop
@@ -1979,6 +2376,9 @@ grant execute on function
   public.platform_release_unit_slot(uuid, uuid, text), public.regularize_self_employed(uuid, uuid, text),
   public.platform_release_unit_operation(uuid, uuid, text),
   public.platform_revoke_unit_operation_release(uuid, uuid, text),
+  public.platform_release_operation_block(uuid, uuid, text),
+  public.platform_revoke_operation_block_release(uuid, uuid, text),
+  public.platform_operation_blocks(uuid),
   public.platform_set_entity_kind(uuid, uuid, text, text, text, boolean),
   public.platform_correct_unit_tax_id(uuid, uuid, text, text, boolean),
   public.platform_correct_tax_root(uuid, uuid, text, jsonb, text, boolean),

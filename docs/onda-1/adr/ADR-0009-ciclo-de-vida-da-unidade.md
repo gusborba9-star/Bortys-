@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1, reabertura para resolver pendências e as três brechas sobre encerramento forçado, orçamento aprovado e novos ciclos); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
+- **Estado:** aprovado pelo responsável (decisões finais e complementares do PR #1, reabertura para resolver pendências e as três brechas sobre encerramento forçado, orçamento aprovado e novos ciclos, e as decisões finais da Onda 1: alcance do bloqueio e cancelamento no prazo vencido); implementado e testado no modelo de referência (`db/reference`). Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
@@ -24,7 +24,7 @@ As voltas possíveis e a função que faz cada passagem estão em `unitLifecycle
 ### Encerramento normal e forçado
 - O **normal** é recusado enquanto houver solicitação, orçamento, orçamento aprovado sem ordem, reserva, ordem, conversa ou saldo de estoque em aberto.
 - Pagamento pendente e ordem concluída sem recebimento não impedem; ficam registrados e se resolvem pelas operações nomeadas.
-- O **forçado** é só da Bortys (equipe autorizada, com MFA e justificativa). Grava cada pendência, valores, data, responsável e motivo em registro somente de inclusão. Não extingue obrigações, direitos de terceiros nem contestações.
+- O **forçado** é só da Bortys (equipe autorizada, com MFA e justificativa), que escolhe o [alcance do bloqueio](#alcance-do-bloqueio-forçado). Grava cada pendência, valores, data, responsável e motivo em registro somente de inclusão. Não extingue obrigações, direitos de terceiros nem contestações.
 - O registro de encerramento, que tem valores, exige gestão de unidades **e** leitura financeira. A auditoria guarda só os nomes dos campos.
 
 ### Cada encerramento efetivo é um ciclo
@@ -38,16 +38,39 @@ Decisão aprovada: a conta não volta a operar sozinha.
 
 | Ato | Quem | Efeito |
 |---|---|---|
-| Encerramento forçado (`platform_close_unit`) | proprietário ou operador da Bortys | grava `operation_release = required` |
+| Encerramento forçado (`platform_close_unit`) | proprietário ou operador da Bortys (alcance ampliado: só o proprietário) | grava `operation_release = required` na unidade |
 | Reabrir para pendências (`reopen_unit_for_closing`) | conta, `units.manage` | em encerramento, **com o prazo vencido** |
 | Prorrogar o prazo (`platform_extend_unit_closing`) | proprietário ou operador da Bortys | permite resolver pendências; não libera operação; vale só até o próximo encerramento |
 | Liberar o retorno (`platform_release_unit_operation`) | **só o proprietário** da Bortys, com MFA e motivo | `granted`; não reativa nem dá prazo |
 | Revogar liberação não usada (`platform_revoke_unit_operation_release`) | só o proprietário da Bortys | volta a `required` |
 | Reativar (`reopen_unit`) | conta, `units.manage` | exige a liberação e a consome; limites e empresa ativa continuam valendo |
 
+- Essa liberação é a da **unidade**. Bloqueio de empresa legal ou de conta tem liberação própria; para a unidade encerrada voltar sob um deles, são necessárias as duas.
 - O bloqueio atravessa novos ciclos até ser liberado; um novo encerramento forçado anula liberação não usada; liberar a vaga retida não libera a operação.
 - O gatilho do banco recusa a reativação por qualquer caminho, não só pelas funções.
-- **Autônomo** tem uma só operação: com unidade bloqueada, também não cria outra, não reativa outra mais antiga e não se regulariza sozinho como empresa. A Bortys continua podendo corrigir o tipo.
+- Em unidade sob bloqueio, mesmo com liberação ainda sem uso, a conta **não grava CNPJ**: o número estenderia o bloqueio a quem também o usa. Se uma correção deixou a unidade sem CNPJ, quem o grava é o proprietário da Bortys.
+- **Autônomo** tem uma só operação: com unidade bloqueada, também não cria outra, não reativa outra mais antiga e não se regulariza sozinho como empresa, nem ganha conta nova — vale para quem é proprietário hoje e para quem era no momento do encerramento, mesmo que a conta troque de dono.
+- Os proprietários de um forçado anterior continuam alcançados enquanto a unidade não voltar a operar, mesmo que ela seja encerrada à força de novo já sob outro dono.
+- Unidade **liberada** pode voltar mesmo que outra com o mesmo CNPJ continue bloqueada; a outra depende da liberação dela.
+- A liberação usada fica registrada na unidade, para aquele CNPJ (`released_tax_id`, `released_at`): nos ciclos seguintes ela não volta a ser presa por bloqueio **anterior** ao retorno. Bloqueio do mesmo CNPJ decidido **depois** a alcança; a saída é a Bortys forçar de novo esta unidade e liberá-la. O registro não passa a outra unidade nem a outro número.
+- **Correção cadastral que mexe em bloqueio é só do proprietário** da Bortys: CNPJ, raiz ou tipo, quando o valor anterior ou o novo está sob bloqueio de qualquer conta, quando a correção toca unidade bloqueada (mesmo sem CNPJ; a troca de tipo toca todas da conta), ou quando a conta corrigida tem bloqueio ampliado ainda sem uso. O operador não libera nem estende, por correção, o que não pode liberar ou aplicar diretamente. A permissão de atravessar o bloqueio da própria conta vem da função de correção, não do cargo de quem chama.
+
+### Alcance do bloqueio forçado
+A Bortys escolhe no próprio encerramento (`p_scope`), com justificativa e auditoria. Sem escolha, vale **unidade**; nenhum encerramento amplia o bloqueio sozinho.
+
+| Alcance | Quem aplica e libera | O que recusa |
+|---|---|---|
+| Unidade (`unit`, padrão) | aplica: operador ou proprietário; libera: proprietário | reativar aquela unidade; abrir ou reativar outra com o mesmo CNPJ, em qualquer conta; no autônomo, outra unidade ou outra conta |
+| Empresa legal (`legal_entity`) | só o proprietário da Bortys | o acima e: abrir ou reativar unidade daquela empresa; registrar a raiz do CNPJ dela em outro cadastro; conta nova do mesmo proprietário com a mesma raiz, ou sem CNPJ que mostre ser outra empresa |
+| Conta (`account`) | só o proprietário da Bortys | o acima, para todas as empresas da conta, e: criar empresa legal ou unidade, reativar qualquer uma, qualquer conta nova do proprietário e **operação comercial nova** em todas as unidades, inclusive as que seguem ativas |
+
+- Sob bloqueio de empresa legal, quem já operava segue operando. Sob bloqueio de conta, as unidades ativas só **resolvem o que existe** (a mesma lista fechada do encerramento); cadastros de cliente e catálogo continuam permitidos. Em encerramento comum, o orçamento aprovado não ganha ordem.
+- O que identifica o bloqueado é gravado em `operation_blocks` no momento: raízes de CNPJ e proprietários (ativos ou suspensos; convite não aceito não conta), somados aos atuais. Entram também os proprietários de forçado anterior da unidade que ainda não voltou a operar. Tirar o CNPJ ou trocar o dono não abre atalho.
+- **CNPJ presente em outra conta** pode ser de terceiro: o bloqueio ampliado só é gravado depois de a Bortys dizer se o alcança (`p_include_shared_roots`). Sem a resposta, nada é encerrado; a resposta fica na auditoria. Quando a decisão é poupar, são poupadas **só as contas que já tinham a raiz** naquele momento, cada uma só nas raízes que já tinha: conta nova, outro cadastro ou outra raiz bloqueada continuam recusados.
+- Cada bloqueio é liberado sozinho (`platform_release_operation_block`) e a liberação pode ser revogada (`platform_revoke_operation_block_release`) **enquanto não usada**. Uso é a primeira operação que o bloqueio teria recusado; resolver pendências, inclusive pelas operações nomeadas, não conta. Liberar um não libera outro, nem a unidade.
+- Liberar vaga retida ou prorrogar prazo não levanta bloqueio.
+- Decisão e cadastro não se cruzam: quem cria ou libera um bloqueio, ou corrige identificação, passa na frente na fila (trava de transação) e atualiza uma linha única (`app.block_registry`) que todo registro e reativação leem travada. Cadastros que chegam em sequência não adiam a decisão.
+- **Fila por conta:** cada gravação operacional entra compartilhada numa fila da própria conta antes de travar a unidade (`a0_account_gate`, nas mesmas 12 tabelas do controle de estado). Quem decide sobre unidades — encerramento forçado, liberação de bloqueio, correção cadastral, ciclo da unidade e preenchimento de CNPJ — entra sozinho, depois da trava da empresa e antes da fila geral. Assim um lote em várias unidades não empata com a decisão, e a espera por uma conta não segura os cadastros das outras.
 
 ### Reabertura
 Há duas saídas de "encerrada". As duas preservam identificador, histórico e transações, exigem permissão de gestão de unidades e empresa legal ativa, e ficam auditadas. Dentro da retenção a unidade usa a própria vaga, contada uma única vez; depois, precisa de vaga livre.
@@ -67,13 +90,14 @@ Na reabertura **para resolver pendências**:
 
 #### Cancelamento de orçamento aprovado
 `cancel_approved_quote` é o único caminho de "aprovado" para "cancelado":
-- só em unidade reaberta para pendências, com ou sem prazo;
+- só em unidade em encerramento que já não pode dar ordem a ele: **reaberta para pendências** (com ou sem prazo) ou em **encerramento comum com o prazo vencido**. Unidade ativa, encerrada ou em encerramento comum dentro do prazo recusa;
 - só orçamento aprovado que nunca teve ordem de serviço, nem cancelada;
 - permissão `quotes.approve` na unidade, módulo de vendas ativo e motivo obrigatório;
 - registro próprio, somente de inclusão (`quote_cancellations`), com responsável e data;
 - a aprovação original continua no orçamento (`approved_at`, `approved_by`, gravados pelo banco);
 - nenhum lançamento, pagamento ou registro financeiro é criado, alterado ou apagado;
-- cancelado é estado final: não volta a aprovado nem vira ordem, mesmo com a unidade operando de novo.
+- cancelado é estado final: não volta a aprovado nem vira ordem, mesmo com a unidade operando de novo;
+- o cancelamento e a criação da ordem travam o mesmo orçamento: em disputa, só um dos dois acontece. Exige isolamento `read committed`.
 
 Após uma redução, a unidade só reabre se **unidades em operação mais vagas retidas** couberem no novo limite. Sem essa regra, uma conta poderia revezar mais lojas do que contratou.
 
@@ -106,7 +130,7 @@ A conta distingue **contratado, em uso, retido e disponível**.
 Cada uma exige módulo financeiro ativo, permissão `finance.post_closure`, escrita financeira (e estorno quando for o caso) na unidade, motivo e chave de idempotência; confere a autorização antes de consultar qualquer registro. Repetir o mesmo pedido devolve o mesmo resultado sem novo efeito; a mesma chave para outro pedido é recusada. Não existe escrita genérica: o gatilho da unidade só aceita a gravação autorizada pela própria operação, uma única vez.
 
 ## Critérios de aceitação e testes
-Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `test_post_closure.py`, `R` = `test_limit_reductions.py`, `C` = `test_cnpj.py`, `O` = `test_organization_limits.py`, `F` = `test_forced_closure.py`.
+Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `test_post_closure.py`, `R` = `test_limit_reductions.py`, `C` = `test_cnpj.py`, `O` = `test_organization_limits.py`, `F` = `test_forced_closure.py`, `B` = `test_block_scopes.py`.
 
 | Critério | Teste |
 |---|---|
@@ -135,7 +159,22 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 | Liberação separada, só do proprietário da Bortys, com motivo e auditoria | F `release_is_a_separate_action_of_the_bortys_owner_only`, `released_unit_returns_once_and_the_release_is_consumed`, `release_can_be_revoked_before_it_is_used`, `revocation_and_return_cannot_both_win` |
 | Autônomo não contorna o bloqueio | F `self_employed_cannot_replace_a_force_closed_unit`, `self_employed_cannot_return_through_an_older_unit` |
 | Cancelar aprovado sem ordem, preservando aprovação e valores | F `cancelling_ends_the_pending_item_and_keeps_approval_and_money`, `cancelled_quote_never_becomes_an_order_again`, `the_approval_record_cannot_be_forged_or_edited` |
-| Cancelamento só na reabertura para pendências e sem ordem | F `cancellation_exists_only_in_a_unit_reopened_for_pendings`, `quote_that_originated_an_order_is_not_cancelled`, `work_order_keeps_the_quote_that_originated_it` |
+| Cancelamento só na reabertura para pendências ou no prazo vencido, e sem ordem | F `cancellation_is_refused_outside_overdue_or_resolution_closing`, `quote_that_originated_an_order_is_not_cancelled`, `work_order_keeps_the_quote_that_originated_it` |
+| Prazo vencido: a conta cancela, com as mesmas restrições | B `account_cancels_its_approved_quote_after_the_deadline`, `overdue_cancellation_keeps_every_other_restriction`, `overdue_quote_with_any_order_is_not_cancelled`, `quote_cancelled_after_the_deadline_never_becomes_an_order`, `extension_closes_the_door_on_a_normal_closing` |
+| Cancelamento e ordem em disputa: um só vence | B `order_started_before_the_deadline_wins_over_the_cancellation`, `order_attempted_during_the_cancellation_is_refused` |
+| Unidade é o padrão; ampliar é só do proprietário da Bortys | B `unit_scope_is_the_default_and_creates_no_wider_block`, `only_the_bortys_owner_applies_a_wider_block`, `invalid_scope_or_reason_closes_nothing` |
+| Empresa legal: abertura, reativação e outros cadastros recusados | B `entity_block_refuses_opening_and_reopening_in_that_company_only`, `entity_block_follows_the_tax_root_into_other_registrations`, `entity_block_and_new_accounts_of_the_same_owner` |
+| Conta: nada novo, pendências resolvíveis | B `account_block_stops_new_commercial_operations_in_active_units`, `account_block_stops_commitments_on_what_already_exists`, `account_block_still_lets_the_account_resolve_what_exists`, `account_block_does_not_leak_through_a_normal_closing` |
+| Liberação no mesmo alcance, revogável só sem uso | B `releasing_the_block_does_not_release_the_closed_unit_and_vice_versa`, `each_block_is_released_on_its_own`, `first_commercial_operation_uses_an_account_release`, `unused_block_release_can_be_revoked` |
+| Outro cadastro, dono ou CNPJ não contorna | B `co_owner_added_after_the_block_is_covered_and_the_original_stays_covered`, `unit_scope_keeps_that_establishment_out_of_other_accounts`, `replacing_the_owner_does_not_free_a_blocked_self_employed`, `operator_cannot_free_the_tax_id_of_a_blocked_unit`, `operator_cannot_change_the_kind_of_a_blocked_account`, `account_cannot_put_a_tax_id_on_its_blocked_unit`, `account_still_fills_the_tax_id_of_an_unblocked_unit` |
+| CNPJ compartilhado exige decisão | B `shared_tax_root_needs_an_explicit_decision`, `shared_tax_root_reached_by_the_block_when_decided`, `a_spared_root_is_spared_only_for_who_already_had_it` |
+| Correção cadastral não libera nem estende bloqueio pelo operador | B `operator_cannot_free_another_account_by_correcting_it`, `operator_cannot_free_another_account_by_changing_its_kind`, `operator_cannot_extend_a_block_to_a_third_party`, `staff_who_is_also_a_customer_gets_no_shortcut`, `a_correction_that_moves_a_block_cannot_be_overtaken` |
+| Quem tem direito não fica preso | B `both_released_twins_return_in_any_order`, `sparing_a_shared_root_does_not_trap_the_owner_in_new_companies`, `named_operations_under_a_block_do_not_use_up_the_release`, `operator_authority_returns_once_the_release_is_used` |
+| Gravação em lote não empata com a decisão nem a segura para os outros | B `writes_across_units_do_not_deadlock_with_a_decision`, `using_a_release_does_not_deadlock_with_a_change_to_another_unit`, `a_decision_waiting_for_an_account_does_not_hold_up_the_others`, `writes_of_the_same_account_do_not_queue_behind_each_other`, `every_operational_table_goes_through_the_account_queue` |
+| Liberação usada vale nos ciclos seguintes, só contra bloqueios anteriores | B `a_returned_unit_keeps_its_release_in_later_cycles`, `a_block_decided_after_the_return_reaches_the_unit_again`, `a_release_does_not_travel_to_another_registration_of_the_same_tax_id`, `a_release_memory_holds_only_for_the_number_it_was_given_for`, `release_memory_is_written_only_by_the_lifecycle` |
+| Poupar vale por conta e raiz; donos anteriores acompanham o bloqueio ampliado; operador não grava CNPJ em unidade bloqueada | B `a_spared_account_is_spared_only_for_the_roots_it_had`, `a_wider_block_on_a_second_closure_remembers_the_first_owners`, `operator_cannot_put_a_tax_id_on_a_blocked_unit` |
+| A decisão não é adiada nem cruzada | B `registrations_arriving_after_a_decision_wait_behind_it`, `third_party_registration_cannot_slip_past_a_revocation`, `cancellation_locks_the_unit_in_a_way_an_order_in_progress_accepts` |
+| Decisão e cadastro não se cruzam, em qualquer isolamento | B `commercial_write_cannot_slip_past_an_account_block`, `registration_in_another_account_cannot_slip_past_a_block`, `new_account_cannot_slip_past_a_block`, `revocation_waits_for_the_operation_that_uses_the_release` |
 | Cada ciclo com retenção e histórico próprios, uma vaga só | F `each_effective_closure_opens_its_own_window_and_keeps_its_history`, `authorizations_between_cycles_stay_audited` |
 | Autônomo limitado a uma unidade | C `self_employed_has_exactly_one_unit_whatever_was_contracted` |
 | CNPJ alfanumérico validado | C `database_agrees_with_an_independent_implementation` |
@@ -147,8 +186,20 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 ## Limitações conhecidas
 - Estorno só pelo valor integral; reembolso parcial não existe.
 - Em unidade encerrada à força, receber por ordem **não concluída** exige reabrir (de preferência para resolver pendências), o que precisa de vaga.
-- No encerramento **comum** com prazo vencido, um orçamento aprovado sem ordem não tem saída pela conta: a ordem é recusada e o cancelamento só existe na reabertura para pendências. Resta a Bortys prorrogar ou encerrar à força.
-- O bloqueio do encerramento forçado é **da unidade**. Uma empresa (com CNPJ) ainda pode abrir ou reativar outro estabelecimento dentro do contratado; o banco valida os dígitos do CNPJ, não a existência dele. Para impedir a conta inteira, a Bortys a suspende.
+- **Pessoa nova com CNPJ novo não é identificável.** O banco reconhece raiz de CNPJ e identificador de usuário, não a pessoa nem a existência do CNPJ.
+- Não são alcançados: dar papel de proprietário a quem está bloqueado numa conta de terceiro, nem contas que essa pessoa já tinha (salvo pelo CNPJ).
+- A recusa revela a quem tenta usar um CNPJ bloqueado que ele depende de liberação da Bortys.
+- Unidade ou conta de terceiro que já estava **operando** com a mesma raiz continua operando; o bloqueio recusa abrir, reativar e registrar.
+- Poupar ou alcançar o CNPJ compartilhado vale para o bloqueio inteiro: não há como mudar depois, só liberar.
+- O proprietário de conta bloqueada que dá o papel de proprietário a um membro o coloca sob o bloqueio de conta nova.
+- O proprietário da Bortys, ao corrigir a raiz dentro de uma conta bloqueada para uma raiz usada por outra, estende o bloqueio a ela (com a confirmação de raiz compartilhada).
+- Enquanto uma decisão espera a fila de uma conta, as gravações novas daquela conta esperam atrás dela.
+- Só uma transação com **vários comandos** que misture gravações e uma função de decisão (ou grave cadastro depois de consumir uma liberação) pode terminar em impasse: o banco aborta um lado e a operação se repete, sem nada pela metade. Cada chamada da API é uma transação; a aplicação não deve juntar essas duas coisas numa só.
+- Co-proprietário convidado e que ainda não aceitou não é alcançado pelo bloqueio de conta nova.
+- Enquanto a conta tiver bloqueio ampliado sem uso, mesmo já liberado, o operador não corrige cadastro nenhum dela.
+- Uma transação mantida aberta durante um cadastro faz a decisão de bloqueio esperar. A aplicação não deve manter transação aberta entre chamadas, e precisa de tempo limite de transação (Onda 2).
+- O alcance é escolhido no encerramento: não se aplica nem se amplia bloqueio sobre unidade já encerrada (a conta precisaria reabri-la para pendências).
+- Sob bloqueio de conta, um orçamento aprovado sem ordem em unidade **ativa** não ganha ordem nem é cancelado ali: a saída é iniciar o encerramento e cancelar com o prazo vencido, ou a liberação.
 - A liberação de retorno não expira; vale até ser usada, revogada ou anulada por novo encerramento forçado.
 - O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
 - Cliente que digita CNPJ de outra empresa só é sinalizado à Bortys (`platform_shared_tax_roots`); não há consulta a cadastro oficial.
@@ -158,5 +209,6 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Não há avisos de prazo nem de fim de retenção.
 
 ## Decisões em aberto
-1. **Alcance do bloqueio em empresas.** Hoje vale para a unidade encerrada à força (e, no autônomo, para a conta). Estender a outras unidades da mesma empresa é decisão comercial.
-2. **Encerramento comum vencido com orçamento aprovado sem ordem.** Hoje depende de a Bortys prorrogar ou encerrar à força. Dar uma saída à própria conta (por exemplo, o mesmo cancelamento com motivo) muda a regra aprovada e precisa de decisão.
+1. **Mesmo CNPJ em outra conta no bloqueio só da unidade.** Hoje a outra conta também não abre nem reativa aquele estabelecimento, sem pergunta, mesmo aplicado pelo operador. Isso impede o atalho por outro cadastro, mas, se alguém cadastrou CNPJ alheio e foi encerrado, o titular fica impedido até o proprietário da Bortys corrigir o cadastro ou a unidade encerrada voltar a operar. Alternativa: perguntar, como no bloqueio ampliado, quando o CNPJ já existe em outra conta. Ligado a isso: uma liberação de unidade ainda não usada vale para a primeira volta mesmo que outra conta com o mesmo CNPJ tenha sido bloqueada depois dela; dos ciclos seguintes em diante o bloqueio posterior vale.
+2. **Uso da liberação por terceiro.** O cadastro da raiz liberada por outra conta conta como uso e impede revogar. Alternativa: só contam operações da conta bloqueada e dos proprietários dela.
+3. **Bloqueio sobre unidade já encerrada.** Não se aplica nem se amplia. Um encerramento de escopo unidade feito pelo operador impede o proprietário de ampliar sem reabrir a unidade para pendências.

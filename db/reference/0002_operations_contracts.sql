@@ -637,11 +637,13 @@ begin
   if tg_op = 'UPDATE' and old.quote_id is not null and new.quote_id is distinct from old.quote_id then
     raise exception 'work order keeps the quote that originated it' using errcode = '23514';
   end if;
-  if new.quote_id is not null
-     and (tg_op = 'INSERT' or new.quote_id is distinct from old.quote_id)
-     and not exists (select 1 from public.quotes where tenant_id = new.tenant_id and unit_id = new.unit_id
-                     and id = new.quote_id and status = 'approved') then
-    raise exception 'work order requires an approved quote' using errcode = '23514';
+  if new.quote_id is not null and (tg_op = 'INSERT' or new.quote_id is distinct from old.quote_id) then
+    -- trava o orçamento: um cancelamento em andamento termina antes, e a situação é relida
+    perform 1 from public.quotes where tenant_id = new.tenant_id and unit_id = new.unit_id
+      and id = new.quote_id and status = 'approved' for share;
+    if not found then
+      raise exception 'work order requires an approved quote' using errcode = '23514';
+    end if;
   end if;
   return new;
 end $$;
@@ -837,9 +839,9 @@ begin
     when 'payment_references' then  -- conciliação de um lançamento que já existe
       return p_new ->> 'ledger_entry_id' is not null;
     when 'work_orders' then  -- executar o aprovado que ainda não teve ordem, dentro do prazo
-      -- nunca em unidade reaberta só para resolver pendências
+      -- nunca em unidade reaberta só para resolver pendências, nem em conta bloqueada
       return not p_overdue and not exists (select 1 from public.units u where u.tenant_id = v_tenant
-          and u.id = v_unit and u.resolution_only)
+          and u.id = v_unit and (u.resolution_only or u.account_blocked))
         and exists (select 1 from public.quotes q where q.tenant_id = v_tenant
           and q.unit_id = v_unit and q.id = (p_new ->> 'quote_id')::uuid and q.status = 'approved')
         and not exists (select 1 from public.work_orders w where w.tenant_id = v_tenant
@@ -852,24 +854,52 @@ end $$;
 -- Unidade em encerramento só resolve o que existe; encerrada não grava, salvo pela operação nomeada
 -- que deixou uma autorização de uso único. Vale para qualquer caminho de escrita; o histórico segue
 -- legível. Gatilho "after": quem não tem acesso é recusado antes pela RLS e não descobre o estado.
+-- Roda antes de a linha ser gravada, portanto antes de qualquer trava na unidade (inclusive a da
+-- chave estrangeira).
+create function app.gate_account_writes() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  perform app.lock_account_writes(case when tg_op = 'DELETE' then old.tenant_id else new.tenant_id end, false);
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+
 create function app.guard_unit_state() returns trigger
 language plpgsql security definer set search_path = '' as
 $$
 declare
-  v_old jsonb; v_new jsonb; v_row jsonb; v_state text; v_deadline timestamptz;
+  v_old jsonb; v_new jsonb; v_row jsonb; v_state text; v_deadline timestamptz; v_blocked boolean;
 begin
   if tg_op <> 'INSERT' then v_old := to_jsonb(old); end if;
   if tg_op <> 'DELETE' then v_new := to_jsonb(new); end if;
   v_row := coalesce(v_new, v_old);
   -- trava compartilhada: serializa com a mudança de estado em andamento
-  select state, closing_deadline into v_state, v_deadline from public.units
+  select state, closing_deadline, account_blocked into v_state, v_deadline, v_blocked from public.units
   where tenant_id = (v_row ->> 'tenant_id')::uuid and id = (v_row ->> 'unit_id')::uuid for share;
-  if v_state is null or v_state = 'active' then return null; end if;
+  if v_state is null then return null; end if;
+  -- operação nomeada (autorização de uso único) nunca é recusada pelo bloqueio: não conta como uso
   if app.consume_grant(tg_table_name, (v_row ->> 'id')::uuid, lower(tg_op)) then return null; end if;
+  -- liberação da conta ainda sem uso: a primeira gravação que o bloqueio recusaria a consome
+  if v_state <> 'closed' and not v_blocked and exists (select 1 from public.operation_blocks b
+       where b.tenant_id = (v_row ->> 'tenant_id')::uuid and b.scope = 'account'
+         and b.released_at is not null and b.used_at is null) then
+    if (tg_op = 'INSERT' and tg_table_name = 'work_orders')
+       or not app.closing_allows(tg_table_name, tg_op, v_old, v_new, false) then
+      update public.operation_blocks set used_at = clock_timestamp()
+      where tenant_id = (v_row ->> 'tenant_id')::uuid and scope = 'account'
+        and released_at is not null and used_at is null;
+    end if;
+  end if;
+  if v_state = 'active' and not v_blocked then return null; end if;
   if v_state = 'closed' then
     raise exception 'unit is closed' using errcode = '55000';
   end if;
-  if not app.closing_allows(tg_table_name, tg_op, v_old, v_new, clock_timestamp() > v_deadline) then
+  if not app.closing_allows(tg_table_name, tg_op, v_old, v_new,
+       coalesce(v_state = 'closing' and clock_timestamp() > v_deadline, false)) then
+    if v_state = 'active' then
+      raise exception 'account is blocked by Bortys: only existing items can be resolved'
+        using errcode = '55000';
+    end if;
     raise exception 'unit is closing: only existing items can be resolved' using errcode = '55000';
   end if;
   return null;
@@ -977,6 +1007,8 @@ begin
     'stock_items', 'stock_movements', 'ledger_entries', 'payment_references', 'conversations', 'messages'] loop
     execute format('create trigger q_unit_state after insert or update or delete on public.%I
                     for each row execute function app.guard_unit_state()', t);
+    execute format('create trigger a0_account_gate before insert or update or delete on public.%I
+                    for each row execute function app.gate_account_writes()', t);
   end loop;
   foreach t in array array['customers', 'service_requests', 'quotes', 'bookings', 'work_orders',
                            'conversations'] loop
@@ -1184,11 +1216,11 @@ create function app.pending_counts(p_items jsonb) returns jsonb
 language sql immutable set search_path = '' as
 $$ select jsonb_object_agg(e.key, jsonb_array_length(e.value)) from jsonb_each(p_items) e $$;
 
-create function app.close_now(p_tenant uuid, p_unit uuid, p_forced boolean, p_pendings jsonb, p_reason text)
+create function app.close_now(p_tenant uuid, p_unit uuid, p_scope text, p_pendings jsonb, p_reason text)
 returns void
 language plpgsql security definer set search_path = '' as
 $$
-declare v public.units; v_resolution boolean;
+declare v public.units; v_resolution boolean; p_forced boolean := p_scope is not null; v_owners uuid[] := '{}';
 begin
   -- o retrato das pendências precisa enxergar tudo o que foi confirmado antes da trava da unidade
   if current_setting('transaction_isolation') <> 'read committed' then
@@ -1197,14 +1229,20 @@ begin
   select resolution_only into v_resolution from public.units
   where tenant_id = p_tenant and id = p_unit for update;
   -- encerramento forçado exige, daqui em diante, liberação para voltar a operar
-  if p_forced then perform app.grant_write('units', p_unit, 'operation_release'); end if;
+  if p_forced then
+    perform app.grant_write('units', p_unit, 'operation_release');
+    -- quem era proprietário num forçado anterior segue alcançado enquanto a unidade não voltou a operar
+    v_owners := app.account_owners(p_tenant) || coalesce((select c.owner_ids from public.unit_closures c
+      join public.units n on n.tenant_id = c.tenant_id and n.id = c.unit_id and n.operation_release is not null
+      where c.tenant_id = p_tenant and c.unit_id = p_unit and c.forced order by c.closed_at desc limit 1), '{}');
+  end if;
   update public.units set state = 'closed',
     operation_release = case when p_forced then 'required' else operation_release end
   where tenant_id = p_tenant and id = p_unit returning * into v;
   insert into public.unit_closures (tenant_id, unit_id, closing_started_at, closing_deadline, closed_at,
-    retain_until, resolution_only, forced, pendings, closed_by, reason)
+    retain_until, resolution_only, forced, block_scope, owner_ids, pendings, closed_by, reason)
   values (p_tenant, p_unit, v.closing_started_at, v.closing_deadline, v.closed_at, v.retain_until,
-    v_resolution, p_forced, p_pendings, app.uid(), p_reason);
+    v_resolution, p_forced, p_scope, v_owners, p_pendings, app.uid(), p_reason);
 end $$;
 
 create function public.unit_pendings(p_tenant uuid, p_unit uuid) returns jsonb
@@ -1230,48 +1268,68 @@ begin
   if exists (select 1 from unnest(app.blocking_pendings()) k where jsonb_array_length(v_items -> k) > 0) then
     raise exception 'unit has pending items: %', app.pending_counts(v_items) using errcode = '55000';
   end if;
-  perform app.close_now(p_tenant, p_unit, false, v_items, null);
+  perform app.close_now(p_tenant, p_unit, null, v_items, null);
 end $$;
 
 -- Exceção administrativa: encerra mesmo com pendências, que ficam registradas e congeladas.
-create function public.platform_close_unit(p_tenant uuid, p_unit uuid, p_reason text) returns void
+-- O alcance do bloqueio é escolhido aqui: só a unidade (padrão), ou, por decisão do proprietário da
+-- Bortys, a empresa legal ou a conta inteira.
+create function public.platform_close_unit(p_tenant uuid, p_unit uuid, p_reason text,
+  p_scope text default 'unit', p_include_shared_roots boolean default null) returns void
 language plpgsql security definer set search_path = '' as
 $$
 declare v_state text;
 begin
   perform app.require_platform(array['owner', 'operator']);
+  if p_scope is null or p_scope not in ('unit', 'legal_entity', 'account') then
+    raise exception 'unknown block scope' using errcode = '22023';
+  end if;
+  if p_scope <> 'unit' then perform app.require_platform(array['owner']); end if;
   perform app.require_reason(p_reason);
   perform app.lock_tenant(p_tenant);
+  -- primeiro a conta (espera as gravações em curso), depois a fila geral dos bloqueios
+  perform app.lock_account_writes(p_tenant, true);
+  perform app.lock_blocks(true);
   select state into v_state from public.units where tenant_id = p_tenant and id = p_unit for update;
   if v_state is null or v_state = 'closed' then
     raise exception 'unit cannot be closed' using errcode = '22023';
   end if;
-  perform app.close_now(p_tenant, p_unit, true, app.unit_pending_items(p_tenant, p_unit), p_reason);
+  perform app.close_now(p_tenant, p_unit, p_scope, app.unit_pending_items(p_tenant, p_unit), p_reason);
+  if p_scope <> 'unit' then
+    perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);
+  end if;
   perform app.audit(p_tenant, 'force_close', 'units', p_unit::text, jsonb_build_object('state', v_state),
-    jsonb_build_object('state', 'closed'), p_reason);
+    jsonb_build_object('state', 'closed', 'block_scope', p_scope), p_reason);
 end $$;
 
 -- ───────────────────────── orçamento aprovado sem ordem de serviço ─────────────────────────
 
--- Só em unidade reaberta para resolver pendências. Encerra a pendência operacional: não apaga a
--- aprovação nem toca em lançamentos ou pagamentos, e o orçamento cancelado nunca vira ordem.
+-- Só em unidade em encerramento que já não pode dar ordem ao orçamento: reaberta para resolver
+-- pendências, ou com o prazo vencido. Encerra a pendência operacional: não apaga a aprovação nem
+-- toca em lançamentos ou pagamentos, e o orçamento cancelado nunca vira ordem.
 create function public.cancel_approved_quote(p_tenant uuid, p_unit uuid, p_quote uuid, p_reason text)
 returns uuid
 language plpgsql security definer set search_path = '' as
 $$
-declare v_state text; v_resolution boolean; v_status text; v_id uuid;
+declare v_state text; v_resolution boolean; v_deadline timestamptz; v_status text; v_id uuid;
 begin
+  -- a procura por ordem precisa enxergar a que foi confirmada enquanto esperava a trava do orçamento
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'cancelling an approved quote requires read committed isolation' using errcode = '0A000';
+  end if;
   perform app.lock_tenant(p_tenant);
   if p_unit is null or not (app.module_enabled(p_tenant, 'sales')
       and app.has_perm(p_tenant, 'quotes.approve', p_unit)) then
     raise exception 'permission quotes.approve required' using errcode = '42501';
   end if;
   perform app.require_reason(p_reason);
-  select state, resolution_only into v_state, v_resolution from public.units
-  where tenant_id = p_tenant and id = p_unit for update;
+  -- trava compartilhada: mudar a unidade exige a trava da conta, que já está tomada; exclusiva,
+  -- entraria em impasse com uma ordem sendo gravada para o mesmo orçamento
+  select state, resolution_only, closing_deadline into v_state, v_resolution, v_deadline from public.units
+  where tenant_id = p_tenant and id = p_unit for share;
   if v_state is null then raise exception 'unknown unit' using errcode = '22023'; end if;
-  if v_state <> 'closing' or not v_resolution then
-    raise exception 'only a unit reopened to resolve pending items cancels an approved quote'
+  if v_state <> 'closing' or not (v_resolution or clock_timestamp() > v_deadline) then
+    raise exception 'only a unit past its closing deadline, or reopened for pending items, cancels an approved quote'
       using errcode = '55000';
   end if;
   select status into v_status from public.quotes
@@ -1492,7 +1550,7 @@ end $$;
 revoke execute on all functions in schema app from public;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.unit_pendings(uuid, uuid), public.close_unit(uuid, uuid),
-  public.platform_close_unit(uuid, uuid, text),
+  public.platform_close_unit(uuid, uuid, text, text, boolean),
   public.cancel_approved_quote(uuid, uuid, uuid, text),
   public.post_closure_reverse(uuid, uuid, uuid, text, text, text),
   public.post_closure_restore(uuid, uuid, uuid, text, text),

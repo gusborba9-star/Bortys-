@@ -30,7 +30,7 @@
         {"from": "sent", "to": "cancelled", "permission": "quotes.write", "closing": "always"}
       ],
       "namedTransitions": [
-        {"from": "approved", "to": "cancelled", "function": "cancel_approved_quote", "permission": "quotes.approve", "unit": "closing_resolution_only", "requires": "no_work_order"}
+        {"from": "approved", "to": "cancelled", "function": "cancel_approved_quote", "permission": "quotes.approve", "unit": "closing_resolution_only_or_overdue", "requires": "no_work_order"}
       ]
     },
     "bookings": {
@@ -79,6 +79,7 @@
   "unitLifecycle": {
     "initial": ["active"],
     "resolutionOnlyAlsoRefuses": ["work_orders:insert"],
+    "accountBlockAlsoRefuses": ["work_orders:insert"],
     "transitions": [
       {"from": "active", "to": "closing", "function": "start_unit_closing", "permission": "units.manage", "actor": "tenant"},
       {"from": "closing", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant", "refusedWhile": "operation_release_required"},
@@ -95,7 +96,26 @@
       "release": {"function": "platform_release_unit_operation", "platformRoles": ["owner"]},
       "revoke": {"function": "platform_revoke_unit_operation_release", "platformRoles": ["owner"]},
       "consumedBy": "reopen_unit",
-      "selfEmployedAlsoRefuses": ["create_unit", "regularize_self_employed", "reopen_unit:another_unit"]
+      "selfEmployedAlsoRefuses": ["create_unit", "regularize_self_employed", "reopen_unit:another_unit"],
+      "alsoRefuses": ["same_unit_tax_id:open_or_reopen", "platform_provision_tenant:self_employed_owner"],
+      "scopeParameter": "p_scope",
+      "scopes": {
+        "unit": {"default": true, "platformRoles": ["owner", "operator"]},
+        "legal_entity": {"platformRoles": ["owner"], "refuses": ["open_or_reopen_unit_of_entity", "register_same_tax_root", "new_account_of_owner_without_distinct_tax_root"]},
+        "account": {"platformRoles": ["owner"], "refuses": ["open_or_reopen_any_unit", "create_legal_entity", "new_account_of_owner", "register_same_tax_root", "new_commercial_operation"]}
+      }
+    },
+    "operationBlocks": {
+      "table": "operation_blocks",
+      "situations": ["active", "released", "used"],
+      "release": {"function": "platform_release_operation_block", "platformRoles": ["owner"]},
+      "revoke": {"function": "platform_revoke_operation_block_release", "platformRoles": ["owner"], "onlyWhileUnused": true},
+      "doesNotRelease": "units.operation_release",
+      "corrections": {
+        "functions": ["platform_correct_unit_tax_id", "platform_correct_tax_root", "platform_set_entity_kind"],
+        "ownerOnlyWhen": ["account_has_unused_block", "blocked_unit_affected", "tax_root_covered_by_unused_block", "tax_id_of_blocked_unit"]
+      },
+      "unitReleaseMemory": "units.released_tax_id"
     }
   }
 }

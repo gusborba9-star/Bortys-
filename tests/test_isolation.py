@@ -132,6 +132,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",
         "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
         "platform_release_unit_operation", "platform_revoke_unit_operation_release", "cancel_approved_quote",
+        "platform_release_operation_block", "platform_revoke_operation_block_release", "platform_operation_blocks",
         "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
         "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
         "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",

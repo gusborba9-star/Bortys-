@@ -273,7 +273,7 @@ def test_company_may_still_open_another_establishment(db, a):
     unit = forced(db, a)
     db.new_unit(a["tenant"], a["owner"], "terceira")
     assert block(db, unit) == "required"
-    db.fails("23505", a["owner"], NEW_UNIT, [a["tenant"], "mesma", None, cnpj(a["tax_root"], "0002")])
+    db.fails("55000", a["owner"], NEW_UNIT, [a["tenant"], "mesma", None, cnpj(a["tax_root"], "0002")])
 
 
 def test_contract_declares_who_releases(db):
@@ -368,14 +368,12 @@ def test_the_unit_closes_after_the_pending_items_are_resolved(db, a):
     assert state(db, unit) == "closed"
 
 
-@pytest.mark.parametrize("situation", ["active", "closing", "closing_overdue", "closed", "released_active"])
-def test_cancellation_exists_only_in_a_unit_reopened_for_pendings(db, a, situation):
+@pytest.mark.parametrize("situation", ["active", "closing", "closed", "released_active"])
+def test_cancellation_is_refused_outside_overdue_or_resolution_closing(db, a, situation):
     t, unit, owner = a["tenant"], a["unit"], a["owner"]
     quote = approved_quote(db, a)
-    if situation.startswith("closing"):
+    if situation == "closing":
         db.run(owner, START, [t, unit])
-        if situation == "closing_overdue":
-            db.admin("update public.units set closing_deadline = now() - interval '1 second' where id = %s", [unit])
     elif situation != "active":
         db.platform(FORCE, [t, unit])
         if situation == "released_active":
@@ -499,6 +497,10 @@ def test_concurrent_cancellations_produce_one_record(db, a, isolation):
     t, unit, owner = a["tenant"], a["unit"], a["owner"]
     quote = resumed_with_quote(db, a)
     results = race(db, [(owner, CANCEL, [t, unit, quote]) for _ in range(6)], isolation)
+    if isolation != "read committed":  # recusa: um retrato antigo não veria a ordem recém-gravada
+        assert set(results) == {"0A000"}, results
+        assert db.admin("select count(*) from public.quote_cancellations where tenant_id = %s", [t])[0][0] == 0
+        return
     assert results.count("ok") == 1, results
     assert set(results) <= {"ok", "22023", "40001"}, results
     assert db.admin("select count(*) from public.quote_cancellations where tenant_id = %s", [t])[0][0] == 1
@@ -508,7 +510,7 @@ def test_contract_declares_the_named_cancellation(db):
     spec = json.loads((ROOT / "contracts" / "state-machines.json").read_text())["machines"]["quotes"]
     assert spec["namedTransitions"] == [{
         "from": "approved", "to": "cancelled", "function": "cancel_approved_quote", "permission": "quotes.approve",
-        "unit": "closing_resolution_only", "requires": "no_work_order"}]
+        "unit": "closing_resolution_only_or_overdue", "requires": "no_work_order"}]
     assert not any(t["from"] == "approved" for t in spec["transitions"])
     assert db.admin("""select count(*) from app.state_transitions
                        where machine = 'quotes' and from_state = 'approved'""")[0][0] == 0

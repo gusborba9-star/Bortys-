@@ -7,7 +7,7 @@ drop table if exists
   public.tenant_modules, public.tenant_entitlements, public.module_allowlist, public.module_dependencies,
   public.modules, public.idempotency_keys, public.inbox_events, public.outbox_events, public.audit_events,
   public.platform_staff, public.role_assignments, public.role_permissions, public.roles, public.permissions,
-  public.memberships, public.limit_changes, public.unit_closures, public.quota_events, public.tenant_limits, public.units, public.legal_entities, public.tenants
+  public.memberships, public.limit_changes, public.unit_closures, public.operation_blocks, public.quota_events, public.tenant_limits, public.units, public.legal_entities, public.tenants
 cascade;
 
 do $$
@@ -25,6 +25,7 @@ begin
         'platform_release_unit_slot', 'regularize_self_employed', 'platform_set_entity_kind',
         'platform_correct_unit_tax_id', 'platform_correct_tax_root', 'unit_pendings', 'close_unit',
         'platform_close_unit', 'platform_release_unit_operation', 'platform_revoke_unit_operation_release',
+        'platform_release_operation_block', 'platform_revoke_operation_block_release', 'platform_operation_blocks',
         'cancel_approved_quote', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',
         'post_closure_register_payment', 'post_closure_settle_payment', 'post_closure_link_payment', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event')

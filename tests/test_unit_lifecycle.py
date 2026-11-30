@@ -190,7 +190,7 @@ def test_state_and_dates_are_not_writable_by_the_customer(db, a):
                 "insert into app.write_grants values (pg_current_xact_id(), 'ledger_entries', gen_random_uuid(), 'insert')",
                 "select app.grant_write('ledger_entries', gen_random_uuid(), 'insert')",
                 "select app.consume_grant('ledger_entries', gen_random_uuid(), 'insert')",
-                "select app.close_now(gen_random_uuid(), gen_random_uuid(), true, '{}', 'x')",
+                "select app.close_now(gen_random_uuid(), gen_random_uuid(), 'unit', '{}', 'x')",
                 "select app.unit_pending_items(gen_random_uuid(), gen_random_uuid())",
                 "select app.make_company(gen_random_uuid(), gen_random_uuid(), 'x')",
                 "delete from app.closing_transitions",

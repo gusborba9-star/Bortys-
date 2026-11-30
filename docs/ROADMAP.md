@@ -401,14 +401,19 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] validar no serviço de aplicação as operações financeiras de unidade encerrada (autenticidade do provedor e valores externos);
 - [x] bloquear o retorno à operação depois de encerramento forçado, com liberação própria da Bortys ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
 - [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
-- [ ] decidir se o bloqueio do encerramento forçado alcança outras unidades da mesma empresa;
+- [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
+- [ ] decidir se a Bortys poderá aplicar ou ampliar um bloqueio sobre unidade já encerrada (hoje o alcance é escolhido no encerramento);
+- [ ] decidir se o bloqueio só da unidade deve alcançar, sem pergunta, o mesmo CNPJ já cadastrado em outra conta;
+- [ ] decidir se o cadastro feito por terceiro durante uma liberação conta como uso dela;
+- [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
 - [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
 - [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
-- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado e liberação ou revogação do retorno à operação (Blueprint §44);
+- [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado com escolha do alcance, consulta dos bloqueios e liberação ou revogação do retorno à operação e de cada bloqueio (Blueprint §44);
 - [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
@@ -1604,7 +1609,7 @@ Evidence states must remain distinct: Discovered → Documented → Designed →
 - [x] Resolve what a closed unit left pending by reopening it only for resolution, without new sales or orders (ADR-0009).
 - [x] A force-closed unit returns to operation only after an explicit, separate release by the Bortys owner (ADR-0009).
 - [x] In a unit reopened for resolution, an approved quote that never originated a work order can be cancelled; approval and financial records are preserved (ADR-0009).
-- [ ] Decide how a normal closing past its deadline resolves an approved quote without an order, without depending on Bortys.
+- [x] In a normal closing past its deadline, the account itself cancels an approved quote that never originated a work order, under the same restrictions (ADR-0009).
 - [ ] Validate Asaas and Mercado Pago sandbox flows before production.
 - [ ] Assess legal and operational role before Bortys offers marketplace payments, split or custody-like functionality.
 
