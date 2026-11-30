@@ -1278,7 +1278,7 @@ create function public.platform_close_unit(p_tenant uuid, p_unit uuid, p_reason 
   p_scope text default 'unit', p_include_shared_roots boolean default null) returns void
 language plpgsql security definer set search_path = '' as
 $$
-declare v_state text;
+declare v_state text; v_release text;
 begin
   perform app.require_platform(array['owner', 'operator']);
   if p_scope is null or p_scope not in ('unit', 'legal_entity', 'account') then
@@ -1290,10 +1290,40 @@ begin
   -- primeiro a conta (espera as gravações em curso), depois a fila geral dos bloqueios
   perform app.lock_account_writes(p_tenant, true);
   perform app.lock_blocks(true);
-  select state into v_state from public.units where tenant_id = p_tenant and id = p_unit for update;
-  if v_state is null or v_state = 'closed' then
-    raise exception 'unit cannot be closed' using errcode = '22023';
+  select state, operation_release into v_state, v_release
+  from public.units where tenant_id = p_tenant and id = p_unit for update;
+  if v_state is null then
+    raise exception 'unknown unit' using errcode = '22023';
   end if;
+
+  if v_state = 'closed' then
+    -- Bloqueio posterior não é um novo encerramento: não reabre, não cria ciclo,
+    -- não altera retenção, ocupação ou pendências. A decisão exige o proprietário da plataforma.
+    perform app.require_platform(array['owner']);
+    if v_release = 'required' and p_scope = 'unit' then
+      raise exception 'unit is already blocked' using errcode = '22023';
+    end if;
+    if v_release is distinct from 'required' then
+      perform app.grant_write('units', p_unit, 'operation_release');
+      update public.units set operation_release = 'required'
+      where tenant_id = p_tenant and id = p_unit;
+      perform app.require_grant_used('units', p_unit, 'operation_release');
+    end if;
+    if p_scope <> 'unit' then
+      if exists (select 1 from public.operation_blocks
+                 where tenant_id = p_tenant and unit_id = p_unit
+                   and scope = p_scope and released_at is null) then
+        raise exception 'an active block with this scope already exists' using errcode = '22023';
+      end if;
+      perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);
+    end if;
+    perform app.audit(p_tenant, 'block_closed_unit', 'units', p_unit::text,
+      jsonb_build_object('state', 'closed', 'operation_release', v_release),
+      jsonb_build_object('state', 'closed', 'operation_release', 'required', 'block_scope', p_scope),
+      p_reason);
+    return;
+  end if;
+
   perform app.close_now(p_tenant, p_unit, p_scope, app.unit_pending_items(p_tenant, p_unit), p_reason);
   if p_scope <> 'unit' then
     perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);
