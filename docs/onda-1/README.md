@@ -1,6 +1,6 @@
 # Onda 1 — Definições
 
-**Situação em 2026-11-29:** 29 de 33 itens concluídos. Os 4 abertos dependem de conversas com empresas. Nada disto está em produção.
+**Situação em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto, sem bloquear a Onda 2. As três decisões do ADR-0009 foram aprovadas, mas sua correção no SQL/testes ainda integra o fechamento da Onda 1. Nada disto está em produção.
 
 | Bloco | Concluídos | Evidência |
 |---|---|---|
@@ -10,7 +10,7 @@
 | §24-A Contexto e esquema | 6 de 6 | [05](05-contexto-schema-autorizacao.md), registro e verificador |
 | §32.2 Contratos | 3 de 3 | [06](06-contratos-de-plataforma.md), modelo e testes |
 
-Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35.
+Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35. Os quatro itens comerciais/de descoberta da Fase 0 também foram reclassificados para seus gates posteriores; permanecem rastreados, não são considerados entregas perdidas.
 
 ## Complementos
 - [Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos](07-escopo-mvp.md)
@@ -23,18 +23,19 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 ## Fase 0
 | Item | Situação |
 |---|---|
-| Escolher segmentos-piloto | ✅ pet shop e assistência técnica ([ADR-0001](adr/ADR-0001-ondas-e-decisoes.md)) |
-| Entrevistar empresas | ⬜ [roteiro pronto](01-nichos-jornadas-e-entrevistas.md) |
-| Mapear jornadas reais e exceções | ⬜ hipóteses prontas |
-| Definir ICP e comprador | ⬜ proposta a aprovar e confirmar |
+| Perfis operacionais de referência | ✅ pet shop e assistência técnica como hipóteses iniciais; não limitam o mercado ([ADR-0001](adr/ADR-0001-ondas-e-decisoes.md)) |
+| Auditoria de mercado e concorrentes | ✅ evidências em `COMPETITIVE_AUDIT.md`; valida a categoria e orienta o baseline competitivo |
+| Entrevistas pré-construção | ↪ não são gate; usar apenas para lacunas específicas durante homologação/pilotos |
+| Jornadas reais e exceções | ↪ validar por testes representativos, telemetria e operação assistida nas ondas 2–4 |
+| ICP e comprador | ↪ definir antes da seleção dos pilotos, com evidência competitiva, dados de produto e economia unitária |
 | Selecionar o fluxo principal | ✅ [fluxo e escopo](07-escopo-mvp.md) |
 | Stack, ambientes e deploy | ✅ [ADR-0002](adr/ADR-0002-stack-ambientes-deploy.md) |
 | Modelo de dados inicial | ✅ `db/reference` |
 | LGPD e classificação | ✅ requisitos em [02](02-dados-e-lgpd.md); falta revisão jurídica |
-| Hipótese de preço e disposição a pagar | ⬜ decisão do responsável |
+| Hipótese de preço e disposição a pagar | ↪ consolidar nas Ondas 3/5 e medir nos pilotos da Onda 4 |
 | ADRs | ✅ [adr/](adr/) |
 
-**Gate da Fase 0:** fluxo técnico de referência, arquitetura, stack e escopo completo/dependências definidos. A validação externa ocorre somente na Onda 4, após as demais ondas. **Segue aberto:** segmentos justificados por evidência e comprador confirmado.
+**Gate da Fase 0:** fluxo técnico de referência, arquitetura, stack, auditoria competitiva e escopo completo/dependências definidos. A validação externa ocorre na Onda 4, após as demais ondas. ICP/comprador, preço e observação de jornadas têm gates próprios antes/durante os pilotos; não bloqueiam a construção.
 
 ## Testes
 ```
