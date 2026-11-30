@@ -34,29 +34,48 @@ Registre cada achado com o cenário que o reproduz.
 
 ---
 
-## Resultado parcial da revisão técnica independente — 2026-11-30
+## Resultado da revisão integral dos fluxos de referência — 2026-11-30
 
-**Escopo efetivamente revisado nesta passagem:** políticas RLS e grants da fundação, funções `SECURITY DEFINER` e seus `search_path`, visibilidade de tenants/memberships, habilitação de módulos, testes de isolamento/autorização, harness da CI e catálogo de sabotagens. Também foram feitos exames direcionados de contratos e operações críticas; isto não equivale a uma revisão linha a linha de todos os fluxos.
+**Escopo revisado:** contratos de estado e eventos, ADR-0008/0009, regras operacionais, funções SQL de ciclo de vida, encerramento normal/forçado, bloqueios, ocupação e limites, operações financeiras permitidas após encerramento, idempotência, outbox/inbox e fronteiras de integração. A revisão cruzou especificação, implementação SQL, testes existentes e evidências de CI.
 
-### Achados corrigidos
+**Método:** revisão de fluxo e invariantes, sem repetir a suíte completa nem a bateria de mutações. Os resultados existentes foram usados como evidência: workflow `auditoria`, run **46492489201**, commit `041c0234b0c136d929126bb01e385f6c70f96e23`, PostgreSQL 17 com **578/578 testes aprovados** e **277/277 sabotagens detectadas**.
 
-1. **Metadados do tenant visíveis após expiração/suspensão:** a policy `tenants_read` chamava `app.belongs`, que verificava apenas `status='active'` na membership. Corrigido para delegar a `app.member_active`, que verifica validade temporal e estado do tenant. Regressão adicionada a `test_suspended_member_expired_member_and_suspended_company_lose_access`; sabotagem correspondente: `membership expiry ignored in tenant list`.
-2. **Consulta de entitlements sem identidade:** `app.module_enabled` permitia que uma sessão no papel `authenticated`, mas sem identidade JWT, consultasse a habilitação de módulos de qualquer tenant. Corrigido para permitir somente vínculo ativo, equipe de plataforma ou contexto interno fora dos papéis `authenticated/anon`. Regressão adicionada a `test_request_without_identity_sees_nothing_and_writes_nothing`; sabotagem correspondente: `módulo revela direito sem identidade`.
-3. **Teste de integridade por FK:** o cenário que desliga triggers para isolar a validação das chaves estrangeiras agora usa `DISABLE TRIGGER USER`, garantindo que todos os triggers definidos pelo usuário sejam desativados nesse teste específico.
+### Resultado por área
 
-### Evidência
+1. **Ciclo de vida e encerramento — coerente no modelo de referência.** As transições ativa → em encerramento → encerrada, reabertura operacional, reabertura somente para pendências, prorrogação administrativa, encerramento forçado e liberação separada estão alinhadas entre ADR-0009, state machine e SQL. O prazo de retenção começa no encerramento efetivo; cada novo encerramento cria ciclo próprio; a reabertura para pendências não reinicia o prazo nem autoriza novas vendas/ordens. As exceções pós-encerramento são nomeadas, vinculadas a registros existentes e idempotentes. Não foi identificada falha adicional no fluxo examinado.
 
-- Workflow `auditoria`, execução **46492489201**, commit `041c0234b0c136d929126bb01e385f6c70f96e23`.
-- PostgreSQL 17: **578/578 testes aprovados** (2 shards de 289).
-- Auditoria adversarial: **277/277 sabotagens detectadas** (4 shards: 70 + 69 + 69 + 69).
-- Etapa agregadora concluída com sucesso.
+2. **Limites, ocupação e concorrência — coerente no modelo de referência.** Unidades ativas e em encerramento ocupam vaga; unidades encerradas retêm a vaga pelo período definido. A redução imediata considera ocupação, não apaga registros, e a vaga retida continua impedindo substituição/reabertura que ultrapasse o contratado. Acessos não revogados — inclusive convites pendentes, suspensos e vencidos — continuam ocupando. A serialização por conta/quota e os testes de concorrência cobrem disputa pela última vaga e redução concorrente. Reduções agendadas não são automáticas: dependem de chamada explícita da plataforma.
 
-### Limites e itens ainda pendentes no roteiro integral
+3. **Operações financeiras — integridade de referência coerente; prontidão operacional não aprovada.** O ledger é append-only e correções ocorrem por lançamentos compensatórios. As operações pós-encerramento exigem autorização específica, motivo, chave idempotente e vínculo com registros preexistentes. O recebimento tardio de ordem concluída usa o valor aprovado; a referência de pagamento preserva provedor e identidade. Permanecem bloqueadores explícitos antes de qualquer operação financeira real: alocação formal entre recebimentos e obrigações, reembolsos parciais, reconciliação/provider lifecycle e validação em sandbox de provedores. Não inferir quitação, saldo ou repasse apenas por igualdade de valores ou sucesso de requisição.
 
-- A revisão integral dos fluxos de ciclo de vida, encerramento forçado, limites, operações financeiras e integrações ainda precisa ser concluída; os testes existentes são evidência, não substituto de análise dos contratos e invariantes.
-- O modelo de referência não é uma aplicação executável nem prova integração com Supabase Auth, API, frontend ou Control Center.
-- A versão atual não foi reaplicada ao projeto Supabase conectado; a validação remota anterior de 404 testes pertence a uma versão anterior.
-- O financeiro operacional não está homologado para operações reais nem substitui integração de pagamentos/contabilidade.
-- Permanecem três decisões de borda explicitamente abertas em ADR-0009 e Roadmap §14: (a) se o bloqueio de unidade deve alcançar o mesmo CNPJ já cadastrado em outra conta sem perguntar; (b) se o cadastro feito por terceiro durante uma liberação conta como uso dela; (c) se a Bortys pode aplicar ou ampliar bloqueio sobre unidade já encerrada. Até decisão formal, vale o comportamento atual descrito na ADR. O orçamento aprovado sem ordem após o prazo vencido já tem caminho definido: cancelamento auditado por `cancel_approved_quote`; não exige prorrogação ou encerramento forçado.
+4. **Eventos e idempotência — contrato de referência consistente.** A outbox é gravada na mesma transação da mudança; entrega é pelo menos uma vez; consumidores usam inbox transacional; leases impedem worker expirado de concluir; ordem é preservada por agregado; após oito tentativas o evento fica morto e bloqueia os seguintes do agregado até reprocessamento autorizado e auditado. A chave idempotente é escopada por tenant e conteúdo; reutilização com payload diferente é recusada. Permanecem para a Onda 2 worker de aplicação, retenção/limpeza, alertas e integração das operações da aplicação com o mecanismo.
 
-**Conclusão:** a passagem direcionada de segurança/autorização foi concluída; os dois achados foram corrigidos e cobertos por regressões e sabotagens, com CI PostgreSQL 17 aprovada. **A revisão integral do roteiro continua pendente.** Isto não é autorização de produção nem substitui homologação de aplicação e integrações na Onda 2 em diante.
+5. **Integrações e contratos — fronteira corretamente definida, runtime ainda não implementado.** A Onda 1 fixa envelope de eventos, registro/versionamento de esquemas e fonte de verdade por entidade/vínculo. Cofre de credenciais, OAuth, webhooks recebidos/assinados, checkpoints, reconciliação, conectores e agente local pertencem às ondas de implementação posteriores. Não há evidência de integração operacional com sistemas externos nesta etapa; isso não é defeito do modelo de referência, mas trabalho explicitamente pendente.
+
+### Achados e correções
+
+- **Falhas de segurança/autorização já corrigidas antes desta revisão:** validade temporal da membership na visibilidade do tenant; consulta de entitlements sem identidade autenticada; e isolamento correto de triggers no teste de FK. Estão descritas acima no histórico de commits e cobertas pela CI citada.
+- **Falha nova no código SQL:** nenhuma identificada na revisão de fluxo das cinco áreas acima. Não foi necessário alterar o modelo SQL de referência nesta passagem.
+- **Inconsistências documentais encontradas e corrigidas na branch de consolidação:** a governança dizia que a monetização oficial estava integralmente no Blueprint, contradizendo a regra de manter valores e condições comerciais na fonte privada; a matriz também exibia contagens antigas de testes e dizia que a revisão integral continuava pendente. A governança e a matriz foram atualizadas para refletir a separação correta e as evidências atuais.
+
+### Pendências reais — não confundir com defeitos do modelo
+
+**Decisões de produto ainda abertas, registradas no ADR-0009 (gates apenas dos fluxos afetados):**
+1. Tratamento de mesmo CNPJ em outra conta quando o bloqueio foi aplicado somente à unidade, incluindo quando perguntar ao titular.
+2. Se cadastro/uso por terceiro durante liberação conta como consumo da liberação e impede revogação.
+3. Se a plataforma poderá aplicar/ampliar bloqueio sobre unidade já encerrada, sem reabertura para pendências.
+
+**Descoberta comercial e jurídica da Onda 1 (não bloqueia implementação técnica independente):**
+- Entrevistas com empresas e confirmação de jornadas/exceções reais.
+- Definição de ICP e comprador.
+- Validação da hipótese de preço e disposição a pagar.
+- Revisão jurídica dos requisitos LGPD. Os nichos iniciais e o fluxo técnico já estão definidos; não reabrir essas decisões sem evidência nova.
+
+**Dependências de ondas seguintes:**
+- Transformar o modelo de referência em migrations versionadas e reproduzíveis; implementar aplicação, autenticação real, API, Control Center e executar homologação no Supabase atual.
+- Implementar runtime de eventos e integrações, com credenciais e autorizações externas reais.
+- Completar o ciclo financeiro descrito no Roadmap §30.3 antes de habilitar operações reais.
+- Implementar alertas de prazo e retenção; hoje não há avisos automáticos.
+- A aplicação deve impor transações curtas e isolamento `read committed` nos fluxos de encerramento/cancelamento que o exigem.
+
+**Conclusão:** a revisão integral dos fluxos do modelo de referência da Onda 1 está concluída. Os fluxos examinados são coerentes entre regras, ADRs, contratos, SQL e testes existentes; nenhuma falha nova de código foi encontrada nesta passagem. As três decisões de borda do ADR-0009 e as pendências comerciais/jurídicas permanecem explícitas e devem ser resolvidas antes dos fluxos que delas dependem. Isso não significa que exista aplicação executável, integração homologada, financeiro pronto para operações reais ou autorização para produção. A evidência de CI não substitui a homologação da aplicação nas ondas seguintes.
