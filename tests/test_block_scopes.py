@@ -998,6 +998,32 @@ def test_new_account_cannot_slip_past_a_block(db, a, isolation):
     assert result == ("55000" if isolation == "read committed" else "40001")
 
 
+@pytest.mark.parametrize("isolation", list(ISOLATIONS))
+def test_new_account_cannot_slip_past_a_block_on_a_closed_unit(db, isolation):
+    owner, t, unit = closed_self_employed(db, 975)
+    result = race_against_open_transaction(
+        db, (PLATFORM, SCOPED, [t, unit, "unit"], "aal2"),
+        (PLATFORM, PROVISION, ["corrida", owner, "company", OTHER_ROOT], "aal2"), isolation)
+    assert result == ("55000" if isolation == "read committed" else "40001")
+    assert db.admin("select count(*) from public.tenants where slug = 'corrida'") == [(0,)]
+
+
+@pytest.mark.parametrize("isolation", list(ISOLATIONS))
+def test_return_cannot_slip_past_a_block_on_a_closed_twin(db, a, b, isolation):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    twin = twins(db, a, b)
+    db.platform(RELEASE, [t, unit])
+    db.run(owner, REOPEN, [t, unit])
+    db.run(b["owner"], START, [b["tenant"], twin])
+    db.run(b["owner"], CLOSE, [b["tenant"], twin])
+    db.run(owner, START, [t, unit])
+    result = race_against_open_transaction(
+        db, (PLATFORM, SCOPED, [b["tenant"], twin, "unit"], "aal2"), (owner, REOPEN, [t, unit], "aal1"),
+        isolation)
+    assert result == ("55000" if isolation == "read committed" else "40001")
+    assert state(db, unit) == "closing"
+
+
 @pytest.mark.parametrize("scope", ["legal_entity", "account"])
 def test_block_waits_for_a_registration_already_under_way(db, a, scope):
     """O que já estava sendo gravado vale como anterior ao bloqueio; nada fica pela metade."""
