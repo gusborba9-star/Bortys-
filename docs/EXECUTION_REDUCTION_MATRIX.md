@@ -154,6 +154,8 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 ## 8. Fronteiras de domínio e decisões de implementação
 
 ### Construir após as dependências-base, ainda antes dos pilotos
+
+A lista abaixo representa capacidades do escopo aprovado, não uma fila de funcionalidades opcionais para depois dos pilotos. A ordem exata é definida por dependências, critérios de aceite e maturidade externa.
 - marketplace Bortys, feed institucional e descoberta horizontal;
 - marketplace de extensões e programa de parceiros, com sandbox, revisão e governança;
 - site builder e portal autenticado previstos no Blueprint;
