@@ -2160,7 +2160,7 @@ $$
     union
     select md.depends_on from public.module_dependencies md join need on md.module_key = need.k)
   -- o estado de módulos de uma empresa só é informado a quem pertence a ela ou à plataforma
-  select (app.uid() is null or app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']))
+  select (coalesce(current_setting('role', true), '') not in ('authenticated', 'anon') or app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']))
     and not exists (
     select 1 from need
     where not exists (
@@ -2305,7 +2305,7 @@ end $$;
 
 create function app.belongs(p_tenant uuid) returns boolean
 language sql stable security definer set search_path = '' as
-$$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $$;
+$body$ select app.member_active(p_tenant) $body$;
 
 create function app.module_visible(p_module text) returns boolean
 language sql stable security definer set search_path = '' as
