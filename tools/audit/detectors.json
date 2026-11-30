@@ -58,6 +58,7 @@
  "bloqueio: libera sem motivo": "test_block_scopes.py::test_only_the_bortys_owner_releases_or_revokes_a_wider_block",
  "bloqueio: liberada continua presa pela gêmea": "test_block_scopes.py::test_two_blocked_units_with_one_tax_id_return_as_they_are_released",
  "bloqueio: liberação nunca usada": "test_block_scopes.py::test_releasing_the_block_does_not_release_the_closed_unit_and_vice_versa",
+ "bloqueio: terceiro consome liberação": "test_block_scopes.py::test_third_party_registration_does_not_consume_another_account_release",
  "bloqueio: liberação sem trava do registro": "test_block_scopes.py::test_third_party_registration_cannot_slip_past_a_revocation",
  "bloqueio: lista aberta ao cliente": "test_block_scopes.py::test_block_history_cannot_be_rewritten_or_read_by_the_account",
  "bloqueio: marca de conta gravável": "test_block_scopes.py::test_scope_is_recorded_and_audited_with_the_reason",
