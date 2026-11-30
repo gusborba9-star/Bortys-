@@ -304,3 +304,5 @@ m('bloqueio: CNPJ sem a unidade', F, 'v_entity, array[p_unit],', "v_entity, '{}'
 m('bloqueio: raiz sem as unidades', F, '    array(select id from public.units where tenant_id = p_tenant and legal_entity_id = p_entity),\n    array[v_before.tax_root', "    '{}'::uuid[],\n    array[v_before.tax_root")
 m('bloqueio: conta grava CNPJ em unidade bloqueada', F, '    if old.operation_release is not null and new.tax_id is distinct from old.tax_id and not v_correction then\n', '    if false then\n')
 m('bloqueio: conta grava CNPJ em unidade liberada', F, '    if old.operation_release is not null and new.tax_id is distinct from old.tax_id and not v_correction then\n', "    if old.operation_release = 'required' and new.tax_id is distinct from old.tax_id and not v_correction then\n")
+
+m('membership expiry ignored in tenant list', F, "$$ select app.member_active(p_tenant) $$;", "$$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $$;")
