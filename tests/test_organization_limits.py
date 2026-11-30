@@ -410,7 +410,7 @@ def test_every_table_with_a_unit_is_guarded(db):
           and not a.attisdropped
           -- registros sobre o próprio encerramento, gravados só por funções do banco
           and c.relname not in ('role_assignments', 'unit_closures', 'post_closure_operations',
-                                'quote_cancellations', 'operation_blocks')
+                                'quote_cancellations', 'operation_blocks', 'closed_unit_blocks')
           and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'q_unit_state'
                           and g.tgenabled = 'O')""")
     assert rows == []

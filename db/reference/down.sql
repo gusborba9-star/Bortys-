@@ -7,7 +7,7 @@ drop table if exists
   public.tenant_modules, public.tenant_entitlements, public.module_allowlist, public.module_dependencies,
   public.modules, public.idempotency_keys, public.inbox_events, public.outbox_events, public.audit_events,
   public.platform_staff, public.role_assignments, public.role_permissions, public.roles, public.permissions,
-  public.memberships, public.limit_changes, public.unit_closures, public.operation_blocks, public.quota_events, public.tenant_limits, public.units, public.legal_entities, public.tenants
+  public.memberships, public.limit_changes, public.unit_closures, public.operation_blocks, public.closed_unit_blocks, public.quota_events, public.tenant_limits, public.units, public.legal_entities, public.tenants
 cascade;
 
 do $$

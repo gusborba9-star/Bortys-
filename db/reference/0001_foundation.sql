@@ -201,6 +201,36 @@ create table public.operation_blocks (
   check (cardinality(excluded_roots) = cardinality(excluded_tenants))
 );
 
+-- Bloqueio decidido sobre unidade já encerrada: não é um novo encerramento, então não abre ciclo em
+-- `unit_closures`, mas precisa da mesma memória de quando foi decidido e de quem era proprietário.
+create table public.closed_unit_blocks (
+  tenant_id  uuid not null,
+  id         uuid not null default gen_random_uuid(),
+  unit_id    uuid not null,
+  owner_ids  uuid[] not null,
+  decided_at timestamptz not null default clock_timestamp(),
+  decided_by uuid not null,
+  reason     text not null,
+  primary key (tenant_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
+);
+create index closed_unit_blocks_unit_idx on public.closed_unit_blocks (tenant_id, unit_id, decided_at);
+
+-- Última decisão de bloqueio da unidade, venha de um encerramento forçado ou de um bloqueio posterior.
+create function app.last_unit_block(p_tenant uuid, p_unit uuid)
+returns table (owner_ids uuid[], decided_at timestamptz)
+language sql stable security definer set search_path = '' as
+$$
+  select d.owner_ids, d.decided_at from (
+    select c.owner_ids, c.closed_at as decided_at from public.unit_closures c
+    where c.tenant_id = p_tenant and c.unit_id = p_unit and c.forced
+    union all
+    select b.owner_ids, b.decided_at from public.closed_unit_blocks b
+    where b.tenant_id = p_tenant and b.unit_id = p_unit
+  ) d
+  order by d.decided_at desc limit 1
+$$;
+
 -- Linha única: quem cria ou libera um bloqueio, ou corrige identificação, a atualiza; quem registra
 -- ou reativa a trava para leitura. Nenhum cadastro passa no meio de uma decisão, nem com retrato
 -- antigo (outro isolamento). A ordem de chegada é garantida em `app.lock_blocks`.
@@ -785,9 +815,8 @@ begin
   -- seguintes só é alcançada por bloqueio decidido depois do retorno
   if not v_released and exists (select 1 from public.units u where u.tax_id = new.tax_id
              and u.operation_release is not null and (u.tenant_id, u.id) <> (new.tenant_id, new.id)
-             and (v_since is null or exists (select 1 from public.unit_closures c
-                  where c.tenant_id = u.tenant_id and c.unit_id = u.id and c.forced
-                    and c.closed_at > v_since))) then
+             and (v_since is null or exists (select 1 from app.last_unit_block(u.tenant_id, u.id) d
+                  where d.decided_at > v_since))) then
     raise exception 'blocked by Bortys: release required' using errcode = '55000';
   end if;
   return new;
@@ -833,6 +862,10 @@ create trigger operation_blocks_no_truncate before truncate on public.operation_
 create trigger closures_append_only before update or delete on public.unit_closures
   for each row execute function app.forbid_change();
 create trigger closures_no_truncate before truncate on public.unit_closures
+  for each statement execute function app.forbid_change();
+create trigger closed_blocks_append_only before update or delete on public.closed_unit_blocks
+  for each row execute function app.forbid_change();
+create trigger closed_blocks_no_truncate before truncate on public.closed_unit_blocks
   for each statement execute function app.forbid_change();
 
 -- Redução agendada só muda uma vez: de pendente para efetivada ou cancelada.
@@ -1250,8 +1283,8 @@ begin
   values (p_tenant, p_unit, p_scope, case when p_scope = 'legal_entity' then v_entity end, v_roots,
     v_spared, v_excluded,
     -- Congela titulares alcançados: preserva os do último forçado e inclui os proprietários atuais.
-    coalesce((select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
-       and c.forced order by c.closed_at desc limit 1), '{}') || app.account_owners(p_tenant),
+    coalesce((select d.owner_ids from app.last_unit_block(p_tenant, p_unit) d), '{}')
+      || app.account_owners(p_tenant),
     p_reason, app.uid())
   returning id into v_id;
   if p_scope = 'account' then perform app.mark_account_blocked(p_tenant, true); end if;
@@ -1338,9 +1371,8 @@ begin
   if exists (select 1 from public.units u where u.operation_release is not null
              and app.is_self_employed(u.tenant_id)
              and (p_owner = any (app.account_owners(u.tenant_id))
-                  or p_owner = any ((select c.owner_ids from public.unit_closures c
-                       where c.tenant_id = u.tenant_id and c.unit_id = u.id and c.forced
-                       order by c.closed_at desc limit 1)::uuid[]))) then
+                  or exists (select 1 from app.last_unit_block(u.tenant_id, u.id) d
+                             where p_owner = any (d.owner_ids)))) then
     raise exception 'blocked by Bortys: release required' using errcode = '55000';
   end if;
   insert into public.tenants (name, slug) values (p_name, p_slug) returning id into v_tenant;
@@ -2302,6 +2334,8 @@ create trigger zz_audit after insert on public.unit_closures
 -- identificadores de pessoas e CNPJ: a auditoria guarda quais colunas mudaram
 create trigger zz_audit after insert or update or delete on public.operation_blocks
   for each row execute function app.audit_row('keys');
+create trigger zz_audit after insert on public.closed_unit_blocks
+  for each row execute function app.audit_row('keys');
 
 -- ───────────────────────── RLS e privilégios ─────────────────────────
 
@@ -2309,7 +2343,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['tenants', 'legal_entities', 'units', 'tenant_limits', 'limit_changes',
-    'unit_closures', 'operation_blocks', 'quota_events', 'memberships',
+    'unit_closures', 'operation_blocks', 'closed_unit_blocks', 'quota_events', 'memberships',
     'permissions', 'roles', 'role_permissions',
     'role_assignments', 'platform_staff', 'audit_events', 'outbox_events', 'inbox_events', 'idempotency_keys',
     'modules', 'module_dependencies', 'module_allowlist', 'tenant_entitlements', 'tenant_modules'] loop
