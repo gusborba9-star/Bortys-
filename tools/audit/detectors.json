@@ -273,5 +273,6 @@
  "unidade forçada: prazo aberto ao reabrir": "test_forced_closure.py::test_forced_closure_leaves_no_open_deadline_for_the_customer",
  "unidade ignorada": "test_authorization.py::test_unit_scoped_role_stays_in_its_unit",
  "unidade muda de empresa": "test_organization_limits.py::test_customers_and_units_never_change_legal_entity",
- "unidade nasce encerrada": "test_unit_lifecycle.py::test_a_unit_is_born_active_by_any_path"
+ "unidade nasce encerrada": "test_unit_lifecycle.py::test_a_unit_is_born_active_by_any_path",
+ "membership expiry ignored in tenant list": "test_isolation.py::test_suspended_member_expired_member_and_suspended_company_lose_access"
 }
