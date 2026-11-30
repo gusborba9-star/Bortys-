@@ -1,5 +1,7 @@
 # Governança de execução da Bortys
 
+**Versão:** 1.0
+
 **Status:** vigente a partir de 2026-11-30  
 **Autoridade:** ADR-0011  
 **Fontes de produto:** Blueprint e Roadmap  
