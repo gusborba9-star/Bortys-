@@ -2,6 +2,8 @@
 
 Escopo da Onda 3 (decisão D7). Origem: Roadmap Fase 2 e §32.1; Blueprint §12. Fica congelado para o primeiro ciclo: mudança só por ADR. As entrevistas podem ajustar detalhes.
 
+> **Nota de vigência (2026-11-30):** este escopo foi congelado sob a decisão D7 anterior e não deve mais ser interpretado isoladamente como a composição comercial obrigatória. A **ADR-0010** supersede a estratégia de construir todo o escopo antes dos pilotos. A referência ativa para profundidade, prioridades, fluxo comercial e itens adiados é [Matriz de redução de escopo e execução](../../EXECUTION_REDUCTION_MATRIX.md). Este documento permanece como registro da modelagem e dos fluxos de referência da Onda 1; estoque/compras são ativados por segmento e não são pré-requisito universal.
+
 ## Fluxo principal (assistência técnica)
 | Passo | Registro | Situação no modelo |
 |---|---|---|
