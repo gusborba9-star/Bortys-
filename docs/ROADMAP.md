@@ -3,7 +3,7 @@
 **Data:** 2026-11-30  
 **Status:** backlog completo vigente — sequência de execução governada por ADR-0011
 
-> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
+> **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram aprovadas, mas a correção correspondente no SQL/testes ainda deve ser concluída antes de a aplicação consumir esses fluxos. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
 
