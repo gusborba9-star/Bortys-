@@ -415,8 +415,8 @@ def test_unused_block_release_can_be_revoked(db, a, scope):
         and action = 'revoke_operation_block_release'""", [t]) == [("surgiu fato novo",)]
 
 
-@pytest.mark.parametrize("use", ["open_unit", "same_root_elsewhere", "new_account"])
-def test_first_use_of_an_entity_release_makes_it_final(db, a, b, use):
+@pytest.mark.parametrize("use", ["open_unit", "new_account"])
+def test_first_use_of_an_entity_release_makes_it_final(db, a, use):
     t, owner = a["tenant"], a["owner"]
     force(db, a, "legal_entity")
     block = the_block(db, t)
@@ -425,12 +425,74 @@ def test_first_use_of_an_entity_release_makes_it_final(db, a, b, use):
     assert situation(db, t) == ["released"]
     if use == "open_unit":
         db.run(owner, NEW_UNIT, new_unit_args(a))
-    elif use == "same_root_elsewhere":
-        db.run(b["owner"], NEW_ENTITY, [b["tenant"], a["tax_root"]])
     else:
         provision(db, "depois", owner)
     assert situation(db, t) == ["used"]
     db.fails("22023", PLATFORM, UNDO, [t, block], aal="aal2")
+
+
+def test_closed_unit_can_receive_a_unit_block_without_a_new_closure_cycle(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    close(db, a, unit)
+    before = db.admin("""select retain_until, closing_deadline, closed_at,
+        (select count(*) from public.unit_closures c where c.tenant_id = u.tenant_id and c.unit_id = u.id)
+        from public.units u where id = %s""", [unit])
+    db.platform(SCOPED, [t, unit, "unit"])
+    after = db.admin("""select retain_until, closing_deadline, closed_at, operation_release,
+        (select count(*) from public.unit_closures c where c.tenant_id = u.tenant_id and c.unit_id = u.id)
+        from public.units u where id = %s""", [unit])
+    assert after == [(before[0][0], before[0][1], before[0][2], "required", before[0][3])]
+    assert state(db, unit) == "closed"
+    db.fails("55000", owner, REOPEN, [t, unit])
+    db.platform(RELEASE, [t, unit])
+    db.run(owner, REOPEN, [t, unit])
+    assert state(db, unit) == "active"
+    assert db.admin("""select action from public.audit_events
+        where tenant_id = %s and entity_type = 'units' and entity_id = %s
+        order by id desc limit 1""", [t, unit]) == [("release_operation",)]
+
+
+def test_closed_unit_can_receive_a_wider_block_without_reopening_or_changing_retention(db, a):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    close(db, a, unit)
+    before = db.admin("""select retain_until, closing_deadline, closed_at,
+        (select count(*) from public.unit_closures c where c.tenant_id = u.tenant_id and c.unit_id = u.id)
+        from public.units u where id = %s""", [unit])
+    db.platform(SCOPED, [t, unit, "legal_entity"])
+    block = the_block(db, t)
+    after = db.admin("""select retain_until, closing_deadline, closed_at, operation_release,
+        (select count(*) from public.unit_closures c where c.tenant_id = u.tenant_id and c.unit_id = u.id)
+        from public.units u where id = %s""", [unit])
+    assert after == [(before[0][0], before[0][1], before[0][2], "required", before[0][3])]
+    assert state(db, unit) == "closed" and situation(db, t) == ["active"]
+    db.fails("55000", owner, REOPEN, [t, unit])
+    db.platform(RELEASE, [t, unit])
+    db.platform(LIFT, [t, block])
+    db.run(owner, REOPEN, [t, unit])
+    assert state(db, unit) == "active" and situation(db, t) == ["used"]
+
+
+def test_operator_cannot_apply_a_new_block_to_an_already_closed_unit(db, a):
+    t, unit = a["tenant"], a["unit2"]
+    close(db, a, unit)
+    op = operator(db)
+    db.fails("42501", op, SCOPED, [t, unit, "unit"], aal="aal2")
+    assert state(db, unit) == "closed"
+    assert db.admin("select operation_release from public.units where id = %s", [unit]) == [(None,)]
+
+
+def test_third_party_registration_does_not_consume_another_account_release(db, a, b):
+    t, block_owner = a["tenant"], a["owner"]
+    force(db, a, "legal_entity")
+    block = the_block(db, t)
+    db.platform(LIFT, [t, block])
+    # Outra conta, com titular distinto, registra a mesma raiz; isso não usa a liberação da conta A.
+    db.run(b["owner"], NEW_ENTITY, [b["tenant"], a["tax_root"]])
+    assert situation(db, t) == ["released"]
+    db.platform(UNDO, [t, block])
+    assert situation(db, t) == ["active"]
+    assert db.admin("select used_at from public.operation_blocks where tenant_id = %s and id = %s",
+                    [t, block]) == [(None,)]
 
 
 @pytest.mark.parametrize("use", ["service_requests", "quotes", "work_orders", "conversations", "bookings",

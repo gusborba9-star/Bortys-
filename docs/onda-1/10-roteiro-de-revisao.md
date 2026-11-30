@@ -29,3 +29,34 @@ tools/test_db.sh -c tests/pytest.ini
 Limitações conhecidas no [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md), diferenças da [validação no Supabase](09-validacao-supabase.md) e limites no [README](README.md). O financeiro não está homologado para operações reais.
 
 Registre cada achado com o cenário que o reproduz.
+
+
+
+---
+
+## Resultado parcial da revisão técnica independente — 2026-11-30
+
+**Escopo efetivamente revisado nesta passagem:** políticas RLS e grants da fundação, funções `SECURITY DEFINER` e seus `search_path`, visibilidade de tenants/memberships, habilitação de módulos, testes de isolamento/autorização, harness da CI e catálogo de sabotagens. Também foram feitos exames direcionados de contratos e operações críticas; isto não equivale a uma revisão linha a linha de todos os fluxos.
+
+### Achados corrigidos
+
+1. **Metadados do tenant visíveis após expiração/suspensão:** a policy `tenants_read` chamava `app.belongs`, que verificava apenas `status='active'` na membership. Corrigido para delegar a `app.member_active`, que verifica validade temporal e estado do tenant. Regressão adicionada a `test_suspended_member_expired_member_and_suspended_company_lose_access`; sabotagem correspondente: `membership expiry ignored in tenant list`.
+2. **Consulta de entitlements sem identidade:** `app.module_enabled` permitia que uma sessão no papel `authenticated`, mas sem identidade JWT, consultasse a habilitação de módulos de qualquer tenant. Corrigido para permitir somente vínculo ativo, equipe de plataforma ou contexto interno fora dos papéis `authenticated/anon`. Regressão adicionada a `test_request_without_identity_sees_nothing_and_writes_nothing`; sabotagem correspondente: `módulo revela direito sem identidade`.
+3. **Teste de integridade por FK:** o cenário que desliga triggers para isolar a validação das chaves estrangeiras agora usa `DISABLE TRIGGER USER`, garantindo que todos os triggers definidos pelo usuário sejam desativados nesse teste específico.
+
+### Evidência
+
+- Workflow `auditoria`, execução **46492489201**, commit `041c0234b0c136d929126bb01e385f6c70f96e23`.
+- PostgreSQL 17: **578/578 testes aprovados** (2 shards de 289).
+- Auditoria adversarial: **277/277 sabotagens detectadas** (4 shards: 70 + 69 + 69 + 69).
+- Etapa agregadora concluída com sucesso.
+
+### Limites e itens ainda pendentes no roteiro integral
+
+- A revisão integral dos fluxos de ciclo de vida, encerramento forçado, limites, operações financeiras e integrações ainda precisa ser concluída; os testes existentes são evidência, não substituto de análise dos contratos e invariantes.
+- O modelo de referência não é uma aplicação executável nem prova integração com Supabase Auth, API, frontend ou Control Center.
+- A versão atual não foi reaplicada ao projeto Supabase conectado; a validação remota anterior de 404 testes pertence a uma versão anterior.
+- O financeiro operacional não está homologado para operações reais nem substitui integração de pagamentos/contabilidade.
+- Permanecem três decisões de borda explicitamente abertas em ADR-0009 e Roadmap §14: (a) se o bloqueio de unidade deve alcançar o mesmo CNPJ já cadastrado em outra conta sem perguntar; (b) se o cadastro feito por terceiro durante uma liberação conta como uso dela; (c) se a Bortys pode aplicar ou ampliar bloqueio sobre unidade já encerrada. Até decisão formal, vale o comportamento atual descrito na ADR. O orçamento aprovado sem ordem após o prazo vencido já tem caminho definido: cancelamento auditado por `cancel_approved_quote`; não exige prorrogação ou encerramento forçado.
+
+**Conclusão:** a passagem direcionada de segurança/autorização foi concluída; os dois achados foram corrigidos e cobertos por regressões e sabotagens, com CI PostgreSQL 17 aprovada. **A revisão integral do roteiro continua pendente.** Isto não é autorização de produção nem substitui homologação de aplicação e integrações na Onda 2 em diante.
