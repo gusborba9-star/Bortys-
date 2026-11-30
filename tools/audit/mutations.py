@@ -201,6 +201,7 @@ m('bloqueio: dono só atual', F, "         and (p_new_owner = any (b.owner_ids) 
 m('bloqueio: empresa pega outra empresa do dono', F, "         and (b.scope = 'account' or p_root is null or cardinality(app.blocked_roots(b)) = 0))", "         )")
 m('bloqueio: empresa libera conta nova sem CNPJ', F, "         and (b.scope = 'account' or p_root is null or cardinality(app.blocked_roots(b)) = 0))", "         and b.scope = 'account')")
 m('bloqueio: raiz compartilhada em silêncio', F, "  if cardinality(v_shared) > 0 and p_include_shared is null then", "  if false then")
+m('bloqueio: poupa conta com titular coincidente', F, "          and not (app.account_owners(p_tenant) && app.account_owners(le.tenant_id))", "          and true")
 
 m('bloqueio: unidades não marcadas', F, "  if p_scope = 'account' then perform app.mark_account_blocked(p_tenant, true); end if;\n", "")
 
