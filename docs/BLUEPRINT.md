@@ -1,5 +1,5 @@
 # BORTYS — Blueprint Mestre do Produto
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 2026-11-30  
 **Status:** Documento mestre vigente — direção estratégica e funcional  
 **Repositório:** `gusborba9-star/Bortys-`
