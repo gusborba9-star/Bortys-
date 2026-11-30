@@ -1,0 +1,252 @@
+# BORTYS — Matriz de redução de escopo e execução comercial
+
+**Versão:** 1.0  
+**Data:** 2026-11-30  
+**Status:** decisão de direção registrada; implementação ainda não iniciada  
+**Base:** Blueprint 1.0, Roadmap 1.0, Plano de Ondas e artefatos da Onda 1.
+
+> Este documento reorganiza a sequência de entrega. Não reduz a ambição horizontal do produto nem autoriza tratar capacidades especificadas como implementadas. O backlog completo permanece como visão de longo prazo; a liberação comercial passa a depender de fluxos utilizáveis, segurança, evidência e custo de servir.
+
+## 1. Decisão executiva
+
+A Bortys será construída como **uma plataforma, um Core e duas experiências comerciais**:
+
+- **Bortys Solo:** experiência simplificada para autônomos e microoperações. Prioriza captação, clientes, orçamento, agenda, execução, custos, recebimento e visão de resultado por serviço.
+- **Bortys Business:** experiência para empresas com equipe, unidades, papéis, processos e maior volume operacional. Os módulos são ativados conforme a necessidade e o plano.
+
+Não serão dois produtos, bancos ou aplicações independentes. Compartilham identidade, dados canônicos, permissões, motores, eventos, auditoria e conectividade. Solo não é o produto principal de uma empresa estruturada; é a porta de entrada de quem opera individualmente. O crescimento do cliente não exige migração de produto nem reconstrução dos dados.
+
+**Diretriz de engenharia: capacidade estrutural completa dentro de limites claros, ativação progressiva.** Construir motores com contratos, estados, segurança, extensibilidade e observabilidade suficientes para evoluir; implementar primeiro o subconjunto que fecha o fluxo comercial. Não implementar todas as opções futuras antes de validar uso e receita.
+
+### Decisões de escopo
+
+1. Marketplace, rede social e ecossistema de extensões não fazem parte da entrada comercial.
+2. O fluxo comercial ponta a ponta é o centro do primeiro produto.
+3. Bortys Assistant entra cedo, mas como assistência contextual e ferramenta de trabalho com limites e aprovação; não como agente autônomo irrestrito.
+4. Business Web começa como página pública/perfil e formulário de captação conectados à operação; construtor de sites completo fica para depois.
+5. Bortys Connect começa com importação/exportação, API/webhooks essenciais e mapeamento explícito. Agente local, CDC e APIs unificadas amplas ficam para expansão.
+6. Estoque e compras não devem bloquear a entrada de empresas que não dependem deles. O fluxo de pet shop valida estoque básico em trilha própria.
+7. Financeiro inicial é operacional/gerencial, não contábil, fiscal ou escrituração homologada.
+8. O monólito modular continua sendo a arquitetura inicial. Não criar microserviços por engine.
+9. A seleção de pilotos limita a profundidade inicial, não o mercado-alvo nem a arquitetura horizontal.
+10. Nenhum módulo será anunciado como disponível só por estar no Blueprint, no modelo SQL ou atrás de feature flag.
+
+## 2. Matriz de capacidades, prioridade e profundidade
+
+Legenda:
+- **P0:** necessário para a primeira entrega comercial utilizável.
+- **P1:** expansão de curto prazo, ativada conforme evidência e perfil.
+- **P2:** escala, ecossistema ou domínio especializado.
+- **Integrar:** não reconstruir uma especialidade madura quando um fornecedor adequado resolver melhor.
+- **Estrutural agora:** contrato e limites precisam existir desde a fundação, mesmo que a interface avançada venha depois.
+
+| Engine / capacidade | Capacidade estrutural que deve existir | Primeira profundidade comercial | Evolução posterior | Prioridade |
+|---|---|---|---|---|
+| Universal Core / identidade | contas, empresas legais, unidades, usuários, memberships, papéis, permissões, tenant context, entitlements, auditoria, eventos, anexos e configurações | login, convite, tenant, unidade, papéis essenciais, trilha de ações críticas | SSO/MFA avançado, políticas Enterprise, segregação dedicada | P0 estrutural |
+| Adaptive Business Model | entidades de domínio explícitas, campos e formulários configuráveis, estados/etapas, presets, regras versionadas e extensões delimitadas | presets iniciais para assistência/manutenção e pet shop; campos e etapas configuráveis sem código | editor de processos, regras condicionais avançadas, extensões verticais | P0 estrutural |
+| CRM / Relationships | pessoas, empresas, contatos, relacionamento, histórico, origem, consentimento e deduplicação | cadastro/importação, timeline, busca, status e histórico de solicitações | segmentação, coortes, enriquecimento e campanhas | P0 |
+| Intake / Lead Capture | formulários, links públicos, anexos, origem, validação, spam/rate limits e atribuição básica | link de captação por empresa, solicitação com descrição/fotos, criação de lead/solicitação | múltiplos formulários, roteamento, campanhas e atribuição multicanal | P0 |
+| Catalog / Offer | serviços/produtos, preço, duração, variantes, disponibilidade e regras comerciais | catálogo simples de serviços e itens, preço base e duração | pacotes, créditos, memberships, combos, tabelas por unidade | P0 básico / P1 avançado |
+| Quote / Sales | proposta versionada, itens, validade, descontos controlados, aprovação/recusa, histórico e conversão | orçamento rápido, edição, envio por link seguro, aceite rastreável e conversão em ordem | checkout, sinal, parcelamento, propostas complexas, assinatura integrada | P0 |
+| Booking & Capacity | recursos humanos/físicos, disponibilidade, bloqueios, duração, buffers, concorrência, estados e idempotência | agenda simples, atribuição, prevenção de dupla reserva, remarcação/cancelamento | lista de espera, no-show, depósitos, recorrência, capacidade multiunidade e otimização | P0 básico / P1 avançado |
+| Service Delivery / Work Orders | ordem ligada à origem comercial, responsável, etapas, tarefas, evidências, materiais e conclusão | ordem de serviço, checklist simples, status, fotos/anexos e aceite/conclusão | despacho, rota, offline, SLA, equipes externas e custo detalhado | P0 |
+| Finance Operations | ledger imutável ou corrigido por lançamentos compensatórios, origem, categoria, contas, recebíveis/pagáveis, conciliação e auditoria | registrar recebimento e despesas/custos diretos vinculados à ordem; mostrar receita, custo direto e margem estimada | fluxo de caixa, recorrência, cobrança, conciliação PSP/bancos, centros de custo e previsões | P0 operacional / P1 |
+| Inventory & Procurement | itens, unidades, saldo, movimentos, reservas, fornecedores, compras, recebimento, lote/validade quando necessário | estoque básico e baixa rastreável somente para piloto que dependa disso (pet shop) | compras, reposição, fornecedores, lotes, validade, múltiplos depósitos e inventário avançado | P1 por segmento |
+| Workforce | usuários, colaboradores, papéis, habilidades, disponibilidade, atribuição e histórico | equipe, responsável pela ordem, agenda individual e permissões | escala, férias/ausências, comissões, metas, horas e capacidade avançada | P0 básico / P1 avançado |
+| Bortys Assistant | Intelligence Core compartilhado, contexto autorizado, ferramentas tipadas, políticas, logs, custos, avaliação e aprovação | classificar solicitação, resumir histórico, extrair dados de áudio/imagem, preparar orçamento e responder perguntas operacionais simples; mutações exigem confirmação | especializações de financeiro, estoque, atendimento e gestão; ações delegadas com limites | P0 assistivo / P1 agentes |
+| Business Web | identidade pública, perfil, catálogo publicado, formulário e roteamento para o Core | perfil público com contato e link de solicitação/orçamento | site completo, SEO avançado, páginas por unidade, domínio próprio e portal | P0 mínimo / P1 completo |
+| Customer Portal | identidade externa segura, escopo de dados, status e ações permitidas | link seguro de aprovação e acompanhamento de status, sem exigir conta no primeiro fluxo | portal autenticado, documentos, remarcação, pagamentos e histórico | P0 mínimo / P1 completo |
+| Bortys Connect | registry, contratos, mapeamento, validação, fonte de verdade, proveniência, idempotência e observabilidade | CSV/XLSX import/export, API versionada e webhooks essenciais; sem sincronização bidirecional genérica | conectores SaaS priorizados, sincronização incremental, agente local, CDC e Unified APIs | P0 básico / P1-P2 |
+| Analytics | definições de métricas, eventos, filtros por tenant/unidade e trilha de cálculo | indicadores de solicitações, orçamentos, conversão, ordens, receita recebida, custos diretos e margem estimada | coortes, retenção, capacidade, previsões e benchmarks agregados | P0 básico / P1 |
+| Notifications | preferências, templates, entrega, retry, opt-out e auditoria | e-mail e notificações transacionais essenciais; canal escolhido conforme custo/entrega | WhatsApp oficial via provedor, campanhas e orquestração multicanal | P0 básico / P1 |
+| Commerce / Entitlements | planos, limites, módulos, add-ons, consumo e enforcement no backend | Solo e Business com limites simples, ativação de módulos e upgrade | marketplace de módulos, billing avançado e usage-based pricing | P0 |
+| Control Center / Guide | provisionamento, planos, tenants, suporte, integridade e onboarding | criação de tenant, checklist guiado, configuração inicial, importação e ativação | onboarding self-service completo, migração assistida e parceiros | P0 básico / P1 |
+
+## 3. Fluxo comercial mínimo que precisa funcionar
+
+A primeira versão deve completar sem planilhas paralelas pelo menos este fluxo:
+
+1. Empresa configura perfil, serviços, horário e usuários.
+2. Cliente acessa link público e envia solicitação, descrição e fotos.
+3. Bortys registra origem, cliente e solicitação; Assistant pode classificar e resumir.
+4. Operador prepara orçamento manualmente ou com assistência de voz/IA.
+5. Cliente recebe link seguro, visualiza a versão e aceita/recusa.
+6. Aceite gera uma única ordem vinculada ao orçamento original.
+7. Empresa agenda e atribui responsável/recurso, sem dupla reserva.
+8. Execução registra status, checklist e evidências.
+9. Recebimento e custos diretos são registrados e vinculados à ordem.
+10. Painel mostra receita recebida, custos diretos e margem estimada, sem chamar isso de lucro líquido.
+11. Cliente recebe atualização e a empresa consegue consultar todo o histórico.
+
+### Fluxo alternativo por segmento
+
+- **Assistência/manutenção:** solicitação → orçamento → aceite → agenda/ordem → execução/evidências → recebimento/custos → pós-serviço.
+- **Pet shop:** cliente/animal → serviço ou venda → agenda → atendimento → cobrança; estoque básico só entra quando a operação realmente consumir/vender item.
+
+O Core deve suportar ambos sem criar aplicações separadas. O preset muda nomenclatura, campos, etapas e módulos habilitados.
+
+## 4. Limites técnicos e de produto que não serão simplificados
+
+Estas propriedades são fundação, não “recursos avançados”:
+
+- Isolamento multi-tenant validado no servidor, RLS e constraints; nenhum dado de tenant pode vazar por consulta, evento, arquivo, erro ou função privilegiada.
+- Autorização por papel, unidade, recurso e operação; esconder botão não é autorização.
+- Integridade transacional: orçamento aprovado não pode gerar ordens duplicadas; reservas e baixas precisam resistir a concorrência e repetição.
+- Idempotência, transactional outbox quando necessário, retries seguros e reconciliação de falhas.
+- Auditoria de ações sensíveis, versões de propostas, origem de lançamentos e evidências de aceite.
+- Fonte de verdade definida por entidade/operação nas integrações; não habilitar bidirecionalidade genérica.
+- Configuração adaptativa sem permitir que o tenant altere políticas de segurança ou execute código arbitrário.
+- IA nunca grava diretamente em tabelas de domínio; usa serviços/contratos, escopo mínimo, confirmação e trilha.
+- Operações críticas continuam funcionando quando o provedor de IA está indisponível.
+- LGPD, retenção, consentimento por finalidade e proteção de anexos desde o início.
+
+## 5. Bortys Assistant — o que entregar sem transformar em chatbot
+
+### V1 — entra na primeira composição comercial
+- Interpretar solicitação textual e anexos, sugerindo categoria, urgência operacional e campos faltantes (sem inferir diagnóstico ou decisão regulada).
+- Transcrever áudio e estruturar rascunho de orçamento/ordem.
+- Resumir histórico de cliente e solicitações.
+- Consultar agenda, ordens, propostas, recebimentos e custos conforme permissão.
+- Responder perguntas com dados rastreáveis: “quais orçamentos estão aguardando?”, “quais serviços de amanhã ainda não têm responsável?”.
+- Preparar ações (rascunho de orçamento, mensagem, tarefa, agendamento), mostrando prévia e pedindo confirmação.
+- Registrar ferramenta acionada, usuário, contexto, resultado e custo.
+
+### Não entra na V1
+- agente com autonomia irrestrita;
+- previsão financeira sem dados suficientes;
+- alteração de preço, pagamento, estoque ou agenda sem validação determinística;
+- decisões clínicas, fiscais, trabalhistas ou de crédito;
+- memória opaca sem origem, política de retenção ou controle.
+
+### Arquitetura
+Um Intelligence Core compartilhado, especializações por domínio e ferramentas tipadas. Especializações não criam bancos, tabelas, permissões ou pipelines independentes. Chamadas passam por serviços do domínio. Provedor de IA é substituível; custo e latência são medidos por tenant e habilidade.
+
+## 6. Bortys Connect — sequência pragmática
+
+1. **Importação/exportação assistida:** CSV/XLSX com prévia, mapeamento, validação, deduplicação, relatório de erros e rollback lógico.
+2. **API e webhooks essenciais:** autenticação, escopos, assinatura, versionamento, rate limit, idempotência e logs.
+3. **Conectores SaaS priorizados:** somente após demanda comprovada; cada conector declara capacidades e lacunas.
+4. **Agente local:** serviço outbound, identidade de dispositivo, segredo protegido, buffer, checkpoints, atualização assinada e revogação.
+5. **CDC:** apenas quando a origem oferecer suporte confiável e o cliente autorizar. Caso contrário, API, webhook, polling ou arquivo.
+6. **Unified APIs:** adotar apenas quando reduzirem manutenção sem esconder diferenças críticas. Não comprar abstração que force a Bortys a limitar o produto.
+
+O cliente pode iniciar como sistema principal sem integrar nada. Integração não deve ser pré-requisito para contratar ou obter valor inicial.
+
+## 7. O que reaproveitar do trabalho existente
+
+| Artefato/capacidade existente | Decisão | Ação necessária |
+|---|---|---|
+| Blueprint Mestre | Preservar | Manter como visão de produto e atualizar referências ao MVP/ondas para refletir a nova sequência |
+| Roadmap detalhado | Preservar como backlog de longo prazo | Reclassificar itens por P0/P1/P2 e não usar quantidade de itens como meta de entrega |
+| Plano de Ondas | Revisar | Substituir a decisão de “construir todo o escopo antes dos pilotos” por entrega incremental e expansão após evidência |
+| Modelo de referência e contratos | Preservar, auditar e reduzir migrações futuras | Implementar só o subconjunto necessário; evitar antecipar tabelas/fluxos sem consumidor real |
+| Testes de isolamento, autorização, concorrência e idempotência | Preservar | São gates obrigatórios em cada fatia funcional |
+| Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
+| ADRs de organização, limites e ciclo de vida | Preservar | Não alterar invariantes comerciais/administrativas sem novo ADR |
+| PR #1 e PR #2 | Não fazer merge automaticamente | Revisão independente e reconciliação com a nova sequência; PR #2 depende do #1 |
+| 273/577 testes e validações documentadas | Não generalizar como aplicação pronta | Distinguir versão, ambiente e escopo; repetir validação após mudanças relevantes |
+
+**Atenção:** o README declara que não existe aplicação e nada está em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A validação atual de 577 testes descrita no README é local em PostgreSQL 16; a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão independente ainda está pendente e o financeiro não está homologado para operações reais.
+
+## 8. O que reduzir, adiar ou integrar
+
+### Adiar sem remover da arquitetura
+- marketplace Bortys, feed social e descoberta horizontal;
+- marketplace de extensões e programa de parceiros;
+- site builder completo e portal autenticado avançado;
+- campanhas, fidelidade, memberships, gift cards e comissões;
+- estoque avançado, compras completas, lotes e múltiplos depósitos;
+- workforce avançado, folha, ponto e comissões;
+- roteirização e despacho sofisticados;
+- agente local e CDC completo;
+- Unified APIs amplas e dezenas de conectores;
+- analytics preditivo e benchmarking;
+- low-code visual completo e automações por scripts.
+
+### Integrar, não reconstruir
+- emissão fiscal, escrituração contábil e obrigações legais;
+- folha de pagamento;
+- processamento de pagamento e adquirência;
+- assinatura eletrônica qualificada quando exigida;
+- provedores de e-mail/SMS/WhatsApp;
+- mapas/roteirização especializada quando a demanda justificar.
+
+### Simplificar na primeira entrega
+- uma experiência responsiva/PWA em vez de apps nativos por segmento;
+- um monólito modular em vez de microserviços;
+- poucos presets validados em vez de dezenas;
+- regras configuráveis limitadas e versionadas em vez de construtor no-code irrestrito;
+- uma página pública de captação em vez de CMS completo;
+- margem estimada após custos diretos em vez de “lucro líquido” sem base fiscal/contábil;
+- links seguros e tokenizados em vez de exigir conta de consumidor no primeiro contato.
+
+## 9. Sequência de execução revisada
+
+| Etapa | Objetivo | Saída verificável |
+|---|---|---|
+| A — Rebaseline documental | aprovar matriz, revisar D7, escopo MVP, dependências e modelo de referência | ADR registrado, roadmap e ondas coerentes, backlog P0/P1/P2 |
+| B — Fundação executável | autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, observabilidade, CI e deploy | dois tenants isolados, convites/revogação, backup restaurado, CI e testes de segurança |
+| C — Fatia operacional 1 | CRM, catálogo, captação, orçamento, aceite, OS e histórico | fluxo assistência técnica ponta a ponta em ambiente de teste |
+| D — Fatia operacional 2 | agenda, equipe, custos diretos, recebimentos e painel | execução, atribuição, sem dupla reserva/duplicidade e margem estimada |
+| E — Entrada comercial | onboarding/Guide, Solo e Business, perfil público, Assistant V1 e importação | piloto consegue configurar, captar, operar e entender resultado sem suporte contínuo |
+| F — Pilotos e validação | uma empresa por nicho inicialmente, medindo uso e disposição a pagar | evidência de ativação, recorrência, conversão, suporte e custo de servir |
+| G — Expansão guiada | estoque por segmento, portal/site, Connect adicional, atendimento, analytics e agentes | cada módulo liberado com gate próprio e demanda demonstrada |
+
+A implementação deve ser fatiada verticalmente: cada fatia inclui interface, serviço de domínio, persistência, autorização, testes, auditoria e observabilidade. Não construir primeiro todas as tabelas, depois todas as APIs e por último todas as telas.
+
+## 10. Gates de produto e critérios de liberação
+
+Um módulo só avança de estado quando cumprir:
+
+1. **Projetado:** usuário, problema, jornada, regras, exceções e métricas definidos.
+2. **Implementado:** interface e serviço de domínio integrados; não é apenas protótipo.
+3. **Testado:** caminhos felizes, falhas, concorrência, repetição e permissões cobertos.
+4. **Revisado em segurança:** isolamento, exposição, segredos e abuso avaliados.
+5. **Homologado:** testado com dados e operação representativos.
+6. **Liberado comercialmente:** documentação, suporte, limites, preço e monitoramento definidos.
+7. **Contratado/ativado:** entitlement aplicado no backend e onboarding concluído.
+8. **Operacional:** uso real medido; degradação e incidentes monitorados.
+
+### Métricas mínimas da primeira versão
+- tempo entre cadastro e primeira solicitação;
+- tempo entre solicitação e orçamento;
+- taxa de aceite de orçamento;
+- ordens concluídas por empresa;
+- percentual de fluxos concluídos sem planilha paralela;
+- tempo administrativo por ordem;
+- receita recebida e custos diretos registrados;
+- margem estimada por ordem;
+- usuários ativos por tenant;
+- retenção em 30/60/90 dias;
+- tickets de suporte por tenant;
+- custo de infraestrutura e IA por tenant ativo.
+
+Não declarar product-market fit com poucos pilotos. A meta inicial é validar que a operação usa o produto de forma recorrente, obtém valor e aceita pagar, além de identificar o custo de implantação e suporte.
+
+## 11. Riscos e controles
+
+| Risco | Controle |
+|---|---|
+| Cortar tanto que Bortys vire um micro-ERP genérico | preservar Core adaptativo, conectividade, Assistant e módulos compartilhados como estrutura; limitar apenas a profundidade inicial |
+| Tentar lançar amplitude demais e atrasar receita | exigir fluxo vertical funcional antes de abrir novas engines |
+| Assistente virar chatbot decorativo | toda habilidade precisa consultar dados reais autorizados ou preparar uma ação real |
+| IA causar mutação incorreta | confirmação, validação determinística, idempotência e auditoria |
+| Financeiro apresentar lucro falso | mostrar receita, custos diretos e margem estimada; integrar contabilidade/fiscal |
+| Estoque atrasar empresas sem estoque | tornar o módulo opcional e obrigatório apenas no preset que o exige |
+| Integração consumir o cronograma | iniciar com importação/exportação, API e webhooks; conectores por demanda |
+| Personalização gerar forks | presets, configuração limitada e extensões com contratos |
+| Especificação parecer software pronto | manter status de implementação e evidência por módulo |
+| Dependência de poucos pilotos | entrevistas e validação de jornadas em paralelo, sem generalizar conclusões de uma empresa |
+
+## 12. Critério de encerramento desta revisão
+
+Esta revisão documental está concluída quando:
+- a matriz de capacidades e prioridades está versionada;
+- o fluxo de entrada e os gates estão definidos;
+- a diferença entre Solo e Business está explícita;
+- os invariantes técnicos estão preservados;
+- os itens adiados e integrados estão identificados;
+- PRs existentes permanecem sem merge automático;
+- a próxima execução é código funcional da fundação, não nova expansão do Blueprint.
+
+**Próximo trabalho técnico:** revisar a Onda 2 e iniciar a aplicação executável com autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, CI e deploy. A documentação não deve crescer novamente antes que exista uma aplicação mínima rodando.
