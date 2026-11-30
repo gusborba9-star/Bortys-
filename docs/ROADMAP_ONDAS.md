@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** direção vigente reafirmada em 2026-11-30. Onda 1 em andamento; nada está em produção.
+**Status:** direção vigente reafirmada em 2026-11-30. Onda 1 em fechamento documental e correção final do modelo de referência; Onda 2 ainda não iniciada; nada está em produção.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 
@@ -28,7 +28,7 @@ A plataforma pode ter módulos concluídos e homologados ainda desativados para 
 
 | Onda | Concluídos | Situação |
 |---|---:|---|
-| 1 — Definições | 29 de 33 | 4 itens e parte do gate dependem de conversas com empresas (evidências em onda-1/README.md) |
+| 1 — Definições | 29 de 33 marcações originais | Os 4 itens originalmente ligados à descoberta comercial foram reclassificados: ICP/comprador e preço vão aos gates pré-piloto; jornadas específicas serão verificadas por telemetria e homologação/pilotos. Não bloqueiam a Onda 2. As três decisões do ADR-0009 estão aprovadas; falta alinhar SQL/testes do modelo de referência. |
 | 2 — Fundação | 5 de 190 marcados no plano de referência | contratos/decisões preliminares; não representam aplicação, deploy ou fundação executável |
 | 3 — Núcleo operacional | 4 de 124 marcados no plano de referência | modelo/contratos iniciais; não representam fluxos de aplicação executáveis |
 | 5 — Expansão e capacidades de produto | 0 de 314 | construir antes dos pilotos; paralelizar por dependência |
@@ -39,10 +39,11 @@ Os números representam marcações documentais e de modelo de referência no Ro
 
 ## Onda 1 — Definições (33 itens)
 
-Resolver conflitos documentais, confirmar nichos e stack, definir modelo e contratos que condicionam a fundação e registrar decisões.
+Fechar decisões, contratos e modelo de referência que condicionam a fundação. A auditoria competitiva sustenta a validação da categoria e orienta a cobertura de capacidades; a Onda 1 não depende de entrevistas comerciais.
 
-- Concluídos: 29 de 33.
-- Gate: decisões estruturais, contratos e modelo de referência revisados; pendências comerciais/entrevistas identificadas sem bloquear trabalho que não dependa delas.
+- Concluídos no plano original: 29 de 33 marcações; os quatro itens comerciais/de descoberta foram transferidos para gates posteriores, não apagados.
+- Decisões de borda do ADR-0009: política aprovada em 2026-11-30; correção SQL, contratos e testes de regressão/sabotagem ainda deve ser concluída antes da Onda 2 consumir esses fluxos.
+- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas.
 
 ## Onda 2 — Fundação (190 itens)
 
@@ -77,10 +78,11 @@ Integrações, agente local, CDC, low-code governado, marketplace, escala Enterp
 
 ## Onda 4 — Pilotos externos (37 itens)
 
-Validar o produto completo com 1 a 2 empresas de dois nichos distintos, inicialmente pet shop e assistência técnica/manutenção, conforme ADR-0001.
+Validar o produto completo com 1 a 2 empresas de pelo menos dois perfis operacionais distintos. Pet shop e assistência técnica/manutenção são referências iniciais, não limites de mercado; clínicas e outros segmentos podem ser selecionados quando controles, jornadas e implantação estiverem prontos.
 
 - Entra somente após Ondas 1, 2, 3, 5 e 6 concluídas nos respectivos gates; escopo completo integrado e homologado; segurança e recuperação demonstradas; onboarding, suporte e métricas preparados.
-- Sai: empresas conseguem operar os fluxos pertinentes sem sistemas paralelos indevidos; uso, confiabilidade, ativação, retenção inicial, suporte, custo de implantação e disposição a pagar são medidos.
+- Antes de entrar: ICP/comprador e hipótese de preço documentados; seleção dos pilotos justificada por cobertura de jornadas, potencial econômico, custo de servir, maturidade regulatória e capacidade de implantação. Dados de mercado e auditoria competitiva são insumos; entrevistas não são requisito fixo.
+- Sai: empresas conseguem operar os fluxos pertinentes sem sistemas paralelos indevidos; uso, confiabilidade, ativação, retenção inicial, suporte, custo de implantação e disposição a pagar são medidos. Observação e entrevistas estruturadas são usadas apenas para explicar lacunas reveladas pela telemetria ou pela operação.
 - Correções: defeitos, lacunas comprovadas e ajustes de usabilidade identificados nos pilotos são corrigidos antes da liberação comercial ampla. Os pilotos não são usados para decidir se capacidades já aprovadas no Blueprint serão construídas.
 
 ## Transversal — vale em todas as ondas
