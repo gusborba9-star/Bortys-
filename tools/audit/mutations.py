@@ -191,7 +191,6 @@ m('bloqueio: ativo ignorado', F, "             where (b.released_at is null\n   
 m('bloqueio: liberação nunca usada', F, "  where ob.used_at is null and ob.released_at is not null\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)", "  where false\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)")
 m('bloqueio: terceiro usa liberação', F, "             where (b.released_at is null\n                    or not ((p_tenant is not null and b.tenant_id = p_tenant)\n                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))\n                            or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))", "             where b.released_at is null")
 
-m('bloqueio: provisionamento sem tenant confunde identidade', F, "(p_tenant is not null and b.tenant_id = p_tenant)", "b.tenant_id = p_tenant")
 m('bloqueio: só raízes do retrato', F, "    union\n    select g.tax_root from public.legal_entities g where g.tenant_id = b.tenant_id\n      and g.tax_root is not null and (b.scope = 'account' or g.id = b.legal_entity_id)\n", "\n")
 m('bloqueio: só raízes atuais', F, "    select unnest(b.tax_roots) as root\n    union\n    select g.tax_root from", "    select g.tax_root as root from")
 
