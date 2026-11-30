@@ -2305,7 +2305,7 @@ end $$;
 
 create function app.belongs(p_tenant uuid) returns boolean
 language sql stable security definer set search_path = '' as
-$ select app.member_active(p_tenant) $;
+$body$ select app.member_active(p_tenant) $body$;
 
 create function app.module_visible(p_module text) returns boolean
 language sql stable security definer set search_path = '' as
