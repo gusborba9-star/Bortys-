@@ -19,23 +19,25 @@ O trabalho deve ser organizado por dependências e fatias verticais. Não reabri
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [x] selecionar dois nichos-piloto: pet shop e assistência técnica/manutenção;
-- [ ] entrevistar pelo menos 5–10 empresas por segmento candidato;
-- [ ] mapear jornadas reais e exceções;
-- [ ] definir ICP e comprador;
-- [x] selecionar o fluxo principal do MVP;
-- [x] definir stack, ambientes e estratégia de deploy;
-- [x] definir modelo de dados inicial;
+- [x] mapear e auditar categorias de soluções concorrentes, capacidades consolidadas, modelos de operação e sinais públicos de adoção; evidências em `COMPETITIVE_AUDIT.md`;
+- [x] estabelecer a tese de produto horizontal: Core adaptativo, experiências Solo/Business e operação nativa, conectada ou híbrida;
+- [x] selecionar pet shop e assistência técnica/manutenção como perfis iniciais de referência para os fluxos operacionais, sem exclusividade de mercado ou limitação arquitetural;
+- [x] selecionar o fluxo principal do MVP como marco técnico de integração;
+- [x] definir stack, ambientes, estratégia de deploy e modelo de dados inicial;
 - [x] definir requisitos LGPD e classificação de dados;
-- [ ] definir hipótese de preço e disposição a pagar;
 - [x] criar ADRs das decisões técnicas centrais.
 
+Itens deliberadamente transferidos para gates posteriores:
+- ICP, comprador e segmentos de entrada: definir antes da seleção/onboarding dos pilotos da Onda 4, usando auditoria competitiva, dados de produto, custo de servir e critérios objetivos de atratividade;
+- hipótese final de preço/empacotamento: consolidar durante as Ondas 3 e 5, depois de conhecer custos reais de infraestrutura, suporte, implantação e uso; testar disposição a pagar na Onda 4;
+- jornadas e exceções específicas de cada operação: validar por telemetria, testes representativos e observação assistida durante homologação e pilotos; entrevistas qualitativas são recurso complementar quando existir uma pergunta sem resposta nos dados, não uma etapa obrigatória nem bloqueio de construção.
+
 Gate de saída:
-- problema e usuário comprador definidos;
-- pelo menos um fluxo ponta a ponta priorizado;
-- os dois nichos-piloto e o perfil de comprador justificados por evidência;
-- arquitetura e stack aprovadas;
-- escopo completo e dependências congelados; fluxo operacional definido como marco técnico de integração.
+- problema e categoria de solução sustentados pela auditoria competitiva e evidências de mercado;
+- fluxo ponta a ponta priorizado como marco técnico;
+- arquitetura, stack e escopo completo aprovados;
+- dependências técnicas e regulatórias mapeadas;
+- pendências comerciais e de validação externa transferidas para seus gates específicos, sem bloquear a fundação ou o núcleo operacional.
 
 ## Fase 1 — Fundação da plataforma
 **Prioridade:** P0  
@@ -94,15 +96,16 @@ Gate de saída:
 **Objetivo:** validar valor, confiabilidade, implantação e viabilidade comercial do escopo completo antes da liberação comercial ampla.
 
 Entregas:
-- [ ] onboarding assistido e templates por segmento;
-- [ ] implantação em 1–2 empresas piloto de dois nichos distintos (pet shop e assistência técnica/manutenção);
-- [ ] telemetria de uso e funis de ativação;
-- [ ] entrevistas de acompanhamento;
-- [ ] correção de fricções e bugs;
-- [ ] suporte e base de conhecimento;
-- [ ] teste de preços e empacotamento;
-- [ ] medir retenção, uso recorrente e disposição a pagar;
-- [ ] documentar processos que exigem extensões de domínio.
+- [ ] selecionar empresas-piloto por cobertura de jornadas e diversidade operacional, não apenas por rótulo setorial; considerar pet shop, assistência técnica/manutenção, clínicas e outros perfis compatíveis com os controles de dados e a maturidade do produto;
+- [ ] definir ICP, comprador e segmento inicial de aquisição com base em evidência competitiva, telemetria, custo de servir e potencial econômico;
+- [ ] consolidar onboarding assistido e templates por perfil operacional;
+- [ ] implantar em 1–2 empresas de pelo menos dois perfis operacionais distintos; ampliar a amostra se necessário para testar jornadas materialmente diferentes;
+- [ ] instrumentar telemetria, funis de ativação, sucesso por jornada e custo de implantação/suporte;
+- [ ] observar operações reais e coletar feedback estruturado; realizar entrevistas apenas quando dados e observação não responderem a uma questão relevante;
+- [ ] corrigir fricções e defeitos comprovados;
+- [ ] testar preço e empacotamento e medir disposição a pagar;
+- [ ] medir retenção, uso recorrente, expansão e custo de servir;
+- [ ] documentar necessidades resolvidas por configuração, preset ou extensão de domínio.
 
 Gate de saída:
 - empresas utilizam o produto em operação recorrente;
@@ -287,7 +290,7 @@ Revisar mensalmente:
 | Custos de comunicação/IA | quotas, medição e cobrança por consumo |
 | Integrações frágeis | contratos versionados, idempotência e observabilidade |
 | Exposição de dados pessoais | minimização, consentimento e controles LGPD |
-| Roadmap guiado por opinião | entrevistas, telemetria e métricas de resultado |
+| Roadmap guiado por opinião | auditoria competitiva, evidências de adoção, telemetria, métricas e observação de operação real; entrevistas apenas para lacunas específicas |
 
 ## Regra de execução
 
@@ -405,9 +408,9 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
 - [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
 - [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
-- [ ] decidir se a Bortys poderá aplicar ou ampliar um bloqueio sobre unidade já encerrada (hoje o alcance é escolhido no encerramento);
-- [ ] decidir se o bloqueio só da unidade deve alcançar, sem pergunta, o mesmo CNPJ já cadastrado em outra conta;
-- [ ] decidir se o cadastro feito por terceiro durante uma liberação conta como uso dela;
+- [x] permitir bloqueio administrativo sobre unidade já encerrada, sem reabertura, sem reiniciar retenção e com efeito sobre tentativas futuras de reativação (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
+- [x] tratar CNPJ compartilhado entre contas como conflito de titularidade que exige decisão explícita e auditada, sem bloqueio silencioso de terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
+- [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
 - [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
