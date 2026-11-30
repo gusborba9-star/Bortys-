@@ -38,7 +38,7 @@ Registre cada achado com o cenário que o reproduz.
 
 **Escopo revisado:** contratos de estado e eventos, ADR-0008/0009, regras operacionais, funções SQL de ciclo de vida, encerramento normal/forçado, bloqueios, ocupação e limites, operações financeiras permitidas após encerramento, idempotência, outbox/inbox e fronteiras de integração. A revisão cruzou especificação, implementação SQL, testes existentes e evidências de CI.
 
-**Método:** revisão de fluxo e invariantes, sem repetir a suíte completa nem a bateria de mutações durante a revisão de leitura. Após as correções finais do ADR-0009, a validação automatizada foi repetida no workflow `auditoria`, run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461), com PostgreSQL 17: **583/583 testes aprovados** e **280/280 sabotagens detectadas**.
+**Método:** revisão de fluxo e invariantes, sem repetir a suíte completa nem a bateria de mutações durante a revisão de leitura. Após as correções finais do ADR-0009, a validação automatizada foi repetida no workflow `auditoria`, run [46525915740](https://github.com/gusborba9-star/Bortys-/actions/runs/46525915740), com PostgreSQL 17: **583/583 testes aprovados** e **280/280 sabotagens detectadas**.
 
 ### Resultado por área
 
@@ -65,7 +65,7 @@ Registre cada achado com o cenário que o reproduz.
 2. Consumo da liberação: limitado à conta bloqueada e aos titulares congelados no bloqueio; cadastro por terceiro não consome nem impede revogação.
 3. Unidade encerrada: bloqueio administrativo permitido sem reabertura, sem novo ciclo, sem alteração de retenção, ocupação ou pendências.
 
-**Evidência final da referência:** CI `auditoria`, run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461): 583/583 testes PostgreSQL 17 e 280/280 sabotagens detectadas. Um mapeamento de detector foi ajustado depois da execução para apontar ao teste que efetivamente detectou a mutação; nenhuma regra SQL ou teste funcional foi alterado por esse ajuste de metadados.
+**Evidência final da referência:** CI `auditoria`, run [46525915740](https://github.com/gusborba9-star/Bortys-/actions/runs/46525915740): 583/583 testes PostgreSQL 17 e 280/280 sabotagens detectadas. O mapeamento de detector foi corrigido para apontar ao teste que efetivamente identifica a mutação; a execução final já incluiu esse ajuste.
 
 **Pendências comerciais e jurídicas — não bloqueiam a Onda 2:**
 - ICP, comprador e segmentos de entrada: definir antes da seleção/onboarding dos pilotos, usando inteligência de mercado, evidência de uso, custo de servir e critérios objetivos.
