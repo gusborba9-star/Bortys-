@@ -163,13 +163,19 @@ def test_invalid_scope_or_reason_closes_nothing(db, a):
     assert state(db, unit) == "active" and blocks(db, t) == []
 
 
-def test_a_failed_wider_closure_leaves_no_block_behind(db, a):
+def test_closed_unit_accepts_wider_blocks_without_new_closure_or_retention(db, a):
     t = a["tenant"]
-    close(db, a, a["unit2"])
+    unit = a["unit2"]
+    close(db, a, unit)
+    before = db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
+                      [t, unit])
     for scope in ["legal_entity", "account"]:
-        db.fails("22023", PLATFORM, SCOPED, [t, a["unit2"], scope], aal="aal2")  # já encerrada
-        db.fails("22023", PLATFORM, SCOPED, [t, uid(999), scope], aal="aal2")
-    assert blocks(db, t) == [] and flags(db, t) == {False}
+        db.platform(SCOPED, [t, unit, scope], aal="aal2")
+    db.fails("22023", PLATFORM, SCOPED, [t, uid(999), "legal_entity"], aal="aal2")
+    assert state(db, unit) == "closed"
+    assert db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
+                    [t, unit]) == before
+    assert len(blocks(db, t)) == 2 and flags(db, t) == {True}
 
 
 # ───────────────────────── empresa legal ─────────────────────────
