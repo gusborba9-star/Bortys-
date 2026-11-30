@@ -18,7 +18,7 @@
 6. **Auditoria competitiva:** fonte de evidências e oportunidades, não autorização isolada para adicionar escopo.
 7. **README e índices:** navegação e status; nunca contradizem as fontes acima.
 
-A monetização oficial está no Blueprint, não em um arquivo independente: §§11 (modelo comercial), 25 (acessos), 29 (Assistant e créditos) e 44 (Control Center e governança comercial). Preços, franquias e limites identificados como hipótese não devem ser tratados como oferta validada.
+O Blueprint §§11 (modelo comercial), 25 (acessos), 29 (Assistant e créditos) e 44 (Control Center e governança comercial) descreve a arquitetura e os mecanismos de monetização. Os valores, franquias e condições comerciais permanecem na fonte privada `bortys-valores-comerciais-privado.md`, fora do GitHub; não devem ser copiados, resumidos ou reconstruídos neste repositório. Hipóteses comerciais do Blueprint não constituem oferta validada.
 
 ## 2. Escopo de construção e pilotos
 
@@ -117,7 +117,7 @@ O agente deve:
 | `onda-1/07-escopo-mvp.md` | Vigente como referência técnica | Fluxos do núcleo; não limita o escopo completo |
 | `onda-1/08-antecipacoes-do-modelo.md` | Vigente como análise de referência | Classificação do modelo para ondas futuras; não autoriza excluir capacidades |
 | `onda-1/09-validacao-supabase.md` | Evidência versionada | Registra ambientes, versões e resultados; não generalizar validação antiga |
-| `onda-1/10-roteiro-de-revisao.md` | Revisão direcionada de segurança concluída; checklist integral pendente | Achados corrigidos e evidência CI; fluxos de ciclo de vida/financeiro ainda requerem revisão integral |
+| `onda-1/10-roteiro-de-revisao.md` | Revisão integral dos fluxos de referência concluída em 2026-11-30 | Resultado, evidências, limites e pendências reais registrados; não equivale à homologação da aplicação, integrações ou financeiro real |
 | `bortys-valores-comerciais-privado.md` | Fonte comercial privada externa ao GitHub | Preços, planos, franquias e condições comerciais; nunca copiar o conteúdo para o repositório |
 | `COMPETITIVE_AUDIT.md` | Evidência de mercado | Pesquisa e oportunidades; não altera arquitetura ou escopo sem ADR |
 
