@@ -2,7 +2,7 @@
 
 **Business ecosystem platform — product blueprint and roadmap**
 
-A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting business operations, digital presence, customer engagement, growth intelligence and, later, a consumer marketplace.
+A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting business operations, digital presence, customer engagement, growth intelligence and a governed consumer marketplace.
 
 ## Product direction
 
@@ -10,6 +10,7 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 - [Product Roadmap](docs/ROADMAP.md)
 - [Execution Plan in Waves](docs/ROADMAP_ONDAS.md)
 - [Wave 1: definitions and evidence](docs/onda-1/README.md)
+- [Execution governance](docs/EXECUTION_GOVERNANCE.md)
 
 ## Current status
 
@@ -26,7 +27,9 @@ tools/test_db.sh -c tests/pytest.ini
 
 The approved product scope is the complete scope described by docs/BLUEPRINT.md and docs/ROADMAP.md. External pilots begin only after planned capabilities have been implemented, integrated, tested, security-reviewed and internally homologated. Modules may remain unavailable to tenants until their release gates and entitlements allow activation. The pilot cohort is 1–2 companies across two distinct niches.
 
-Execution rules: docs/EXECUTION_GOVERNANCE.md. Monetization source of truth: Blueprint sections 11, 25, 29 and 44; proposed prices, limits and allowances remain hypotheses until validated. No standalone monetization document exists in the current repository tree.
+Execution rules: [Execution Governance](docs/EXECUTION_GOVERNANCE.md). Monetization source of truth: Blueprint sections 11, 25, 29 and 44; proposed prices, limits and allowances remain hypotheses until validated. No standalone monetization document exists in the current repository tree.
+
+The PostgreSQL 17 CI and 273-sabotage audit workflow are in the separate PR #2 branch and are not yet part of this branch's tree.
 
 ## Working principles
 
