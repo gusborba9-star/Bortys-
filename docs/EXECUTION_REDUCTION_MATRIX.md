@@ -146,10 +146,10 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 | Testes de isolamento, autorização, concorrência e idempotência | Preservar | São gates obrigatórios em cada fatia funcional |
 | Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
 | ADRs de organização, limites e ciclo de vida | Preservar | Não alterar invariantes comerciais/administrativas sem novo ADR |
-| PR #1 e PR #2 | Não fazer merge automaticamente | Revisão independente e reconciliação com a nova sequência; PR #2 depende do #1 |
-| 273/577 testes e validações documentadas | Evidência do modelo de referência | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes |
+| PR #1, PR #2 e PR #4 | Aguardam autorização explícita de merge | Revisão integral da Onda 1 registrada; PR #2 depende da #1; PR #4 consolida a documentação sobre a base da #1 |
+| 578 testes PostgreSQL 17 e 277 sabotagens | Evidência da versão de referência na CI `auditoria` (run 46492489201) | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes e integração das PRs |
 
-**Atenção:** o README declara que não existe aplicação e nada está em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A validação atual de 577 testes descrita no README é local em PostgreSQL 16; a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão independente ainda está pendente e o financeiro não está homologado para operações reais.
+**Atenção:** não existe aplicação executável nem operação em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A evidência atual combinada é 578/578 testes em PostgreSQL 17 e 277/277 sabotagens na CI `auditoria` (run 46492489201); a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão integral dos fluxos de referência foi concluída e registrada em `docs/onda-1/10-roteiro-de-revisao.md`. O financeiro não está homologado para operações reais.
 
 ## 8. Fronteiras de domínio e decisões de implementação
 
