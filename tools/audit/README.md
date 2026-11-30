@@ -48,3 +48,8 @@ ele não reprovar, roda o arquivo dele e depois a suíte inteira.
 
 A auditoria roda o código do próprio pull request, então quem altera a auditoria ou o fluxo altera o
 resultado. Mudanças nesses arquivos precisam ser olhadas na revisão.
+
+
+## Proteções adicionadas na correção final da Onda 1
+
+A cobertura inclui consumo de liberação restrito à conta e aos proprietários congelados no bloqueio, além da aplicação de bloqueio administrativo a unidades já encerradas sem criar novo ciclo de encerramento. As sabotagens correspondentes devem ser executadas na auditoria completa.
