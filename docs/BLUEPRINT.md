@@ -263,6 +263,19 @@ Todos os caminhos convergem para uma camada de ingestão, mapeamento, validaçã
 
 A fonte de verdade deve ser definida por entidade e, quando necessário, por campo ou operação. Evitar sincronização bidirecional indiscriminada. Toda integração precisa definir direção, propriedade dos dados, resolução de conflitos, frequência, política de exclusão, idempotência e tratamento de falhas.
 
+**A Bortys também poderá funcionar como camada complementar de operação e orquestração sobre ERPs, CRMs e sistemas verticais já adotados.** Nesse modo, não será apenas um espelho de dados ou painel agregado. Poderá acrescentar capacidades que atravessam sistemas, desde que autorizadas:
+
+- monitorar eventos e divergências entre sistemas;
+- reconciliar cadastros, pedidos, estoque, agenda, financeiro e estados de atendimento;
+- coordenar fluxos que cruzam mais de um fornecedor;
+- criar filas de exceção, tarefas, aprovações, alertas, prazos e responsáveis;
+- oferecer visão operacional consolidada e histórico de ponta a ponta;
+- manter evidência de origem, linhagem, estado de sincronização e resultado de cada operação.
+
+A camada complementar não presume permissão de escrita. Cada conector declara capacidades reais: leitura, criação, atualização, cancelamento, webhook, consulta incremental e limites. Quando o fornecedor só permite leitura, a Bortys não simula uma alteração externa; registra a necessidade de ação, mantém o estado como pendente e orienta o operador pelo fluxo autorizado. Escritas externas exigem autorização, idempotência, auditoria, tratamento de conflito e confirmação do resultado.
+
+A Bortys não deve criar uma segunda fonte de verdade silenciosa. Pode manter projeções, referências e estado de orquestração próprios, mas precisa identificar claramente qual sistema governa cada dado e qual ação foi efetivamente confirmada nele.
+
 ### 8.2 APIs unificadas e conectores
 
 APIs unificadas podem abstrair fornecedores de uma mesma categoria, como CRM, comércio eletrônico ou pagamentos, mas não garantem cobertura funcional idêntica. O Bortys Connect deverá expor capacidades suportadas, limitações e diferenças do fornecedor. Adaptadores específicos continuam necessários quando houver recursos exclusivos ou cobertura insuficiente.
