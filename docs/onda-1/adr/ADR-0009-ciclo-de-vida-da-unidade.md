@@ -189,7 +189,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - **Pessoa nova com CNPJ novo não é identificável.** O banco reconhece raiz de CNPJ e identificador de usuário, não a pessoa nem a existência do CNPJ.
 - Não são alcançados: dar papel de proprietário a quem está bloqueado numa conta de terceiro, nem contas que essa pessoa já tinha (salvo pelo CNPJ).
 - A recusa revela a quem tenta usar um CNPJ bloqueado que ele depende de liberação da Bortys.
-- **Diferença conhecida entre política aprovada e SQL atual:** a versão presente do modelo ainda pode recusar abertura/reativação em outra conta apenas pela coincidência de raiz, sem a decisão explícita de titularidade exigida acima. Corrigir antes de integrar o fluxo na aplicação; até lá, não tratar esse comportamento como regra final.
+- **Regra do SQL de referência:** raiz compartilhada exige escolha explícita; a opção de poupar só exclui pares existentes com conjuntos de titulares ativos conhecidos e disjuntos. Contas com titular coincidente/desconhecido e novos cadastros permanecem alcançados. A interface de adjudicação individual fica planejada para o Control Center da Onda 2.
 - Poupar ou alcançar o CNPJ compartilhado vale para o bloqueio inteiro: não há como mudar depois, só liberar.
 - O proprietário de conta bloqueada que dá o papel de proprietário a um membro o coloca sob o bloqueio de conta nova.
 - O proprietário da Bortys, ao corrigir a raiz dentro de uma conta bloqueada para uma raiz usada por outra, estende o bloqueio a ela (com a confirmação de raiz compartilhada).
@@ -215,8 +215,8 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 1. **Mesmo CNPJ em outra conta — conflito explícito, sem bloqueio silencioso de terceiro.**
    - A coincidência de CNPJ/raiz entre contas é um sinal de conflito, não prova suficiente de identidade do titular, controle comum ou fraude.
    - Antes de bloquear, impedir abertura/reativação ou propagar bloqueio para outra conta por causa de uma raiz compartilhada, a Bortys deve registrar uma decisão explícita e auditada sobre as contas/unidades alcançadas.
-   - Contas já operando com a raiz e comprovadamente pertencentes a titular distinto não são bloqueadas por associação automática. A decisão de poupar deve ser específica por conta e raiz e não pode isentar cadastros futuros sem análise.
-   - Se a titularidade não puder ser determinada, o caso fica em revisão administrativa; não se converte em bloqueio automático de terceiro. A plataforma pode impedir temporariamente a operação que introduziria novo vínculo até concluir a análise, sem suspender operações legítimas já existentes.
+   - A decisão de alcance exige ação explícita e auditada do proprietário da Bortys. Quando a opção for poupar contas já existentes, o modelo só as exclui se ambas as contas tiverem titulares ativos conhecidos e os conjuntos de titulares forem disjuntos; a exclusão fica registrada por par conta/raiz. Titularidade coincidente ou desconhecida não recebe exceção automática.
+   - Cadastro futuro não herda exceção de conta poupada anteriormente: fica sujeito ao bloqueio até análise. O Control Center da Onda 2 deverá oferecer adjudicação individual por conta/raiz, com motivo e trilha de auditoria, para resolver casos ambíguos sem liberar o bloqueio inteiro.
    - A liberação de uma unidade continua específica à unidade, à conta e ao conjunto de titulares considerados no ato. Um bloqueio posterior só alcança a unidade liberada após decisão explícita posterior, nunca por efeito colateral silencioso.
 
 2. **Uso da liberação — vinculação à conta e aos titulares alcançados.**
@@ -234,7 +234,9 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 ## Estado de implementação
 
 - **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
-- **Divergência de titularidade/liberação:** revisar o consumo de liberações e garantir que apenas conta/titulares abrangidos possam consumi-las; cadastro de terceiro não pode consumir nem impedir revogação.
-- **SQL de referência e testes:** implementação iniciada na correção final da Onda 1; validação automatizada PostgreSQL 17 e auditoria completa de sabotagens pendentes:
+- **CNPJ compartilhado:** escolha explícita, exclusão apenas de titulares ativos disjuntos e não propagação de exceção para novos cadastros implementadas no SQL de referência; adjudicação individual pela interface é Onda 2.
+- **Consumo da liberação:** restrito à conta bloqueada ou a titular congelado no bloqueio; terceiro não consome nem impede revogação — implementado no SQL de referência.
+- **Unidade encerrada:** bloqueio administrativo sem novo ciclo, retenção ou mudança de estado — implementado no SQL de referência.
+- **Testes:** testes de regressão e sabotagens adicionados; validação automatizada PostgreSQL 17 e auditoria completa pendentes:
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
 - Até a conclusão dos testes automatizados e da auditoria completa, a Onda 1 permanece aberta; não declarar conformidade final nem homologação real.
