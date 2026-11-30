@@ -41,11 +41,11 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 pip install pytest "psycopg[binary]" jsonschema
 tools/test_db.sh -c tests/pytest.ini
 ```
-Requer PostgreSQL 16 instalado. Cria um banco descartável e o remove ao final.
+Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um banco descartável e o remove ao final.
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-São 404 testes, executados também num [projeto Supabase de teste](09-validacao-supabase.md). Também foram removidas ou enfraquecidas, uma por vez, 163 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. Uma sabotagem da etapa de encerramento forçado era redundante com outra trava e saiu da contagem. A verificação é feita à parte e ainda não está automatizada no repositório.
+São 577 testes, executados em PostgreSQL 16 local. A versão com 404 testes também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a atual ainda não. Também foram removidas ou enfraquecidas, uma por vez, 273 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. Uma sabotagem da etapa de encerramento forçado era redundante com outra trava e saiu da contagem. Na rodada mais recente, três passaram sem ser notadas e ganharam teste. A verificação é feita à parte e ainda não está automatizada no repositório.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
@@ -70,9 +70,18 @@ São 404 testes, executados também num [projeto Supabase de teste](09-validacao
 20. Com os privilégios padrão do Supabase, `service_role` alcançava todas as tabelas, `anon` e `authenticated` alcançavam sequências internas e objetos novos nasciam concedidos.
 21. Autônomo com unidade encerrada à força podia voltar a operar reabrindo outra unidade, encerrada antes pelo caminho normal.
 22. Uma ordem de serviço podia ser desligada do orçamento que a originou, ou apontada para outro, e o orçamento passava a parecer nunca executado.
+23. Correção cadastral permitia ao operador, ou à própria conta, desfazer ou estender um bloqueio: trocar ou apagar CNPJ, mudar o tipo da empresa, trocar o dono do autônomo, gravar CNPJ em unidade bloqueada.
+24. Poupar um CNPJ compartilhado isentava cadastros novos e, depois, raízes que a conta poupada nunca tinha usado.
+25. Novo encerramento forçado, ou o bloqueio ampliado sobre ele, esquecia os donos anteriores; proprietário suspenso não era alcançado; integrante da Bortys que fosse cliente escapava do bloqueio da própria conta.
+26. Duas unidades bloqueadas com o mesmo CNPJ ficavam presas mesmo liberadas, e a liberada podia travar de novo no ciclo seguinte.
+27. Operações que só resolviam pendências gastavam a liberação.
+28. Cadastros em sequência podiam adiar a decisão da Bortys indefinidamente, e uma correção podia se cruzar com ela.
+29. Uma gravação em várias unidades podia empatar com uma decisão, e o banco abortava um dos lados.
+
+Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
 
 ## Limites conhecidos
-- Validado em PostgreSQL local e num projeto Supabase de teste, com [diferenças em relação a produção](09-validacao-supabase.md).
+- A versão atual foi validada só em PostgreSQL local; a validação no projeto Supabase de teste é de uma versão anterior e tem [diferenças em relação a produção](09-validacao-supabase.md).
 - Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).

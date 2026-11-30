@@ -409,6 +409,7 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
+- [ ] repetir no projeto Supabase de teste a validação da versão atual do modelo;
 - [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
 - [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;

@@ -1178,8 +1178,19 @@ def test_staff_who_is_also_a_customer_gets_no_shortcut(db):
            aal="aal2")
 
 
+def test_bortys_member_of_the_account_cannot_number_a_unit_around_the_block(db, a):
+    """Só uma função de correção da Bortys atravessa o bloqueio; o papel de quem grava não basta."""
+    t, unit, owner = a["tenant"], a["unit2"], a["owner"]
+    close(db, a, unit)
+    db.platform(FIX_UNIT, [t, unit, None])
+    staff, _, _ = db.member(t, owner, 930, ["units.manage"])
+    db.admin("insert into public.platform_staff (user_id, role) values (%s, 'operator')", [staff])
+    force(db, a, "account", unit=a["unit"])
+    denied(db, staff, SET_TAX_ID, [t, unit, cnpj(a["tax_root"], "0058")], aal="aal2")
+
+
 @pytest.mark.parametrize("isolation", list(ISOLATIONS))
-@pytest.mark.parametrize("correction", ["tax_root", "unit_tax_id"])
+@pytest.mark.parametrize("correction", ["tax_root", "unit_tax_id", "kind"])
 def test_a_correction_that_moves_a_block_cannot_be_overtaken(db, a, b, correction, isolation):
     t, root = a["tenant"], a["tax_root"]
     limits(db, t)
@@ -1188,6 +1199,12 @@ def test_a_correction_that_moves_a_block_cannot_be_overtaken(db, a, b, correctio
         spare = str(db.one(a["owner"], NEW_ENTITY, [t, OTHER_ROOT]))
         force(db, a, "account")
         first = (PLATFORM, FIX_ROOT, [t, spare, "40000004", "{}"], "aal2")
+        second = (b["owner"], NEW_ENTITY, [b["tenant"], "40000004"], "aal1")
+    elif correction == "kind":
+        owner, mine, entity = self_employed(db, 966)
+        unit = str(db.one(owner, NEW_UNIT, [mine, "Única", None, None]))
+        db.platform(SCOPED, [mine, unit, "account"])
+        first = (PLATFORM, SET_KIND, [mine, entity, "company", cnpj("40000004")], "aal2")
         second = (b["owner"], NEW_ENTITY, [b["tenant"], "40000004"], "aal1")
     else:
         entity = str(db.one(b["owner"], NEW_ENTITY, [b["tenant"], None]))
@@ -1454,6 +1471,18 @@ def test_release_memory_is_written_only_by_the_lifecycle(db, a):
     db.admin("""insert into public.units (tenant_id, legal_entity_id, name, tax_id, released_tax_id, released_at)
         values (%s, %s, 'direta', %s, %s, now())""", [t, entity, number, number])
     assert db.admin("select released_tax_id, released_at from public.units where name = 'direta'") == [(None, None)]
+
+
+def test_a_unit_is_born_without_any_lifecycle_mark(db, a):
+    """Mesmo uma gravação direta não cria unidade já bloqueada, liberada ou com datas próprias."""
+    t = a["tenant"]
+    limits(db, t)
+    db.admin("""insert into public.units (tenant_id, legal_entity_id, name, tax_id, account_blocked,
+            operation_release, closing_started_at, closing_deadline, closed_at, retain_until)
+        values (%s, %s, 'marcada', %s, true, 'granted', now(), now(), now(), now())""",
+             [t, entity_of_a(db, a), cnpj(a["tax_root"], "0046")])
+    assert db.admin("""select account_blocked, operation_release, closing_started_at, closing_deadline,
+            closed_at, retain_until from public.units where name = 'marcada'""") == [(False,) + (None,) * 5]
 
 
 def test_a_spared_account_is_spared_only_for_the_roots_it_had(db, a, b):

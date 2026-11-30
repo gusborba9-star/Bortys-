@@ -2,6 +2,8 @@
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.
 
+> **Vale para a versão com 404 testes.** As mudanças posteriores (alcance do bloqueio forçado e cancelamento no prazo vencido) foram testadas só em PostgreSQL 16 local. Os números abaixo são daquela versão; falta repetir a validação no Supabase.
+
 ## Resultado
 | Verificação | Resultado |
 |---|---|
