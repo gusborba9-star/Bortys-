@@ -1,8 +1,8 @@
-# Fluxo principal e escopo de entrada dos pilotos
+# Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos
 
-Escopo da Onda 3 (decisão D7). Origem: Roadmap Fase 2 e §32.1; Blueprint §12. Fica congelado para o primeiro ciclo: mudança só por ADR. As entrevistas podem ajustar detalhes.
+Este documento registra os fluxos operacionais usados para modelar e testar o núcleo da Bortys. Não representa uma redução do escopo total nem autoriza iniciar pilotos externos ao fim da Onda 3. A entrada nos pilotos ocorre somente após a conclusão e homologação do escopo completo das Ondas 1, 2, 3, 5 e 6, conforme ADR-0011.
 
-> **Nota de vigência (2026-11-30):** este escopo foi congelado sob a decisão D7 anterior e não deve mais ser interpretado isoladamente como a composição comercial obrigatória. A **ADR-0010** supersede a estratégia de construir todo o escopo antes dos pilotos. A referência ativa para profundidade, prioridades, fluxo comercial e itens adiados é [Matriz de redução de escopo e execução](../../EXECUTION_REDUCTION_MATRIX.md). Este documento permanece como registro da modelagem e dos fluxos de referência da Onda 1; estoque/compras são ativados por segmento e não são pré-requisito universal.
+> **Regra vigente:** os fluxos abaixo são referências de implementação do núcleo, não o catálogo completo do produto. As capacidades de estoque, compras, portal, presença digital, Assistant, Connect, analytics, marketplace, Enterprise e demais módulos permanecem no escopo aprovado do Blueprint/Roadmap e devem estar construídas e homologadas antes dos pilotos externos. A ativação por tenant é controlada pelo ciclo de vida do módulo, direitos e painel administrativo.
 
 ## Fluxo principal (assistência técnica)
 | Passo | Registro | Situação no modelo |
@@ -19,11 +19,11 @@ Escopo da Onda 3 (decisão D7). Origem: Roadmap Fase 2 e §32.1; Blueprint §12.
 ## Cadeia com estoque (pet shop)
 Agendamento ou venda → baixa de estoque → recebimento → recomendação de reposição → compra aprovada. Prontos: agenda, saldo e movimentos, lançamentos. Faltam: venda, caixa, fornecedor, compra, lote e validade.
 
-## Incluído
-Acesso, empresas legais, unidades e limites contratados; clientes e itens atendidos; catálogo; agenda; solicitações e funil simples; orçamento; ordem de serviço; tarefas e equipe; estoque; venda e compra básicas; financeiro operacional; painel com indicadores essenciais; notificações transacionais; link do cliente e perfil público básico (D3); importação e exportação; histórico e auditoria.
+## Capacidades exercitadas neste núcleo
+Acesso, empresas legais, unidades e limites contratados; clientes e itens atendidos; catálogo; agenda; solicitações e funil simples; orçamento; ordem de serviço; tarefas e equipe; estoque; venda e compra básicas; financeiro operacional; painel com indicadores essenciais; notificações transacionais; link do cliente e perfil público básico; importação e exportação; histórico e auditoria. As demais capacidades estão detalhadas no Blueprint e nas fases/ondas correspondentes do Roadmap.
 
-## Fora deste ciclo
-Portal e site completos, assistente e agentes, split e provedores de pagamento próprios, assinaturas, comissões, marketplace, integrações sob demanda, emissão fiscal.
+## Fora do domínio deste núcleo
+Portal e site completos, assistente e agentes, split e provedores de pagamento próprios, assinaturas, comissões, marketplace e integrações avançadas pertencem a outras fases/ondas do escopo completo. Emissão fiscal, escrituração contábil e folha permanecem integrações/especialidades externas conforme limites do Blueprint.
 
 ## Critérios de aceite
 1. Operador e cliente completam o fluxo sem planilha paralela.
