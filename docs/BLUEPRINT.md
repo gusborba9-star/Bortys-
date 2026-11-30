@@ -1038,7 +1038,7 @@ Acompanhar por tenant, plano, canal, tarefa e modelo:
 
 **Objetivo:** incorporar padrões de produto já validados no mercado e aprofundá-los de forma integrada à arquitetura horizontal da Bortys, sem copiar interfaces, criar módulos redundantes ou ampliar o escopo sem retorno demonstrável.
 
-A análise detalhada está em `docs/COMPETITIVE_AUDIT.md`. A classificação deve permanecer explícita: coberto, parcial, lacuna ou integrar por fornecedor.
+A análise estrutural está em `docs/COMPETITIVE_AUDIT.md`; a coleta contínua de relatos operacionais, avaliações, vagas e exceções está em `docs/MARKET_INTELLIGENCE.md`. A classificação deve permanecer explícita: coberto, parcial, lacuna ou integrar por fornecedor. Evidência pública gera hipóteses priorizadas; não aprova escopo automaticamente.
 
 ### 30.1 Revenue & Retention Engine
 Compor Core, Customer Relationships, Growth, Billing/Payments e Customer Channel para suportar:
