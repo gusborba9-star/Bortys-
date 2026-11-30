@@ -3,7 +3,7 @@
 - **Data:** 2026-11-30
 - **Estado:** parcialmente supersedido em 2026-11-30 pela ADR-0011; mantido como registro histórico de decisões ainda válidas
 - **Responsável pela decisão:** fundador do produto
-- **Documento operacional:** [Matriz de redução de escopo e execução](../../EXECUTION_REDUCTION_MATRIX.md)
+- **Referência atual:** [Matriz de capacidades, dependências e execução](../../EXECUTION_REDUCTION_MATRIX.md)
 
 > **AVISO DE VIGÊNCIA:** a decisão de adiar capacidades do escopo aprovado para depois dos pilotos foi supersedida pela ADR-0011. Preservam-se as decisões compatíveis sobre uma plataforma/Core compartilhado, experiências Solo/Business, invariantes de segurança, monólito modular, Assistant governada, Connect com fonte de verdade explícita e ativação por ciclo de vida. Este ADR não é mais instrução operacional vigente.
 
