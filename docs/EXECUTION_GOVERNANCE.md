@@ -97,3 +97,26 @@ O agente deve:
 7. entregar resumo final com mudanças, testes, riscos reais e próximo item do Roadmap.
 
 **Regra central:** não gastar tempo rediscutindo o que já está especificado. Transformar a especificação aprovada em código correto, validado e integrado.
+
+
+## 8. Registro de autoridade e status documental
+
+| Documento | Status | Autoridade/função |
+|---|---|---|
+| `BLUEPRINT.md` | Vigente | Fonte autoritativa de produto, arquitetura, capacidades e limites |
+| `ROADMAP.md` | Vigente | Backlog completo, prioridades, dependências e gates |
+| `ROADMAP_ONDAS.md` | Vigente | Ordem efetiva de execução; pilotos na última onda |
+| `EXECUTION_GOVERNANCE.md` | Vigente | Regras obrigatórias para agentes e integradores |
+| `EXECUTION_REDUCTION_MATRIX.md` | Vigente, nome histórico | Matriz de capacidades e dependências; não autoriza redução do escopo |
+| `adr/ADR-0011-escopo-completo-e-eficiencia-de-execucao.md` | Vigente | Decisão atual sobre escopo pré-piloto e eficiência |
+| `adr/ADR-0010-reducao-sequencia-entrega.md` | Histórico, parcialmente supersedido | Preserva decisões compatíveis; não é instrução operacional vigente |
+| `onda-1/01` a `06` | Vigentes como especificações da Onda 1 | Definições, dados, capacidades, regras e contratos |
+| `onda-1/07-escopo-mvp.md` | Vigente como referência técnica | Fluxos do núcleo; não limita o escopo completo |
+| `onda-1/08-antecipacoes-do-modelo.md` | Vigente como análise de referência | Classificação do modelo para ondas futuras; não autoriza excluir capacidades |
+| `onda-1/09-validacao-supabase.md` | Evidência versionada | Registra ambientes, versões e resultados; não generalizar validação antiga |
+| `onda-1/10-roteiro-de-revisao.md` | Gate pendente | Checklist da revisão independente da fundação |
+| `COMPETITIVE_AUDIT.md` | Evidência de mercado | Pesquisa e oportunidades; não altera arquitetura ou escopo sem ADR |
+
+### Metadados mínimos para novas revisões
+
+Cada documento normativo novo ou alterado deve registrar status, versão/data, autoridade superior, documentos dependentes e decisões que não pode contradizer. Documentos históricos devem exibir aviso de vigência e link para a fonte atual. Não manter cópias concorrentes de instruções operacionais.
