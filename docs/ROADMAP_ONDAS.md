@@ -1,5 +1,7 @@
 # BORTYS — Plano de execução em ondas
 
+**Versão:** 1.1
+
 **Status:** direção vigente reafirmada em 2026-11-30. Onda 1 em andamento; nada está em produção.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
