@@ -15,7 +15,7 @@
 3. **ADRs aceitos e vigentes:** registram decisões específicas. Um ADR posterior pode superseder parte de outro; a especificação operacional deve apontar a decisão vigente.
 4. **Plano de Ondas:** converte o Roadmap em sequência de execução.
 5. **Matriz de execução:** organiza módulos, dependências e fatias; não pode reduzir o escopo aprovado.
-6. **Auditoria competitiva:** fonte de evidências e oportunidades, não autorização isolada para adicionar escopo.
+6. **Auditoria competitiva:** evidência de validação da categoria, adoção, capacidades consolidadas e lacunas de mercado. Orienta decisões de produto e cobertura competitiva; mudanças de arquitetura ou escopo continuam sujeitas a ADR e à autoridade do Blueprint/Roadmap.
 7. **README e índices:** navegação e status; nunca contradizem as fontes acima.
 
 O Blueprint §§11 (modelo comercial), 25 (acessos), 29 (Assistant e créditos) e 44 (Control Center e governança comercial) descreve a arquitetura e os mecanismos de monetização. Os valores, franquias e condições comerciais permanecem na fonte privada `bortys-valores-comerciais-privado.md`, fora do GitHub; não devem ser copiados, resumidos ou reconstruídos neste repositório. Hipóteses comerciais do Blueprint não constituem oferta validada.
@@ -26,7 +26,11 @@ O escopo a construir é o conjunto aprovado no Blueprint e no Roadmap, incluindo
 
 **Todo esse escopo deve estar implementado, integrado, testado, revisado em segurança e homologado antes dos pilotos externos.** A ativação por tenant é progressiva e controlada por ciclo de vida, dependências, entitlements, permissões, rollout e Control Center. Desativar para um tenant não equivale a excluir do escopo.
 
-Os pilotos externos ocorrerão com 1 a 2 empresas de dois nichos distintos. Homologações internas, testes de contrato, ambientes de demonstração e testes de módulo podem ocorrer ao longo da construção; não são os pilotos externos da Onda 4.
+Os pilotos externos ocorrerão com 1 a 2 empresas de pelo menos dois perfis operacionais distintos. Os segmentos inicialmente citados são hipóteses de cobertura, não limites de mercado nem decisão irrevogável de ICP. A seleção deve considerar diversidade de jornadas, potencial econômico, custo de servir, risco regulatório e prontidão de implantação. Clínicas e outros segmentos podem entrar quando os controles e requisitos aplicáveis estiverem homologados. Homologações internas, testes de contrato, ambientes de demonstração e testes de módulo podem ocorrer ao longo da construção; não são os pilotos externos da Onda 4.
+
+**Política de evidência de mercado:** a auditoria competitiva e os sinais públicos de adoção validam a existência da categoria e orientam o baseline competitivo. Não é necessário entrevistar um número fixo de empresas antes de iniciar a construção. Entrevistas são uma técnica complementar, acionada somente quando uma hipótese relevante não puder ser respondida por documentação, dados públicos, telemetria, testes ou observação da operação. Não podem ser usadas como gate genérico nem como justificativa para reabrir decisões já documentadas.
+
+ICP/comprador e hipótese de preço são refinados antes dos pilotos, usando evidência competitiva, dados de produto, custo de infraestrutura/implantação/suporte e potencial econômico. Disposição a pagar, retenção e custo de servir são medidos nos pilotos. Jornadas e exceções são verificadas progressivamente por testes representativos, homologação e operação assistida; entrevistas específicas só complementam lacunas.
 
 Credenciais, contratos e certificações de terceiros são dependências explícitas. Não declarar conectores certificados ou integrações de produção sem evidência, e não simular autorização inexistente.
 
