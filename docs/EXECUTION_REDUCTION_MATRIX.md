@@ -2,10 +2,10 @@
 
 > O nome histórico do arquivo contém “reduction”; o conteúdo vigente não autoriza redução do escopo. A referência é a ADR-0011 e a governança em EXECUTION_GOVERNANCE.md.
 
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 2026-11-30  
 **Status:** referência operacional de execução; escopo completo aprovado, implementação ainda não iniciada  
-**Base:** Blueprint 1.0, Roadmap 1.0, Plano de Ondas e artefatos da Onda 1.
+**Base:** Blueprint 1.1, Roadmap 1.1, Plano de Ondas 1.1 e artefatos da Onda 1.
 
 > **Vigência:** esta matriz organiza dependências, profundidade e sequência de construção. Não reduz o escopo do Blueprint/Roadmap. Todo o escopo aprovado deve estar implementado, integrado, testado, revisado em segurança e homologado antes dos pilotos externos. A ativação por tenant e a liberação comercial continuam progressivas e governadas.
 
