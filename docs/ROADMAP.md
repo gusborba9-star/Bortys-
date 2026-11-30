@@ -261,7 +261,7 @@ Classificação:
 - **P0:** fundação, invariantes e dependências que desbloqueiam a construção;
 - **P1:** capacidades de produto que dependem do Core e devem estar prontas antes dos pilotos;
 - **P2:** capacidades avançadas, ecossistema e escala previstas no escopo, também construídas antes dos pilotos;
-- **P3:** itens explicitamente opcionais ou condicionados por maturidade/contratos, com status e decisão documentados. P0/P1/P2 não significam pós-piloto.
+- **P3:** itens condicionados por maturidade, autorização ou contrato externo. Não são descartados: construir e testar previamente tudo que está sob controle da Bortys; manter bloqueios externos explícitos e liberar produção somente após a condição correspondente. P0/P1/P2/P3 definem sequência e gates, não exclusão silenciosa do escopo.
 
 ## Indicadores de acompanhamento do roadmap
 
