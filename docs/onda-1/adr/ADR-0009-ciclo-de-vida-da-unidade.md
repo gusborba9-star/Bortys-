@@ -189,7 +189,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - **Pessoa nova com CNPJ novo não é identificável.** O banco reconhece raiz de CNPJ e identificador de usuário, não a pessoa nem a existência do CNPJ.
 - Não são alcançados: dar papel de proprietário a quem está bloqueado numa conta de terceiro, nem contas que essa pessoa já tinha (salvo pelo CNPJ).
 - A recusa revela a quem tenta usar um CNPJ bloqueado que ele depende de liberação da Bortys.
-- Unidade ou conta de terceiro que já estava **operando** com a mesma raiz continua operando; o bloqueio recusa abrir, reativar e registrar.
+- **Diferença conhecida entre política aprovada e SQL atual:** a versão presente do modelo ainda pode recusar abertura/reativação em outra conta apenas pela coincidência de raiz, sem a decisão explícita de titularidade exigida acima. Corrigir antes de integrar o fluxo na aplicação; até lá, não tratar esse comportamento como regra final.
 - Poupar ou alcançar o CNPJ compartilhado vale para o bloqueio inteiro: não há como mudar depois, só liberar.
 - O proprietário de conta bloqueada que dá o papel de proprietário a um membro o coloca sob o bloqueio de conta nova.
 - O proprietário da Bortys, ao corrigir a raiz dentro de uma conta bloqueada para uma raiz usada por outra, estende o bloqueio a ela (com a confirmação de raiz compartilhada).
@@ -198,7 +198,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Co-proprietário convidado e que ainda não aceitou não é alcançado pelo bloqueio de conta nova.
 - Enquanto a conta tiver bloqueio ampliado sem uso, mesmo já liberado, o operador não corrige cadastro nenhum dela.
 - Uma transação mantida aberta durante um cadastro faz a decisão de bloqueio esperar. A aplicação não deve manter transação aberta entre chamadas, e precisa de tempo limite de transação (Onda 2).
-- O alcance é escolhido no encerramento: não se aplica nem se amplia bloqueio sobre unidade já encerrada (a conta precisaria reabri-la para pendências).
+- **Diferença conhecida entre política aprovada e SQL atual:** o modelo ainda não permite registrar/ampliar bloqueio sobre unidade já encerrada sem reabri-la. Corrigir para que o bloqueio seja registrado sem mudar estado, retenção, vaga ou pendências.
 - Sob bloqueio de conta, um orçamento aprovado sem ordem em unidade **ativa** não ganha ordem nem é cancelado ali: a saída é iniciar o encerramento e cancelar com o prazo vencido, ou a liberação.
 - A liberação de retorno não expira; vale até ser usada, revogada ou anulada por novo encerramento forçado.
 - O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
@@ -234,6 +234,7 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 ## Estado de implementação
 
 - **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
+- **Divergência de titularidade/liberação:** revisar o consumo de liberações e garantir que apenas conta/titulares abrangidos possam consumi-las; cadastro de terceiro não pode consumir nem impedir revogação.
 - **SQL de referência, contratos e testes de regressão/sabotagem:** pendentes; executar como correção da Onda 1 antes da aplicação da Onda 2 consumir esses fluxos.
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
 - Até a correção do modelo, os comportamentos atuais do SQL não devem ser apresentados como conformes às três decisões acima.
