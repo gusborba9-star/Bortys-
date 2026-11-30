@@ -183,6 +183,7 @@ m('orçamento: cancela com retrato antigo', B, "  if current_setting('transactio
 m('orçamento: cancelamento com trava exclusiva da unidade', B, "  where tenant_id = p_tenant and id = p_unit for share;\n  if v_state is null then raise exception 'unknown unit'", "  where tenant_id = p_tenant and id = p_unit for update;\n  if v_state is null then raise exception 'unknown unit'")
 m('bloqueio: operador amplia', B, "  if p_scope <> 'unit' then perform app.require_platform(array['owner']); end if;\n", "")
 m('bloqueio: alcance desconhecido aceito', B, "  if p_scope is null or p_scope not in ('unit', 'legal_entity', 'account') then", "  if p_scope is null then")
+m('bloqueio: unidade encerrada não recebe decisão', B, "  if v_state = 'closed' then\n    -- Bloqueio posterior não é um novo encerramento:", "  if v_state = 'closed' then\n    raise exception 'unit cannot be closed' using errcode = '22023';\n  end if;\n  if v_state = 'closed' then\n    -- Bloqueio posterior não é um novo encerramento:")
 m('bloqueio: ampliado não gravado', B, "    perform app.block_operations(p_tenant, p_unit, p_scope, p_include_shared_roots, p_reason);\n", "    null;\n")
 
 
