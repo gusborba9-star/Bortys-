@@ -1191,10 +1191,14 @@ begin
              where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then
     raise exception 'blocked by Bortys: release required' using errcode = '55000';
   end if;
-  update public.operation_blocks set used_at = clock_timestamp()
-  where used_at is null and released_at is not null
-    and id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
-               where not (p_skip_own and b.tenant_id = p_tenant));
+  -- A liberação só é consumida pela conta bloqueada ou por um proprietário congelado
+  -- no registro do bloqueio. Uma conta de terceiro que apenas compartilha o CNPJ não a consome.
+  update public.operation_blocks ob set used_at = clock_timestamp()
+  where ob.used_at is null and ob.released_at is not null
+    and (ob.tenant_id = p_tenant
+         or (p_new_owner is not null and p_new_owner = any(ob.owner_ids)))
+    and ob.id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
+                  where not (p_skip_own and b.tenant_id = p_tenant));
 end $$;
 
 -- Reflete nas unidades o bloqueio de conta: a gravação operacional já trava a linha da unidade.
@@ -1235,9 +1239,10 @@ begin
     excluded_roots, excluded_tenants, owner_ids, reason, created_by)
   values (p_tenant, p_unit, p_scope, case when p_scope = 'legal_entity' then v_entity end, v_roots,
     v_spared, v_excluded,
-    -- os do encerramento recém-gravado: atuais e os de forçados anteriores ainda valendo
-    (select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
-       and c.forced order by c.closed_at desc limit 1), p_reason, app.uid())
+    -- Congela titulares alcançados: preserva os do último forçado e inclui os proprietários atuais.
+    coalesce((select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
+       and c.forced order by c.closed_at desc limit 1), '{}') || app.account_owners(p_tenant),
+    p_reason, app.uid())
   returning id into v_id;
   if p_scope = 'account' then perform app.mark_account_blocked(p_tenant, true); end if;
   perform app.audit(p_tenant, 'block_operations', 'operation_blocks', v_id::text, null,
