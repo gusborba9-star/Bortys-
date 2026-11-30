@@ -58,24 +58,26 @@ Registre cada achado com o cenário que o reproduz.
 - **Falha nova no código SQL:** nenhuma identificada na revisão de fluxo das cinco áreas acima. Não foi necessário alterar o modelo SQL de referência nesta passagem.
 - **Inconsistências documentais encontradas e corrigidas na branch de consolidação:** a governança dizia que a monetização oficial estava integralmente no Blueprint, contradizendo a regra de manter valores e condições comerciais na fonte privada; a matriz também exibia contagens antigas de testes e dizia que a revisão integral continuava pendente. A governança e a matriz foram atualizadas para refletir a separação correta e as evidências atuais.
 
-### Pendências reais — não confundir com defeitos do modelo
+### Estado das decisões e pendências — 2026-11-30
 
-**Decisões de produto ainda abertas, registradas no ADR-0009 (gates apenas dos fluxos afetados):**
-1. Tratamento de mesmo CNPJ em outra conta quando o bloqueio foi aplicado somente à unidade, incluindo quando perguntar ao titular.
-2. Se cadastro/uso por terceiro durante liberação conta como consumo da liberação e impede revogação.
-3. Se a plataforma poderá aplicar/ampliar bloqueio sobre unidade já encerrada, sem reabertura para pendências.
+**Decisões ADR-0009: concluídas e implementadas no modelo de referência.**
+1. CNPJ compartilhado: alcance explicitamente decidido; contas existentes só são poupadas automaticamente quando ambas têm titulares ativos conhecidos e conjuntos disjuntos. Casos ambíguos exigem adjudicação administrativa. A interface de adjudicação pertence à Onda 2.
+2. Consumo da liberação: limitado à conta bloqueada e aos titulares congelados no bloqueio; cadastro por terceiro não consome nem impede revogação.
+3. Unidade encerrada: bloqueio administrativo permitido sem reabertura, sem novo ciclo, sem alteração de retenção, ocupação ou pendências.
 
-**Descoberta comercial e jurídica da Onda 1 (não bloqueia implementação técnica independente):**
-- Entrevistas com empresas e confirmação de jornadas/exceções reais.
-- Definição de ICP e comprador.
-- Validação da hipótese de preço e disposição a pagar.
-- Revisão jurídica dos requisitos LGPD. Os nichos iniciais e o fluxo técnico já estão definidos; não reabrir essas decisões sem evidência nova.
+**Evidência final da referência:** CI `auditoria`, run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461): 583/583 testes PostgreSQL 17 e 280/280 sabotagens detectadas. Um mapeamento de detector foi ajustado depois da execução para apontar ao teste que efetivamente detectou a mutação; nenhuma regra SQL ou teste funcional foi alterado por esse ajuste de metadados.
+
+**Pendências comerciais e jurídicas — não bloqueiam a Onda 2:**
+- ICP, comprador e segmentos de entrada: definir antes da seleção/onboarding dos pilotos, usando inteligência de mercado, evidência de uso, custo de servir e critérios objetivos.
+- Preço e empacotamento: consolidar durante as Ondas 3 e 5; testar disposição a pagar antes/durante os pilotos.
+- Jornadas e exceções: validar por testes representativos, telemetria, homologação e observação assistida. Entrevistas são complementares, não obrigatórias; usar somente para lacunas que os dados não resolvam.
+- Revisão jurídica/operacional LGPD: concluir antes de usar dados pessoais reais e antes dos pilotos. A implementação da fundação pode usar dados sintéticos.
 
 **Dependências de ondas seguintes:**
-- Transformar o modelo de referência em migrations versionadas e reproduzíveis; implementar aplicação, autenticação real, API, Control Center e executar homologação no Supabase atual.
+- Transformar o modelo de referência em migrations versionadas e reproduzíveis; implementar aplicação, autenticação real, API e Control Center; homologar no Supabase atual.
 - Implementar runtime de eventos e integrações, com credenciais e autorizações externas reais.
-- Completar o ciclo financeiro descrito no Roadmap §30.3 antes de habilitar operações reais.
+- Completar o ciclo financeiro do Roadmap §30.3 antes de habilitar operações reais.
 - Implementar alertas de prazo e retenção; hoje não há avisos automáticos.
 - A aplicação deve impor transações curtas e isolamento `read committed` nos fluxos de encerramento/cancelamento que o exigem.
 
-**Conclusão:** a revisão integral dos fluxos do modelo de referência da Onda 1 está concluída. Os fluxos examinados são coerentes entre regras, ADRs, contratos, SQL e testes existentes; nenhuma falha nova de código foi encontrada nesta passagem. As três decisões de borda do ADR-0009 e as pendências comerciais/jurídicas permanecem explícitas e devem ser resolvidas antes dos fluxos que delas dependem. Isso não significa que exista aplicação executável, integração homologada, financeiro pronto para operações reais ou autorização para produção. A evidência de CI não substitui a homologação da aplicação nas ondas seguintes.
+**Conclusão:** a revisão integral dos fluxos do modelo de referência da Onda 1 está concluída. Os fluxos examinados são coerentes entre regras, ADRs, contratos, SQL e testes existentes; nenhuma falha nova de código foi encontrada nesta passagem. As três decisões de borda do ADR-0009 foram implementadas e validadas no modelo de referência. As pendências comerciais/jurídicas estão atribuídas aos gates pré-piloto e pré-uso de dados reais. Isso não significa que exista aplicação executável, integração homologada, financeiro pronto para operações reais ou autorização para produção. A evidência de CI não substitui a homologação da aplicação nas ondas seguintes.
