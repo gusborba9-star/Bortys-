@@ -51,7 +51,10 @@ def test_envelope_follows_the_contract(db, a):
         'version', version, 'occurredAt', occurred_at, 'tenantId', tenant_id, 'actorId', actor_id, 'source', source,
         'correlationId', correlation_id, 'aggregateType', aggregate_type, 'aggregateId', aggregate_id,
         'aggregateSeq', aggregate_seq, 'payload', payload)) from public.outbox_events""")[0][0]
-    Draft202012Validator(SCHEMA, format_checker=FormatChecker()).validate(row)
+    contract = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
+    contract.validate(row)
+    # sem o pacote de validação de datas o jsonschema aceita qualquer texto; isto impede que passe calado
+    assert not contract.is_valid({**row, "occurredAt": "ontem"})
     assert row["correlationId"] == "req-123" and row["actorId"] == a["owner"]
     assert TYSVORA_FIELDS <= set(SCHEMA["properties"])
     assert TYSVORA_FIELDS - {"actorId", "correlationId"} <= set(SCHEMA["required"])
