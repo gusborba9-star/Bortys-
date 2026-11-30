@@ -50,7 +50,7 @@ Fechar decisões, contratos e modelo de referência que condicionam a fundação
 Empresas isoladas, autenticação, permissões, auditoria, painel admin, ativação de módulos, eventos, observabilidade, temas e idiomas.
 
 - Concluídos no plano de referência: 5 de 190.
-- Gate: dois tenants de teste isolados; permissões no servidor; login, convite e revogação; backup restaurado; CI bloqueando falhas; módulo de exemplo ativa/desativa sem vazamento nem perda de histórico.
+- Gate: dois tenants de teste isolados; permissões no servidor; login, convite e revogação; backup restaurado; CI bloqueando falhas; módulo de exemplo ativa/desativa sem vazamento nem perda de histórico. A revisão jurídica/operacional LGPD deve estar concluída antes de qualquer uso de dados pessoais reais; desenvolvimento e homologação anteriores usam dados sintéticos.
 
 ## Onda 3 — Núcleo operacional (124 itens)
 
@@ -80,7 +80,7 @@ Integrações, agente local, CDC, low-code governado, marketplace, escala Enterp
 
 Validar o produto completo com 1 a 2 empresas de pelo menos dois perfis operacionais distintos. Pet shop e assistência técnica/manutenção são referências iniciais, não limites de mercado; clínicas e outros segmentos podem ser selecionados quando controles, jornadas e implantação estiverem prontos.
 
-- Entra somente após Ondas 1, 2, 3, 5 e 6 concluídas nos respectivos gates; escopo completo integrado e homologado; segurança e recuperação demonstradas; onboarding, suporte e métricas preparados.
+- Entra somente após Ondas 1, 2, 3, 5 e 6 concluídas nos respectivos gates; escopo completo integrado e homologado; segurança e recuperação demonstradas; revisão jurídica LGPD e contratos de tratamento concluídos para os dados usados; onboarding, suporte e métricas preparados.
 - Antes de entrar: ICP/comprador e hipótese de preço documentados; seleção dos pilotos justificada por cobertura de jornadas, potencial econômico, custo de servir, maturidade regulatória e capacidade de implantação. Dados de mercado e auditoria competitiva são insumos; entrevistas não são requisito fixo.
 - Sai: empresas conseguem operar os fluxos pertinentes sem sistemas paralelos indevidos; uso, confiabilidade, ativação, retenção inicial, suporte, custo de implantação e disposição a pagar são medidos. Observação e entrevistas estruturadas são usadas apenas para explicar lacunas reveladas pela telemetria ou pela operação.
 - Correções: defeitos, lacunas comprovadas e ajustes de usabilidade identificados nos pilotos são corrigidos antes da liberação comercial ampla. Os pilotos não são usados para decidir se capacidades já aprovadas no Blueprint serão construídas.
