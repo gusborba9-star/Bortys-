@@ -88,3 +88,16 @@ Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos 
 - Limitações do ciclo de vida da unidade e das operações financeiras: [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).
 - Ainda não existem: limite de requisições, links seguros, cofre de segredos, arquivos, MFA para administradores de empresa, aprovação dupla, acesso de suporte controlado, retenção e eliminação de dados.
 - Ver também os limites do [ADR-0003](adr/ADR-0003-multiempresa-e-autorizacao.md).
+
+
+## Limite de implementação do repositório (2026-11-30)
+
+Na branch de consolidação, o repositório contém:
+- modelo SQL de referência em db/reference;
+- contratos JSON de eventos, estados e schema registry;
+- testes automatizados do modelo e ferramentas para executá-los;
+- documentação de produto, arquitetura, decisões e roadmap.
+
+Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
+
+A suíte atual de 577 testes foi executada localmente em PostgreSQL 16, conforme evidência registrada. A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI PostgreSQL 17 e a auditoria automatizada de sabotagens da PR #2 ainda estão em branch separada.
