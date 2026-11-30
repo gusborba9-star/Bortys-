@@ -12,6 +12,14 @@
 
 Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35. Os quatro itens comerciais/de descoberta da Fase 0 também foram reclassificados para seus gates posteriores; permanecem rastreados, não são considerados entregas perdidas.
 
+## Correção final obrigatória antes da Onda 2
+
+| Item | Estado | Gate |
+|---|---|---|
+| ADR-0009: política para CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada | ✅ decisão aprovada em 2026-11-30 | decisão encerrada; não reabrir sem evidência nova |
+| Alinhar `db/reference`, contratos, testes e sabotagens às três decisões | ⬜ pendente | concluir e executar cobertura PostgreSQL 17 antes de integrar fluxos afetados na Onda 2 |
+| Homologar migrations, autenticação real e serviço de aplicação no Supabase atual | ↪ Onda 2 | não declarar homologado antes da execução real |
+
 ## Complementos
 - [Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos](07-escopo-mvp.md)
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
