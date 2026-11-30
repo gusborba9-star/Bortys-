@@ -235,7 +235,7 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 
 - **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
 - **CNPJ compartilhado:** escolha explícita, exclusão apenas de titulares ativos disjuntos e não propagação de exceção para novos cadastros implementadas no SQL de referência; adjudicação individual pela interface é Onda 2.
-- **Consumo da liberação:** restrito à conta bloqueada ou a titular congelado no bloqueio; terceiro não consome nem impede revogação — implementado no SQL de referência.
+- **Consumo e alcance da liberação:** restritos à conta bloqueada ou a titulares abrangidos; terceiro com raiz coincidente e titularidade distinta continua bloqueado e não consome a liberação — implementado no SQL de referência.
 - **Unidade encerrada:** bloqueio administrativo sem novo ciclo, retenção ou mudança de estado — implementado no SQL de referência.
 - **Testes:** testes de regressão e sabotagens adicionados; validação automatizada PostgreSQL 17 e auditoria completa pendentes:
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.

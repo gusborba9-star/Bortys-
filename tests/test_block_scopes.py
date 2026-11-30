@@ -487,18 +487,32 @@ def test_operator_cannot_apply_a_new_block_to_an_already_closed_unit(db, a):
     assert db.admin("select operation_release from public.units where id = %s", [unit]) == [(None,)]
 
 
-def test_third_party_registration_does_not_consume_another_account_release(db, a, b):
-    t, block_owner = a["tenant"], a["owner"]
+def test_third_party_cannot_use_or_consume_another_account_release(db, a, b):
+    t = a["tenant"]
     force(db, a, "legal_entity")
     block = the_block(db, t)
     db.platform(LIFT, [t, block])
-    # Outra conta, com titular distinto, registra a mesma raiz; isso não usa a liberação da conta A.
-    db.run(b["owner"], NEW_ENTITY, [b["tenant"], a["tax_root"]])
+    # A liberação de A não autoriza uma conta de titular distinto só porque compartilha a raiz.
+    db.fails("55000", b["owner"], NEW_ENTITY, [b["tenant"], a["tax_root"]])
     assert situation(db, t) == ["released"]
     db.platform(UNDO, [t, block])
     assert situation(db, t) == ["active"]
     assert db.admin("select used_at from public.operation_blocks where tenant_id = %s and id = %s",
                     [t, block]) == [(None,)]
+
+
+def test_existing_account_of_a_frozen_owner_can_use_and_consume_the_release(db, a):
+    t, owner, root = a["tenant"], a["owner"], a["tax_root"]
+    same_owner_tenant = provision(db, "same-owner", owner, root)
+    entity = str(db.admin(
+        "select id from public.legal_entities where tenant_id = %s and tax_root = %s",
+        [same_owner_tenant, root])[0][0])
+    force(db, a, "legal_entity", shared=True)
+    block = the_block(db, t)
+    db.platform(LIFT, [t, block])
+    db.run(owner, NEW_UNIT, [same_owner_tenant, "Nova unidade", entity, cnpj(root, "0013")])
+    assert situation(db, t) == ["used"]
+    db.fails("22023", PLATFORM, UNDO, [t, block], aal="aal2")
 
 
 @pytest.mark.parametrize("use", ["service_requests", "quotes", "work_orders", "conversations", "bookings",
