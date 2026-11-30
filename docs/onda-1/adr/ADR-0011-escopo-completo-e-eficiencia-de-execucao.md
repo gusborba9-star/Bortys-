@@ -8,7 +8,7 @@
 
 ## Contexto
 
-A direção original aprovada na D7 do ADR-0001 era construir o escopo completo da Bortys antes dos pilotos, mantendo módulos com ativação governada pelo painel administrativo. A ADR-0010 alterou essa sequência e passou a postergar capacidades para depois de pilotos iniciais.
+A direção aprovada na D7 e reafirmada neste ADR é construir o escopo completo da Bortys antes dos pilotos, mantendo módulos com ativação governada pelo painel administrativo. A versão anterior da linha D7 no ADR-0001 continha uma inconsistência documental (MVP estreito/pilotos ao fim da Onda 3), corrigida nesta consolidação; não é uma decisão operacional válida. A ADR-0010 alterou essa sequência e passou a postergar capacidades para depois de pilotos iniciais.
 
 A revisão posterior esclareceu que o problema observado não é necessariamente a amplitude do escopo. O Blueprint e o Roadmap já descrevem o produto, as capacidades, os contratos, as dependências e os critérios. O gargalo é o processo de construção: ciclos longos, reabertura de decisões, auditorias repetidas, mudanças de escopo durante a execução e validações redundantes.
 
