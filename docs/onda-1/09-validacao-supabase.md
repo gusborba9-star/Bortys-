@@ -38,3 +38,16 @@ O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso
 
 ## Como repetir
 Ver o cabeçalho de [`tests/remote.py`](../../tests/remote.py). Os testes se recusam a rodar num banco sem a marca de descartável ou com usuários cadastrados. O papel de teste fica sem login e sem senha entre as execuções.
+
+
+## Estado atual do projeto Supabase conectado (2026-11-30)
+
+A inspeção atual do projeto bortys-teste (PostgreSQL 17.12) encontrou **zero migrations registradas** e nenhuma tabela de domínio da Bortys instalada. O único objeto específico identificado foi bortys_disposable.marker, com uma linha, usado como marcador de banco descartável. Portanto, os scripts em db/reference continuam sendo modelo de referência testado, não schema implantado no projeto.
+
+O advisor do Supabase sinalizou RLS desativado em bortys_disposable.marker. A correção sugerida pelo advisor é:
+
+```sql
+ALTER TABLE "bortys_disposable"."marker" ENABLE ROW LEVEL SECURITY;
+```
+
+**Não executado.** Antes de aplicar, confirmar se o schema bortys_disposable está exposto pela Data API e se o harness de testes depende da leitura do marcador; habilitar RLS sem política pode bloquear esse mecanismo. Este alerta não significa que as tabelas de negócio da Bortys estejam implantadas.
