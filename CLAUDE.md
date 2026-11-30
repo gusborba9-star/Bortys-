@@ -37,7 +37,8 @@ Antes de analisar, planejar ou alterar código, leia nesta ordem:
 - A árvore atual não contém frontend/backend executável nem Control Center funcional. Não declare essas capacidades implementadas.
 - Registre versão, ambiente e commit de qualquer resultado de teste. Resultado antigo ou de banco temporário não prova homologação do estado atual.
 - Não aplique SQL no Supabase, não altere dados persistentes, não faça merge de PR, não publique deploy nem altere segredos sem autorização explícita do responsável.
-- Não inclua preços, franquias comerciais confidenciais, credenciais, dados pessoais ou segredos no repositório. Valores comerciais só entram após validação e aprovação expressa.
+- A fonte comercial é o arquivo privado `bortys-valores-comerciais-privado.md`, mantido fora do GitHub. Não copie, recrie ou resuma preços, franquias, add-ons ou condições comerciais no repositório. Blueprint §§11, 25, 29 e 44 descrevem mecanismos, não os valores privados.
+- Não inclua credenciais, dados pessoais ou segredos no repositório. Valores comerciais só entram em artefatos de produto após validação e aprovação expressa.
 
 ## Regra para conflitos
 
