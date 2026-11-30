@@ -54,9 +54,9 @@ Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um ban
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461), commit de código `521819ac9b8b44ea5f6d4b5bc721431c40161efd`) executou **583/583 testes em PostgreSQL 17**, em dois shards (292 + 291), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
+A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46525915740](https://github.com/gusborba9-star/Bortys-/actions/runs/46525915740), commit de código `9f8dc10ee132edef00a7fe330a0b533eb82556e2`) executou **583/583 testes em PostgreSQL 17**, em dois shards (292 + 291), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
 
-A auditoria automatizada da PR #2 contém **280 sabotagens efetivas**. No run 46525241461, os quatro shards detectaram 70 + 70 + 70 + 70 sabotagens, totalizando **280/280**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. Um mapeamento de detector foi corrigido após a execução, apontando para o teste que efetivamente identificou a mutação; não houve alteração de SQL ou teste funcional nesse ajuste. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
+A auditoria automatizada da PR #2 contém **280 sabotagens efetivas**. No run 46525915740, os quatro shards detectaram 70 + 70 + 70 + 70 sabotagens, totalizando **280/280**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. Um mapeamento de detector foi corrigido após a execução, apontando para o teste que efetivamente identificou a mutação; não houve alteração de SQL ou teste funcional nesse ajuste. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
@@ -111,7 +111,7 @@ Na branch de consolidação, o repositório contém:
 
 Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
 
-A validação final da referência foi executada na CI com PostgreSQL 17: 583/583 testes aprovados e 280/280 sabotagens detectadas (run 46525241461). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
+A validação final da referência foi executada na CI com PostgreSQL 17: 583/583 testes aprovados e 280/280 sabotagens detectadas (run 46525915740). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
 
 
 ## Status de fechamento da Onda 1 — 2026-11-30
