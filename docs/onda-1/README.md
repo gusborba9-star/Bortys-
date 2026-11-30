@@ -111,4 +111,4 @@ Na branch de consolidação, o repositório contém:
 
 Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
 
-A suíte atual de 577 testes foi executada localmente em PostgreSQL 16, conforme evidência registrada. A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI PostgreSQL 17 e a auditoria automatizada de sabotagens da PR #2 ainda estão em branch separada.
+A validação final da referência foi executada na CI com PostgreSQL 17: 583/583 testes aprovados e 280/280 sabotagens detectadas (run 46525241461). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
