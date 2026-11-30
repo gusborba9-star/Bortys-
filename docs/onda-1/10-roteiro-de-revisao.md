@@ -29,3 +29,32 @@ tools/test_db.sh -c tests/pytest.ini
 Limitações conhecidas no [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md), diferenças da [validação no Supabase](09-validacao-supabase.md) e limites no [README](README.md). O financeiro não está homologado para operações reais.
 
 Registre cada achado com o cenário que o reproduz.
+
+
+---
+
+## Resultado da revisão técnica independente — 2026-11-30
+
+**Escopo revisado:** modelo SQL de referência (`0001_foundation.sql`, `0002_operations_contracts.sql`), contratos, testes de isolamento/autorização, ciclo de vida, operações financeiras de referência, eventos/idempotência, reversão e harness de testes.
+
+### Achados corrigidos
+
+1. **Metadados do tenant visíveis após expiração/suspensão:** a policy `tenants_read` chamava `app.belongs`, que verificava apenas `status='active'` na membership. Corrigido para delegar a `app.member_active`, que verifica validade temporal e estado do tenant. Regressão adicionada a `test_suspended_member_expired_member_and_suspended_company_lose_access`; sabotagem correspondente: `membership expiry ignored in tenant list`.
+2. **Consulta de entitlements sem identidade:** `app.module_enabled` permitia que uma sessão no papel `authenticated`, mas sem identidade JWT, consultasse a habilitação de módulos de qualquer tenant. Corrigido para permitir somente vínculo ativo, equipe de plataforma ou contexto interno fora dos papéis `authenticated/anon`. Regressão adicionada a `test_request_without_identity_sees_nothing_and_writes_nothing`; sabotagem correspondente: `módulo revela direito sem identidade`.
+3. **Teste de integridade por FK:** o cenário que desliga triggers para isolar a validação das chaves estrangeiras agora usa `DISABLE TRIGGER USER`, garantindo que todos os triggers definidos pelo usuário sejam desativados nesse teste específico.
+
+### Evidência
+
+- Workflow `auditoria`, execução **46492489201**, commit `041c0234b0c136d929126bb01e385f6c70f96e23`.
+- PostgreSQL 17: **578/578 testes aprovados** (2 shards de 289).
+- Auditoria adversarial: **277/277 sabotagens detectadas** (4 shards: 70 + 69 + 69 + 69).
+- Etapa agregadora concluída com sucesso.
+
+### Limites e decisões ainda explícitos
+
+- O modelo de referência não é uma aplicação executável nem prova integração com Supabase Auth, API, frontend ou Control Center.
+- A versão atual não foi reaplicada ao projeto Supabase conectado; a validação remota anterior de 404 testes pertence a uma versão anterior.
+- O financeiro operacional não está homologado para operações reais nem substitui integração de pagamentos/contabilidade.
+- Permanecem como decisões de produto a formalizar antes dos fluxos de UI: alcance do bloqueio após encerramento forçado para outras unidades de uma empresa com CNPJ e tratamento de orçamento aprovado sem ordem após vencimento do encerramento comum.
+
+**Conclusão:** revisão técnica do modelo de referência concluída para os caminhos examinados; os dois achados de autorização foram corrigidos e cobertos por regressões e sabotagens, com CI PostgreSQL 17 aprovada. Isto não é autorização de produção nem substitui a homologação de aplicação e integrações na Onda 2 em diante.
