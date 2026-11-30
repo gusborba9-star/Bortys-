@@ -261,6 +261,18 @@
         "used_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
       }
     },
+    "closed_unit_block": {
+      "table": "closed_unit_blocks", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "owner_ids": {"type": "uuid[]", "required": true, "classification": "personal"},
+        "decided_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "decided_by": {"type": "uuid", "required": true, "classification": "personal"},
+        "reason": {"type": "text", "required": true, "classification": "personal"}
+      }
+    },
     "domain_event": {
       "table": "outbox_events", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -566,6 +578,7 @@
     {"name": "bookings_tenant_id_legal_entity_id_unit_id_fkey", "from": "booking", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "bookings_tenant_id_unit_id_resource_id_fkey", "from": "booking", "to": "resource", "columns": ["tenant_id", "unit_id", "resource_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "catalog_items_tenant_id_fkey", "from": "catalog_item", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "closed_unit_blocks_tenant_id_unit_id_fkey", "from": "closed_unit_block", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "consent_records_tenant_id_legal_entity_id_customer_id_fkey", "from": "consent", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "conversations_tenant_id_legal_entity_id_customer_id_fkey", "from": "conversation", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "conversations_tenant_id_legal_entity_id_unit_id_fkey", "from": "conversation", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},

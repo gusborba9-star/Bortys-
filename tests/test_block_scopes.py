@@ -487,6 +487,98 @@ def test_operator_cannot_apply_a_new_block_to_an_already_closed_unit(db, a):
     assert db.admin("select operation_release from public.units where id = %s", [unit]) == [(None,)]
 
 
+def block_closed(db, tenant, unit, scope="unit"):
+    db.platform(SCOPED, [tenant, unit, scope])
+
+
+def closed_self_employed(db, n):
+    """Autônomo com a única unidade encerrada normalmente, sem nenhum bloqueio."""
+    owner, t, _ = self_employed(db, n)
+    unit = str(db.one(owner, NEW_UNIT, [t, "Única", None, None]))
+    db.run(owner, START, [t, unit])
+    db.run(owner, CLOSE, [t, unit])
+    return owner, t, unit
+
+
+def hand_over(db, tenant, owner, n):
+    """O proprietário passa a conta a outra pessoa e sai."""
+    heir, membership, _ = db.member(tenant, owner, n, ["units.manage"])
+    db.run(owner, "select public.assign_role(%s, %s, %s, null)", [tenant, membership, role_of_owner(db, tenant)])
+    db.run(heir, "select public.set_membership_status(%s, %s, 'revoked')",
+           [tenant, membership_of(db, tenant, owner)])
+    return heir
+
+
+def test_block_on_a_closed_unit_remembers_who_owned_the_account(db):
+    owner, t, unit = closed_self_employed(db, 971)
+    block_closed(db, t, unit)
+    heir = hand_over(db, t, owner, 731)
+    for user, slug in [(owner, "q1"), (heir, "q2")]:
+        refused_provision(db, slug, user, OTHER_ROOT)
+    db.platform(RELEASE, [t, unit])
+    refused_provision(db, "q3", owner, OTHER_ROOT)  # liberada e ainda não usada
+    db.run(heir, REOPEN, [t, unit])
+    provision(db, "q4", owner, OTHER_ROOT)
+
+
+@pytest.mark.parametrize("how", ["force_again", "block_again"])
+def test_owners_of_a_closed_unit_block_follow_later_decisions(db, how):
+    owner, t, unit = closed_self_employed(db, 972)
+    block_closed(db, t, unit)
+    heir = hand_over(db, t, owner, 732)
+    if how == "force_again":
+        db.run(heir, RESUME, [t, unit])
+        db.platform(FORCE, [t, unit])
+    else:
+        db.platform(RELEASE, [t, unit])
+        block_closed(db, t, unit)
+    refused_provision(db, "r1", owner, OTHER_ROOT)
+
+
+@pytest.mark.parametrize("scope", ["unit", "account"])
+def test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle(db, scope):
+    owner, t, _ = self_employed(db, 973)
+    unit = str(db.one(owner, NEW_UNIT, [t, "Única", None, None]))
+    db.platform(FORCE, [t, unit])
+    heir = hand_over(db, t, owner, 733)
+    db.platform(RELEASE, [t, unit])
+    db.run(heir, REOPEN, [t, unit])
+    db.run(heir, START, [t, unit])
+    db.run(heir, CLOSE, [t, unit])
+    block_closed(db, t, unit, scope)
+    refused_provision(db, "s1", heir, OTHER_ROOT)
+    provision(db, "s2", owner, OTHER_ROOT)
+
+
+def test_block_on_a_closed_unit_reaches_a_registration_released_earlier(db, a, b):
+    t, owner, unit = a["tenant"], a["owner"], a["unit2"]
+    twin = twins(db, a, b)
+    db.platform(RELEASE, [t, unit])
+    db.run(owner, REOPEN, [t, unit])
+    db.run(b["owner"], START, [b["tenant"], twin])
+    db.run(b["owner"], CLOSE, [b["tenant"], twin])
+    db.run(owner, START, [t, unit])
+    db.run(owner, REOPEN, [t, unit])  # sem bloqueio novo, o retorno anterior continua valendo
+    db.run(owner, START, [t, unit])
+    block_closed(db, b["tenant"], twin)
+    denied(db, owner, REOPEN, [t, unit])
+
+
+def test_closed_unit_block_decisions_are_private_and_immutable(db):
+    owner, t, unit = closed_self_employed(db, 974)
+    block_closed(db, t, unit)
+    assert db.admin("select owner_ids::text[], reason from public.closed_unit_blocks where unit_id = %s",
+                    [unit]) == [([owner], "fraude em análise")]
+    for sql in ["select * from public.closed_unit_blocks", "delete from public.closed_unit_blocks",
+                "select * from app.last_unit_block(gen_random_uuid(), gen_random_uuid())"]:
+        db.fails("42501", owner, sql, aal="aal2")
+    for sql in ["delete from public.closed_unit_blocks", "truncate public.closed_unit_blocks",
+                "update public.closed_unit_blocks set owner_ids = '{}'"]:
+        db.admin_fails("42501", sql)
+    assert db.admin("""select count(*) from public.audit_events
+        where tenant_id = %s and entity_type = 'closed_unit_blocks'""", [t]) == [(1,)]
+
+
 def test_third_party_cannot_use_or_consume_another_account_release(db, a, b):
     t = a["tenant"]
     force(db, a, "legal_entity")
