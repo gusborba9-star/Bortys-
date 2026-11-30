@@ -341,7 +341,7 @@ Princípios:
 - excedentes devem ser transparentes;
 - não cobrar comissão sobre transações que a Bortys não intermediou/processou.
 
-Os preços-base, limites e empacotamento comercial ainda dependem de validação. A especificação oficial de monetização está distribuída nas seções 11, 25, 29 e 44 deste Blueprint; não existe documento independente de monetização no repositório. As franquias e packs do Assistant descritos na seção 29 são hipóteses comerciais, não preços homologados.
+Os mecanismos de monetização, planos, direitos, módulos, add-ons, créditos e billing são especificados nas seções 11, 25, 29 e 44. Os valores comerciais, preços e franquias concretos são mantidos no documento privado `bortys-valores-comerciais-privado.md`, fora do GitHub por decisão do responsável. Não copiar esses valores para este repositório. Qualquer hipótese técnica no Blueprint não substitui a tabela comercial privada nem autoriza cobrança sem homologação.
 
 ## 12. Escopo completo e marco técnico do MVP
 
