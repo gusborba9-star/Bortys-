@@ -92,7 +92,7 @@ A auditoria automatizada da PR #2 contém **280 sabotagens efetivas**. No run 46
 Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
 
 ## Limites conhecidos
-- A versão atual foi validada só em PostgreSQL local; a validação no projeto Supabase de teste é de uma versão anterior e tem [diferenças em relação a produção](09-validacao-supabase.md).
+- A versão atual foi validada em CI com PostgreSQL 17 (583/583 testes e 280/280 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
 - Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
