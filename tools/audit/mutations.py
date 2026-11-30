@@ -122,7 +122,7 @@ for k in ['service_requests', 'quotes', 'approved_quotes', 'bookings', 'work_ord
     m(f'fecha com pendência: {k}', B, arr, arr.replace(f"'{k}', ", '', 1) if f"'{k}', " in arr else arr.replace(f"'{k}',\n                ", '', 1) if f"'{k}',\n" in arr else arr.replace(f", '{k}'", ''))
 m('encerrada conta como pendente liberado', B, "  if v.state <> 'closing' then raise exception 'unit is not closing'", "  if false then raise exception 'unit is not closing'")
 m('fecha com leitura antiga', B, "  if current_setting('transaction_isolation') <> 'read committed' then\n    raise exception 'closing", "  if false then\n    raise exception 'closing")
-m('encerramento forçado sem plataforma', B, "declare v_state text;\nbegin\n  perform app.require_platform(array['owner', 'operator']);", "declare v_state text;\nbegin")
+m('encerramento forçado sem plataforma', B, "declare v_state text; v_release text;\nbegin\n  perform app.require_platform(array['owner', 'operator']);", "declare v_state text; v_release text;\nbegin")
 
 m('financeiro editável', B, "  foreach t in array array['stock_movements', 'ledger_entries', 'messages', 'consent_records',", "  foreach t in array array['stock_movements', 'messages', 'consent_records',")
 m('cliente altera limite', F, "  v public.tenant_limits; v_over text[]; v_cancelled public.limit_changes;\nbegin\n  perform app.require_platform(array['owner', 'operator']);\n", "  v public.tenant_limits; v_over text[]; v_cancelled public.limit_changes;\nbegin\n")
@@ -301,7 +301,7 @@ m('liberação: memória vale para outro número', F, '    if old.released_tax_i
 m('liberação: vence bloqueio posterior', F, '                    and c.closed_at > v_since))) then', '                    and false))) then')
 m('liberação: memória reescrevível', F, '  new.released_tax_id := old.released_tax_id; new.released_at := old.released_at;\n', '')
 m('liberação: unidade nasce com memória', F, 'new.released_tax_id := null; new.released_at := null;\n    -- autônomo', '\n    -- autônomo')
-m('bloqueio: ampliado esquece donos anteriores', F, '    (select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit\n       and c.forced order by c.closed_at desc limit 1),', '    app.account_owners(p_tenant),')
+m('bloqueio: ampliado esquece donos anteriores', F, "    coalesce((select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit\n       and c.forced order by c.closed_at desc limit 1), '{}') || app.account_owners(p_tenant),", '    app.account_owners(p_tenant),')
 m('bloqueio: autoridade ignora unidade bloqueada', F, '     or exists (select 1 from public.units where tenant_id = p_tenant and id = any (p_units)\n                and operation_release is not null)\n', '')
 m('bloqueio: CNPJ sem a unidade', F, 'v_entity, array[p_unit],', "v_entity, '{}'::uuid[],")
 m('bloqueio: raiz sem as unidades', F, '    array(select id from public.units where tenant_id = p_tenant and legal_entity_id = p_entity),\n    array[v_before.tax_root', "    '{}'::uuid[],\n    array[v_before.tax_root")
