@@ -1233,8 +1233,13 @@ begin
   if p_include_shared is not false then v_shared := '{}'; end if;
   select coalesce(array_agg(x.tenant_id order by x.tenant_id, x.tax_root), '{}'),
          coalesce(array_agg(x.tax_root order by x.tenant_id, x.tax_root), '{}') into v_excluded, v_spared
-  from (select distinct tenant_id, tax_root from public.legal_entities
-        where tax_root = any (v_shared) and tenant_id <> p_tenant) x;
+  from (select distinct le.tenant_id, le.tax_root from public.legal_entities le
+        where le.tax_root = any (v_shared) and le.tenant_id <> p_tenant
+          -- Só se poupa automaticamente titularidade conhecida e disjunta.
+          -- Dono compartilhado ou ausência de titulares mantém a conta sob revisão/bloqueio.
+          and cardinality(app.account_owners(p_tenant)) > 0
+          and cardinality(app.account_owners(le.tenant_id)) > 0
+          and not (app.account_owners(p_tenant) && app.account_owners(le.tenant_id))) x;
   insert into public.operation_blocks (tenant_id, unit_id, scope, legal_entity_id, tax_roots,
     excluded_roots, excluded_tenants, owner_ids, reason, created_by)
   values (p_tenant, p_unit, p_scope, case when p_scope = 'legal_entity' then v_entity end, v_roots,
