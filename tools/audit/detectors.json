@@ -278,5 +278,15 @@
   "unidade muda de empresa": "test_organization_limits.py::test_customers_and_units_never_change_legal_entity",
   "unidade nasce encerrada": "test_unit_lifecycle.py::test_a_unit_is_born_active_by_any_path",
   "membership expiry ignored in tenant list": "test_isolation.py::test_suspended_member_expired_member_and_suspended_company_lose_access",
-  "módulo revela direito sem identidade": "test_isolation.py::test_request_without_identity_sees_nothing_and_writes_nothing"
+  "módulo revela direito sem identidade": "test_isolation.py::test_request_without_identity_sees_nothing_and_writes_nothing",
+  "decisão em encerrada apagável": "test_block_scopes.py::test_closed_unit_block_decisions_are_private_and_immutable",
+  "decisão em encerrada sem auditoria": "test_block_scopes.py::test_closed_unit_block_decisions_are_private_and_immutable",
+  "decisão em encerrada truncável": "test_block_scopes.py::test_closed_unit_block_decisions_are_private_and_immutable",
+  "encerrada bloqueada: decisão sem registro": "test_block_scopes.py::test_block_on_a_closed_unit_remembers_who_owned_the_account",
+  "encerrada bloqueada: esquece donos pendentes": "test_block_scopes.py::test_owners_of_a_closed_unit_block_follow_later_decisions",
+  "encerrada bloqueada: revive donos de ciclo encerrado": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle",
+  "decisão em encerrada sem RLS": "test_isolation.py::test_every_table_has_rls",
+  "última decisão: ignora unidade já encerrada": "test_block_scopes.py::test_block_on_a_closed_unit_remembers_who_owned_the_account",
+  "última decisão: ignora o forçado": "test_block_scopes.py::test_replacing_the_owner_does_not_free_a_blocked_self_employed",
+  "última decisão: vale a mais antiga": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle"
 }

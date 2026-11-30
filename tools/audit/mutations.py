@@ -214,7 +214,7 @@ m('bloqueio: um libera a conta inteira', F, "    perform app.mark_account_blocke
 m('bloqueio: sem auditoria da liberação', F, "    'operation_blocks', p_block::text, null, jsonb_build_object('scope', v.scope), p_reason);\n", "    'operation_blocks', p_block::text, null, jsonb_build_object('scope', v.scope), p_reason) where false;\n")
 m('bloqueio: conta nova sem conferência', F, "  perform app.enforce_blocks(null, null, p_tax_root, p_owner, false);\n", "")
 m('bloqueio: autônomo abre outra conta', F, "             and app.is_self_employed(u.tenant_id)\n             and (", "             and false\n             and (")
-m('bloqueio: autônomo troca de dono', F, "                  or p_owner = any ((select c.owner_ids", "                  or false and p_owner = any ((select c.owner_ids")
+m('bloqueio: autônomo troca de dono', F, "where p_owner = any (d.owner_ids)", "where false")
 
 
 
@@ -260,7 +260,7 @@ m('bloqueio: operador libera', F, "  perform app.require_platform(array['owner']
 m('bloqueio: libera sem motivo', F, "  perform app.require_platform(array['owner']);\n  perform app.require_reason(p_reason);\n  perform app.lock_tenant(p_tenant);\n  perform app.lock_account_writes(p_tenant, true);\n  perform app.lock_blocks(true);", "  perform app.require_platform(array['owner']);\n  perform app.lock_tenant(p_tenant);\n  perform app.lock_account_writes(p_tenant, true);\n  perform app.lock_blocks(true);")
 m('bloqueio: forçado sem donos', B, "    v_owners := app.account_owners(p_tenant) || coalesce(", "    v_owners := coalesce(")
 m('bloqueio: donos anteriores esquecidos', B, "    v_owners := app.account_owners(p_tenant) || coalesce(", "    v_owners := app.account_owners(p_tenant); perform coalesce(")
-m('bloqueio: donos de ciclo encerrado', B, "n.id = c.unit_id and n.operation_release is not null\n", "n.id = c.unit_id\n")
+m('bloqueio: donos de ciclo encerrado', B, " and n.operation_release is not null), '{}');", "), '{}');")
 m('bloqueio: suspenso não é dono', F, "  where m.tenant_id = p_tenant and m.status in ('active', 'suspended') and r.is_owner", "  where m.tenant_id = p_tenant and m.status = 'active' and r.is_owner")
 m('bloqueio: operador troca tipo', F, '    array(select id from public.units where tenant_id = p_tenant),\n    array[v_before.tax_root', "    '{}'::uuid[],\n    array[v_before.tax_root")
 m('bloqueio: tipo sem autoridade', F, '    array[v_before.tax_root, left(p_tax_id, 8)],\n    array(select tax_id', '    array[]::text[],\n    array(select tax_id')
@@ -299,10 +299,10 @@ m('fila: correção de raiz depois da fila geral', F, '  perform app.lock_accoun
 m('liberação: retorno não lembrado', F, '      new.released_tax_id := new.tax_id; new.released_at := clock_timestamp();\n', '      null;\n')
 m('liberação: memória nunca vale', F, '    if old.released_tax_id = new.tax_id then v_since := old.released_at; end if;\n', '')
 m('liberação: memória vale para outro número', F, '    if old.released_tax_id = new.tax_id then v_since := old.released_at; end if;\n', '    if old.released_tax_id is not null then v_since := old.released_at; end if;\n')
-m('liberação: vence bloqueio posterior', F, '                    and c.closed_at > v_since))) then', '                    and false))) then')
+m('liberação: vence bloqueio posterior', F, '                  where d.decided_at > v_since))) then', '                  where false))) then')
 m('liberação: memória reescrevível', F, '  new.released_tax_id := old.released_tax_id; new.released_at := old.released_at;\n', '')
 m('liberação: unidade nasce com memória', F, 'new.released_tax_id := null; new.released_at := null;\n    -- autônomo', '\n    -- autônomo')
-m('bloqueio: ampliado esquece donos anteriores', F, "    coalesce((select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit\n       and c.forced order by c.closed_at desc limit 1), '{}') || app.account_owners(p_tenant),", '    app.account_owners(p_tenant),')
+m('bloqueio: ampliado esquece donos anteriores', F, "    coalesce((select d.owner_ids from app.last_unit_block(p_tenant, p_unit) d), '{}')\n      || app.account_owners(p_tenant),", '    app.account_owners(p_tenant),')
 m('bloqueio: autoridade ignora unidade bloqueada', F, '     or exists (select 1 from public.units where tenant_id = p_tenant and id = any (p_units)\n                and operation_release is not null)\n', '')
 m('bloqueio: CNPJ sem a unidade', F, 'v_entity, array[p_unit],', "v_entity, '{}'::uuid[],")
 m('bloqueio: raiz sem as unidades', F, '    array(select id from public.units where tenant_id = p_tenant and legal_entity_id = p_entity),\n    array[v_before.tax_root', "    '{}'::uuid[],\n    array[v_before.tax_root")
@@ -312,3 +312,14 @@ m('bloqueio: conta grava CNPJ em unidade liberada', F, '    if old.operation_rel
 m('membership expiry ignored in tenant list', F, "$body$ select app.member_active(p_tenant) $body$;", "$body$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $body$;")
 
 m('módulo revela direito sem identidade', F, "select (coalesce(current_setting('role', true), '') not in ('authenticated', 'anon')", "select (app.uid() is null")
+
+m('encerrada bloqueada: decisão sem registro', B, "    insert into public.closed_unit_blocks (tenant_id, unit_id, owner_ids, decided_by, reason)\n    values (p_tenant, p_unit, app.account_owners(p_tenant) || coalesce(\n              (select d.owner_ids from app.last_unit_block(p_tenant, p_unit) d where v_release is not null), '{}'),\n            app.uid(), p_reason);\n", "")
+m('encerrada bloqueada: esquece donos pendentes', B, "d where v_release is not null), '{}'),", "d where false), '{}'),")
+m('encerrada bloqueada: revive donos de ciclo encerrado', B, "d where v_release is not null), '{}'),", "d), '{}'),")
+m('última decisão: ignora unidade já encerrada', F, "    union all\n    select b.owner_ids, b.decided_at from public.closed_unit_blocks b\n    where b.tenant_id = p_tenant and b.unit_id = p_unit\n", "")
+m('última decisão: ignora o forçado', F, "    where c.tenant_id = p_tenant and c.unit_id = p_unit and c.forced\n", "    where false\n")
+m('última decisão: vale a mais antiga', F, "  order by d.decided_at desc limit 1", "  order by d.decided_at asc limit 1")
+m('decisão em encerrada apagável', F, "create trigger closed_blocks_append_only before update or delete on public.closed_unit_blocks\n  for each row execute function app.forbid_change();\n", "")
+m('decisão em encerrada truncável', F, "create trigger closed_blocks_no_truncate before truncate on public.closed_unit_blocks\n  for each statement execute function app.forbid_change();\n", "")
+m('decisão em encerrada sem auditoria', F, "create trigger zz_audit after insert on public.closed_unit_blocks\n  for each row execute function app.audit_row('keys');\n", "")
+m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks', 'quota_events',", "'operation_blocks', 'quota_events',")
