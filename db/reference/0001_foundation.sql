@@ -1190,7 +1190,7 @@ begin
   if exists (select 1 from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
              where (b.released_at is null
                     or not (b.tenant_id = p_tenant
-                            or (b.owner_ids && app.account_owners(p_tenant))
+                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))
                             or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))
                and not (p_skip_own and b.tenant_id = p_tenant)) then
     raise exception 'blocked by Bortys: release required' using errcode = '55000';
@@ -1200,7 +1200,7 @@ begin
   update public.operation_blocks ob set used_at = clock_timestamp()
   where ob.used_at is null and ob.released_at is not null
     and (ob.tenant_id = p_tenant
-         or (ob.owner_ids && app.account_owners(p_tenant))
+         or (ob.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))
          or (p_new_owner is not null and p_new_owner = any(ob.owner_ids)))
     and ob.id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
                   where not (p_skip_own and b.tenant_id = p_tenant));
