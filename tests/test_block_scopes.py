@@ -583,6 +583,7 @@ def test_shared_root_spares_only_accounts_with_disjoint_known_owners(db, a, b):
     excluded_tenants, excluded_roots = db.admin(
         "select excluded_tenants, excluded_roots from public.operation_blocks where id = %s",
         [block])[0]
+    excluded_tenants = {str(x) for x in excluded_tenants}
     assert b["tenant"] in excluded_tenants
     assert same_owner_tenant not in excluded_tenants
     assert root in excluded_roots
