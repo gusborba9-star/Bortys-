@@ -447,9 +447,9 @@ def test_closed_unit_can_receive_a_unit_block_without_a_new_closure_cycle(db, a)
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
     assert state(db, unit) == "active"
-    assert db.admin("""select action from public.audit_events
+    assert db.admin("""select count(*) from public.audit_events
         where tenant_id = %s and entity_type = 'units' and entity_id = %s
-        order by id desc limit 1""", [t, unit]) == [("release_operation",)]
+          and action = 'block_closed_unit'""", [t, unit]) == [(1,)]
 
 
 def test_closed_unit_can_receive_a_wider_block_without_reopening_or_changing_retention(db, a):
