@@ -238,7 +238,7 @@ def test_database_refuses_cross_company_links_even_without_rls(db, a, b):
         with pytest.raises(psycopg.errors.IntegrityError):
             db.admin(sql, params)
     # sem ele, as chaves estrangeiras sozinhas ainda recusam
-    db.admin("alter table public.service_requests disable trigger a0_entity")
+    db.admin("alter table public.service_requests disable trigger user")
     for params in forged:
         db.admin_fails("23503", sql, params)
 

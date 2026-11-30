@@ -157,7 +157,7 @@ def affected(mutations, detectors, base, notes):
 
 # erro de quem escreveu a sabotagem, não proteção retirada
 BROKEN_SQL = re.compile(r"errors\.(SyntaxError|UndefinedColumn|UndefinedTable|UndefinedFunction|"
-                        r"AmbiguousColumn|AmbiguousFunction|UndefinedParameter|DatatypeMismatch)")
+                        r"UndefinedObject|AmbiguousColumn|AmbiguousFunction|UndefinedParameter|DatatypeMismatch)")
 
 
 def run_tests(copy, targets):
@@ -172,7 +172,7 @@ def run_tests(copy, targets):
     return done.returncode, failed, errors, done.stdout[-1500:] + done.stderr[-500:]
 
 
-def check(name, mutation, detector):
+def check(name, mutation, detector, first=()):
     path, old, new = mutation
     started = time.time()
     copy = pathlib.Path(tempfile.mkdtemp(prefix="bortys-audit-"))
@@ -186,6 +186,8 @@ def check(name, mutation, detector):
             return name, "OBSOLETA", f"o trecho aparece {text.count(old)} vezes em {path}", None, 0
         target.write_text(text.replace(old, new), encoding="utf-8")
         stages = []
+        if not detector and first:  # sabotagem nova: o teste dela deve estar entre os alterados
+            stages.append(list(first))
         if detector:
             file, function = detector.split("::")
             if (copy / "tests" / file).exists():
@@ -255,11 +257,16 @@ def main():
         return {d for d in found if (ROOT / "tests" / d.split("::")[0]).exists()
                 and d.split("::")[1] in test_spans((ROOT / "tests" / d.split("::")[0]).read_text(encoding="utf-8"))}
 
+    first = []
+    if args.affected:
+        base = git("merge-base", args.affected, "HEAD").strip()
+        first = sorted(p.split("/")[1] for p in git("diff", "--name-only", base).split()
+                       if re.fullmatch(r"tests/test_\w+\.py", p) and (ROOT / p).exists())
     started, results = time.time(), []
     checked = known(names)
     baseline(checked)
     with futures.ThreadPoolExecutor(args.workers) as pool:
-        jobs = [pool.submit(check, n, mutations[n], detectors.get(n)) for n in names]
+        jobs = [pool.submit(check, n, mutations[n], detectors.get(n), first) for n in names]
         for job in futures.as_completed(jobs):
             name, outcome, detail, found, seconds = job.result()
             results.append((name, outcome, detail, found))

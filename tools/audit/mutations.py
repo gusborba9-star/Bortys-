@@ -77,6 +77,8 @@ m('aumento não cancela', F, "  where c.tenant_id = p_tenant and c.status = 'pen
 m('qualquer mudança cancela', F, "  where c.tenant_id = p_tenant and c.status = 'pending'\n    and (", "  where c.tenant_id = p_tenant and c.status = 'pending'\n    and (true or ")
 m('agendamento aceita aumento', F, "     or p_max_units > v.max_units or p_max_members > v.max_members\n     or p_max_legal_entities > v.max_legal_entities\n     or (p_max_units", "     or (p_max_units")
 m('histórico de redução editável', F, "create trigger a_history before update or delete on public.limit_changes\n  for each row execute function app.guard_limit_change();", "")
+m('redução resolvida editável', F, "  if tg_op = 'DELETE' or old.status <> 'pending'\n", "  if tg_op = 'DELETE'\n")
+m('redução pendente reescrevível', F, "     or (to_jsonb(new) - array['status', 'resolved_by', 'resolved_at', 'resolution'])\n        is distinct from (to_jsonb(old) - array['status', 'resolved_by', 'resolved_at', 'resolution']) then\n    raise exception 'limit change", "     then\n    raise exception 'limit change")
 m('raiz alheia sem confirmar', F, "  if p_confirm is not true and exists", "  if false and exists")
 m('cadastro reescrevível', F, "  if v_changes and not app.consume_grant", "  if false and not app.consume_grant")
 m('liberar vaga sem plataforma', F, "declare v_before timestamptz;\nbegin\n  perform app.require_platform(array['owner', 'operator']);", "declare v_before timestamptz;\nbegin")
