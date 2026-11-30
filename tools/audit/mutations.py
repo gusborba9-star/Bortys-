@@ -188,7 +188,7 @@ m('bloqueio: ampliado não gravado', B, "    perform app.block_operations(p_tena
 
 
 m('bloqueio: ativo ignorado', F, "             where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then", "             where false) then")
-m('bloqueio: liberação nunca usada', F, "  where ob.used_at is null and ob.released_at is not null\n    and (ob.tenant_id = p_tenant", "  where false\n    and (ob.tenant_id = p_tenant")
+m('bloqueio: liberação nunca usada', F, "  where ob.used_at is null and ob.released_at is not null\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)", "  where false\n    and ((p_tenant is not null and ob.tenant_id = p_tenant)")
 m('bloqueio: terceiro usa liberação', F, "             where (b.released_at is null\n                    or not ((p_tenant is not null and b.tenant_id = p_tenant)\n                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))\n                            or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))", "             where b.released_at is null")
 m('bloqueio: provisionamento sem tenant ignora titulares', F, "coalesce(app.account_owners(p_tenant), '{}')", "app.account_owners(p_tenant)")
 m('bloqueio: provisionamento sem tenant confunde identidade', F, "(p_tenant is not null and b.tenant_id = p_tenant)", "b.tenant_id = p_tenant")
