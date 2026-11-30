@@ -1,5 +1,7 @@
 # BORTYS — Matriz de capacidades, dependências e execução
 
+> O nome histórico do arquivo contém “reduction”; o conteúdo vigente não autoriza redução do escopo. A referência é a ADR-0011 e a governança em EXECUTION_GOVERNANCE.md.
+
 **Versão:** 1.0  
 **Data:** 2026-11-30  
 **Status:** referência operacional de execução; escopo completo aprovado, implementação ainda não iniciada  
@@ -37,8 +39,9 @@ Legenda:
 - **P0:** dependência estrutural e primeira ordem de implementação.
 - **P1:** capacidade subsequente do escopo aprovado, ordenada por dependência e criticidade.
 - **P2:** capacidade avançada/ecossistêmica do escopo aprovado, também construída antes dos pilotos. P0/P1/P2 definem sequência, não exclusão ou adiamento para depois dos pilotos.
-- **Integrar:** não reconstruir uma especialidade madura quando um fornecedor adequado resolver melhor.
-- **Estrutural agora:** contrato e limites precisam existir desde a fundação, mesmo que a interface avançada venha depois.
+- **Integrar:** não reconstruir uma especialidade madura quando um fornecedor adequado resolver melhor; a integração governada correspondente continua no escopo.
+- **Estrutural agora:** contrato e limites precisam existir desde a fundação.
+- **Evolução posterior:** significa etapa posterior dentro da construção pré-piloto, nunca adiamento automático para depois dos pilotos.
 
 | Engine / capacidade | Capacidade estrutural que deve existir | Primeira profundidade comercial | Evolução posterior | Prioridade |
 |---|---|---|---|---|
@@ -150,18 +153,20 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 
 ## 8. Fronteiras de domínio e decisões de implementação
 
-### Adiar sem remover da arquitetura
-- marketplace Bortys, feed social e descoberta horizontal;
-- marketplace de extensões e programa de parceiros;
-- site builder completo e portal autenticado avançado;
+### Construir após as dependências-base, ainda antes dos pilotos
+- marketplace Bortys, feed institucional e descoberta horizontal;
+- marketplace de extensões e programa de parceiros, com sandbox, revisão e governança;
+- site builder e portal autenticado previstos no Blueprint;
 - campanhas, fidelidade, memberships, gift cards e comissões;
-- estoque avançado, compras completas, lotes e múltiplos depósitos;
-- workforce avançado, folha, ponto e comissões;
+- estoque avançado, compras, lotes e múltiplos depósitos;
+- workforce avançado, escalas, ausências, horas e comissões;
 - roteirização e despacho sofisticados;
-- agente local e CDC completo;
-- Unified APIs amplas e dezenas de conectores;
-- analytics preditivo e benchmarking;
-- low-code visual completo e automações por scripts.
+- agente local e CDC quando suportados e autorizados;
+- Unified APIs e conectores previstos, preservando diferenças dos fornecedores;
+- analytics preditivo e benchmarking conforme disponibilidade e qualidade de dados;
+- low-code visual governado e automações com políticas.
+
+A lista indica dependência e ordem, não retirada do escopo. Recursos sujeitos a autorização externa só podem ser certificados/liberados com evidência correspondente.
 
 ### Integrar, não reconstruir
 - emissão fiscal, escrituração contábil e obrigações legais;
@@ -184,13 +189,13 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 
 | Etapa | Objetivo | Saída verificável |
 |---|---|---|
-| A — Rebaseline documental | aprovar matriz, revisar D7, escopo MVP, dependências e modelo de referência | ADR registrado, roadmap e ondas coerentes, backlog P0/P1/P2 |
-| B — Fundação executável | autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, observabilidade, CI e deploy | dois tenants isolados, convites/revogação, backup restaurado, CI e testes de segurança |
-| C — Fatia operacional 1 | CRM, catálogo, captação, orçamento, aceite, OS e histórico | fluxo assistência técnica ponta a ponta em ambiente de teste |
-| D — Fatia operacional 2 | agenda, equipe, custos diretos, recebimentos e painel | execução, atribuição, sem dupla reserva/duplicidade e margem estimada |
-| E — Entrada comercial | onboarding/Guide, Solo e Business, perfil público, Assistant V1 e importação | piloto consegue configurar, captar, operar e entender resultado sem suporte contínuo |
-| F — Pilotos e validação | uma empresa por nicho inicialmente, medindo uso e disposição a pagar | evidência de ativação, recorrência, conversão, suporte e custo de servir |
-| G — Expansão guiada | estoque por segmento, portal/site, Connect adicional, atendimento, analytics e agentes | cada módulo liberado com gate próprio e demanda demonstrada |
+| A — Consolidação documental | autoridade, decisões, contratos, inventário do existente e rastreabilidade | documentos coerentes, ADR-0011 vigente, backlog completo preservado |
+| B — Fundação executável | identidade, tenant, memberships, RBAC, RLS, auditoria, storage, observabilidade, CI e deploy | fundação integrada e segura, com evidência reproduzível |
+| C — Núcleo operacional | CRM, catálogo, captação, orçamento, aceite, agenda, OS, estoque, financeiro operacional e histórico | fluxos dos nichos completos em ambiente de teste, sem duplicidade e com rastreabilidade |
+| D — Capacidades de produto | Business Web, portal, Workforce, Assistant, engagement, analytics, billing e demais módulos previstos | capacidades implementadas e integradas segundo contratos e gates do Blueprint/Roadmap |
+| E — Ecossistema e escala | Connect, conectores, agente local/CDC quando aplicável, marketplace, Enterprise e setor público | contratos, testes, homologações e dependências externas explicitados; sem falsa certificação |
+| F — Homologação integrada | regressão de ponta a ponta, segurança, carga, recuperação, migração, suporte e onboarding | todo o escopo aprovado demonstrado em ambiente representativo e pronto para pilotos |
+| G — Pilotos externos | 1–2 empresas em dois nichos distintos | evidência de ativação, recorrência, confiabilidade, suporte, custo de servir e disposição a pagar |
 
 A implementação deve ser fatiada verticalmente: cada fatia inclui interface, serviço de domínio, persistência, autorização, testes, auditoria e observabilidade. Não construir primeiro todas as tabelas, depois todas as APIs e por último todas as telas.
 
@@ -228,7 +233,7 @@ Não declarar product-market fit com poucos pilotos. A meta inicial é validar q
 | Risco | Controle |
 |---|---|
 | Cortar tanto que Bortys vire um micro-ERP genérico | preservar Core adaptativo, conectividade, Assistant e módulos compartilhados como estrutura; limitar apenas a profundidade inicial |
-| Tentar lançar amplitude demais e atrasar receita | exigir fluxo vertical funcional antes de abrir novas engines |
+| Lentidão por ciclos longos e retrabalho | Definition of Ready, contratos congelados, fatias verticais, paralelização por ownership e uma revisão consolidada por etapa |
 | Assistente virar chatbot decorativo | toda habilidade precisa consultar dados reais autorizados ou preparar uma ação real |
 | IA causar mutação incorreta | confirmação, validação determinística, idempotência e auditoria |
 | Financeiro apresentar lucro falso | mostrar receita, custos diretos e margem estimada; integrar contabilidade/fiscal |
@@ -245,8 +250,8 @@ Esta revisão documental está concluída quando:
 - o fluxo de entrada e os gates estão definidos;
 - a diferença entre Solo e Business está explícita;
 - os invariantes técnicos estão preservados;
-- os itens adiados e integrados estão identificados;
+- todo o escopo aprovado está mapeado; dependências externas e exclusões reais de domínio estão identificadas;
 - PRs existentes permanecem sem merge automático;
-- a próxima execução é implementação conforme Blueprint/Roadmap, sem reabrir decisões já aprovadas.
+- a próxima execução é a fundação executável conforme Blueprint/Roadmap, sem reabrir decisões já aprovadas.
 
 **Próximo trabalho técnico:** executar a Onda 2 com autenticação, tenant, memberships, RBAC, RLS, auditoria, storage, observabilidade, CI e deploy. O trabalho documental só reabre por inconsistência real, decisão nova, mudança de contrato ou evidência de falha.
