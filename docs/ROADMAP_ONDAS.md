@@ -43,7 +43,7 @@ Fechar decisões, contratos e modelo de referência que condicionam a fundação
 
 - Concluídos no plano original: 29 de 33 marcações; os quatro itens comerciais/de descoberta foram transferidos para gates posteriores, não apagados.
 - Decisões de borda do ADR-0009: política aprovada em 2026-11-30; correção SQL, contratos e testes de regressão/sabotagem ainda deve ser concluída antes da Onda 2 consumir esses fluxos.
-- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas.
+- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; as três decisões ADR-0009 implementadas no SQL/contratos e cobertas por testes de regressão e sabotagem; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas. A Onda 2 pode começar após esse fechamento técnico da Onda 1.
 
 ## Onda 2 — Fundação (190 itens)
 
