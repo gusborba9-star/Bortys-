@@ -1,3 +1,7 @@
+# Bortys
+
+**Instruções obrigatórias para agentes de código:** leia [CLAUDE.md](CLAUDE.md) antes de qualquer alteração. O mesmo contrato é referenciado por [AGENTS.md](AGENTS.md).
+
 # BORTYS
 
 **Business ecosystem platform — product blueprint and roadmap**
