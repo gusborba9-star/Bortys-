@@ -1232,9 +1232,9 @@ begin
   if p_forced then
     perform app.grant_write('units', p_unit, 'operation_release');
     -- quem era proprietário num forçado anterior segue alcançado enquanto a unidade não voltou a operar
-    v_owners := app.account_owners(p_tenant) || coalesce((select c.owner_ids from public.unit_closures c
-      join public.units n on n.tenant_id = c.tenant_id and n.id = c.unit_id and n.operation_release is not null
-      where c.tenant_id = p_tenant and c.unit_id = p_unit and c.forced order by c.closed_at desc limit 1), '{}');
+    v_owners := app.account_owners(p_tenant) || coalesce((select d.owner_ids from public.units n
+      cross join lateral app.last_unit_block(n.tenant_id, n.id) d
+      where n.tenant_id = p_tenant and n.id = p_unit and n.operation_release is not null), '{}');
   end if;
   update public.units set state = 'closed',
     operation_release = case when p_forced then 'required' else operation_release end
@@ -1303,6 +1303,11 @@ begin
     if v_release = 'required' and p_scope = 'unit' then
       raise exception 'unit is already blocked' using errcode = '22023';
     end if;
+    -- registra a decisão antes de mudar a unidade: só um bloqueio ainda pendente transmite os donos
+    insert into public.closed_unit_blocks (tenant_id, unit_id, owner_ids, decided_by, reason)
+    values (p_tenant, p_unit, app.account_owners(p_tenant) || coalesce(
+              (select d.owner_ids from app.last_unit_block(p_tenant, p_unit) d where v_release is not null), '{}'),
+            app.uid(), p_reason);
     if v_release is distinct from 'required' then
       perform app.grant_write('units', p_unit, 'operation_release');
       update public.units set operation_release = 'required'
