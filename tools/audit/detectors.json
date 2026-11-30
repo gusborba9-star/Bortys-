@@ -75,6 +75,7 @@
  "bloqueio: qualquer gravação da Bortys atravessa": "test_block_scopes.py::test_bortys_member_of_the_account_cannot_number_a_unit_around_the_block",
  "bloqueio: raiz antiga não conferida": "test_block_scopes.py::test_operator_cannot_free_another_account_by_correcting_it",
  "bloqueio: raiz compartilhada em silêncio": "test_block_scopes.py::test_shared_tax_root_needs_an_explicit_decision",
+ "bloqueio: poupa conta com titular coincidente": "test_block_scopes.py::test_shared_root_spares_only_accounts_with_disjoint_known_owners",
  "bloqueio: raiz não coberta": "test_block_scopes.py::test_entity_block_follows_the_tax_root_into_other_registrations",
  "bloqueio: raiz sem as unidades": "test_block_scopes.py::test_operator_cannot_put_a_tax_id_on_a_blocked_unit",
  "bloqueio: raiz sem autoridade": "test_block_scopes.py::test_operator_cannot_free_the_tax_id_of_a_blocked_unit",
