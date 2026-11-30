@@ -86,6 +86,7 @@
       {"from": "closing", "to": "closed", "function": "close_unit", "permission": "units.manage", "actor": "tenant"},
       {"from": "active", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
       {"from": "closing", "to": "closed", "function": "platform_close_unit", "actor": "platform"},
+      {"from": "closed", "to": "closed", "function": "platform_close_unit", "actor": "platform", "effect": "block_without_reopening_or_resetting_retention"},
       {"from": "closed", "to": "active", "function": "reopen_unit", "permission": "units.manage", "actor": "tenant", "refusedWhile": "operation_release_required"},
       {"from": "closed", "to": "closing", "function": "reopen_unit_for_closing", "permission": "units.manage", "actor": "tenant", "resolutionOnly": true}
     ],

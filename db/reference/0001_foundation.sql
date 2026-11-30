@@ -1188,13 +1188,22 @@ $$
 begin
   perform app.lock_blocks(false);
   if exists (select 1 from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
-             where b.released_at is null and not (p_skip_own and b.tenant_id = p_tenant)) then
+             where (b.released_at is null
+                    or not ((p_tenant is not null and b.tenant_id = p_tenant)
+                            or (b.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))
+                            or (p_new_owner is not null and p_new_owner = any(b.owner_ids))))
+               and not (p_skip_own and b.tenant_id = p_tenant)) then
     raise exception 'blocked by Bortys: release required' using errcode = '55000';
   end if;
-  update public.operation_blocks set used_at = clock_timestamp()
-  where used_at is null and released_at is not null
-    and id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
-               where not (p_skip_own and b.tenant_id = p_tenant));
+  -- A liberação só vale para a conta bloqueada ou para titulares congelados no bloqueio.
+  -- Terceiros com CNPJ coincidente permanecem bloqueados e não podem consumir a liberação.
+  update public.operation_blocks ob set used_at = clock_timestamp()
+  where ob.used_at is null and ob.released_at is not null
+    and ((p_tenant is not null and ob.tenant_id = p_tenant)
+         or (ob.owner_ids && coalesce(app.account_owners(p_tenant), '{}'))
+         or (p_new_owner is not null and p_new_owner = any(ob.owner_ids)))
+    and ob.id in (select b.id from app.covering_blocks(p_tenant, p_entity, p_root, p_new_owner) b
+                  where not (p_skip_own and b.tenant_id = p_tenant));
 end $$;
 
 -- Reflete nas unidades o bloqueio de conta: a gravação operacional já trava a linha da unidade.
@@ -1229,15 +1238,21 @@ begin
   if p_include_shared is not false then v_shared := '{}'; end if;
   select coalesce(array_agg(x.tenant_id order by x.tenant_id, x.tax_root), '{}'),
          coalesce(array_agg(x.tax_root order by x.tenant_id, x.tax_root), '{}') into v_excluded, v_spared
-  from (select distinct tenant_id, tax_root from public.legal_entities
-        where tax_root = any (v_shared) and tenant_id <> p_tenant) x;
+  from (select distinct le.tenant_id, le.tax_root from public.legal_entities le
+        where le.tax_root = any (v_shared) and le.tenant_id <> p_tenant
+          -- Só se poupa automaticamente titularidade conhecida e disjunta.
+          -- Dono compartilhado ou ausência de titulares mantém a conta sob revisão/bloqueio.
+          and cardinality(app.account_owners(p_tenant)) > 0
+          and cardinality(app.account_owners(le.tenant_id)) > 0
+          and not (app.account_owners(p_tenant) && app.account_owners(le.tenant_id))) x;
   insert into public.operation_blocks (tenant_id, unit_id, scope, legal_entity_id, tax_roots,
     excluded_roots, excluded_tenants, owner_ids, reason, created_by)
   values (p_tenant, p_unit, p_scope, case when p_scope = 'legal_entity' then v_entity end, v_roots,
     v_spared, v_excluded,
-    -- os do encerramento recém-gravado: atuais e os de forçados anteriores ainda valendo
-    (select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
-       and c.forced order by c.closed_at desc limit 1), p_reason, app.uid())
+    -- Congela titulares alcançados: preserva os do último forçado e inclui os proprietários atuais.
+    coalesce((select c.owner_ids from public.unit_closures c where c.tenant_id = p_tenant and c.unit_id = p_unit
+       and c.forced order by c.closed_at desc limit 1), '{}') || app.account_owners(p_tenant),
+    p_reason, app.uid())
   returning id into v_id;
   if p_scope = 'account' then perform app.mark_account_blocked(p_tenant, true); end if;
   perform app.audit(p_tenant, 'block_operations', 'operation_blocks', v_id::text, null,
