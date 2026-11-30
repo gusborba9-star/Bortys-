@@ -170,7 +170,7 @@ def test_closed_unit_accepts_wider_blocks_without_new_closure_or_retention(db, a
     before = db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
                       [t, unit])
     for scope in ["legal_entity", "account"]:
-        db.platform(SCOPED, [t, unit, scope], aal="aal2")
+        db.platform(SCOPED, [t, unit, scope])
     db.fails("22023", PLATFORM, SCOPED, [t, uid(999), "legal_entity"], aal="aal2")
     assert state(db, unit) == "closed"
     assert db.admin("select retain_until, closing_deadline from public.units where tenant_id = %s and id = %s",
@@ -568,6 +568,31 @@ def test_shared_tax_root_needs_an_explicit_decision(db, a, b, scope):
     db.run(b["owner"], NEW_UNIT, [b["tenant"], "x", entity, cnpj(root, "0006")])
     close(db, b, unit)
     db.run(b["owner"], REOPEN, [b["tenant"], unit])
+
+
+def test_shared_root_spares_only_accounts_with_disjoint_known_owners(db, a, b):
+    root, owner = a["tax_root"], a["owner"]
+    b_entity, _ = unit_of(db, b["owner"], b["tenant"], root, "0005")
+    same_owner_tenant = provision(db, "same-owner", owner, root)
+    same_owner_entity = str(db.admin(
+        "select id from public.legal_entities where tenant_id = %s and tax_root = %s",
+        [same_owner_tenant, root])[0][0])
+
+    force(db, a, "account", shared=False)
+    block = the_block(db, a["tenant"])
+    excluded_tenants, excluded_roots = db.admin(
+        "select excluded_tenants, excluded_roots from public.operation_blocks where id = %s",
+        [block])[0]
+    excluded_tenants = {str(x) for x in excluded_tenants}
+    assert b["tenant"] in excluded_tenants
+    assert same_owner_tenant not in excluded_tenants
+    assert root in excluded_roots
+
+    # Titularidade disjunta conhecida: a conta B permanece operando.
+    db.run(b["owner"], NEW_UNIT, [b["tenant"], "Nova B", b_entity, cnpj(root, "0011")])
+    # Mesmo titular: não ganha exceção apenas por compartilhar o CNPJ.
+    db.fails("55000", owner, NEW_UNIT,
+             [same_owner_tenant, "Nova C", same_owner_entity, cnpj(root, "0012")])
 
 
 @pytest.mark.parametrize("scope", ["legal_entity", "account"])
