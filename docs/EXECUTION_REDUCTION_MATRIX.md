@@ -147,7 +147,7 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 | Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
 | ADRs de organização, limites e ciclo de vida | Preservar | Não alterar invariantes comerciais/administrativas sem novo ADR |
 | PR #1, PR #2 e PR #4 | Aguardam autorização explícita de merge | Revisão integral da Onda 1 registrada; PR #2 depende da #1; PR #4 consolida a documentação sobre a base da #1 |
-| 583 testes PostgreSQL 17 e 280 sabotagens | Evidência da versão de referência na CI `auditoria` (run 46492489201) | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes; a integração das PRs deve preservar a evidência e reexecutar a suíte de CI |
+| 583 testes PostgreSQL 17 e 280 sabotagens | Evidência da versão de referência na CI `auditoria` (run 46525241461) | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes; a integração das PRs deve preservar a evidência e reexecutar a suíte de CI |
 
 **Atenção:** não existe aplicação executável nem operação em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A evidência atual combinada é 583/583 testes em PostgreSQL 17 e 280/280 sabotagens na CI `auditoria` (run 46525241461); a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão integral dos fluxos de referência foi concluída e registrada em `docs/onda-1/10-roteiro-de-revisao.md`. O financeiro não está homologado para operações reais.
 
