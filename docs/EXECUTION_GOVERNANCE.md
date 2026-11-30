@@ -40,6 +40,7 @@ Antes de codificar, o agente deve localizar e citar internamente:
 - seção do Blueprint que descreve a capacidade;
 - item/gate correspondente do Roadmap;
 - ADRs vigentes;
+- dores relacionadas na [inteligência de mercado](MARKET_INTELLIGENCE.md), ligando as relevantes a requisitos e testes;
 - contratos, tabelas, funções e testes existentes;
 - dependências e consumidores.
 

@@ -48,18 +48,20 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 
 ## Testes
 ```
-pip install pytest "psycopg[binary]" jsonschema
+pip install -r tools/requirements-test.txt
 tools/test_db.sh -c tests/pytest.ini
 ```
 Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um banco descartável e o remove ao final.
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46525915740](https://github.com/gusborba9-star/Bortys-/actions/runs/46525915740), commit de código `9f8dc10ee132edef00a7fe330a0b533eb82556e2`) executou **583/583 testes em PostgreSQL 17**, em dois shards (292 + 291), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
+A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46539547793](https://github.com/gusborba9-star/Bortys-/actions/runs/46539547793), commit de código `7024da0`) executou **590/590 testes em PostgreSQL 17**, em dois shards (295 + 295), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
 
-A auditoria automatizada da PR #2 contém **280 sabotagens efetivas**. No run 46525915740, os quatro shards detectaram 70 + 70 + 70 + 70 sabotagens, totalizando **280/280**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. Um mapeamento de detector foi corrigido após a execução, apontando para o teste que efetivamente identificou a mutação; não houve alteração de SQL ou teste funcional nesse ajuste. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
+A auditoria automatizada da PR #2 contém **290 sabotagens efetivas**. No run 46539547793, os quatro shards detectaram 73 + 73 + 72 + 72 sabotagens, totalizando **290/290**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
 
 ## Falhas encontradas no próprio modelo e corrigidas
+
+**2026-11-30 — bloqueio sobre unidade já encerrada sem memória.** A decisão não guardava data nem proprietários: um autônomo com a conta passada a outra pessoa recebia conta nova, um mesmo CNPJ liberado antes não era alcançado e proprietários de um ciclo já terminado voltavam a ser bloqueados. Reproduzido por sete casos de teste, corrigido com o registro `closed_unit_blocks` e coberto por dez sabotagens.
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
 2. Gatilhos privilegiados podiam revelar a situação de registros de outra empresa.
 3. Total do orçamento em rascunho podia ser sobrescrito pelo cliente.
@@ -93,7 +95,7 @@ A auditoria automatizada da PR #2 contém **280 sabotagens efetivas**. No run 46
 Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
 
 ## Limites conhecidos
-- A versão atual foi validada em CI com PostgreSQL 17 (583/583 testes e 280/280 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
+- A versão atual foi validada em CI com PostgreSQL 17 (590/590 testes e 290/290 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
 - Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
@@ -112,7 +114,7 @@ Na branch de consolidação, o repositório contém:
 
 Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
 
-A validação final da referência foi executada na CI com PostgreSQL 17: 583/583 testes aprovados e 280/280 sabotagens detectadas (run 46525915740). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
+A validação final da referência foi executada na CI com PostgreSQL 17: 590/590 testes aprovados e 290/290 sabotagens detectadas (run 46539547793). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
 
 
 ## Status de fechamento da Onda 1 — 2026-11-30
@@ -120,9 +122,9 @@ A validação final da referência foi executada na CI com PostgreSQL 17: 583/58
 ### Concluído e validado
 - Três decisões do ADR-0009 aprovadas e implementadas no SQL de referência e nos contratos.
 - Testes de regressão para CNPJ compartilhado, consumo da liberação e bloqueio pós-encerramento.
-- CI PostgreSQL 17: **583/583 testes aprovados**.
-- Auditoria adversarial: **280/280 sabotagens detectadas**; quatro shards de 70/70 e agregador aprovado.
-- PR #4 sincronizada com a ponta da PR #1; diff documental final de 18 arquivos e branch reportada como mergeável.
+- CI PostgreSQL 17: **590/590 testes aprovados**.
+- Auditoria adversarial: **290/290 sabotagens detectadas**; quatro shards (73, 73, 72 e 72) e agregador aprovado.
+- PR #4 sincronizada com a ponta da PR #1; branch reportada como mergeável.
 
 ### Pendente para concluir a integração da Onda 1
 - Merge explícito das PRs #1 (modelo e testes), #2 (CI/auditoria) e #4 (documentação consolidada). As três permanecem abertas; nenhuma foi mesclada nesta atualização.

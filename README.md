@@ -24,7 +24,7 @@ This repository contains the product direction, roadmap, Wave 1 definitions and 
 Run the model tests (PostgreSQL 17 is the CI target):
 
 ```
-pip install pytest "psycopg[binary]" jsonschema
+pip install -r tools/requirements-test.txt
 tools/test_db.sh -c tests/pytest.ini
 ```
 

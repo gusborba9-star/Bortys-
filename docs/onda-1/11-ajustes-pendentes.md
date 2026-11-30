@@ -1,7 +1,7 @@
 # Ajustes pendentes
 
 - **Data:** 2026-11-30
-- **Status:** registro aberto; nada aqui foi corrigido ainda
+- **Status:** itens de antes do merge corrigidos em 2026-11-30; seguem os cuidados do merge e os itens com etapa de destino
 - **Autoridade superior:** Blueprint, Roadmap, ADRs vigentes e [governança de execução](../EXECUTION_GOVERNANCE.md)
 - **Base conferida:** resultado combinado das PRs #1 (`164a976`), #2 (`9f8dc10`) e #4 (`5f2a00d`)
 - **Método:** leitura de código e documentos e simulação local do merge; sem rodar testes
@@ -10,15 +10,12 @@ Quando um item for resolvido, marcar com o commit e a evidência.
 
 ## 1. Corrigir antes do merge
 
-- [ ] **A1 — Bloqueio só da unidade aplicado a unidade já encerrada protege menos que o encerramento forçado.** Visto pela leitura do SQL; ainda não reproduzido em teste. O caminho de unidade encerrada em `platform_close_unit` não cria registro de encerramento forçado nem de bloqueio quando o alcance é `unit`, e duas proteções dependem desse registro:
-  - autônomo: `platform_provision_tenant` confere os titulares atuais e os de encerramentos forçados; trocado o proprietário, o antigo pode receber conta nova;
-  - mesmo CNPJ: `app.guard_unit_blocks` só alcança um cadastro liberado antes se houver encerramento forçado posterior à liberação, o que contraria o [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).
-  - Pronto quando: os dois casos tiverem teste que falhe antes e passe depois, sabotagem na auditoria e CI aprovada.
-- [ ] **A2 — Arquivo solto na `main`.** `tools/audit/mutations.py` entrou por commit direto (`83fa64d`) e a reversão (`4dca5bc`) não o removeu. Causa conflito na PR #2. Removê-lo deixa a `main` com o mesmo conteúdo de `3d62bc3`; com isso a simulação de #1, #2 e #4 passou sem conflito.
-- [ ] **A3 — Roadmap contraditório.** O topo diz que as três decisões do ADR-0009 foram implementadas; abaixo há um item aberto (“alinhar SQL de referência…”) e três marcados com “implementação SQL/testes pendente”. Ajustar depois de A1.
-- [ ] **A4 — ADR-0009 desatualizado.** Ainda registra como “diferença conhecida” que o modelo não permite bloquear unidade já encerrada.
-- [ ] **A5 — Instruções de teste incompletas.** `README.md`, `docs/onda-1/README.md` e `10-roteiro-de-revisao.md` mandam instalar três pacotes soltos. Seguindo isso, o teste da data do envelope de evento falha. Usar `pip install -r tools/requirements-test.txt` (arquivo que chega com a PR #2).
-- [ ] **A6 — Matriz de execução incorreta.** Afirma que as três branches estão sem conflito; vale entre elas, não contra a `main` enquanto A2 existir.
+- [x] **A1 — Bloqueio sobre unidade já encerrada protegia menos que o encerramento forçado.** Reproduzido por sete casos de teste (um deles do registro novo), que falhavam antes; um terceiro efeito apareceu na reprodução: proprietários de um ciclo já terminado voltavam a ser bloqueados. Corrigido em `0e8bdd9` com o registro `closed_unit_blocks`; dez sabotagens novas; CI [46539547793](https://github.com/gusborba9-star/Bortys-/actions/runs/46539547793).
+- [x] **A2 — Arquivo solto na `main`.** Removido pela própria PR #1 (`0cfedc3`), sem commit direto na `main`.
+- [x] **A3 — Roadmap contraditório.** Itens do ADR-0009 alinhados.
+- [x] **A4 — ADR-0009 desatualizado.** Estado e regra do bloqueio em unidade encerrada atualizados.
+- [x] **A5 — Instruções de teste incompletas.** Passam a usar `tools/requirements-test.txt` (arquivo que chega com a PR #2).
+- [x] **A6 — Matriz de execução.** Texto sobre conflitos corrigido.
 
 ## 2. Cuidados durante o merge
 
@@ -33,8 +30,8 @@ Quando um item for resolvido, marcar com o commit e a evidência.
 |---|---|---|
 | F1 | A consulta de módulos libera quem não é `authenticated` nem `anon`. Trocar a lista de bloqueados por uma lista explícita de permitidos. | Onda 2, antes de expor a API |
 | F2 | `messages` não distingue resposta da Assistant de resposta humana e não registra fonte nem modelo. Afeta créditos e auditoria. | Onda 5, antes da Assistant |
-| F3 | Roadmap §16 (setor público) ainda traz entrevistas como primeira tarefa de descoberta. Alinhar à política de evidência (dados públicos primeiro; entrevistas para lacunas), mantendo o que a regulação exigir. | Junto de A3 |
-| F4 | Incluir no início de cada fatia a consulta à [inteligência de mercado](../MARKET_INTELLIGENCE.md), ligando as dores encontradas a requisitos e testes. | Abertura da Onda 2 |
-| F5 | Valores comerciais antigos seguem na branch `docs/roadmap-em-ondas` e no histórico do Git. Apagar a branch ou reescrever o histórico depende de decisão do responsável. | Decisão do responsável |
+| F5 | Valores comerciais antigos: decidido em 2026-11-30 não reescrever o histórico; apagar a branch `docs/roadmap-em-ondas` depois do merge; tratar os valores como já expostos; antes de tornar o repositório público ou dar acesso a terceiros, migrar para um repositório sem o histórico antigo. | Depois do merge |
+
+F3 (descoberta do setor público no Roadmap §16) e F4 (inteligência de mercado no início de cada fatia) foram concluídos em 2026-11-30.
 
 Pendências já registradas em outros documentos (validação no Supabase, revisão independente de segurança e adjudicação de CNPJ compartilhado) não são repetidas aqui.

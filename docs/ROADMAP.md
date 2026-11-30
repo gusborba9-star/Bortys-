@@ -3,7 +3,7 @@
 **Data:** 2026-11-30  
 **Status:** backlog completo vigente — sequência de execução governada por ADR-0011
 
-> **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 583/583 testes PostgreSQL 17 e 280/280 sabotagens na CI `auditoria` (run 46525915740); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
+> **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 590/590 testes PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46539547793); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
 
@@ -413,10 +413,10 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
 - [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
 - [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
-- [ ] alinhar SQL de referência, contratos e testes às três decisões fechadas do ADR-0009 (CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada); gate obrigatório antes da aplicação consumir esses fluxos;
-- [x] permitir bloqueio administrativo sobre unidade já encerrada, sem reabertura, sem reiniciar retenção e com efeito sobre tentativas futuras de reativação (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
-- [x] tratar CNPJ compartilhado entre contas como conflito de titularidade que exige decisão explícita e auditada, sem bloqueio silencioso de terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
-- [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementação SQL/testes pendente na correção final da Onda 1);
+- [x] alinhar SQL de referência, contratos e testes às três decisões fechadas do ADR-0009 (CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada); evidências no [índice da Onda 1](onda-1/README.md);
+- [x] permitir bloqueio administrativo sobre unidade já encerrada, sem reabertura, sem reiniciar retenção e com efeito sobre tentativas futuras de reativação (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
+- [x] tratar CNPJ compartilhado entre contas como conflito de titularidade que exige decisão explícita e auditada, sem bloqueio silencioso de terceiro (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
+- [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
 - [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
@@ -493,7 +493,7 @@ Entregas:
 A Bortys poderá apoiar programas como cessação do tabagismo, diabetes, hipertensão, saúde mental, nutrição e grupos de acompanhamento, organizando convites, vínculos, check-ins, solicitações, ausências, retornos e filas de trabalho para equipes. Não substituirá prontuários oficiais, sistemas do SUS, protocolos, regulação ou decisões clínicas.
 
 ### Descoberta e validação
-- [ ] entrevistar gestores públicos, equipes de UBS, profissionais e cidadãos;
+- [ ] levantar a evidência pública sobre as dores de gestores, equipes de UBS, profissionais e cidadãos e entrevistá-los nas lacunas que ela não responder, mantendo as consultas que a regulação ou o órgão exigir;
 - [ ] mapear fluxos reais de programas e pontos de abandono;
 - [ ] quantificar faltas, perda de seguimento, retrabalho e tempo de busca ativa;
 - [ ] identificar sistemas oficiais e padrões de interoperabilidade aplicáveis;
