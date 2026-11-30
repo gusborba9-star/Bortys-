@@ -38,7 +38,7 @@ Registre cada achado com o cenário que o reproduz.
 
 **Escopo revisado:** contratos de estado e eventos, ADR-0008/0009, regras operacionais, funções SQL de ciclo de vida, encerramento normal/forçado, bloqueios, ocupação e limites, operações financeiras permitidas após encerramento, idempotência, outbox/inbox e fronteiras de integração. A revisão cruzou especificação, implementação SQL, testes existentes e evidências de CI.
 
-**Método:** revisão de fluxo e invariantes, sem repetir a suíte completa nem a bateria de mutações. Os resultados existentes foram usados como evidência: workflow `auditoria`, run **46492489201**, commit `041c0234b0c136d929126bb01e385f6c70f96e23`, PostgreSQL 17 com **578/578 testes aprovados** e **277/277 sabotagens detectadas**.
+**Método:** revisão de fluxo e invariantes, sem repetir a suíte completa nem a bateria de mutações durante a revisão de leitura. Após as correções finais do ADR-0009, a validação automatizada foi repetida no workflow `auditoria`, run [46525241461](https://github.com/gusborba9-star/Bortys-/actions/runs/46525241461), com PostgreSQL 17: **583/583 testes aprovados** e **280/280 sabotagens detectadas**.
 
 ### Resultado por área
 
