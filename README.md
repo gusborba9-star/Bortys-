@@ -22,12 +22,18 @@ pip install pytest "psycopg[binary]" jsonschema
 tools/test_db.sh -c tests/pytest.ini
 ```
 
+## Current execution direction
+
+The approved product scope is the complete scope described by docs/BLUEPRINT.md and docs/ROADMAP.md. External pilots begin only after planned capabilities have been implemented, integrated, tested, security-reviewed and internally homologated. Modules may remain unavailable to tenants until their release gates and entitlements allow activation. The pilot cohort is 1–2 companies across two distinct niches.
+
+Execution rules: docs/EXECUTION_GOVERNANCE.md. Monetization source of truth: Blueprint sections 11, 25, 29 and 44; proposed prices and allowances remain hypotheses until validated.
+
 ## Working principles
 
 - Shared core, configurable by business and segment.
 - Secure tenant isolation from the first implementation.
 - Configuration before customer-specific forks.
-- Build a narrow operational MVP before expanding the ecosystem.
+- Build the complete approved Blueprint/Roadmap scope before external pilots; release capabilities progressively through governed module lifecycle and admin entitlements.
 - Validate with real businesses and measurable outcomes.
 - Treat security, privacy, auditability and reliability as product requirements.
 
