@@ -117,7 +117,7 @@ O agente deve:
 | `onda-1/07-escopo-mvp.md` | Vigente como referência técnica | Fluxos do núcleo; não limita o escopo completo |
 | `onda-1/08-antecipacoes-do-modelo.md` | Vigente como análise de referência | Classificação do modelo para ondas futuras; não autoriza excluir capacidades |
 | `onda-1/09-validacao-supabase.md` | Evidência versionada | Registra ambientes, versões e resultados; não generalizar validação antiga |
-| `onda-1/10-roteiro-de-revisao.md` | Revisão técnica do modelo concluída; homologação de aplicação pendente | Achados corrigidos, evidência CI e limites remanescentes documentados |
+| `onda-1/10-roteiro-de-revisao.md` | Revisão direcionada de segurança concluída; checklist integral pendente | Achados corrigidos e evidência CI; fluxos de ciclo de vida/financeiro ainda requerem revisão integral |
 | `COMPETITIVE_AUDIT.md` | Evidência de mercado | Pesquisa e oportunidades; não altera arquitetura ou escopo sem ADR |
 
 ### Metadados mínimos para novas revisões
