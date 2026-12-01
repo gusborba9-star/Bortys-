@@ -20,6 +20,21 @@ Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e
 
 `20261201000003` (raiz de CNPJ compartilhada), aplicada pela integração com o GitHub: três migrações registradas; estrutura idêntica à instalação local nos 11 grupos conferidos; 191 ataques numa transação desfeita, 0 falhas; nada gravado (0 usuários, empresas, vínculos, lançamentos e exceções; só os 11 eventos de auditoria da carga de referência). `block_exceptions` sem acesso direto. Avisos de segurança: apenas os intencionais (RLS sem política em 8 tabelas internas; 50 funções privilegiadas para usuário autenticado). Desempenho: só índices ainda sem uso.
 
+## Quarta migração: convites (2026-12-01)
+
+`20261201000004` (convite por e-mail), aplicada pela integração com o GitHub no merge do PR #17 (`1da3898`).
+
+| Verificação | Resultado |
+|---|---|
+| Migrações registradas | quatro |
+| Estrutura contra a instalação local | idêntica nos 11 grupos: 53 tabelas, 391 colunas, 270 restrições, 138 índices, 171 funções, 156 gatilhos, 66 políticas, concessões e dados de referência |
+| Ataques aos convites numa transação desfeita, no PostgreSQL 17.12 do projeto | 31 verificações, 0 falhas |
+| Nada gravado | 0 usuários, empresas, vínculos, convites e equipe da plataforma; só os 11 eventos de auditoria da carga de referência |
+| Avisos de segurança | nenhum erro; intencionais: RLS sem política em 9 tabelas internas e 54 funções privilegiadas para usuário autenticado |
+| Avisos de desempenho | só índices ainda sem uso |
+
+O bloco anterior de 191 ataques foi ampliado para 222 e aprovado na instalação local; no projeto, desta vez, rodou só a parte dos convites. Os convites usam e-mail simulado em `request.jwt.claims`: o login real com convite é exercitado na CI, contra um Supabase descartável.
+
 ## Validação anterior (2026-11-29)
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.

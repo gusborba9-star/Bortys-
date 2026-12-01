@@ -6,10 +6,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 import pytest
 
 from conftest import running_app
+from stub import totp
 
 COOKIE = "__Host-bortys-auth"
 REFUSED = "E-mail ou senha inválidos."
@@ -71,7 +73,7 @@ def forged_claims(user_id):
 # ───────── portas fechadas ─────────
 
 @pytest.mark.parametrize("path", ["/", "/qualquer", "/api/segredo", "/login/extra", "/%2e%2e/login-falso",
-                                  "/favicon.icox", "/login.json"])
+                                  "/favicon.icox", "/login.json", "/convite/x", "/convite.json", "/empresas"])
 def test_everything_but_login_is_closed_by_default(app, path):
     status, headers, body = fetch(app + path)
     # nem "não existe" sai para quem não entrou: tudo leva à porta
@@ -102,7 +104,7 @@ def test_rsc_and_prefetch_requests_are_closed_too(app):
 
 def test_security_headers_and_no_cache(app):
     nonces = set()
-    for path in ["/login", "/login", "/"]:
+    for path in ["/login", "/login", "/", "/convite"]:
         _, headers, body = fetch(app + path)
         policy = headers["content-security-policy"]
         for part in ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'",
@@ -121,7 +123,7 @@ def test_security_headers_and_no_cache(app):
         assert "max-age=63072000" in headers["strict-transport-security"]
         assert headers["x-powered-by"] is None
         assert headers["access-control-allow-origin"] is None
-    assert len(nonces) == 3, "o nonce se repetiu"
+    assert len(nonces) == 4, "o nonce se repetiu"
 
 
 def test_client_supplied_policy_and_nonce_are_ignored(app):
@@ -264,10 +266,30 @@ def test_login_only_runs_at_its_own_address(browser, app, world, scripts):
     # controle: no endereço certo, entra
     _, answer, _ = fetch(app + "/login", headers, body)
     assert COOKIE in str(answer.get_all("set-cookie"))
-    for path in ["/", "/qualquer", "/LOGIN", "/%6cogin", "/login.rsc", "/favicon.ico", "/_next/image",
+    for path in ["/", "/convite", "/qualquer", "/LOGIN", "/%6cogin", "/login.rsc", "/favicon.ico", "/_next/image",
                  "/_next/static/x", "/_next/static/chunks/x.js", "/_next/data/x/login.json"]:
         status, answer, _ = fetch(app + path, headers, body)
         assert COOKIE not in str(answer.get_all("set-cookie")), (path, status)
+
+
+def test_signed_in_cannot_try_passwords_through_another_address(browser, app, world):
+    """Quem já tem conta não contorna o limite testando senhas num caminho que ele não olha."""
+    context = browser.new_context(base_url=app)
+    headers, body = captured_login(context.new_page(), world)
+    context.close()
+    wrong = body.replace(world["password"].encode(), b"senha-errada-qualquer")
+    assert wrong != body
+    other = browser.new_context(base_url=app)
+    page = other.new_page()
+    signed_in(page, world, "dono-b")
+    headers.update(origin=app, cookie="; ".join(f"{c['name']}={c['value']}" for c in other.cookies()))
+    other.close()
+    # controle: em /login o envio é processado e a senha certa se distingue da errada
+    assert fetch(app + "/login", headers, body)[1].get("x-action-redirect")
+    for path in ["/", "/convite"]:
+        for sent in (body, wrong):
+            _, answer, _ = fetch(app + path, headers, sent)
+            assert not answer.get("x-action-redirect") and COOKIE not in str(answer.get_all("set-cookie")), path
 
 
 def test_posts_without_session_stop_at_the_door(app):
@@ -477,17 +499,6 @@ def test_unavailable_auth_server_closes_the_door(world, browser, stub_only):
 
 # ───────── só contra o Supabase de verdade ─────────
 
-def totp(secret, moment=None):
-    import hashlib
-    import hmac
-    import struct
-    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    counter = struct.pack(">Q", int((moment or time.time()) // 30))
-    digest = hmac.new(key, counter, hashlib.sha1).digest()
-    offset = digest[-1] & 15
-    return f"{(struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000:06d}"
-
-
 def test_second_factor_reaches_the_database(real_only, world):
     backend = real_only
     token = access_token(backend, world, "plataforma")
@@ -505,6 +516,30 @@ def test_second_factor_reaches_the_database(real_only, world):
     assert claims_of(upgraded["access_token"])["aal"] == "aal2"
     status, body = backend.api(rpc, {}, token=upgraded["access_token"])
     assert status == 200, body
+
+
+def test_password_alone_cannot_replace_or_remove_the_second_factor(real_only, world):
+    """Quem só tem a senha de quem já ativou o segundo fator não troca nem retira o fator."""
+    backend = real_only
+    email = f"fator-{uuid.uuid4().hex[:10]}@exemplo.test"
+    backend.create_user(email)
+    world["people"][email] = email
+    token = access_token(backend, world, email)
+    _, factor = backend.api("/auth/v1/factors", {"factor_type": "totp", "friendly_name": "primeiro"}, token=token)
+    _, challenge = backend.api(f"/auth/v1/factors/{factor['id']}/challenge", {}, token=token)
+    status, upgraded = backend.api(f"/auth/v1/factors/{factor['id']}/verify",
+                                   {"challenge_id": challenge["id"], "code": totp(factor["totp"]["secret"])},
+                                   token=token)
+    assert status == 200, upgraded
+    thief = access_token(backend, world, email)
+    assert claims_of(thief)["aal"] == "aal1"
+    status, body = backend.api("/auth/v1/factors", {"factor_type": "totp", "friendly_name": "do-intruso"},
+                               token=thief)
+    assert status in (400, 401, 403, 422), (status, body)
+    status, body = backend.api(f"/auth/v1/factors/{factor['id']}", token=thief, method="DELETE")
+    assert status in (400, 401, 403, 422), (status, body)
+    _, user = backend.api("/auth/v1/user", token=thief)
+    assert [(f["id"], f["status"]) for f in user["factors"]] == [(factor["id"], "verified")]
 
 
 def test_public_sign_up_and_anonymous_sign_in_are_off(real_only):

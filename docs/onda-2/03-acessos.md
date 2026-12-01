@@ -2,15 +2,16 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** o fluxo ponta a ponta passa com dois tenants.
-- **Situação:** convite no banco testado. Faltam as telas, o fluxo ponta a ponta no app e o segundo fator da plataforma.
+- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; telas de papéis e do segundo fator testadas localmente. As telas aguardam a CI e o merge; o segundo fator ainda não foi conferido contra o servidor de autenticação real.
 
 ## Partes, na ordem
 
 | Parte | Entrega | Estado |
 |---|---|---|
-| 5a-banco | convite por e-mail com link de uso único | testado (abaixo) |
-| 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | pendente |
-| 5b | segundo fator para a equipe da plataforma | pendente |
+| 5a-banco | convite por e-mail com link de uso único | testado e conferido no banco do projeto |
+| 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | testado (abaixo) |
+| 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | testado localmente |
+| 5b | segundo fator para a equipe da plataforma | testado localmente; falta o Supabase real |
 
 ## Como o convite funciona
 
@@ -18,6 +19,51 @@
 2. O banco cria um vínculo pendente, sem pessoa. Ele ocupa vaga ([ADR-0008](../onda-1/adr/ADR-0008-hierarquia-e-limites.md)) e não dá acesso.
 3. O código do convite aparece uma única vez; o banco guarda só o resumo dele.
 4. Vira acesso só quando a pessoa, com o código **e** logada com aquele e-mail, aceita ([ADR-0003](../onda-1/adr/ADR-0003-multiempresa-e-autorizacao.md)).
+
+## Telas
+
+| Endereço | Quem | O que faz |
+|---|---|---|
+| `/empresas/<conta>/acessos` | quem administra acessos | convida, mostra o link uma única vez, lista, suspende, reativa, cancela e revoga (revogar pede um segundo toque). Ninguém muda o próprio acesso por ali |
+| `/empresas/<conta>/acessos/papeis` | quem administra acessos | cria papel com nome e permissões e edita os que não são o de proprietário. Em `/acessos`, dá e retira papel de quem já tem acesso, na conta toda ou numa unidade |
+| `/seguranca` | equipe da Bortys; para o resto não existe | ativa o aplicativo autenticador e confirma o código da sessão |
+| `/convite` | aberta para leitura | recebe o código, pede o login com o e-mail convidado, mostra empresa e papel e aceita |
+
+O código vai no link depois do `#`, parte que o navegador não envia a servidor nenhum: não aparece em endereço registrado. A tela o tira da barra, guarda só naquela aba para sobreviver ao login e apaga depois do aceite. Sem JavaScript, a pessoa cola o link.
+
+`/convite` é o segundo caminho aberto, e só para leitura: envio sem sessão para na porta.
+
+## Papéis
+
+Quem decide o que cada um pode conceder é o banco (`save_role`, `assign_role`, `unassign_role`, já existentes): só se concede o que se tem, só se altera papel de quem não passa do próprio alcance, o papel de proprietário não muda e a conta nunca fica sem proprietário. Nenhuma migração nova. O app acrescenta:
+
+- a chave de um papel novo é sorteada no servidor, porque `save_role` atualiza o papel que tiver a chave recebida: "criar" não sobrescreve outro;
+- nomes que se leem iguais (caixa, acento, largura) são recusados, assim como caracteres invisíveis, para ninguém imitar "Proprietário". A conferência é do app: dois envios no mesmo instante poderiam passar, e o resultado é só um nome repetido;
+- as permissões são lidas em partes até o fim: salvar com a lista cortada apagaria o que ficou de fora;
+- convite pendente não troca de papel pela tela: cancela-se e convida-se de novo;
+- apagar papel ainda não existe; um papel sem uso pode ficar sem permissão alguma.
+
+## Segundo fator da plataforma
+
+As operações da plataforma já exigiam segundo fator no banco (`app.require_platform`). Agora há tela para ativá-lo e confirmá-lo. A migração `20261201000005` acrescenta só `my_platform_role()`, que conta à pessoa o papel dela mesma.
+
+| Tentativa | Resultado |
+|---|---|
+| Quem não é da equipe, ou está inativo, abrir a tela ou repetir os envios | não existe; nenhum fator criado |
+| Só com a senha, acrescentar ou trocar o fator de quem já tem | a tela não oferece e recusa o envio repetido; a recusa do servidor de autenticação está num teste que só roda contra o Supabase real |
+| Enviar o código por outro endereço, fora do alcance do limite por caminho | não conta |
+| Cadastro largado no meio | a chave anterior é apagada ao gerar outra |
+| Chave secreta | aparece uma vez, nunca no endereço |
+
+Limites:
+- **Quem tiver a senha de alguém da equipe que ainda não ativou o fator pode ativar o seu.** Ao dar o papel, a pessoa ativa na hora. O papel continua sendo concedido pelo responsável direto no banco.
+- Aparelho perdido: o fator é removido no painel do Supabase.
+- Proprietários e gestores de empresas também são perfis privilegiados (Blueprint §9) e **ainda não têm segundo fator**; falta decidir a exigência no banco para esses papéis.
+- O limite de tentativas de código é o do Supabase, por endereço do servidor do app, compartilhado.
+
+## Falha encontrada e corrigida: senha testada por outro endereço
+
+Quem já tinha sessão podia enviar o formulário de entrada a outro caminho; o Next repassa o envio a `/login`, e a resposta mostrava se a senha estava certa. O limite de tentativas previsto na hospedagem olha o caminho do pedido e não veria isso. O envio repassado agora é recusado (`test_signed_in_cannot_try_passwords_through_another_address`).
 
 ## Ataques cobertos por teste
 
@@ -36,6 +82,21 @@
 
 Quem volta depois de revogado recebe só o que o convite novo dá.
 
+Pelas telas:
+
+| Tentativa | Resultado |
+|---|---|
+| Reenviar o formulário de convidar ou de revogar sem sessão, como outra empresa, como o próprio alvo, por outro caminho ou de outro site | nada muda |
+| Abrir os acessos de conta alheia, inexistente ou com identificador malformado | mesma resposta, 404 |
+| Membro sem poder abrir a tela | não vê pessoas nem formulário |
+| Quem administra duas contas | cada tela lista só a sua |
+| Texto vindo do endereço ou do nome de um papel | nunca vira marcação |
+| Chamar as funções de acesso só com a chave pública | recusado |
+| Gerente limitado criar, editar, dar ou retirar papel acima do próprio alcance | nada muda |
+| Trocar no formulário o identificador por um papel, pessoa, unidade ou atribuição de outra empresa | nada muda nas duas |
+| Editar o papel de proprietário trocando o campo escondido | recusado |
+| Reenviar os formulários de papel sem sessão, como quem não pode, por outro caminho ou de outro site | nada muda |
+
 ## Limites conhecidos
 
 - A Bortys não envia o convite: quem convida copia o link. Envio automático e criação de conta pela própria pessoa pedem um provedor de e-mail; decidir antes dos pilotos.
@@ -45,5 +106,9 @@ Quem volta depois de revogado recebe só o que o convite novo dá.
 
 ## Provas
 
-- Banco local (PostgreSQL 16): 823 testes aprovados; 36 proteções novas retiradas uma a uma, todas detectadas.
-- CI no PostgreSQL 17 e conferência no banco do projeto: a registrar depois do merge.
+- Banco (PR #17): 823 testes locais; CI aprovada no PostgreSQL 17, com a auditoria completa das proteções; [conferência no banco do projeto](../onda-1/09-validacao-supabase.md).
+- App, local: 75 testes unitários; navegador contra o app compilado, 78 aprovados e 3 pulados (só valem no Supabase real); 44 de 44 proteções retiradas detectadas.
+- Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 55 de 55 proteções do app retiradas e detectadas.
+- Segundo fator, local: banco, 828 testes (PostgreSQL 16) e 3 de 3 proteções novas detectadas; 110 testes unitários; navegador, 108 aprovados e 4 pulados; 9 de 9 proteções novas detectadas. O servidor de autenticação é o substituto local.
+- PR #18 (telas de convite): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados; Gitleaks reprovado por alarme falso num código de convite sintético de um teste. Sem exceção criada: o responsável apagou o ramo em 2026-12-01 e o trabalho foi reenviado num ramo novo, com o valor corrigido. Desde então o Gitleaks roda também localmente antes de cada envio.
+- CI das três partes juntas: a registrar. A migração `20261201000005` só entra no banco do projeto depois do merge.

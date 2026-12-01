@@ -30,7 +30,8 @@ begin
         'cancel_approved_quote', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',
         'post_closure_register_payment', 'post_closure_settle_payment', 'post_closure_link_payment', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event',
-        'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory')
+        'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
+        'my_platform_role')
   loop
     execute format('drop function %s', f.sig);
   end loop;

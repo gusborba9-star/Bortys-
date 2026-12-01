@@ -4,9 +4,15 @@ Imita só o que o app usa da autenticação e da API de dados. A parte do banco 
 do projeto, o papel `authenticated` e a RLS. Na automação os mesmos testes rodam contra o
 Supabase de verdade; este arquivo não prova nada sobre o servidor de autenticação.
 """
+import base64
+import contextlib
+import datetime
+import hashlib
+import hmac
 import json
 import re
 import secrets
+import struct
 import threading
 import time
 import urllib.parse
@@ -20,8 +26,20 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"memberships", "tenants", "units"}
+TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions"}
+FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
+             "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role"}
 NAME = re.compile(r"^[a-z_]+$")
+MAX_ROWS = 1000
+
+
+def totp(secret, moment=None):
+    """O código de um aplicativo autenticador (RFC 6238)."""
+    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
+    counter = struct.pack(">Q", int((moment or time.time()) // 30))
+    digest = hmac.new(key, counter, hashlib.sha1).digest()
+    offset = digest[-1] & 15
+    return f"{(struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000:06d}"
 
 
 class Stub:
@@ -37,6 +55,8 @@ class Stub:
         self.lifetime = 3600
         self.throttle = False
         self.requests = []
+        self.factors = {}    # factor_id -> fator do segundo fator
+        self.confirmed = set()  # sessões que passaram pelo segundo fator
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -48,6 +68,9 @@ class Stub:
 
             def do_POST(self):
                 stub.handle(self, "POST")
+
+            def do_DELETE(self):
+                stub.handle(self, "DELETE")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -66,14 +89,17 @@ class Stub:
     def public_user(self, user):
         return {"id": user["id"], "email": user["email"], "aud": "authenticated", "role": "authenticated",
                 "is_anonymous": user["is_anonymous"], "app_metadata": {}, "user_metadata": {},
-                "created_at": "2026-01-01T00:00:00Z"}
+                "created_at": "2026-01-01T00:00:00Z",
+                "factors": [{"id": key, "factor_type": "totp", "status": f["status"], "friendly_name": f["name"],
+                             "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z"}
+                            for key, f in list(self.factors.items()) if f["user"] == user["id"]]}
 
     def issue(self, user, session_id=None, lifetime=None):
         session_id = session_id or str(uuid.uuid4())
         self.sessions[session_id] = user["id"]
         expires = int(time.time()) + (self.lifetime if lifetime is None else lifetime)
         claims = {"sub": user["id"], "email": user["email"], "role": "authenticated", "aud": "authenticated",
-                  "aal": "aal1", "session_id": session_id, "is_anonymous": user["is_anonymous"], "exp": expires,
+                  "aal": "aal2" if session_id in self.confirmed else "aal1", "session_id": session_id, "is_anonymous": user["is_anonymous"], "exp": expires,
                   "iat": int(time.time()), "jti": secrets.token_hex(8)}
         token = secrets.token_urlsafe(24)
         self.refresh[token] = session_id
@@ -130,6 +156,13 @@ class Stub:
                 del self.sessions[session_id]
             self.refresh = {t: s for t, s in self.refresh.items() if s not in ended}
             return self.reply(request, 204, None)
+        if url.path.startswith("/auth/v1/factors"):
+            claims = self.claims(bearer)
+            if not claims or claims["session_id"] not in self.sessions:
+                return self.reply(request, 403, {"code": 403, "error_code": "session_not_found", "msg": "no session"})
+            return self.factor(request, method, url.path.removeprefix("/auth/v1/factors").strip("/"), body, claims)
+        if url.path.startswith("/rest/v1/rpc/") and method == "POST":
+            return self.rpc(request, url.path.removeprefix("/rest/v1/rpc/"), body, bearer)
         if url.path.startswith("/rest/v1/"):
             return self.rest(request, url.path.removeprefix("/rest/v1/"), query, bearer)
         return self.reply(request, 404, {"message": "not found"})
@@ -150,6 +183,55 @@ class Stub:
             return self.reply(request, 200, self.issue(self.user_by_id(self.sessions[session_id]), session_id, 3600))
         return self.reply(request, 400, {"msg": "unsupported grant"})
 
+    # ───────── segundo fator: as mesmas recusas do servidor de autenticação ─────────
+    def factor(self, request, method, path, body, claims):
+        def refuse(status, code):
+            return self.reply(request, status, {"code": status, "error_code": code, "msg": code})
+
+        user, aal2 = claims["sub"], claims["aal"] == "aal2"
+        mine = {key: f for key, f in self.factors.items() if f["user"] == user}
+        verified = [f for f in mine.values() if f["status"] == "verified"]
+        if method == "POST" and not path:
+            if verified and not aal2:
+                return refuse(403, "insufficient_aal")
+            if any(f["name"] == body.get("friendly_name") for f in mine.values()):
+                return refuse(422, "mfa_factor_name_conflict")
+            key = str(uuid.uuid4())
+            secret = base64.b32encode(secrets.token_bytes(20)).decode().rstrip("=")
+            self.factors[key] = {"user": user, "status": "unverified", "secret": secret,
+                                 "name": body.get("friendly_name"), "challenges": set()}
+            uri = f"otpauth://totp/Bortys:teste?secret={secret}&issuer=Bortys"
+            return self.reply(request, 200, {
+                "id": key, "type": "totp", "factor_type": "totp", "friendly_name": body.get("friendly_name"),
+                "totp": {"qr_code": '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+                         "secret": secret, "uri": uri}})
+        key, _, action = path.partition("/")
+        if key not in mine:
+            return refuse(404, "mfa_factor_not_found")
+        found = mine[key]
+        if method == "DELETE" and not action:
+            if found["status"] == "verified" and not aal2:
+                return refuse(422, "insufficient_aal")
+            del self.factors[key]
+            return self.reply(request, 200, {"id": key})
+        if method == "POST" and action == "challenge":
+            challenge = str(uuid.uuid4())
+            found["challenges"].add(challenge)
+            return self.reply(request, 200, {"id": challenge, "type": "totp", "expires_at": int(time.time()) + 300})
+        if method == "POST" and action == "verify":
+            if self.throttle:
+                return refuse(429, "over_request_rate_limit")
+            if body.get("challenge_id") not in found["challenges"]:
+                return refuse(422, "mfa_challenge_expired")
+            found["challenges"].discard(body["challenge_id"])
+            accepted = {totp(found["secret"], time.time() + step) for step in (-30, 0, 30)}
+            if str(body.get("code")) not in accepted:
+                return refuse(422, "mfa_verification_failed")
+            found["status"] = "verified"
+            self.confirmed.add(claims["session_id"])
+            return self.reply(request, 200, self.issue(self.user_by_id(user), claims["session_id"]))
+        return refuse(404, "not_found")
+
     # ───────── dados: só o necessário, sempre como o papel do cliente ─────────
     def rest(self, request, table, query, bearer):
         if table not in TABLES:
@@ -162,14 +244,16 @@ class Stub:
         columns = query.pop("select", ["*"])[0].split(",")
         order = query.pop("order", [None])[0]
         limit = query.pop("limit", [None])[0]
+        offset = query.pop("offset", [None])[0]
         assert all(NAME.match(c) for c in columns)
         statement = sql.SQL("select {} from public.{}").format(
             sql.SQL(",").join(map(sql.Identifier, columns)), sql.Identifier(table))
         where, params = [], []
         for column, (value,) in query.items():
             operator, _, operand = value.partition(".")
-            if operator == "eq":
-                where.append(sql.SQL("{}::text = %s").format(sql.Identifier(column)))
+            if operator in ("eq", "neq"):
+                comparison = "=" if operator == "eq" else "<>"
+                where.append(sql.SQL("{}::text " + comparison + " %s").format(sql.Identifier(column)))
                 params.append(operand)
             elif operator == "in":
                 where.append(sql.SQL("{}::text = any(%s)").format(sql.Identifier(column)))
@@ -179,20 +263,60 @@ class Stub:
         if where:
             statement += sql.SQL(" where ") + sql.SQL(" and ").join(where)
         if order:
-            statement += sql.SQL(" order by {}").format(sql.Identifier(order.split(".")[0]))
-        if limit:
-            statement += sql.SQL(" limit {}").format(sql.Literal(int(limit)))
+            statement += sql.SQL(" order by {}").format(
+                sql.SQL(",").join(sql.Identifier(item.split(".")[0]) for item in order.split(",")))
+        # como a API de dados: nunca entrega mais que o teto de linhas
+        statement += sql.SQL(" limit {}").format(sql.Literal(min(int(limit or MAX_ROWS), MAX_ROWS)))
+        if offset:
+            statement += sql.SQL(" offset {}").format(sql.Literal(int(offset)))
         try:
-            with self.connect() as conn, conn.transaction():
-                conn.execute("set local role " + ("authenticated" if claims else "anon"))
-                conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims or {})])
-                cursor = conn.execute(statement, params)
-                names = [d.name for d in cursor.description]
-                rows = [{n: (str(v) if isinstance(v, uuid.UUID) else v) for n, v in zip(names, row)}
-                        for row in cursor.fetchall()]
+            with self.client(claims) as conn:
+                rows = self.rows(conn.execute(statement, params))
         except psycopg.Error as error:
             return self.reply(request, 403, {"code": error.sqlstate, "message": "refused"})
         return self.reply(request, 200, rows)
+
+    def rpc(self, request, function, body, bearer):
+        if function not in FUNCTIONS:
+            return self.reply(request, 404, {"code": "PGRST202", "message": "not found"})
+        claims = None
+        if bearer and bearer != PUBLISHABLE:
+            claims = self.claims(bearer)
+            if not claims:
+                return self.reply(request, 401, {"code": "PGRST301", "message": "invalid token"})
+        assert all(NAME.match(name) for name in body)
+        arguments = sql.SQL(",").join(sql.SQL("{} => %s").format(sql.Identifier(name)) for name in body)
+        statement = sql.SQL("select * from public.{}({})").format(sql.Identifier(function), arguments)
+        try:
+            with self.client(claims) as conn:
+                returns_set = conn.execute(
+                    "select proretset from pg_proc where oid = %s::regproc", [f"public.{function}"]).fetchone()[0]
+                rows = self.rows(conn.execute(statement, list(body.values())))
+        except psycopg.Error as error:
+            status = {"42501": 403, "23505": 409}.get(error.sqlstate, 400)
+            return self.reply(request, status, {"code": error.sqlstate, "message": error.diag.message_primary})
+        if returns_set:
+            return self.reply(request, 200, rows)
+        value = next(iter(rows[0].values()))
+        return self.reply(request, 204, None) if value in (None, "") else self.reply(request, 200, value)
+
+    @contextlib.contextmanager
+    def client(self, claims):
+        """Uma transação com o papel de quem pede, como a API de dados faz."""
+        with self.connect() as conn, conn.transaction():
+            conn.execute("set local role " + ("authenticated" if claims else "anon"))
+            conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims or {})])
+            yield conn
+
+    @staticmethod
+    def rows(cursor):
+        def plain(value):
+            if isinstance(value, uuid.UUID):
+                return str(value)
+            return value.isoformat() if isinstance(value, datetime.datetime) else value
+
+        names = [d.name for d in cursor.description]
+        return [{n: plain(v) for n, v in zip(names, row)} for row in cursor.fetchall()]
 
     def reply(self, request, status, payload):
         data = b"" if payload is None else json.dumps(payload).encode()

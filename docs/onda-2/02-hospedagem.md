@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Alcance:** prévias controladas. Nenhuma publicação liberada ao público.
-- **Situação:** GitHub ligado ao projeto pelo responsável, prévia conferida e acesso sem login barrado, tudo em 2026-12-01. Plano pago decidido para o fim da construção. Falta a regra de firewall.
+- **Situação:** concluída em 2026-12-01: GitHub ligado ao projeto pelo responsável, prévia conferida e acesso sem login barrado. Plano pago decidido para o fim da construção. A regra de firewall virou condição para liberar acesso externo.
 
 ## Decisões
 
@@ -50,14 +50,16 @@ Não conferido na prévia:
 
 ## Regra de firewall a criar
 
-**Ainda não criada.** A conexão usada para configurar a Vercel não tem acesso ao firewall do projeto (recusado de novo em 2026-12-01). Reconectar a integração da Vercel permite tentar por ela; pelo painel: projeto `bortys` → Firewall → nova regra, e publicar a mudança:
+**Ainda não criada, e obrigatória antes de qualquer acesso de pessoa de fora.** Decisão em 2026-12-01: seguir sem ela agora, porque a prévia só abre para quem entra na conta da Vercel, não há produção e os dados são sintéticos. A conexão usada para configurar a Vercel lê o firewall, mas não tem permissão para alterá-lo, e a criação pelo painel não deu certo na primeira tentativa. Pelo painel: projeto `bortys` → Firewall → nova regra, e publicar a mudança:
 
 | Campo | Valor |
 |---|---|
 | Condições (todas) | método igual a `POST`; caminho igual a `/login` |
 | Ação | limite de requisições, janela fixa de 300 segundos, 10 por endereço IP; excedeu, responde 429 |
 
-O caminho basta porque o envio do login só é processado em `/login`, com e sem JavaScript (`test_login_only_runs_at_its_own_address`).
+O caminho basta porque o envio do login só é processado em `/login`, com e sem JavaScript, inclusive para quem já tem sessão (`test_login_only_runs_at_its_own_address` e `test_signed_in_cannot_try_passwords_through_another_address`; a segunda recusa foi acrescentada na [etapa 5](03-acessos.md)).
+
+A mesma regra deve cobrir `/seguranca` (código do segundo fator, [etapa 5](03-acessos.md)), que também só aceita envio no próprio endereço.
 
 ## Plano pago
 

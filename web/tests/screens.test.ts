@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const registry = JSON.parse(readFileSync(path.join(web, "../contracts/schema-registry.json"), "utf8")) as {
   entities: Record<string, { table: string }>;
-  consumers: { kind: string; ref: string; fields: string[] }[];
+  consumers: { kind: string; ref: string; fields: string[]; functions?: string[] }[];
 };
 const screens = registry.consumers.filter((c) => c.kind === "screen" && c.ref.startsWith("web:"));
 
@@ -18,11 +18,22 @@ function files(dir: string): string[] {
   });
 }
 
+/** Funções do banco que o código chama. Nome montado em tempo de execução não se lê: reprova. */
+function functionsCalled(source: string): string[] {
+  return source
+    .split(/\.rpc\b/)
+    .slice(1)
+    .map((call) => {
+      const name = /^\(\s*"(\w+)"\s*[,)]/.exec(call)?.[1];
+      expect(name, `chamada de função que não dá para ler: .rpc${call.slice(0, 40)}`).toBeDefined();
+      return name!;
+    });
+}
+
 const FILTERS = "eq|neq|gt|gte|lt|lte|in|is|like|ilike|contains|overlaps|order";
 
 /** "entidade.campo" de cada coluna que as consultas citam. Forma que não dá para ler reprova. */
 function columnsRead(source: string): string[] {
-  expect(source, "função do banco: ensine este teste e registre quem a consome").not.toMatch(/\.rpc\(/);
   expect(source, "filtro livre: ensine este teste a lê-lo").not.toMatch(/\.(or|filter|match|not|textSearch)\(\s*["'`{]/);
   return source
     .split(/(?<!Array|Buffer)\.from\(/)
@@ -53,10 +64,25 @@ describe("registro de telas", () => {
     expect(screens.map((s) => s.ref).sort()).toEqual(pages.sort());
   });
 
-  it("o que o app lê é exatamente o que as telas declaram", () => {
-    const used = files(path.join(web, "src"))
+  const sources = () =>
+    files(path.join(web, "src"))
       .filter((file) => /\.tsx?$/.test(file))
-      .flatMap((file) => columnsRead(readFileSync(file, "utf8")));
+      .map((file) => readFileSync(file, "utf8"));
+
+  it("as funções chamadas são exatamente as declaradas, e existem no banco", () => {
+    const used = [...new Set(sources().flatMap(functionsCalled))].sort();
+    const declared = [...new Set(screens.flatMap((s) => s.functions ?? []))].sort();
+    expect(used).toEqual(declared);
+    const migrations = files(path.join(web, "../supabase/migrations"))
+      .map((file) => readFileSync(file, "utf8"))
+      .join("\n");
+    for (const name of used) {
+      expect(migrations, name).toMatch(new RegExp(`create (or replace )?function public\\.${name}\\(`));
+    }
+  });
+
+  it("o que o app lê é exatamente o que as telas declaram", () => {
+    const used = sources().flatMap(columnsRead);
     const declared = screens.flatMap((s) => s.fields);
     expect([...new Set(used)].sort()).toEqual([...new Set(declared)].sort());
   });
