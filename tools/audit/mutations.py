@@ -651,3 +651,9 @@ m('preferências: outro papel passa pelo dono', U, "  is_owner or translate(", "
 m('preferências: dono imitado com caractere invisível', U, "'[\\s\\u00ad\\u200b-\\u200f\\u2028-\\u202f\\u2060-\\u2064\\ufeff]'", "'\\s'")
 m('preferências: dono imitado com letra de outra largura', U, "normalize(name, NFKC)", "name")
 m('preferências: dono imitado pelo acento', U, "'Áá', 'aa')", "'', '')")
+K = "tools/backup.py"
+m('cópia: sem preparo, o banco novo daria acesso a mais', K, 'alter default privileges in schema public revoke all on functions from anon, authenticated, service_role;\n"""', '"""')
+m('cópia: recria o esquema que o banco novo já tem', K, 'return [line for line in listing.splitlines() if SKIP_ITEM not in line]', 'return listing.splitlines()')
+m('cópia: restauração aceita erro e segue', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner"]')
+m('cópia: leva as contas da plataforma', K, 'SCHEMAS = ["-n", "public", "-n", "app"]', 'SCHEMAS = ["-n", "public", "-n", "app", "-n", "auth"]')
+m('cópia: restauração parcial deixa meio banco', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error"]')
