@@ -46,13 +46,19 @@ const NOTICES: Record<string, { text: string; failed: boolean }> = {
   negado: { text: "Seu acesso não permite mudar o desta pessoa.", failed: true },
   dono: { text: "A conta precisa continuar com um proprietário ativo.", failed: true },
   mudou: { text: "A situação deste acesso já tinha mudado. Confira a lista.", failed: true },
+  repetido: { text: "A pessoa já tem este papel nesse lugar.", failed: true },
   falha: { text: "Não foi possível mudar o acesso. Tente de novo.", failed: true },
 };
 
 export const notice = (code: unknown) =>
   typeof code === "string" && Object.hasOwn(NOTICES, code) ? NOTICES[code]! : null;
 
-const NOTICE_BY_ERROR: Record<string, string> = { "42501": "negado", "23514": "dono", "22023": "mudou" };
+const NOTICE_BY_ERROR: Record<string, string> = {
+  "42501": "negado",
+  "23514": "dono",
+  "22023": "mudou",
+  "23505": "repetido",
+};
 
 export const noticeFor = (code: string | undefined) => NOTICE_BY_ERROR[code ?? ""] ?? "falha";
 

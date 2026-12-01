@@ -69,7 +69,7 @@ def person(page, email):
 
 def fill_invite(page, email, role="Leitor"):
     page.get_by_label("E-mail da pessoa").fill(email)
-    page.get_by_label("Papel").select_option(label=role)
+    page.get_by_role("region", name="Convidar pessoa").get_by_label("Papel").select_option(label=role)
     page.get_by_role("button", name="Criar convite").click()
 
 
@@ -245,6 +245,7 @@ def test_nobody_changes_their_own_access_here(open_page, world, roles):
     card = person(owner, world["people"]["dona-a"])
     assert "É você" in card.inner_text()
     assert card.get_by_role("button").count() == 0 and card.get_by_text("Revogar acesso").count() == 0
+    assert card.get_by_text("Mudar papéis").count() == 0
 
 
 def test_each_access_page_lists_only_its_company(open_page, backend, world, roles, newcomer):
@@ -309,7 +310,7 @@ def test_text_from_the_address_and_from_the_database_is_not_markup(open_page, ba
         page.goto(access_path(world, "a") + "?aviso=" + notice)
         page.get_by_role("heading", name="Convidar pessoa").wait_for()
         assert page.locator("main [role=status]").count() == 0, notice
-    assert page.get_by_label("Papel").locator("option", has_text=hostile).count() == 1
+    assert page.get_by_role("region", name="Convidar pessoa").get_by_label("Papel").locator("option", has_text=hostile).count() == 1
     assert page.locator("main img").count() == 0 and dialogs == [] and page.problems == []
 
 
@@ -358,7 +359,7 @@ def test_replayed_management_forms_obey_who_is_sending(open_page, app, backend, 
     owner.goto(access_path(world, "a"))
     if form == "invite":
         owner.get_by_label("E-mail da pessoa").fill(target)
-        owner.get_by_label("Papel").select_option(label="Leitor")
+        owner.get_by_role("region", name="Convidar pessoa").get_by_label("Papel").select_option(label="Leitor")
         click = owner.get_by_role("button", name="Criar convite").click
     else:
         card = owner.get_by_role("region", name=re.compile(str(member)[:8]))
@@ -407,6 +408,9 @@ def test_the_public_key_alone_calls_no_access_function(backend, world):
         ("accept_invitation_link", {"p_token": "0" * 64}),
         ("create_invitation", {"p_tenant": tenant, "p_email": "x@exemplo.test", "p_role": tenant}),
         ("set_membership_status", {"p_tenant": tenant, "p_membership": tenant, "p_status": "revoked"}),
+        ("save_role", {"p_tenant": tenant, "p_key": "x", "p_name": "x", "p_permissions": []}),
+        ("assign_role", {"p_tenant": tenant, "p_membership": tenant, "p_role": tenant}),
+        ("unassign_role", {"p_tenant": tenant, "p_assignment": tenant}),
     ]:
         status, body = backend.api(f"/rest/v1/rpc/{function}", arguments)
         assert status in (401, 403, 404), (function, status, body)

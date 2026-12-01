@@ -6,7 +6,7 @@ import { myAccounts } from "@/lib/data/access";
 import { team, type Person } from "@/lib/data/team";
 import { formatDate, isUuid, notice } from "@/lib/invitations";
 import { memberStatusLabel } from "@/lib/labels";
-import { changeAccess } from "./actions";
+import { changeAccess, giveRole, takeRole } from "./actions";
 import { InviteForm } from "./invite-form";
 
 export const metadata: Metadata = { title: "Acessos · Bortys" };
@@ -47,6 +47,57 @@ function Controls({ tenant, person }: { tenant: string; person: Person }) {
   );
 }
 
+type Option = { id: string; name: string };
+
+/** Papéis de quem já tem acesso. Convite pendente muda cancelando e convidando de novo. */
+function Roles({ tenant, person, roles, units }: { tenant: string; person: Person; roles: Option[]; units: Option[] }) {
+  return (
+    <details>
+      <summary className="neutral">Mudar papéis</summary>
+      <div className="stack">
+        {person.grants.map((grant) => (
+          <form key={grant.id} action={takeRole}>
+            <input type="hidden" name="tenant" value={tenant} />
+            <input type="hidden" name="assignment" value={grant.id} />
+            <button type="submit">
+              Retirar {grant.role} · {grant.unit ?? "todas as unidades"}
+            </button>
+          </form>
+        ))}
+        <form action={giveRole} className="stack">
+          <input type="hidden" name="tenant" value={tenant} />
+          <input type="hidden" name="member" value={person.id} />
+          <label>
+            Papel a dar
+            <select name="role" required defaultValue="">
+              <option value="" disabled>
+                Escolha o papel
+              </option>
+              {roles.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Vale em
+            <select name="unit" defaultValue="">
+              <option value="">Todas as unidades</option>
+              {units.map((unit) => (
+                <option key={unit.id} value={unit.id}>
+                  {unit.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">Dar papel</button>
+        </form>
+      </div>
+    </details>
+  );
+}
+
 export default async function AccessPage({
   params,
   searchParams,
@@ -61,6 +112,7 @@ export default async function AccessPage({
   if (!account) notFound();
   const access = await team(account.id, account.units);
   const message = notice((await searchParams).aviso);
+  const openUnits = account.units.filter((unit) => unit.state !== "closed");
   return (
     <main>
       <p>
@@ -76,13 +128,14 @@ export default async function AccessPage({
         <p className="card">Você não administra os acessos desta conta.</p>
       ) : (
         <>
+          <p>
+            <Link href={`/empresas/${account.id}/acessos/papeis`} prefetch={false}>
+              Papéis e o que cada um libera
+            </Link>
+          </p>
           <section className="card" aria-label="Convidar pessoa">
             <h2>Convidar pessoa</h2>
-            <InviteForm
-              tenant={account.id}
-              roles={access.roles}
-              units={account.units.filter((unit) => unit.state !== "closed")}
-            />
+            <InviteForm tenant={account.id} roles={access.roles} units={openUnits} />
           </section>
           <h2>Pessoas</h2>
           {access.truncated ? <p className="error">A lista é longa e aparece incompleta.</p> : null}
@@ -102,6 +155,9 @@ export default async function AccessPage({
                     </li>
                   ))}
                 </ul>
+                {person.self || person.status === "invited" ? null : (
+                  <Roles tenant={account.id} person={person} roles={access.roles} units={openUnits} />
+                )}
                 <Controls tenant={account.id} person={person} />
               </section>
             );

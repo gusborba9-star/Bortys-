@@ -10,12 +10,14 @@ export type Person = {
   status: string;
   /** validade do convite ainda não aceito */
   expires: string | null;
-  grants: { role: string; unit: string | null }[];
+  grants: { id: string; role: string; unit: string | null }[];
 };
 
 export type Team = { people: Person[]; roles: { id: string; name: string }[]; truncated: boolean };
 
 const LIMIT = 500;
+/** quantas linhas a API de dados entrega por vez */
+const PAGE = 1000;
 
 type Directory = { member_id: string; member_email: string; expires: string | null }[];
 
@@ -42,12 +44,17 @@ export async function team(tenant: string, units: { id: string; name: string }[]
   const [members, assignments, roles] = await Promise.all([
     supabase.from("memberships").select("id,user_id,status").eq("tenant_id", tenant).neq("status", "revoked")
       .order("created_at").limit(LIMIT),
-    supabase.from("role_assignments").select("membership_id,role_id,unit_id").eq("tenant_id", tenant).limit(1000),
+    supabase.from("role_assignments").select("id,membership_id,role_id,unit_id").eq("tenant_id", tenant).limit(1000),
     supabase.from("roles").select("id,name").eq("tenant_id", tenant).order("name").limit(LIMIT),
   ]);
   if (members.error || assignments.error || roles.error) throw new Error("Não foi possível ler os acessos.");
   const roleRows = roles.data as { id: string; name: string }[];
-  const granted = assignments.data as { membership_id: string; role_id: string; unit_id: string | null }[];
+  const granted = assignments.data as {
+    id: string;
+    membership_id: string;
+    role_id: string;
+    unit_id: string | null;
+  }[];
   const rows = members.data as { id: string; user_id: string | null; status: string }[];
   return {
     roles: roleRows,
@@ -63,10 +70,49 @@ export async function team(tenant: string, units: { id: string; name: string }[]
         grants: granted
           .filter((grant) => grant.membership_id === member.id)
           .map((grant) => ({
+            id: grant.id,
             role: roleRows.find((role) => role.id === grant.role_id)?.name ?? "papel desconhecido",
             unit: grant.unit_id === null ? null : (units.find((u) => u.id === grant.unit_id)?.name ?? "uma unidade"),
           })),
       };
     }),
+  };
+}
+
+export type RoleBoard = {
+  permissions: { code: string; description: string }[];
+  roles: { id: string; name: string; owner: boolean; permissions: string[] }[];
+  truncated: boolean;
+};
+
+/** Papéis da conta e o que cada um libera. `null` para quem não administra os acessos. */
+export async function roleBoard(tenant: string): Promise<RoleBoard | null> {
+  await requireUser();
+  if ((await directory(tenant)) === null) return null;
+  const supabase = await createClient();
+  const [permissions, roles] = await Promise.all([
+    supabase.from("permissions").select("code,description").order("code").limit(LIMIT),
+    supabase.from("roles").select("id,name,is_owner").eq("tenant_id", tenant).order("name").limit(LIMIT),
+  ]);
+  if (permissions.error || roles.error) throw new Error("Não foi possível ler os papéis.");
+  const roleRows = roles.data as { id: string; name: string; is_owner: boolean }[];
+  // salvar um papel com a lista pela metade apagaria o resto: lê em partes até o fim
+  const held: { role_id: string; permission_code: string }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const grants = await supabase.from("role_permissions").select("role_id,permission_code")
+      .eq("tenant_id", tenant).order("role_id").order("permission_code").range(from, from + PAGE - 1);
+    if (grants.error) throw new Error("Não foi possível ler os papéis.");
+    held.push(...(grants.data as typeof held));
+    if (grants.data.length < PAGE) break;
+  }
+  return {
+    permissions: permissions.data as RoleBoard["permissions"],
+    truncated: roleRows.length === LIMIT,
+    roles: roleRows.map((role) => ({
+      id: role.id,
+      name: role.name,
+      owner: role.is_owner,
+      permissions: held.filter((grant) => grant.role_id === role.id).map((grant) => grant.permission_code),
+    })),
   };
 }

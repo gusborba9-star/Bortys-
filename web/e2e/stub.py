@@ -22,10 +22,11 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"memberships", "tenants", "units", "roles", "role_assignments"}
+TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
-             "set_membership_status"}
+             "set_membership_status", "save_role", "assign_role", "unassign_role"}
 NAME = re.compile(r"^[a-z_]+$")
+MAX_ROWS = 1000
 
 
 class Stub:
@@ -168,6 +169,7 @@ class Stub:
         columns = query.pop("select", ["*"])[0].split(",")
         order = query.pop("order", [None])[0]
         limit = query.pop("limit", [None])[0]
+        offset = query.pop("offset", [None])[0]
         assert all(NAME.match(c) for c in columns)
         statement = sql.SQL("select {} from public.{}").format(
             sql.SQL(",").join(map(sql.Identifier, columns)), sql.Identifier(table))
@@ -186,9 +188,12 @@ class Stub:
         if where:
             statement += sql.SQL(" where ") + sql.SQL(" and ").join(where)
         if order:
-            statement += sql.SQL(" order by {}").format(sql.Identifier(order.split(".")[0]))
-        if limit:
-            statement += sql.SQL(" limit {}").format(sql.Literal(int(limit)))
+            statement += sql.SQL(" order by {}").format(
+                sql.SQL(",").join(sql.Identifier(item.split(".")[0]) for item in order.split(",")))
+        # como a API de dados: nunca entrega mais que o teto de linhas
+        statement += sql.SQL(" limit {}").format(sql.Literal(min(int(limit or MAX_ROWS), MAX_ROWS)))
+        if offset:
+            statement += sql.SQL(" offset {}").format(sql.Literal(int(offset)))
         try:
             with self.client(claims) as conn:
                 rows = self.rows(conn.execute(statement, params))

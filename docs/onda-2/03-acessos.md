@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** o fluxo ponta a ponta passa com dois tenants.
-- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas. Faltam a tela de papéis e o segundo fator da plataforma.
+- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; tela de papéis testada localmente. Falta o segundo fator da plataforma. As telas ainda não entraram na `main` (abaixo).
 
 ## Partes, na ordem
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | 5a-banco | convite por e-mail com link de uso único | testado e conferido no banco do projeto |
 | 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | testado (abaixo) |
-| 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | pendente |
+| 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | testado localmente |
 | 5b | segundo fator para a equipe da plataforma | pendente |
 
 ## Como o convite funciona
@@ -25,11 +25,22 @@
 | Endereço | Quem | O que faz |
 |---|---|---|
 | `/empresas/<conta>/acessos` | quem administra acessos | convida, mostra o link uma única vez, lista, suspende, reativa, cancela e revoga (revogar pede um segundo toque). Ninguém muda o próprio acesso por ali |
+| `/empresas/<conta>/acessos/papeis` | quem administra acessos | cria papel com nome e permissões e edita os que não são o de proprietário. Em `/acessos`, dá e retira papel de quem já tem acesso, na conta toda ou numa unidade |
 | `/convite` | aberta para leitura | recebe o código, pede o login com o e-mail convidado, mostra empresa e papel e aceita |
 
 O código vai no link depois do `#`, parte que o navegador não envia a servidor nenhum: não aparece em endereço registrado. A tela o tira da barra, guarda só naquela aba para sobreviver ao login e apaga depois do aceite. Sem JavaScript, a pessoa cola o link.
 
 `/convite` é o segundo caminho aberto, e só para leitura: envio sem sessão para na porta.
+
+## Papéis
+
+Quem decide o que cada um pode conceder é o banco (`save_role`, `assign_role`, `unassign_role`, já existentes): só se concede o que se tem, só se altera papel de quem não passa do próprio alcance, o papel de proprietário não muda e a conta nunca fica sem proprietário. Nenhuma migração nova. O app acrescenta:
+
+- a chave de um papel novo é sorteada no servidor, porque `save_role` atualiza o papel que tiver a chave recebida: "criar" não sobrescreve outro;
+- nomes que se leem iguais (caixa, acento, largura) são recusados, assim como caracteres invisíveis, para ninguém imitar "Proprietário". A conferência é do app: dois envios no mesmo instante poderiam passar, e o resultado é só um nome repetido;
+- as permissões são lidas em partes até o fim: salvar com a lista cortada apagaria o que ficou de fora;
+- convite pendente não troca de papel pela tela: cancela-se e convida-se de novo;
+- apagar papel ainda não existe; um papel sem uso pode ficar sem permissão alguma.
 
 ## Falha encontrada e corrigida: senha testada por outro endereço
 
@@ -62,6 +73,10 @@ Pelas telas:
 | Quem administra duas contas | cada tela lista só a sua |
 | Texto vindo do endereço ou do nome de um papel | nunca vira marcação |
 | Chamar as funções de acesso só com a chave pública | recusado |
+| Gerente limitado criar, editar, dar ou retirar papel acima do próprio alcance | nada muda |
+| Trocar no formulário o identificador por um papel, pessoa, unidade ou atribuição de outra empresa | nada muda nas duas |
+| Editar o papel de proprietário trocando o campo escondido | recusado |
+| Reenviar os formulários de papel sem sessão, como quem não pode, por outro caminho ou de outro site | nada muda |
 
 ## Limites conhecidos
 
@@ -74,4 +89,6 @@ Pelas telas:
 
 - Banco (PR #17): 823 testes locais; CI aprovada no PostgreSQL 17, com a auditoria completa das proteções; [conferência no banco do projeto](../onda-1/09-validacao-supabase.md).
 - App, local: 75 testes unitários; navegador contra o app compilado, 78 aprovados e 3 pulados (só valem no Supabase real); 44 de 44 proteções retiradas detectadas.
-- App na CI, inclusive contra um Supabase descartável real: a registrar depois do merge.
+- Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 13 proteções retiradas (11 novas e 2 que tocam o mesmo código), todas detectadas.
+- CI das telas de convite (PR #18): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados. **Gitleaks reprovado**: alarme falso num código de convite sintético de um teste. A exceção não foi criada, porque silenciar uma verificação de segurança é decisão do responsável; sem merge até lá.
+- CI da tela de papéis: ainda não rodou (depende do mesmo desbloqueio).

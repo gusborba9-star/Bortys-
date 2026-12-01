@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { CHANGEABLE, INVITE_INVALID, inviteError, isUuid, noticeFor, readInvite } from "@/lib/invitations";
+import { readAssignment } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import type { InviteState } from "./state";
 
@@ -41,5 +42,29 @@ export async function changeAccess(form: FormData): Promise<void> {
     p_membership: member,
     p_status: status,
   });
+  redirect(`/empresas/${tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
+}
+
+export async function giveRole(form: FormData): Promise<void> {
+  await requireUser();
+  const request = readAssignment(form);
+  if (!request) redirect("/");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_role", {
+    p_tenant: request.tenant,
+    p_membership: request.member,
+    p_role: request.role,
+    p_unit: request.unit,
+  });
+  redirect(`/empresas/${request.tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
+}
+
+export async function takeRole(form: FormData): Promise<void> {
+  await requireUser();
+  const tenant = form.get("tenant");
+  const assignment = form.get("assignment");
+  if (!isUuid(tenant) || !isUuid(assignment)) redirect("/");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unassign_role", { p_tenant: tenant, p_assignment: assignment });
   redirect(`/empresas/${tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
 }
