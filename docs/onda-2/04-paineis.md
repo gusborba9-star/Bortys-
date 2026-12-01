@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** um módulo de exemplo ativa e desativa sem vazamento nem perda.
-- **Situação:** implementada e testada localmente; aguarda a CI, o merge e a conferência da migração `20261201000006` no banco do projeto.
+- **Situação:** concluída em 2026-12-01: CI aprovada, merge (PR #20) e migração `20261201000006` conferida no banco do projeto. Nenhum módulo liberado a empresa alguma e nenhuma publicação com usuário real.
 - **Autoridade:** Blueprint §44 (dois painéis, dois domínios de autorização).
 
 ## Definição
@@ -64,6 +64,7 @@ O servidor do app, nos testes de navegador, escrevia a saída num cano que ningu
 ## Limites conhecidos
 
 - **Nenhum módulo de negócio existe ainda.** O catálogo do projeto tem todos como "desenhado": nenhuma empresa vê módulo algum. A prova usa módulos sintéticos criados pelos testes.
+- A trilha das mudanças no catálogo é gravada, mas ainda não há tela nem função para a equipe consultá-la.
 - A etapa e a oferta registram quem mudou e por quê; **não há aprovação em dupla** (Blueprint §44.6) enquanto houver uma só pessoa na equipe.
 - O painel não cria nem suspende conta, não muda limites e não trata bloqueios: seguem pelas funções do banco.
 - O segundo fator vale pela sessão inteira; não há prazo máximo para reconfirmar.
@@ -83,4 +84,17 @@ Local, em 2026-12-01 (PostgreSQL 16; servidor de autenticação substituto):
 | Proteções do app retiradas | 83 de 83 detectadas |
 | Contratos e migrações | travas sem problema |
 
-CI no PostgreSQL 17, Supabase descartável real e conferência no banco do projeto: a registrar.
+CI do PR #20 (commit `48ad58a`; execuções [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46710578581) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46710578525)):
+
+| Verificação | Resultado |
+|---|---|
+| Banco no PostgreSQL 17 | 867 testes aprovados |
+| Auditoria completa das proteções do banco | 518 de 518 detectadas |
+| App | tipos, lint, 143 testes, compilação, assinaturas e vulnerabilidades dos pacotes |
+| Navegador | 133 aprovados e 4 pulados; 83 de 83 proteções do app detectadas |
+| Supabase descartável real, com login e segundo fator de verdade | 129 aprovados e 8 pulados |
+| Gitleaks no histórico | sem vazamento |
+
+As duas automações voltaram a passar na `main` depois do merge (commit `db3aa7b`; [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46714643020) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46714643295)).
+
+No banco do projeto: [conferência da sexta migração](../onda-1/09-validacao-supabase.md).

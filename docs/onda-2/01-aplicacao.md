@@ -53,7 +53,7 @@ python3 web/e2e/sabotage.py
 
 ## Desempenho
 
-Cada página confere o token (local no proxy, com chave assimétrica) e faz uma chamada ao servidor de autenticação e até três consultas, duas delas em paralelo. A hospedagem precisa ficar na mesma região do banco (etapa 4). A lista mostra até 200 vínculos, empresas e unidades; paginação entra com o painel (etapa 6).
+Cada página confere o token (local no proxy, com chave assimétrica) e faz uma chamada ao servidor de autenticação e até três consultas, duas delas em paralelo. A hospedagem precisa ficar na mesma região do banco (etapa 4). A lista da página inicial mostra até 200 vínculos, empresas e unidades. A [etapa 6](04-paineis.md) paginou a lista de contas do painel da Bortys; a da página inicial segue com esse limite, a resolver junto do primeiro módulo que a use.
 
 ## Limites conhecidos
 

@@ -49,7 +49,7 @@ Fechar decisões, contratos e modelo de referência que condicionam a fundação
 
 Empresas isoladas, autenticação, permissões, auditoria, painel admin, ativação de módulos, eventos, observabilidade, temas e idiomas.
 
-- Concluídos no plano de referência: 5 de 190. As etapas executáveis são acompanhadas em [onda-2/README](onda-2/README.md): 1 a 5 concluídas e 6 em verificação em 2026-12-01.
+- Concluídos no plano de referência: 5 de 190. As etapas executáveis são acompanhadas em [onda-2/README](onda-2/README.md): 1 a 6 concluídas em 2026-12-01.
 - Gate: dois tenants de teste isolados; permissões no servidor; login, convite e revogação; backup restaurado; CI bloqueando falhas; módulo de exemplo ativa/desativa sem vazamento nem perda de histórico. A revisão jurídica/operacional LGPD deve estar concluída antes de qualquer uso de dados pessoais reais; desenvolvimento e homologação anteriores usam dados sintéticos.
 
 ## Onda 3 — Núcleo operacional (124 itens)

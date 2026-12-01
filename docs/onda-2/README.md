@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito) e 5 (acessos) concluídas; etapa 6 (painéis) em verificação; nenhuma produção liberada
+- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos) e 6 (painéis) concluídas; etapa 7 a seguir; nenhuma produção liberada
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -16,7 +16,7 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 3 | Aplicação Next.js: login real, sessão no servidor, cabeçalhos de segurança | `request.jwt.claims` e `aal` conferidos; testes; varredura de dependências e de segredos na CI | concluída em 2026-12-01 ([definição, provas e limites](01-aplicacao.md)) |
 | 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | concluída em 2026-12-01: prévia conferida e fechada a quem não entra na Vercel; firewall passou a condição para acesso externo ([registro](02-hospedagem.md)) |
 | 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](03-acessos.md)) |
-| 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | em verificação: testada localmente; falta CI, merge e conferência no banco ([registro](04-paineis.md)) |
+| 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](04-paineis.md)) |
 | 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | pendente |
 | 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | pendente (exige plano com cópia) |
 
