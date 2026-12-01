@@ -4,8 +4,8 @@ A auditoria (`audit.py`) exige que algum teste reprove com cada uma. Cada trecho
 aparecer exatamente uma vez no arquivo; se o código mudar, atualize o trecho aqui.
 Proteção nova no modelo entra com a sua sabotagem no mesmo envio.
 """
-F = "db/reference/0001_foundation.sql"
-B = "db/reference/0002_operations_contracts.sql"
+F = "supabase/migrations/20261201000001_foundation.sql"
+B = "supabase/migrations/20261201000002_operations_contracts.sql"
 
 M={
  'sem cobertura de papel': (F,"  if app.is_owner(p_tenant) then return; end if;","  return;"),
@@ -34,7 +34,7 @@ M={
  'suspensão libera vaga': (F,"    v_is := coalesce(v_new ->> 'status' <> 'revoked', false);","    v_is := coalesce(v_new ->> 'status' in ('active', 'invited'), false);"),
  'suspenso fora da contagem': (F,"into v_used from public.memberships where tenant_id = v_tenant and status <> 'revoked';","into v_used from public.memberships where tenant_id = v_tenant and status in ('active', 'invited');"),
  'empresa legal sem proprietário': (F,"  if not app.is_owner(p_tenant) then raise exception 'owner required' using errcode = '42501'; end if;\n  insert into","  insert into"),
- 'histórico de uso aberto': (F,"  using (app.is_owner(tenant_id));","  using (true);"),
+ 'histórico de uso aberto': (F,'  using (tenant_id = any ((select app.owner_tenants())::uuid[]));',"  using (true);"),
  'histórico de uso apagável': (F,"create trigger quota_append_only before update or delete on public.quota_events\n  for each row execute function app.forbid_change();",""),
  'fecha empresa com unidades': (F,"  if p_active is false and exists","  if false and exists"),
  'empresa inativa recebe unidade': (F,"and id = p_entity and active) then","and id = p_entity) then"),
@@ -83,7 +83,7 @@ m('raiz alheia sem confirmar', F, "  if p_confirm is not true and exists", "  if
 m('cadastro reescrevível', F, "  if v_changes and not app.consume_grant", "  if false and not app.consume_grant")
 m('liberar vaga sem plataforma', F, "declare v_before timestamptz;\nbegin\n  perform app.require_platform(array['owner', 'operator']);", "declare v_before timestamptz;\nbegin")
 m('capacidade aberta', F, "  if not (app.is_owner(p_tenant) or", "  if false and not (app.is_owner(p_tenant) or")
-m('fechamento visível sem financeiro', F, " and app.has_perm(tenant_id, 'finance.read', unit_id));", ");")
+m('fechamento visível sem financeiro', F, "\n    and (tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('finance.read'))::uuid[])\n    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('finance.read') p))));", ");")
 m('auditoria duplica valores', F, "create trigger zz_audit after insert on public.unit_closures\n  for each row execute function app.audit_row('keys');", "create trigger zz_audit after insert on public.unit_closures\n  for each row execute function app.audit_row('values');")
 m('fechamento apagável', F, "create trigger closures_append_only before update or delete on public.unit_closures\n  for each row execute function app.forbid_change();", "")
 m('gerir unidade sem permissão', F, "  perform app.require_perm(p_tenant, 'units.manage');\n  perform app.lock_account_writes(p_tenant, true);\n  select * into v from public.units", '  perform app.lock_account_writes(p_tenant, true);\n  select * into v from public.units')
@@ -172,7 +172,7 @@ m('orçamento: aprovado cancelável por atualização direta', B, "    if app.co
 m('orçamento: aprovação forjável', B, "    new.approved_at := old.approved_at; new.approved_by := old.approved_by;", "    null;")
 m('orçamento: nasce com aprovação', B, "    new.approved_at := null; new.approved_by := null;\n", "    null;\n")
 m('orçamento: aprovação sem autor', B, "    new.approved_at := clock_timestamp(); new.approved_by := app.uid();", "    new.approved_at := clock_timestamp();")
-m('orçamento: cancelamentos legíveis por todos', B, "  using (app.has_perm(tenant_id, 'quotes.read', unit_id));\ngrant select on public.quote_cancellations", "  using (true);\ngrant select on public.quote_cancellations")
+m('orçamento: cancelamentos legíveis por todos', B, "  using ((tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('quotes.read'))::uuid[])\n    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('quotes.read') p))));\ngrant select on public.quote_cancellations", "  using (true);\ngrant select on public.quote_cancellations")
 m('orçamento: cancelamento editável', B, "'post_closure_operations', 'quote_cancellations'] loop", "'post_closure_operations'] loop")
 m('orçamento: ordem desvinculável', B, "  if tg_op = 'UPDATE' and old.quote_id is not null and new.quote_id is distinct from old.quote_id then", "  if false then")
 m('unidade encerrada: ciclo sem janela própria', B, "  values (p_tenant, p_unit, v.closing_started_at, v.closing_deadline, v.closed_at, v.retain_until,\n    v_resolution,", "  values (p_tenant, p_unit, v.closing_started_at, v.closing_deadline, v.closed_at, v.closed_at,\n    v_resolution,")
@@ -309,7 +309,7 @@ m('bloqueio: raiz sem as unidades', F, '    array(select id from public.units wh
 m('bloqueio: conta grava CNPJ em unidade bloqueada', F, '    if old.operation_release is not null and new.tax_id is distinct from old.tax_id and not v_correction then\n', '    if false then\n')
 m('bloqueio: conta grava CNPJ em unidade liberada', F, '    if old.operation_release is not null and new.tax_id is distinct from old.tax_id and not v_correction then\n', "    if old.operation_release = 'required' and new.tax_id is distinct from old.tax_id and not v_correction then\n")
 
-m('membership expiry ignored in tenant list', F, "$body$ select app.member_active(p_tenant) $body$;", "$body$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $body$;")
+m('membership expiry ignored in tenant list', F, '  where m.user_id = app.uid() and app.member_active(m.tenant_id)\n$$;', "  where m.user_id = app.uid() and m.status = 'active'\n$$;")
 
 m('módulo revela direito sem identidade', F, "or app.is_db_admin())\n", "or app.uid() is null)\n")
 
@@ -348,3 +348,74 @@ m('contratos: plano antigo reaproveitado', C, ' and plan != previous)', ')')
 m('contratos: base desconhecida ignorada', C, '    _git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")\n    if not _git("ls-tree", "--name-only", base, "--", REGISTRY).strip():\n        return None\n    return json.loads(_git("show", f"{base}:{REGISTRY}"))\n', "    return None\n")
 m('segredos: mensagem de commit não conferida', S, "            found += [(f\"mensagem do commit {commit}\", name) for line in lines\n                      for name in line_findings(\"mensagem.md\", line)]\n", "            pass\n")
 m('contratos: versão volta atrás', C, '            errors.append(f"{name}: a versão voltou atrás")\n', "            pass\n")
+
+G = "tools/migration_check.py"
+m('migrações: erro não reprova', G, "    return 1 if errors else 0\n", "    return 0\n")
+m('migrações: pasta não conferida', G, "    errors = folder_errors(root) + (gate_errors(root, argv[1]) if argv else [])\n", "    errors = gate_errors(root, argv[1]) if argv else []\n")
+m('migrações: arquivo estranho na pasta', G, "        if not match or not path.is_file() or path.is_symlink():\n", "        if not path.is_file():\n")
+m('migrações: versão repetida', G, "        elif match.group(1) in seen:\n", "        elif False:\n")
+m('migrações: base desconhecida ignorada', G, '    _git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")  # base desconhecida reprova\n    listed = _git("ls-tree", "-r", "--name-only", "-z", base, "--", FOLDER).decode("utf-8")\n', '    listed = ""\n')
+m('migrações: remoção aceita', G, '            errors.append(f"{path}: migração removida ou renomeada")\n', "            pass\n")
+m('migrações: alteração aceita', G, '            errors.append(f"{path}: migração já integrada foi alterada; crie um arquivo novo")\n', "            pass\n")
+m('migrações: versão anterior aceita', G, '            errors.append(f"{path}: versão anterior à última integrada ({newest})")\n', "            pass\n")
+m('migrações: risco não exigido', G, "        if risky and not RISK.search(sql):\n", "        if False:\n")
+m('migrações: risco vazio aceito', G, '\\S.{19,}$", re.M)', '", re.M)')
+m('migrações: corpo de função confundido', G, "        if not FUNCTION.match(statement) and DANGER.search(statement):\n", "        if DANGER.search(statement):\n")
+m('migrações: comentário conta como comando', G, '            current.append(" ")\n', "            current.append(text)\n")
+m('migrações: remoção por drop liberada', G, 'r"\\bdrop\\s+(?:table', 'r"\\bnada\\s+(?:table')
+m('migrações: truncate liberado', G, 'r"|\\btruncate\\s+', 'r"|\\bnada\\s+')
+m('migrações: delete liberado', G, 'r"|\\bdelete\\s+from\\b"', 'r"|\\bnada\\b"')
+m('migrações: proteção desligada liberada', G, 'r"|\\bdisable\\s+', 'r"|\\bnada\\s+')
+m('migrações: renomeação liberada', G, '\\b(?:drop|rename)\\b", re.S)', '\\bdrop\\b", re.S)')
+
+m('revisão: saldo muda antes de gravar', B, "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  return new;", "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  update public.stock_items set on_hand = on_hand + new.delta where tenant_id = new.tenant_id and id = new.stock_item_id;\n  return new;")
+m('revisão: origem de lançamento única na conta', B, '  unique (tenant_id, unit_id, source_type, source_id),', '  unique (tenant_id, source_type, source_id),')
+m('revisão: referência de pagamento única na conta', B, '  unique (tenant_id, unit_id, provider, external_id),', '  unique (tenant_id, provider, external_id),')
+m('revisão: origem reservada liberada', B, "  if starts_with(new.source_type, 'post_closure_') and not exists", '  if false and not exists')
+m('revisão: recebimento de ordem estorna', B, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", "(new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w")
+m('revisão: recebimento de ordem em saída', B, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", '(new.reverses_id is not null or not exists (\n       select 1 from public.work_orders w')
+m('revisão: recebimento de ordem de outra unidade', B, '       where w.tenant_id = new.tenant_id and w.unit_id = new.unit_id and w.id::text = new.source_id', '       where w.tenant_id = new.tenant_id and w.id::text = new.source_id')
+m('revisão: recebimento de ordem não concluída', B, "         and w.status = 'done' and (w.quote_id is null or exists (", '         and (w.quote_id is null or exists (')
+m('revisão: recebimento de orçamento não aprovado', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents", '             and q.total_cents = new.amount_cents')
+m('revisão: recebimento com outro valor', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.currency = new.currency")
+m('revisão: recebimento em outra moeda', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.total_cents = new.amount_cents")
+m('revisão: contestação sem permissão de estorno', B, "  if new.source_type = 'dispute_won' then\n    perform app.require_write(new.tenant_id, 'finance.reverse', new.unit_id);", "  if new.source_type = 'dispute_won' then")
+m('revisão: contestação como estorno', B, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", "    if new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l")
+m('revisão: contestação em saída', B, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", '    if new.reverses_id is not null or not exists (\n         select 1 from public.ledger_entries l')
+m('revisão: contestação de outra unidade', B, '         where l.tenant_id = new.tenant_id and l.unit_id = new.unit_id and l.id::text = new.source_id', '         where l.tenant_id = new.tenant_id and l.id::text = new.source_id')
+m('revisão: contestação sem estorno de origem', B, "           and l.reverses_id is not null and l.direction = 'out'", "           and l.direction = 'out'")
+m('revisão: contestação de entrada', B, "           and l.reverses_id is not null and l.direction = 'out'", '           and l.reverses_id is not null')
+m('revisão: contestação de qualquer estorno', B, "           and l.source_type in ('chargeback', 'post_closure_chargeback')\n", '')
+m('revisão: contestação com outro valor', B, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.currency = new.currency) then')
+m('revisão: contestação em outra moeda', B, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.amount_cents = new.amount_cents) then')
+m('revisão: origem não conferida', B, 'create trigger r_source after insert on public.ledger_entries\n  for each row execute function app.guard_ledger_source();\n', '')
+m('revisão: pendência quitada por outra unidade', B, "                      and l.unit_id = w.unit_id and l.source_type = 'work_order'", "                      and l.source_type = 'work_order'")
+m('revisão: conjunto sem permissão da conta', F, 'from unnest(app.my_tenants()) t where app.has_perm(t, p_code) $$', 'from unnest(app.my_tenants()) t $$')
+m('revisão: conjunto sem permissão em unidade', F, 'from unnest(app.my_tenants()) t where app.has_perm_any(t, p_code) $$', 'from unnest(app.my_tenants()) t $$')
+m('revisão: conjunto de unidades sem permissão', F, '  where m.user_id = app.uid() and a.unit_id is not null and app.has_perm(m.tenant_id, p_code, a.unit_id)', '  where m.user_id = app.uid() and a.unit_id is not null')
+m('revisão: conjunto de empresas sem permissão', F, '  where m.user_id = app.uid() and app.has_perm_entity(m.tenant_id, p_code, u.legal_entity_id)', '  where m.user_id = app.uid()')
+m('revisão: conjunto de proprietário aberto', F, 'from unnest(app.my_tenants()) t where app.is_owner(t) $$', 'from unnest(app.my_tenants()) t $$')
+m('revisão: conjunto de módulo aberto', F, 'from unnest(app.my_tenants()) t where app.module_enabled(t, p_module) $$', 'from unnest(app.my_tenants()) t $$')
+m('revisão: leitura calculada por linha', F, 'create policy units_read on public.units for select to authenticated using (tenant_id = any ((select app.my_tenants())::uuid[]));', 'create policy units_read on public.units for select to authenticated using (app.member_active(tenant_id));')
+m('revisão: conjunto recalculado por linha', B, "      else 'tenant_id = any ((select app.perm_tenants(%1$L))::uuid[])' end;", "      else 'tenant_id = any (app.perm_tenants(%1$L))' end;")
+m('revisão: cadastro compartilhado recalculado por linha', B, "      when 'shared' then 'tenant_id = any ((select app.perm_any_tenants(%1$L))::uuid[])'", "      when 'shared' then 'tenant_id = any (app.perm_any_tenants(%1$L))'")
+m('revisão: empresas recalculadas por linha', B, "        || '(tenant_id = any ((select app.perm_tenants(%1$L))::uuid[]) or (tenant_id, legal_entity_id) in '", "        || '(tenant_id = any (app.perm_tenants(%1$L)) or (tenant_id, legal_entity_id) in '")
+m('revisão: papel editado sem alcançar quem o tem', F, '    perform app.require_covers_member(p_tenant, a.membership_id)\n    from public.role_assignments a where', '    perform 1\n    from public.role_assignments a where')
+m('revisão: sessão anônima vale como pessoa', F, "  select case when app.claims() ->> 'is_anonymous' = 'true' then null", '  select case when false then null')
+m('revisão: catálogo de permissões sem identidade', F, '  using ((select app.uid()) is not null);', '  using (true);')
+m('revisão: módulos visíveis sem identidade', F, 'or app.uid() is not null and exists (', 'or exists (')
+m('revisão: motivo sem limite', F, '  if length(p_reason) > 2000 then\n', '  if false then\n')
+m('revisão: nome de recurso sem limite', B, '  name      text not null check (length(btrim(name)) between 1 and 200),\n', '  name      text not null,\n')
+m('revisão: nome de papel sem limite', F, '  name      text not null check (length(btrim(name)) between 1 and 120),\n  is_owner', '  name      text not null,\n  is_owner')
+m('revisão: consentimento: version sem limite', B, 'check (length(version) between 1 and 40),', ',')
+m('revisão: consentimento: origin sem limite', B, 'check (length(origin) between 1 and 120),', ',')
+m('revisão: redução: motivo sem teto', F, '  reason             text not null check (length(reason) <= 2000),', '  reason             text not null,')
+m('revisão: redução: resolução sem teto', F, '  resolution         text check (length(resolution) <= 2000),', '  resolution         text,')
+m('revisão: fechamento: motivo sem teto', F, '  reason    text check (length(reason) <= 2000),', '  reason    text,')
+m('revisão: bloqueio: motivo sem teto', F, '  reason          text not null check (length(reason) <= 2000),', '  reason          text not null,')
+m('revisão: bloqueio: motivo de liberação sem teto', F, '  release_reason  text check (length(release_reason) <= 2000),', '  release_reason  text,')
+m('revisão: bloqueio de encerrada: motivo sem teto', F, '  reason     text not null check (length(reason) <= 2000),', '  reason     text not null,')
+m('revisão: auditoria: motivo sem teto', F, '  reason         text check (length(reason) <= 2000),', '  reason         text,')
+m('revisão: pós-encerramento: motivo sem teto', B, '  reason          text not null check (length(btrim(reason)) >= 5 and length(reason) <= 2000),', '  reason          text not null check (length(btrim(reason)) >= 5),')
+m('revisão: cancelamento: motivo sem teto', B, '  reason      text not null check (length(btrim(reason)) >= 5 and length(reason) <= 2000),', '  reason      text not null check (length(btrim(reason)) >= 5),')
+m('revisão: visão que ignora as políticas', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\ncreate view public.todos_clientes as select * from public.customers;\n")

@@ -1,5 +1,6 @@
--- Bortys · modelo de referência da fundação (Onda 1).
--- Não é migração de produção: a Onda 2 converte este modelo em migrações do Supabase.
+-- Bortys · fundação: empresas, unidades, vínculos, permissões, módulos e operação base.
+-- Migração aplicada pelo Supabase a partir da branch principal. Depois de integrada, não muda:
+-- toda correção entra como arquivo novo, com versão maior.
 -- Modelo de ameaça: o cliente usa o papel `authenticated` por uma API que define
 -- `request.jwt.claims`; ninguém de fora recebe conexão SQL direta nem `service_role`.
 
@@ -131,12 +132,12 @@ create table public.limit_changes (
   max_units          int not null check (max_units between 1 and 100000),
   max_members        int not null check (max_members between 1 and 1000000),
   effective_at       timestamptz not null check (isfinite(effective_at)),
-  reason             text not null,
+  reason             text not null check (length(reason) <= 2000),
   requested_by       uuid not null,
   requested_at       timestamptz not null default clock_timestamp(),
   resolved_by        uuid,
   resolved_at        timestamptz,
-  resolution         text,
+  resolution         text check (length(resolution) <= 2000),
   primary key (tenant_id, id),
   unique (id),
   check ((status = 'pending') = (resolved_at is null))
@@ -162,7 +163,7 @@ create table public.unit_closures (
   owner_ids uuid[] not null default '{}',
   pendings  jsonb not null,
   closed_by uuid not null,
-  reason    text,
+  reason    text check (length(reason) <= 2000),
   primary key (tenant_id, id),
   foreign key (tenant_id, unit_id) references public.units (tenant_id, id),
   check (not forced or reason is not null),
@@ -184,12 +185,12 @@ create table public.operation_blocks (
   excluded_roots  text[] not null,
   excluded_tenants uuid[] not null,
   owner_ids       uuid[] not null,           -- proprietários da conta no momento do bloqueio
-  reason          text not null,
+  reason          text not null check (length(reason) <= 2000),
   created_by      uuid not null,
   created_at      timestamptz not null default clock_timestamp(),
   released_by     uuid,
   released_at     timestamptz,
-  release_reason  text,
+  release_reason  text check (length(release_reason) <= 2000),
   used_at         timestamptz,
   primary key (tenant_id, id),
   unique (id),
@@ -210,7 +211,7 @@ create table public.closed_unit_blocks (
   owner_ids  uuid[] not null,
   decided_at timestamptz not null default clock_timestamp(),
   decided_by uuid not null,
-  reason     text not null,
+  reason     text not null check (length(reason) <= 2000),
   primary key (tenant_id, id),
   foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
 );
@@ -352,7 +353,7 @@ create table public.roles (
   tenant_id uuid not null references public.tenants (id),
   id        uuid not null default gen_random_uuid(),
   key       text not null check (key ~ '^[a-z][a-z0-9_]{0,62}$'),
-  name      text not null,
+  name      text not null check (length(btrim(name)) between 1 and 120),
   is_owner  boolean not null default false,
   primary key (tenant_id, id),
   unique (tenant_id, key)
@@ -395,7 +396,11 @@ $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}'
 
 create function app.uid() returns uuid
 language sql stable set search_path = '' as
-$$ select nullif(app.claims() ->> 'sub', '')::uuid $$;
+$$
+  -- sessão anônima do Supabase usa o papel `authenticated`: aqui ela não é ninguém
+  select case when app.claims() ->> 'is_anonymous' = 'true' then null
+              else nullif(app.claims() ->> 'sub', '')::uuid end
+$$;
 
 -- Lista de permitidos para o que dispensa identidade: só quem administra o banco, isto é, o dono do
 -- schema `app` (quem instala o modelo), os membros dele e o superusuário. Vale o papel assumido
@@ -522,7 +527,7 @@ create table public.audit_events (
   action         text not null,
   entity_type    text not null,
   entity_id      text,
-  reason         text,
+  reason         text check (length(reason) <= 2000),
   correlation_id text,
   request_id     text,
   source         text not null default 'database',
@@ -1008,9 +1013,7 @@ $$
 declare v_tenant uuid;
 begin
   perform app.require_platform(array['owner', 'operator']);
-  if length(btrim(coalesce(p_reason, ''))) < 5 then
-    raise exception 'reason required' using errcode = '22023';
-  end if;
+  perform app.require_reason(p_reason);
   update public.outbox_events set status = 'pending', attempts = 0, next_attempt_at = now(), last_error = null
   where id = p_event and status = 'dead' returning tenant_id into v_tenant;
   if not found then
@@ -1130,6 +1133,9 @@ $$
 begin
   if length(btrim(coalesce(p_reason, ''))) < 5 then
     raise exception 'reason required' using errcode = '22023';
+  end if;
+  if length(p_reason) > 2000 then
+    raise exception 'reason is too long' using errcode = '22023';
   end if;
 end $$;
 
@@ -1404,7 +1410,7 @@ language plpgsql security definer set search_path = '' as
 $$
 begin
   perform app.require_platform(array['owner', 'operator']);
-  if length(btrim(coalesce(p_reason, ''))) < 5 then raise exception 'reason required' using errcode = '22023'; end if;
+  perform app.require_reason(p_reason);
   update public.tenants set status = p_status where id = p_tenant;
   if not found then raise exception 'unknown tenant' using errcode = '22023'; end if;
   perform app.audit(p_tenant, 'status', 'tenants', p_tenant::text, null,
@@ -2095,6 +2101,9 @@ begin
     if exists (select 1 from public.roles where tenant_id = p_tenant and id = v_id and is_owner) then
       raise exception 'owner role is immutable' using errcode = '42501';
     end if;
+    -- mudar o papel muda o acesso de quem o tem: exige alcançar cada uma dessas pessoas
+    perform app.require_covers_member(p_tenant, a.membership_id)
+    from public.role_assignments a where a.tenant_id = p_tenant and a.role_id = v_id;
     update public.roles set name = p_name where tenant_id = p_tenant and id = v_id;
   else
     insert into public.roles (tenant_id, key, name) values (p_tenant, p_key, p_name) returning id into v_id;
@@ -2239,7 +2248,7 @@ declare
   v_from text;
 begin
   perform app.require_platform(array['owner']);
-  if length(btrim(coalesce(p_reason, ''))) < 5 then raise exception 'reason required' using errcode = '22023'; end if;
+  perform app.require_reason(p_reason);
   select lifecycle into v_from from public.modules where key = p_module for update;
   if not found or array_position(v_order, p_to) is null then
     raise exception 'unknown module or state' using errcode = '22023';
@@ -2260,7 +2269,7 @@ language plpgsql security definer set search_path = '' as
 $$
 begin
   perform app.require_platform(array['owner']);
-  if length(btrim(coalesce(p_reason, ''))) < 5 then raise exception 'reason required' using errcode = '22023'; end if;
+  perform app.require_reason(p_reason);
   update public.modules set rollout = p_rollout, suspended = p_suspended where key = p_module;
   if not found then raise exception 'unknown module' using errcode = '22023'; end if;
   perform app.audit(null, 'rollout', 'modules', p_module, null,
@@ -2363,55 +2372,103 @@ begin
   end loop;
 end $$;
 
-create function app.belongs(p_tenant uuid) returns boolean
+-- Conjuntos calculados uma única vez por consulta. As políticas comparam com eles, em vez de chamar
+-- uma função por linha: sem isso, qualquer pessoa logada faria o banco avaliar as linhas de todas as
+-- empresas. Cada conjunto é derivado das próprias funções de autorização, para não divergir delas.
+create function app.my_tenants() returns uuid[]
 language sql stable security definer set search_path = '' as
-$body$ select app.member_active(p_tenant) $body$;
+$$
+  select coalesce(array_agg(m.tenant_id), '{}') from public.memberships m
+  where m.user_id = app.uid() and app.member_active(m.tenant_id)
+$$;
+
+-- empresas em que a permissão vale na conta inteira
+create function app.perm_tenants(p_code text) returns uuid[]
+language sql stable security definer set search_path = '' as
+$$ select coalesce(array_agg(t), '{}') from unnest(app.my_tenants()) t where app.has_perm(t, p_code) $$;
+
+-- empresas em que a permissão vale em qualquer unidade
+create function app.perm_any_tenants(p_code text) returns uuid[]
+language sql stable security definer set search_path = '' as
+$$ select coalesce(array_agg(t), '{}') from unnest(app.my_tenants()) t where app.has_perm_any(t, p_code) $$;
+
+-- unidades em que a permissão vale por atribuição na própria unidade
+create function app.perm_units(p_code text) returns table (tenant_id uuid, unit_id uuid)
+language sql stable security definer set search_path = '' as
+$$
+  select distinct m.tenant_id, a.unit_id from public.memberships m
+  join public.role_assignments a on a.tenant_id = m.tenant_id and a.membership_id = m.id
+  where m.user_id = app.uid() and a.unit_id is not null and app.has_perm(m.tenant_id, p_code, a.unit_id)
+$$;
+
+-- empresas legais alcançadas por atribuição em alguma de suas unidades
+create function app.perm_entities(p_code text) returns table (tenant_id uuid, legal_entity_id uuid)
+language sql stable security definer set search_path = '' as
+$$
+  select distinct m.tenant_id, u.legal_entity_id from public.memberships m
+  join public.role_assignments a on a.tenant_id = m.tenant_id and a.membership_id = m.id
+  join public.units u on u.tenant_id = a.tenant_id and u.id = a.unit_id
+  where m.user_id = app.uid() and app.has_perm_entity(m.tenant_id, p_code, u.legal_entity_id)
+$$;
+
+create function app.owner_tenants() returns uuid[]
+language sql stable security definer set search_path = '' as
+$$ select coalesce(array_agg(t), '{}') from unnest(app.my_tenants()) t where app.is_owner(t) $$;
+
+create function app.module_tenants(p_module text) returns uuid[]
+language sql stable security definer set search_path = '' as
+$$ select coalesce(array_agg(t), '{}') from unnest(app.my_tenants()) t where app.module_enabled(t, p_module) $$;
 
 create function app.module_visible(p_module text) returns boolean
 language sql stable security definer set search_path = '' as
 $$
-  select app.is_platform(array['owner', 'operator', 'support']) or exists (
+  select app.is_platform(array['owner', 'operator', 'support']) or app.uid() is not null and exists (
     select 1 from public.modules m where m.key = p_module and m.lifecycle = 'released' and (
       m.rollout = 'general' or (m.rollout = 'allowlist' and exists (
         select 1 from public.module_allowlist al
-        where al.module_key = m.key and app.member_active(al.tenant_id)))))
+        where al.module_key = m.key and al.tenant_id = any (app.my_tenants())))))
 $$;
 
 -- Quem está suspenso na empresa deixa de enxergá-la; empresa suspensa continua visível ao membro.
-create policy tenants_read on public.tenants for select to authenticated using (app.belongs(id));
-create policy units_read on public.units for select to authenticated using (app.member_active(tenant_id));
+create policy tenants_read on public.tenants for select to authenticated using (id = any ((select app.my_tenants())::uuid[]));
+create policy units_read on public.units for select to authenticated using (tenant_id = any ((select app.my_tenants())::uuid[]));
 create policy legal_entities_read on public.legal_entities for select to authenticated
-  using (app.member_active(tenant_id));
+  using (tenant_id = any ((select app.my_tenants())::uuid[]));
 -- quem administra unidades ou acessos enxerga o contratado
 create policy tenant_limits_read on public.tenant_limits for select to authenticated
-  using (app.has_perm(tenant_id, 'units.manage') or app.has_perm(tenant_id, 'access.manage'));
+  using (tenant_id = any ((select app.perm_tenants('units.manage'))::uuid[])
+    or tenant_id = any ((select app.perm_tenants('access.manage'))::uuid[]));
 create policy quota_events_read on public.quota_events for select to authenticated
-  using (app.is_owner(tenant_id));
+  using (tenant_id = any ((select app.owner_tenants())::uuid[]));
 create policy limit_changes_read on public.limit_changes for select to authenticated
-  using (app.has_perm(tenant_id, 'units.manage') or app.has_perm(tenant_id, 'access.manage'));
+  using (tenant_id = any ((select app.perm_tenants('units.manage'))::uuid[])
+    or tenant_id = any ((select app.perm_tenants('access.manage'))::uuid[]));
 -- o registro traz valores: exige também ver o financeiro
 create policy unit_closures_read on public.unit_closures for select to authenticated
-  using (app.has_perm(tenant_id, 'units.manage', unit_id) and app.has_perm(tenant_id, 'finance.read', unit_id));
+  using ((tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('units.manage'))::uuid[])
+    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('units.manage') p)))
+    and (tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('finance.read'))::uuid[])
+    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('finance.read') p))));
 create policy memberships_read on public.memberships for select to authenticated
-  using (user_id = app.uid() or app.has_perm(tenant_id, 'access.manage'));
-create policy permissions_read on public.permissions for select to authenticated using (true);
-create policy roles_read on public.roles for select to authenticated using (app.member_active(tenant_id));
+  using (user_id = (select app.uid()) or tenant_id = any ((select app.perm_tenants('access.manage'))::uuid[]));
+create policy permissions_read on public.permissions for select to authenticated
+  using ((select app.uid()) is not null);
+create policy roles_read on public.roles for select to authenticated using (tenant_id = any ((select app.my_tenants())::uuid[]));
 create policy role_permissions_read on public.role_permissions for select to authenticated
-  using (app.member_active(tenant_id));
+  using (tenant_id = any ((select app.my_tenants())::uuid[]));
 create policy role_assignments_read on public.role_assignments for select to authenticated
-  using (app.has_perm(tenant_id, 'access.manage') or (app.member_active(tenant_id) and exists (
-    select 1 from public.memberships m
-    where m.tenant_id = role_assignments.tenant_id and m.id = role_assignments.membership_id
-      and m.user_id = app.uid())));
+  using (tenant_id = any ((select app.perm_tenants('access.manage'))::uuid[]) or (tenant_id = any ((select app.my_tenants())::uuid[])
+    and (tenant_id, membership_id) in (select m.tenant_id, m.id from public.memberships m
+                                       where m.user_id = (select app.uid()))));
 create policy audit_read on public.audit_events for select to authenticated
-  using (tenant_id is not null and app.has_perm(tenant_id, 'audit.read'));
+  using (tenant_id = any ((select app.perm_tenants('audit.read'))::uuid[]));
 create policy modules_read on public.modules for select to authenticated using (app.module_visible(key));
 create policy module_dependencies_read on public.module_dependencies for select to authenticated
   using (app.module_visible(module_key) and app.module_visible(depends_on));
 create policy tenant_entitlements_read on public.tenant_entitlements for select to authenticated
-  using (app.member_active(tenant_id));
+  using (tenant_id = any ((select app.my_tenants())::uuid[]));
 create policy tenant_modules_read on public.tenant_modules for select to authenticated
-  using (app.member_active(tenant_id));
+  using (tenant_id = any ((select app.my_tenants())::uuid[]));
 
 grant select on public.tenants, public.legal_entities, public.tenant_limits, public.limit_changes,
   public.unit_closures, public.quota_events, public.units, public.memberships, public.permissions, public.roles,
@@ -2424,7 +2481,9 @@ revoke execute on all functions in schema public from public, anon, authenticate
 -- usadas por políticas e gatilhos executados com o papel do cliente
 grant execute on function app.claims(), app.uid(), app.member_active(uuid), app.has_perm(uuid, text, uuid),
   app.has_perm_any(uuid, text), app.has_perm_entity(uuid, text, uuid),
-  app.is_owner(uuid), app.belongs(uuid), app.module_visible(text), app.module_enabled(uuid, text)
+  app.is_owner(uuid), app.module_visible(text), app.module_enabled(uuid, text),
+  app.my_tenants(), app.perm_tenants(text), app.perm_any_tenants(text), app.perm_units(text),
+  app.perm_entities(text), app.owner_tenants(), app.module_tenants(text)
   to authenticated;
 
 grant execute on function

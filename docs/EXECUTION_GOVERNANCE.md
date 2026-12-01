@@ -123,6 +123,8 @@ O agente deve:
 | `onda-1/01` a `06` | Vigentes como especificações da Onda 1 | Definições, dados, capacidades, regras e contratos |
 | `onda-1/07-escopo-mvp.md` | Vigente como referência técnica | Fluxos do núcleo; não limita o escopo completo |
 | `onda-1/08-antecipacoes-do-modelo.md` | Vigente como análise de referência | Classificação do modelo para ondas futuras; não autoriza excluir capacidades |
+| `onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md` | Vigente | Banco único provisório e entrega das migrações |
+| `onda-2/README.md` | Vigente | Plano de execução da fundação |
 | `onda-1/09-validacao-supabase.md` | Evidência versionada | Registra ambientes, versões e resultados; não generalizar validação antiga |
 | `onda-1/10-roteiro-de-revisao.md` | Revisão integral dos fluxos de referência concluída em 2026-11-30 | Resultado, evidências, limites e pendências reais registrados; não equivale à homologação da aplicação, integrações ou financeiro real |
 | `bortys-valores-comerciais-privado.md` | Fonte comercial privada externa ao GitHub | Preços, planos, franquias e condições comerciais; nunca copiar o conteúdo para o repositório |

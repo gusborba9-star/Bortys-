@@ -1,7 +1,7 @@
 # ADR-0003 — Multiempresa e autorização
 
 - **Data:** 2026-11-29
-- **Estado:** aceito; implementado no modelo de referência (`db/reference`)
+- **Estado:** aceito; implementado no modelo de referência (`supabase/migrations`)
 
 ## Decisão
 1. Toda tabela de empresa tem `tenant_id`; toda chave estrangeira entre elas inclui `tenant_id`. O banco recusa ligação entre empresas mesmo sem RLS.

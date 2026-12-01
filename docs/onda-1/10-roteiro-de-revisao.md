@@ -3,7 +3,7 @@
 Para quem não escreveu o código. O objetivo é tentar quebrar o modelo, não confirmar que os testes passam.
 
 ## Escopo
-`db/reference` (instalação e reversão), `contracts/` e `tests/`. Não há aplicação. Ameaça considerada: alguém com sessão válida no papel `authenticated` e claims próprias; ninguém de fora recebe SQL direto nem `service_role`.
+`supabase/migrations` e `db/down.sql` (instalação e reversão), `contracts/` e `tests/`. Não há aplicação. Ameaça considerada: alguém com sessão válida no papel `authenticated` e claims próprias; ninguém de fora recebe SQL direto nem `service_role`.
 
 ## Rodar
 ```

@@ -100,6 +100,9 @@ def test_other_legal_entity_cannot_see_or_change_customers(db, a):
     assert db.run(user, "update public.customers set name = 'x' where id = %s", [a["customer"]]) == 0
     assert db.run(user, "update public.customer_assets set label = 'x' where id = %s", [a["asset"]]) == 0
     mine = entity_of(db, a["unit"])
+    # a própria função de autorização, usada pelas gravações, nega a outra empresa legal
+    check = "select app.has_perm_entity(%s, 'customers.read', %s)"
+    assert [db.one(user, check, [t, entity]) for entity in (other["entity"], mine)] == [True, False]
     for sql, params in [
         ("insert into public.customers (tenant_id, legal_entity_id, name) values (%s, %s, 'x')", [t, mine]),
         # empresa legal forjada: o gatilho usa a do cliente

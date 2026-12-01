@@ -81,8 +81,9 @@ def test_the_worker_reaches_no_table(db):
 def test_objects_created_later_are_born_closed(db):
     """Uma migração futura que esqueça de revogar não expõe nada."""
     try:
-        db.admin("create table public.zz_probe (id bigint generated always as identity)")
-        db.admin("create function public.zz_probe_fn() returns int language sql as 'select 1'")
+        with db.owner() as conn:  # quem cria numa migração é o dono, não um superusuário
+            conn.execute("create table public.zz_probe (id bigint generated always as identity)")
+            conn.execute("create function public.zz_probe_fn() returns int language sql as 'select 1'")
         for role in ("anon", "authenticated", "service_role"):
             tables, sequences, functions = privileges(db, role)
             assert not [t for t in tables if t[0] == "zz_probe"], role
@@ -123,7 +124,9 @@ def test_function_surface_is_exactly_the_expected(db):
                where n.nspname in ('public', 'app') and has_function_privilege(%s, p.oid, 'execute')""", [role])}
 
     helpers = {f"app.{n}" for n in ["claims", "uid", "member_active", "has_perm", "has_perm_any", "has_perm_entity",
-                                    "is_owner", "belongs", "module_visible", "module_enabled"]}
+                                    "is_owner", "module_visible", "module_enabled", "my_tenants",
+                                    "perm_tenants", "perm_any_tenants", "perm_units", "perm_entities", "owner_tenants",
+                                    "module_tenants"]}
     rpcs = {f"public.{n}" for n in [
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",

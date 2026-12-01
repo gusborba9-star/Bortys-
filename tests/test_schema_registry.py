@@ -7,7 +7,7 @@ import pytest
 import remote
 
 import schema_check
-from conftest import MOLD, ROOT, SQL_FILES, Db, drop_database, sql_text
+from conftest import ROOT, SQL_FILES, Db, create_copy, drop_database, sql_text
 
 REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
 BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
@@ -120,23 +120,25 @@ def test_rollback_removes_everything_and_the_model_applies_again(db):
     if remote.RESET:  # o próprio banco do projeto é revertido e reinstalado
         target = db
     else:
-        Db("postgres").admin(f"create database {name} template {MOLD}")
+        create_copy(Db("postgres"), name)
         target = Db(name)
     try:
-        with target.connect(autocommit=False) as conn:
+        with target.owner(autocommit=False) as conn:
             conn.execute(sql_text("down.sql"))
         assert target.admin("""select count(*) from pg_class where relnamespace = 'public'::regnamespace""")[0][0] == 0
         assert target.admin("""select count(*) from pg_proc where pronamespace = 'public'::regnamespace""")[0][0] == 0
         assert target.admin("select count(*) from pg_namespace where nspname = 'app'")[0][0] == 0
         # a reversão devolve os privilégios padrão que o projeto tinha antes da instalação
-        restored = target.admin("""select d.defaclobjtype::text, g.rolname::text from pg_default_acl d,
-            aclexplode(d.defaclacl) x join pg_roles g on g.oid = x.grantee
-            where d.defaclrole = current_user::regrole and d.defaclnamespace = 'public'::regnamespace
-              and g.rolname <> current_user""")
+        with target.owner() as conn:
+            restored = conn.execute("""select d.defaclobjtype::text, g.rolname::text from pg_default_acl d,
+                aclexplode(d.defaclacl) x join pg_roles g on g.oid = x.grantee
+                where d.defaclrole = current_user::regrole and d.defaclnamespace = 'public'::regnamespace
+                  and g.rolname <> current_user""").fetchall()
         assert set(restored) == {(k, r) for k in "rSf" for r in ("anon", "authenticated", "service_role")}
-        with target.connect(autocommit=False) as conn:
+        with target.owner() as conn:
             for file in SQL_FILES:
-                conn.execute(sql_text(file))
+                with conn.transaction():
+                    conn.execute(sql_text(file))
         assert target.admin("select count(*) from public.permissions")[0][0] > 0
     finally:
         if not remote.RESET:

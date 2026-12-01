@@ -1,4 +1,5 @@
--- Reverte o modelo de referência. Apaga dados: usar só em banco descartável.
+-- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
+-- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
   public.external_links, public.consent_records, public.messages, public.conversations,
   public.post_closure_operations, public.quote_cancellations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,

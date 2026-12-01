@@ -124,7 +124,7 @@ create table public.resources (
   tenant_id uuid not null,
   unit_id   uuid not null,
   id        uuid not null default gen_random_uuid(),
-  name      text not null,
+  name      text not null check (length(btrim(name)) between 1 and 200),
   active    boolean not null default true,
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, id),
@@ -210,7 +210,7 @@ create table public.stock_movements (
   stock_item_id uuid not null,
   delta         numeric(14, 3) not null check (delta <> 0),
   reason        text not null check (reason in ('receipt', 'consumption', 'sale', 'return', 'adjustment')),
-  source_type   text not null,
+  source_type   text not null check (source_type ~ '^[a-z][a-z0-9_]{0,59}$'),
   source_id     text not null check (length(source_id) between 1 and 200),
   created_at    timestamptz not null default now(),
   created_by    uuid,
@@ -231,14 +231,15 @@ create table public.ledger_entries (
   direction    text not null check (direction in ('in', 'out')),
   amount_cents bigint not null check (amount_cents between 1 and 1000000000000),
   currency     text not null default 'BRL' check (currency ~ '^[A-Z]{3}$'),
-  source_type  text not null,
+  source_type  text not null check (source_type ~ '^[a-z][a-z0-9_]{0,59}$'),
   source_id    text not null check (length(source_id) between 1 and 200),
   reverses_id  uuid,
   created_at   timestamptz not null default now(),
   created_by   uuid,
   primary key (tenant_id, id),
   unique (tenant_id, unit_id, id),
-  unique (tenant_id, source_type, source_id),
+  -- por unidade: quem grava numa unidade não consegue ocupar a origem de outra
+  unique (tenant_id, unit_id, source_type, source_id),
   unique (tenant_id, reverses_id),
   foreign key (tenant_id, legal_entity_id, unit_id)
     references public.units (tenant_id, legal_entity_id, id),
@@ -256,7 +257,7 @@ create table public.payment_references (
   external_id     text not null check (length(external_id) between 1 and 200),
   status          text not null default 'pending',
   primary key (tenant_id, id),
-  unique (tenant_id, provider, external_id),
+  unique (tenant_id, unit_id, provider, external_id),
   foreign key (tenant_id, legal_entity_id, unit_id)
     references public.units (tenant_id, legal_entity_id, id),
   foreign key (tenant_id, unit_id, ledger_entry_id) references public.ledger_entries (tenant_id, unit_id, id)
@@ -275,7 +276,7 @@ create table public.post_closure_operations (
   target_table    text not null,   -- registro criado ou alterado
   target_id       uuid not null,
   request         jsonb not null,
-  reason          text not null check (length(btrim(reason)) >= 5),
+  reason          text not null check (length(btrim(reason)) >= 5 and length(reason) <= 2000),
   actor_id        uuid not null,
   occurred_at     timestamptz not null default clock_timestamp(),
   primary key (tenant_id, id),
@@ -290,7 +291,7 @@ create table public.quote_cancellations (
   id          uuid not null default gen_random_uuid(),
   unit_id     uuid not null,
   quote_id    uuid not null,
-  reason      text not null check (length(btrim(reason)) >= 5),
+  reason      text not null check (length(btrim(reason)) >= 5 and length(reason) <= 2000),
   actor_id    uuid not null,
   occurred_at timestamptz not null default clock_timestamp(),
   primary key (tenant_id, id),
@@ -341,9 +342,9 @@ create table public.consent_records (
   -- consentimento vale por canal; não existe valor "todos" (Roadmap §31.4)
   channel     text not null check (channel in
                 ('email', 'whatsapp', 'sms', 'phone', 'push', 'portal', 'in_person', 'not_applicable')),
-  version     text not null,
+  version     text not null check (length(version) between 1 and 40),
   granted     boolean not null,
-  origin      text not null,
+  origin      text not null check (length(origin) between 1 and 120),
   recorded_at timestamptz not null default clock_timestamp(),
   recorded_by uuid,
   primary key (tenant_id, id),
@@ -648,18 +649,29 @@ begin
   return new;
 end $$;
 
-create function app.apply_stock_movement() returns trigger
+create function app.guard_stock_movement() returns trigger
 language plpgsql security definer set search_path = '' as
 $$
 begin
   perform app.require_write(new.tenant_id, 'stock.write', new.unit_id);
   new.created_by := app.uid();
-  update public.stock_items set on_hand = on_hand + new.delta
-  where tenant_id = new.tenant_id and unit_id = new.unit_id and id = new.stock_item_id;
-  if not found then
+  -- antes do índice único: quem não é da unidade do item não descobre origens já usadas
+  if not exists (select 1 from public.stock_items where tenant_id = new.tenant_id and unit_id = new.unit_id
+                 and id = new.stock_item_id) then
     raise foreign_key_violation using message = 'stock item does not belong to this unit';
   end if;
   return new;
+end $$;
+
+-- Depois de gravar: um movimento descartado (`on conflict do nothing`) não chega aqui, e o saldo
+-- nunca muda sem registro. Gatilho "before" de inclusão não escreve saldo nem valor em outra tabela.
+create function app.apply_stock_movement() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  update public.stock_items set on_hand = on_hand + new.delta
+  where tenant_id = new.tenant_id and unit_id = new.unit_id and id = new.stock_item_id;
+  return null;
 end $$;
 
 create function app.guard_stock_item() returns trigger
@@ -689,7 +701,45 @@ begin
       raise exception 'reversal must mirror an original entry' using errcode = '23514';
     end if;
   end if;
+  -- origens com significado próprio. As das operações pós-encerramento só as próprias funções gravam
+  if starts_with(new.source_type, 'post_closure_') and not exists (select 1 from app.write_grants g
+       where g.xid = pg_current_xact_id() and g.table_name = 'ledger_entries' and g.row_id = new.id
+         and g.operation = 'insert') then
+    raise exception 'source is reserved to post closure operations' using errcode = '23514';
+  end if;
   return new;
+end $$;
+
+-- Conferência das origens com regra própria. Roda depois do estado da unidade (ordem alfabética dos
+-- gatilhos), para uma unidade em encerramento ou encerrada continuar respondendo pelo seu estado.
+create function app.guard_ledger_source() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  -- recebimento de ordem: ordem concluída desta unidade e, havendo orçamento, o valor aprovado.
+  -- Sinal ou parcela usam outra origem.
+  if new.source_type = 'work_order' and (new.reverses_id is not null or new.direction <> 'in' or not exists (
+       select 1 from public.work_orders w
+       where w.tenant_id = new.tenant_id and w.unit_id = new.unit_id and w.id::text = new.source_id
+         and w.status = 'done' and (w.quote_id is null or exists (
+           select 1 from public.quotes q
+           where q.tenant_id = w.tenant_id and q.unit_id = w.unit_id and q.id = w.quote_id
+             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency)))) then
+    raise exception 'receipt must match a finished work order of this unit' using errcode = '23514';
+  end if;
+  -- contestação ganha: devolve, uma vez e pelo mesmo valor, um recebimento contestado desta unidade
+  if new.source_type = 'dispute_won' then
+    perform app.require_write(new.tenant_id, 'finance.reverse', new.unit_id);
+    if new.reverses_id is not null or new.direction <> 'in' or not exists (
+         select 1 from public.ledger_entries l
+         where l.tenant_id = new.tenant_id and l.unit_id = new.unit_id and l.id::text = new.source_id
+           and l.reverses_id is not null and l.direction = 'out'
+           and l.source_type in ('chargeback', 'post_closure_chargeback')
+           and l.amount_cents = new.amount_cents and l.currency = new.currency) then
+      raise exception 'only a charged back receipt of this unit can be restored' using errcode = '23514';
+    end if;
+  end if;
+  return null;
 end $$;
 
 create function app.stamp_author() returns trigger
@@ -974,10 +1024,14 @@ create trigger a_release before insert on public.bookings for each row execute f
 create trigger b_guard before insert or update on public.bookings for each row execute function app.guard_booking();
 create trigger b_guard before insert or update on public.work_orders
   for each row execute function app.guard_work_order();
-create trigger b_apply before insert on public.stock_movements
+create trigger b_guard before insert on public.stock_movements
+  for each row execute function app.guard_stock_movement();
+create trigger c_apply after insert on public.stock_movements
   for each row execute function app.apply_stock_movement();
 create trigger b_guard before insert on public.stock_items for each row execute function app.guard_stock_item();
 create trigger b_guard before insert on public.ledger_entries for each row execute function app.guard_ledger();
+create trigger r_source after insert on public.ledger_entries
+  for each row execute function app.guard_ledger_source();
 create trigger b_author before insert on public.stock_movements for each row execute function app.stamp_author();
 create trigger b_author before insert on public.messages for each row execute function app.stamp_author();
 create trigger b_author before insert on public.consent_records for each row execute function app.stamp_author();
@@ -1073,31 +1127,35 @@ begin
   loop
     -- unit: unidade do registro; entity: empresa legal do cadastro; shared: qualquer unidade;
     -- tenant: conta inteira
-    v_base := case r.scope when 'unit' then 'app.has_perm(tenant_id, %L, unit_id)'
-                           when 'entity' then 'app.has_perm_entity(tenant_id, %L, legal_entity_id)'
-                           when 'shared' then 'app.has_perm_any(tenant_id, %L)'
-                           else 'app.has_perm(tenant_id, %L)' end;
+    -- conjuntos entre `(select ...)`: calculados uma vez por consulta (ver a fundação)
+    v_base := case r.scope
+      when 'unit' then '(tenant_id = any ((select app.my_tenants())::uuid[]) and '
+        || '(tenant_id = any ((select app.perm_tenants(%1$L))::uuid[]) or (tenant_id, unit_id) in '
+        || '(select p.tenant_id, p.unit_id from app.perm_units(%1$L) p)))'
+      when 'entity' then '(tenant_id = any ((select app.my_tenants())::uuid[]) and '
+        || '(tenant_id = any ((select app.perm_tenants(%1$L))::uuid[]) or (tenant_id, legal_entity_id) in '
+        || '(select p.tenant_id, p.legal_entity_id from app.perm_entities(%1$L) p)))'
+      when 'shared' then 'tenant_id = any ((select app.perm_any_tenants(%1$L))::uuid[])'
+      else 'tenant_id = any ((select app.perm_tenants(%1$L))::uuid[])' end;
     v_read := format(v_base, r.read_perm);
     v_write := format(v_base, r.write_perm);
     -- aprovar um orçamento não exige permissão de editar
     if r.tbl = 'quotes' then
-      v_write := format('(%s or app.has_perm(tenant_id, %L, unit_id))', v_write, 'quotes.approve');
+      v_write := format('(%s or %s)', v_write, format(v_base, 'quotes.approve'));
     end if;
     if r.tbl = 'payment_references' then
-      v_write := format('(%s or app.has_perm(tenant_id, %L, unit_id))', v_write, 'finance.reverse');
+      v_write := format('(%s or %s)', v_write, format(v_base, 'finance.reverse'));
     end if;
-    v_write := format('app.module_enabled(tenant_id, %L) and %s', r.module, v_write);
+    v_write := format('tenant_id = any ((select app.module_tenants(%L))::uuid[]) and %s', r.module, v_write);
 
     execute format('alter table public.%I enable row level security', r.tbl);
     execute format('revoke all on public.%I from public, anon, authenticated, bortys_worker', r.tbl);
     execute format('create policy read on public.%I for select to authenticated using (%s)', r.tbl, v_read);
     execute format('create policy ins on public.%I for insert to authenticated with check (%s)', r.tbl,
-      case when r.tbl = 'quotes'
-           then format('app.module_enabled(tenant_id, %L) and app.has_perm(tenant_id, %L, unit_id)',
-                       r.module, r.write_perm)
-           when r.tbl = 'payment_references'
-           then format('app.module_enabled(tenant_id, %L) and app.has_perm(tenant_id, %L, unit_id)',
-                       r.module, r.write_perm)
+      -- incluir exige a permissão de escrita: aprovar ou estornar não cria registro
+      case when r.tbl in ('quotes', 'payment_references')
+           then format('tenant_id = any ((select app.module_tenants(%L))::uuid[]) and %s',
+                       r.module, format(v_base, r.write_perm))
            else v_write end);
     execute format('grant select, insert on public.%I to authenticated', r.tbl);
     if r.can_update then
@@ -1126,20 +1184,24 @@ create trigger b_status_only before update on public.payment_references
 
 -- única exclusão permitida ao cliente: linha de orçamento em rascunho
 create policy del on public.quote_lines for delete to authenticated using
-  (app.module_enabled(tenant_id, 'sales') and app.has_perm(tenant_id, 'quotes.write', unit_id));
+  (tenant_id = any ((select app.module_tenants('sales'))::uuid[])
+    and (tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('quotes.write'))::uuid[])
+    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('quotes.write') p))));
 grant delete on public.quote_lines to authenticated;
 
 
 alter table public.post_closure_operations enable row level security;
 revoke all on public.post_closure_operations from public, anon, authenticated, bortys_worker;
 create policy read on public.post_closure_operations for select to authenticated
-  using (app.has_perm(tenant_id, 'finance.read', unit_id));
+  using ((tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('finance.read'))::uuid[])
+    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('finance.read') p))));
 grant select on public.post_closure_operations to authenticated;
 
 alter table public.quote_cancellations enable row level security;
 revoke all on public.quote_cancellations from public, anon, authenticated, bortys_worker;
 create policy read on public.quote_cancellations for select to authenticated
-  using (app.has_perm(tenant_id, 'quotes.read', unit_id));
+  using ((tenant_id = any ((select app.my_tenants())::uuid[]) and (tenant_id = any ((select app.perm_tenants('quotes.read'))::uuid[])
+    or (tenant_id, unit_id) in (select p.tenant_id, p.unit_id from app.perm_units('quotes.read') p))));
 grant select on public.quote_cancellations to authenticated;
 
 -- ───────────────────────── encerramento de unidade ─────────────────────────
@@ -1205,7 +1267,7 @@ $$
     join public.quotes q on q.tenant_id = w.tenant_id and q.id = w.quote_id and q.status = 'approved'
     where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status = 'done' and q.total_cents > 0
       and not exists (select 1 from public.ledger_entries l where l.tenant_id = w.tenant_id
-                      and l.source_type = 'work_order' and l.source_id = w.id::text)
+                      and l.unit_id = w.unit_id and l.source_type = 'work_order' and l.source_id = w.id::text)
   )
   select jsonb_object_agg(k.kind, coalesce(
            (select jsonb_agg(i.item order by i.item ->> 'id') from items i where i.kind = k.kind), '[]'))

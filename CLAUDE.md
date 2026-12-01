@@ -32,7 +32,7 @@ Antes de analisar, planejar ou alterar código, leia nesta ordem:
 
 ## Estado real do repositório e do ambiente
 
-- `db/reference` contém um modelo SQL de referência e testes; não é, por si só, uma aplicação nem uma migration implantada.
+- `supabase/migrations` contém as migrações do modelo e `tests` os testes; isso não é, por si só, uma aplicação nem prova de implantação.
 - O projeto Supabase `bortys-teste` foi verificado sem migrations de Bortys e sem tabelas de domínio instaladas; o marcador em schema descartável não representa o produto.
 - A árvore atual não contém frontend/backend executável nem Control Center funcional. Não declare essas capacidades implementadas.
 - Registre versão, ambiente e commit de qualquer resultado de teste. Resultado antigo ou de banco temporário não prova homologação do estado atual.

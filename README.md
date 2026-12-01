@@ -19,7 +19,7 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 ## Current status
 
-This repository contains the product direction, roadmap, Wave 1 definitions and a tested reference database model (`db/reference`, `contracts`, `tests`). There is no application and nothing runs in production.
+This repository contains the product direction, roadmap, Wave 1 definitions and a tested database model (`supabase/migrations`, `contracts`, `tests`). There is no application and nothing runs in production.
 
 Run the model tests (PostgreSQL 17 is the CI target):
 

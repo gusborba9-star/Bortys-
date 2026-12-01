@@ -1,7 +1,7 @@
 # ADR-0008 — Empresa legal, unidades e limites contratados
 
 - **Data:** 2026-11-29
-- **Estado:** aprovado pelo responsável; implementado no modelo de referência (`db/reference`)
+- **Estado:** aprovado pelo responsável; implementado no modelo de referência (`supabase/migrations`)
 - **Complemento:** estados da unidade, redução de limites, CNPJ e operações após o encerramento estão no [ADR-0009](ADR-0009-ciclo-de-vida-da-unidade.md)
 
 ## Contexto
