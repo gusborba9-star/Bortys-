@@ -47,6 +47,19 @@ O bloco anterior de 191 ataques foi ampliado para 222 e aprovado na instalação
 | Nada gravado | 0 pessoas na equipe da plataforma e 0 empresas |
 | Avisos de segurança | nenhum erro; intencionais: RLS sem política em 9 tabelas internas e 55 funções privilegiadas para usuário autenticado |
 
+## Sexta migração: painéis de módulos (2026-12-01)
+
+`20261201000006` (painel da empresa e da Bortys), aplicada pela integração com o GitHub no merge do PR #20 (`db3aa7b`).
+
+| Verificação | Resultado |
+|---|---|
+| Migrações registradas | seis |
+| Estrutura contra a instalação local | idêntica nos 11 grupos: 53 tabelas, 391 colunas, 270 restrições, 138 índices, 182 funções, 156 gatilhos, 66 políticas, concessões e dados de referência |
+| Ataques aos painéis numa transação desfeita | 61 verificações, 0 falhas: sem login, `service_role`, dono de empresa e equipe sem segundo fator nas funções da Bortys; suporte e operador acima do papel; outra empresa e estranho; módulo não oferecido; dependência; suspensão; direito encerrado; escrita direta nas tabelas |
+| Nada gravado | 0 usuários, empresas, equipe da plataforma, direitos e módulos de conferência; nenhum módulo liberado; só os 11 eventos de auditoria da carga de referência |
+| Avisos de segurança | nenhum erro; intencionais: RLS sem política em 9 tabelas internas e 61 funções privilegiadas para usuário autenticado |
+| Avisos de desempenho | só índices ainda sem uso |
+
 ## Validação anterior (2026-11-29)
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.
