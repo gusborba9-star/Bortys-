@@ -1,8 +1,8 @@
 # Etapa 4 — Hospedagem na Vercel
 
 - **Data:** 2026-12-01
-- **Alcance:** prévias controladas. Sem produção.
-- **Situação:** repositório e projeto configurados. Falta ligar o GitHub ao projeto (ação do responsável), conferir a primeira prévia e criar a regra de firewall.
+- **Alcance:** prévias controladas. Nenhuma publicação liberada ao público.
+- **Situação:** GitHub ligado ao projeto pelo responsável em 2026-12-01 e prévia conferida no mesmo dia. Faltam a conferência de acesso sem login, a regra de firewall e o plano comercial.
 
 ## Decisões
 
@@ -11,11 +11,42 @@
 | Projeto | `bortys`, pasta raiz `web/`, Next.js, Node 24 |
 | Região | São Paulo (`gru1`), a mesma do banco |
 | O que publica | só ramos `previa/…`. A `main` e os demais ramos não publicam sozinhos (`web/vercel.json`, cobrado por `web/tests/hosting.test.ts`) |
-| Quem acessa | proteção da Vercel: só quem entra com a conta da equipe, nas prévias e nos endereços `vercel.app` |
+| Quem acessa | autenticação da Vercel em **todos** os endereços (`ssoProtection: all`), inclusive `bortys.vercel.app`. A proteção padrão deixaria o domínio de produção público |
+| Barra de comentários da Vercel | desligada em prévia e produção: nenhum script de terceiro é injetado nas páginas |
 | Variáveis | `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`, só no ambiente de prévia. Nenhuma chave secreta |
-| Produção | não há. Exige plano comercial aprovado pelo responsável e decisão de publicar |
+| Produção | não liberada. Exige plano comercial aprovado pelo responsável e decisão de publicar. Liberar também exige rever a proteção de acesso |
 
 Para gerar uma prévia: enviar o que se quer ver para um ramo `previa/<assunto>`.
+
+## A primeira publicação saiu como produção
+
+A Vercel [marca como produção a primeira publicação de um projeto](https://vercel.com/docs/deployments/environments), mesmo vinda de ramo que não é o de produção. Aconteceu em 2026-12-01 com o commit `a4cec8e`, enviado a `previa/etapa-4`.
+
+| Ponto | Situação |
+|---|---|
+| Acesso ao banco | nenhum: as variáveis existem só em prévia; a publicação responde erro 500 |
+| Exposição | `bortys.vercel.app` foi atribuído a ela. Enquanto a proteção era a padrão (alguns minutos), esse domínio podia estar público. A proteção passou a `all` no mesmo dia |
+| Correção | mantida no histórico: é a partir dela que as publicações seguintes saem como prévia |
+
+## Prévia conferida em 2026-12-01
+
+Conferido por pedidos autenticados à prévia (a ferramenta da Vercel cria para isso um link temporário, que não foi compartilhado).
+
+| Item | Resultado |
+|---|---|
+| Ambiente | prévia, e não produção |
+| Função do servidor | executa em `gru1` |
+| `/login` | 200, política de conteúdo com nonce novo a cada pedido, `Cache-Control` privado sem armazenamento, cabeçalhos fixos |
+| Página fechada sem sessão | leva ao login |
+| Scripts de terceiro | nenhum |
+| Serviço de imagens | recusa com 400, em `/_next/image` e `/_vercel/image` |
+
+O serviço de imagens continua ligado na Vercel mesmo com `unoptimized: true`, que o desliga fora dela, e respondia a pedidos por arquivos do próprio site (não havia imagem para entregar; endereços externos já eram recusados). Ele atende antes do proxy do app, então recusar no proxy não funciona. O que fecha é `localPatterns` e `remotePatterns` vazios em `next.config.ts`. Quem precisar de imagem no futuro libera o caminho exato.
+
+Não conferido na prévia:
+
+- acesso sem login à Vercel: o ambiente de construção não alcança `vercel.app`. Conferir abrindo `https://bortys.vercel.app/login` em janela anônima; o esperado é a tela de entrada da Vercel;
+- entrada com usuário: os ataques com autenticação rodam na CI, contra um Supabase descartável.
 
 ## Regra de firewall a criar
 
