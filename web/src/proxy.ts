@@ -7,15 +7,7 @@ import { contentSecurityPolicy } from "@/lib/security/headers";
 /** Caminhos abertos a quem não entrou. Tudo o mais é fechado por padrão. */
 const PUBLIC_PATHS = new Set(["/login"]);
 
-/**
- * Serviço de imagens: o app não usa. A hospedagem o mantém ligado mesmo com `unoptimized`
- * em `next.config.ts`, então a recusa é feita aqui, antes de qualquer outro trabalho.
- */
-const IMAGE_SERVICE = /^\/+_(next|vercel)\/+image(\/|$)/i;
-
 export async function proxy(request: NextRequest) {
-  if (IMAGE_SERVICE.test(request.nextUrl.pathname)) return new NextResponse(null, { status: 404 });
-
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
   const https =
     request.headers.get("x-forwarded-proto") === "https" || request.nextUrl.protocol === "https:";
@@ -71,5 +63,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // só os arquivos gerados na compilação ficam de fora; eles não têm dado de ninguém
-  matcher: ["/((?!_next/static|favicon\\.ico$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$).*)"],
 };

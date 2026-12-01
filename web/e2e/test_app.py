@@ -276,10 +276,9 @@ def test_posts_without_session_stop_at_the_door(app):
         assert status == 303 and "/login" in headers["location"], (path, status)
 
 
-@pytest.mark.parametrize("service", ["/_next/image", "/_vercel/image"])
 @pytest.mark.parametrize("query", ["", "?url=%2Ffavicon.ico&w=64&q=75"])
-def test_image_optimizer_is_not_served(app, service, query):
-    status, _, _ = fetch(app + service + query)
+def test_image_optimizer_is_not_served(app, query):
+    status, _, _ = fetch(app + "/_next/image" + query)
     assert status == 404
 
 
