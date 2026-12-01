@@ -119,11 +119,13 @@ class Db:
                 yield conn
 
     @contextlib.contextmanager
-    def session(self, user=None, role="authenticated", aal="aal1"):
+    def session(self, user=None, role="authenticated", aal="aal1", email=None):
         """Uma transação com o papel do cliente; confirma se não houver erro."""
         with self.pooled() as conn, conn.transaction():
             conn.execute(f"set local role {role}")
             claims = {"sub": user, "aal": aal} if user else {}
+            if email is not None:
+                claims["email"] = email
             conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims)])
             yield conn
 

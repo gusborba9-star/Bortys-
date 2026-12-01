@@ -192,14 +192,16 @@
       }
     },
     "membership": {
-      "table": "memberships", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "table": "memberships", "owner": "platform", "version": 2, "sourceOfTruth": "bortys",
+      "migration": {"up": "supabase/migrations/20261201000004_invitations.sql: vínculo pendente de convite por e-mail não tem pessoa até ser aceito; ativo e suspenso continuam exigindo", "rollback": "apagar os convites não aceitos e voltar a exigir user_id numa migração nova"},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
-        "user_id": {"type": "uuid", "required": true, "classification": "personal"},
+        "user_id": {"type": "uuid", "required": false, "classification": "personal"},
         "status": {"type": "text", "required": true, "classification": "internal"},
         "valid_from": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "valid_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "revoked_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
