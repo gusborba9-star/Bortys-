@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Alcance:** prévias controladas. Sem produção.
-- **Situação:** repositório e projeto configurados. Falta ligar o GitHub ao projeto (ação do responsável), conferir a primeira prévia e criar a regra de firewall.
+- **Situação:** GitHub ligado ao projeto pelo responsável em 2026-12-01. Falta conferir a primeira prévia e criar a regra de firewall.
 
 ## Decisões
 
