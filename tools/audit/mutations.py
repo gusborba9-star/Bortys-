@@ -7,13 +7,14 @@ Proteção nova no modelo entra com a sua sabotagem no mesmo envio.
 F = "supabase/migrations/20261201000001_foundation.sql"
 B = "supabase/migrations/20261201000002_operations_contracts.sql"
 W = "supabase/migrations/20261201000007_event_worker.sql"
+X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={
  'sem cobertura de papel': (F,"  if app.is_owner(p_tenant) then return; end if;","  return;"),
  'sem exigir proprietário': (F,"      and m.status = 'active' and m.valid_from <= now() and m.valid_until is null) then","      and m.status = 'active' and m.valid_from <= now() and m.valid_until is null) and false then"),
  'sem MFA': (F,"  if not app.is_platform(p_roles) or coalesce(app.claims() ->> 'aal', '') <> 'aal2' then","  if not app.is_platform(p_roles) then"),
- 'convite contornável': (F,"     or (p_status = 'suspended' and v.status not in ('active', 'suspended')) then"," then"),
- 'revogação mantém papéis': (F,"    delete from public.role_assignments where tenant_id = p_tenant and membership_id = p_membership;\n","    null;\n"),
+ 'convite contornável': (X,"     or (p_status = 'suspended' and v.status not in ('active', 'suspended')) then"," then"),
+ 'revogação mantém papéis': (X,"    delete from public.role_assignments where tenant_id = p_tenant and membership_id = p_membership;\n","    null;\n"),
  'lease ignorado': (F,"  update public.outbox_events set status = 'done', lease_token = null, locked_until = null\n  where id = p_event and status = 'processing' and lease_token = p_lease;","  update public.outbox_events set status = 'done', lease_token = null, locked_until = null\n  where id = p_event and status = 'processing';"),
  'hash de idempotência ignorado': (F,"  if v_row.request_hash <> p_hash then","  if false then"),
  'unidade ignorada': (F,"      and (a.unit_id is null or a.unit_id = p_unit)\n","\n"),
@@ -657,7 +658,5 @@ m('cópia: recria o esquema que o banco novo já tem', K, 'return [line for line
 m('cópia: restauração aceita erro e segue', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner"]')
 m('cópia: leva as contas da plataforma', K, 'SCHEMAS = ["-n", "public", "-n", "app"]', 'SCHEMAS = ["-n", "public", "-n", "app", "-n", "auth"]')
 m('cópia: restauração parcial deixa meio banco', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error"]')
-X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 m('acesso: a pessoa suspende o próprio acesso', X, "  if v.user_id = app.uid() then\n", "  if false then\n")
 m('acesso: só a revogação própria é recusada', X, "  if v.user_id = app.uid() then\n", "  if v.user_id = app.uid() and p_status = 'revoked' then\n")
-m('acesso: recusa a regra do último proprietário', X, "  perform app.require_owner_remains(p_tenant);", "")

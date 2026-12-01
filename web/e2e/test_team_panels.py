@@ -766,10 +766,12 @@ def test_a_manager_is_not_offered_what_the_server_would_refuse_on_an_owner(open_
     page = open_page()
     signed_in(page, world, email)
     page.goto(f"/empresas/{world['accounts']['a']['id']}/acessos")
-    page.get_by_text("Só um proprietário altera o acesso de outro proprietário.").wait_for()
-    owner_card = page.locator("section.card", has=page.get_by_text("Proprietário", exact=False)).first
-    assert owner_card.get_by_role("button", name="Suspender").count() == 0
-    assert owner_card.get_by_role("button", name="Revogar acesso").count() == 0
+    note = "Só um proprietário altera o acesso de outro proprietário."
+    page.get_by_text(note).first.wait_for()
+    for card in page.locator("section.card", has=page.get_by_text(note)).all():
+        assert card.get_by_role("button", name="Suspender").count() == 0
+        assert card.get_by_role("button", name="Revogar acesso").count() == 0
+        assert card.get_by_text("Mudar papéis", exact=True).count() == 0
     # o proprietário, ao contrário, continua vendo os comandos sobre ela
     boss = open_page()
     signed_in(boss, world, "dona-a")
