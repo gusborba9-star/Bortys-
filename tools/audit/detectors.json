@@ -566,5 +566,8 @@
  "cópia: recria o esquema que o banco novo já tem": "test_backup_restore.py::test_a_restored_copy_is_the_same_database",
  "cópia: restauração aceita erro e segue": "test_backup_restore.py::test_a_restore_that_meets_a_conflict_is_all_or_nothing",
  "cópia: leva as contas da plataforma": "test_backup_restore.py::test_the_copy_holds_what_the_model_owns_and_nothing_of_the_platform_accounts",
- "cópia: restauração parcial deixa meio banco": "test_backup_restore.py::test_a_restore_that_meets_a_conflict_is_all_or_nothing"
+ "cópia: restauração parcial deixa meio banco": "test_backup_restore.py::test_a_restore_that_meets_a_conflict_is_all_or_nothing",
+ "acesso: a pessoa suspende o próprio acesso": "test_authorization.py::test_nobody_changes_their_own_access",
+ "acesso: só a revogação própria é recusada": "test_authorization.py::test_nobody_changes_their_own_access",
+ "acesso: recusa a regra do último proprietário": "test_authorization.py::test_two_owners_removing_each_other_leave_exactly_one"
 }

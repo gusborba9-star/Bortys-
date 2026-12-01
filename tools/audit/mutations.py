@@ -657,3 +657,7 @@ m('cópia: recria o esquema que o banco novo já tem', K, 'return [line for line
 m('cópia: restauração aceita erro e segue', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner"]')
 m('cópia: leva as contas da plataforma', K, 'SCHEMAS = ["-n", "public", "-n", "app"]', 'SCHEMAS = ["-n", "public", "-n", "app", "-n", "auth"]')
 m('cópia: restauração parcial deixa meio banco', K, 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error", "--single-transaction"]', 'RESTORE_FLAGS = ["--no-owner", "--exit-on-error"]')
+X = "supabase/migrations/20261201000009_no_self_access_change.sql"
+m('acesso: a pessoa suspende o próprio acesso', X, "  if v.user_id = app.uid() then\n", "  if false then\n")
+m('acesso: só a revogação própria é recusada', X, "  if v.user_id = app.uid() then\n", "  if v.user_id = app.uid() and p_status = 'revoked' then\n")
+m('acesso: recusa a regra do último proprietário', X, "  perform app.require_owner_remains(p_tenant);", "")

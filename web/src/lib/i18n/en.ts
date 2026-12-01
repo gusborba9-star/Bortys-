@@ -11,6 +11,8 @@ export const EN = {
   "Gerir acessos": "Manage access",
   "Módulos": "Modules",
   "Nenhuma unidade cadastrada.": "No units registered.",
+  "Só um proprietário altera o acesso de outro proprietário.": "Only an owner can change another owner's access.",
+  "Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.": "Your access is active. No modules are available for your role yet.",
   "Em preparação": "Being set up",
   "Conta ativa": "Active account",
   "Conta suspensa": "Suspended account",

@@ -8,6 +8,8 @@ export type Person = {
   id: string;
   email: string | null;
   self: boolean;
+  /** tem papel de proprietário: só outro proprietário altera o acesso dela */
+  owner: boolean;
   status: string;
   /** validade do convite ainda não aceito */
   expires: string | null;
@@ -15,7 +17,13 @@ export type Person = {
   grants: { id: string; role: string | null; unit: string | null }[];
 };
 
-export type Team = { people: Person[]; roles: { id: string; name: string }[]; truncated: boolean };
+export type Team = {
+  people: Person[];
+  roles: { id: string; name: string }[];
+  /** quem lê é proprietário da conta */
+  viewerOwns: boolean;
+  truncated: boolean;
+};
 
 const LIMIT = 500;
 /** quantas linhas a API de dados entrega por vez */
@@ -47,13 +55,13 @@ export async function team(tenant: string, units: { id: string; name: string }[]
     supabase.from("memberships").select("id,user_id,status").eq("tenant_id", tenant).neq("status", "revoked")
       .order("created_at").limit(LIMIT),
     supabase.from("role_assignments").select("id,membership_id,role_id,unit_id").eq("tenant_id", tenant).limit(1000),
-    supabase.from("roles").select("id,name").eq("tenant_id", tenant).order("name").limit(LIMIT),
+    supabase.from("roles").select("id,name,is_owner").eq("tenant_id", tenant).order("name").limit(LIMIT),
   ]);
   if (members.error || assignments.error || roles.error) {
     const failure = (members.error ?? assignments.error ?? roles.error)!;
     throw await readFailed("team", failure, "Não foi possível ler os acessos.");
   }
-  const roleRows = roles.data as { id: string; name: string }[];
+  const roleRows = roles.data as { id: string; name: string; is_owner: boolean }[];
   const granted = assignments.data as {
     id: string;
     membership_id: string;
@@ -61,8 +69,12 @@ export async function team(tenant: string, units: { id: string; name: string }[]
     unit_id: string | null;
   }[];
   const rows = members.data as { id: string; user_id: string | null; status: string }[];
+  const holdsOwner = (membership: string) =>
+    granted.some((grant) => grant.membership_id === membership &&
+      roleRows.find((role) => role.id === grant.role_id)?.is_owner === true && grant.unit_id === null);
   return {
-    roles: roleRows,
+    roles: roleRows.map(({ id, name }) => ({ id, name })),
+    viewerOwns: rows.some((member) => member.user_id === user.id && holdsOwner(member.id)),
     truncated: rows.length === LIMIT || granted.length === 1000,
     people: rows.map((member) => {
       const entry = invited.find((item) => item.member_id === member.id);
@@ -70,6 +82,7 @@ export async function team(tenant: string, units: { id: string; name: string }[]
         id: member.id,
         email: member.user_id === user.id ? user.email : (entry?.member_email ?? null),
         self: member.user_id === user.id,
+        owner: holdsOwner(member.id),
         status: member.status,
         expires: entry?.expires ?? null,
         grants: granted

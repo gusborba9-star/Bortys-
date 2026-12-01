@@ -61,6 +61,9 @@ export default async function HomePage() {
                 </Link>
               </p>
             ) : null}
+            {!managed[index] && !modules[index] ? (
+              <p className="muted">{t("Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.")}</p>
+            ) : null}
             {account.units.length === 0 ? (
               <p>{t("Nenhuma unidade cadastrada.")}</p>
             ) : (

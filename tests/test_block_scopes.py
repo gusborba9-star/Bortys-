@@ -1353,7 +1353,7 @@ def test_suspended_owner_is_still_an_owner_for_the_block(db, a):
     t, owner = a["tenant"], a["owner"]
     partner, membership, _ = db.member(t, owner, 727, ["units.manage"])
     db.run(owner, "select public.assign_role(%s, %s, %s, null)", [t, membership, role_of_owner(db, t)])
-    db.run(partner, "select public.set_membership_status(%s, %s, 'suspended')", [t, membership])
+    db.run(owner, "select public.set_membership_status(%s, %s, 'suspended')", [t, membership])
     force(db, a, "account")
     refused_provision(db, "do-suspenso", partner, OTHER_ROOT)
 

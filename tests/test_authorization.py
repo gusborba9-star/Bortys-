@@ -161,10 +161,10 @@ def test_reinvitation_does_not_restore_old_privileges(db, a):
 def test_last_owner_cannot_be_removed(db, a):
     t = a["tenant"]
     _, membership, assignment = owner_ids(db, t)
-    for sql, p in [("select public.set_membership_status(%s, %s, 'suspended')", membership),
-                   ("select public.set_membership_status(%s, %s, 'revoked')", membership),
-                   ("select public.unassign_role(%s, %s)", assignment)]:
-        db.fails("23514", a["owner"], sql, [t, p])
+    # a própria pessoa nem chega à regra do último proprietário: ninguém altera o próprio acesso
+    for status in ("suspended", "revoked"):
+        db.fails("42501", a["owner"], f"select public.set_membership_status(%s, %s, '{status}')", [t, membership])
+    db.fails("23514", a["owner"], "select public.unassign_role(%s, %s)", [t, assignment])
 
 
 def test_two_owners_removing_each_other_leave_exactly_one(db, a):
@@ -233,3 +233,17 @@ def test_platform_operations_require_staff_role_and_mfa(db, a):
 def test_platform_staff_has_no_implicit_access_to_company_data(db, a):
     for table in ["customers", "ledger_entries", "messages", "audit_events", "memberships", "tenants"]:
         assert db.one(PLATFORM, f"select count(*) from public.{table}", aal="aal2") == 0, table
+
+
+def test_nobody_changes_their_own_access(db, a):
+    """Um gestor com `access.manage` não se tranca para fora, e o proprietário também não: outra pessoa decide."""
+    t = a["tenant"]
+    manager, membership, _ = db.member(t, a["owner"], 330, ["access.manage"])
+    for status in ("suspended", "revoked", "active"):
+        db.fails("42501", manager, "select public.set_membership_status(%s, %s, %s)", [t, membership, status])
+    assert db.admin("select status from public.memberships where id = %s", [membership])[0][0] == "active"
+    # outra pessoa com o mesmo poder continua podendo suspender e reativar
+    other, _, _ = db.member(t, a["owner"], 331, ["access.manage"])
+    db.run(other, "select public.set_membership_status(%s, %s, 'suspended')", [t, membership])
+    db.run(a["owner"], "select public.set_membership_status(%s, %s, 'active')", [t, membership])
+    assert db.admin("select status from public.memberships where id = %s", [membership])[0][0] == "active"

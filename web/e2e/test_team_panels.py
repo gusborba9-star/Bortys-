@@ -747,3 +747,42 @@ def test_the_database_scheduler_runs_the_worker(real_only, world, queue):
     backend.sql(cleanup)
     for role in ("anon", "authenticated", "service_role"):
         assert backend.sql("select has_schema_privilege(%s, 'cron', 'usage')", [role]) == [(False,)], role
+
+
+def staffer(backend, world, newcomer, permissions, label):
+    """Uma pessoa da empresa A com um papel só dela."""
+    tenant, by = world["accounts"]["a"]["id"], world["ids"]["dona-a"]
+    email = newcomer(label)
+    role = backend.sql("select public.save_role(%s, %s, %s, %s)",
+                       [tenant, "m_" + uuid.uuid4().hex, f"Papel {uuid.uuid4().hex[:6]}", permissions], user=by)[0][0]
+    member = backend.sql("select public.invite_member(%s, %s)", [tenant, world["ids"][email]], user=by)[0][0]
+    backend.sql("select public.assign_role(%s, %s, %s)", [tenant, member, role], user=by)
+    backend.sql("select public.accept_invitation(%s)", [tenant], user=world["ids"][email])
+    return email
+
+
+def test_a_manager_is_not_offered_what_the_server_would_refuse_on_an_owner(open_page, backend, world, newcomer):
+    email = staffer(backend, world, newcomer, ["access.manage"], "gestora")
+    page = open_page()
+    signed_in(page, world, email)
+    page.goto(f"/empresas/{world['accounts']['a']['id']}/acessos")
+    page.get_by_text("Só um proprietário altera o acesso de outro proprietário.").wait_for()
+    owner_card = page.locator("section.card", has=page.get_by_text("Proprietário", exact=False)).first
+    assert owner_card.get_by_role("button", name="Suspender").count() == 0
+    assert owner_card.get_by_role("button", name="Revogar acesso").count() == 0
+    # o proprietário, ao contrário, continua vendo os comandos sobre ela
+    boss = open_page()
+    signed_in(boss, world, "dona-a")
+    boss.goto(f"/empresas/{world['accounts']['a']['id']}/acessos")
+    assert boss.get_by_text("Só um proprietário altera o acesso de outro proprietário.").count() == 0
+    assert boss.get_by_role("button", name="Suspender").count() >= 1
+
+
+def test_someone_with_nothing_to_open_is_told_so_and_can_still_leave(open_page, backend, world, newcomer):
+    email = staffer(backend, world, newcomer, ["customers.read"], "leitora")
+    page = open_page()
+    signed_in(page, world, email)
+    page.goto("/")
+    page.get_by_text("Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.").wait_for()
+    assert page.get_by_role("button", name="Sair").count() == 1
+    assert page.get_by_role("link", name="Idioma e tema").count() == 1
