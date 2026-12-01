@@ -4,6 +4,8 @@ Imita só o que o app usa da autenticação e da API de dados. A parte do banco 
 do projeto, o papel `authenticated` e a RLS. Na automação os mesmos testes rodam contra o
 Supabase de verdade; este arquivo não prova nada sobre o servidor de autenticação.
 """
+import contextlib
+import datetime
 import json
 import re
 import secrets
@@ -20,7 +22,9 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"memberships", "tenants", "units"}
+TABLES = {"memberships", "tenants", "units", "roles", "role_assignments"}
+FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
+             "set_membership_status"}
 NAME = re.compile(r"^[a-z_]+$")
 
 
@@ -130,6 +134,8 @@ class Stub:
                 del self.sessions[session_id]
             self.refresh = {t: s for t, s in self.refresh.items() if s not in ended}
             return self.reply(request, 204, None)
+        if url.path.startswith("/rest/v1/rpc/") and method == "POST":
+            return self.rpc(request, url.path.removeprefix("/rest/v1/rpc/"), body, bearer)
         if url.path.startswith("/rest/v1/"):
             return self.rest(request, url.path.removeprefix("/rest/v1/"), query, bearer)
         return self.reply(request, 404, {"message": "not found"})
@@ -168,8 +174,9 @@ class Stub:
         where, params = [], []
         for column, (value,) in query.items():
             operator, _, operand = value.partition(".")
-            if operator == "eq":
-                where.append(sql.SQL("{}::text = %s").format(sql.Identifier(column)))
+            if operator in ("eq", "neq"):
+                comparison = "=" if operator == "eq" else "<>"
+                where.append(sql.SQL("{}::text " + comparison + " %s").format(sql.Identifier(column)))
                 params.append(operand)
             elif operator == "in":
                 where.append(sql.SQL("{}::text = any(%s)").format(sql.Identifier(column)))
@@ -183,16 +190,53 @@ class Stub:
         if limit:
             statement += sql.SQL(" limit {}").format(sql.Literal(int(limit)))
         try:
-            with self.connect() as conn, conn.transaction():
-                conn.execute("set local role " + ("authenticated" if claims else "anon"))
-                conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims or {})])
-                cursor = conn.execute(statement, params)
-                names = [d.name for d in cursor.description]
-                rows = [{n: (str(v) if isinstance(v, uuid.UUID) else v) for n, v in zip(names, row)}
-                        for row in cursor.fetchall()]
+            with self.client(claims) as conn:
+                rows = self.rows(conn.execute(statement, params))
         except psycopg.Error as error:
             return self.reply(request, 403, {"code": error.sqlstate, "message": "refused"})
         return self.reply(request, 200, rows)
+
+    def rpc(self, request, function, body, bearer):
+        if function not in FUNCTIONS:
+            return self.reply(request, 404, {"code": "PGRST202", "message": "not found"})
+        claims = None
+        if bearer and bearer != PUBLISHABLE:
+            claims = self.claims(bearer)
+            if not claims:
+                return self.reply(request, 401, {"code": "PGRST301", "message": "invalid token"})
+        assert all(NAME.match(name) for name in body)
+        arguments = sql.SQL(",").join(sql.SQL("{} => %s").format(sql.Identifier(name)) for name in body)
+        statement = sql.SQL("select * from public.{}({})").format(sql.Identifier(function), arguments)
+        try:
+            with self.client(claims) as conn:
+                returns_set = conn.execute(
+                    "select proretset from pg_proc where oid = %s::regproc", [f"public.{function}"]).fetchone()[0]
+                rows = self.rows(conn.execute(statement, list(body.values())))
+        except psycopg.Error as error:
+            status = {"42501": 403, "23505": 409}.get(error.sqlstate, 400)
+            return self.reply(request, status, {"code": error.sqlstate, "message": error.diag.message_primary})
+        if returns_set:
+            return self.reply(request, 200, rows)
+        value = next(iter(rows[0].values()))
+        return self.reply(request, 204, None) if value in (None, "") else self.reply(request, 200, value)
+
+    @contextlib.contextmanager
+    def client(self, claims):
+        """Uma transação com o papel de quem pede, como a API de dados faz."""
+        with self.connect() as conn, conn.transaction():
+            conn.execute("set local role " + ("authenticated" if claims else "anon"))
+            conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims or {})])
+            yield conn
+
+    @staticmethod
+    def rows(cursor):
+        def plain(value):
+            if isinstance(value, uuid.UUID):
+                return str(value)
+            return value.isoformat() if isinstance(value, datetime.datetime) else value
+
+        names = [d.name for d in cursor.description]
+        return [{n: plain(v) for n, v in zip(names, row)} for row in cursor.fetchall()]
 
     def reply(self, request, status, payload):
         data = b"" if payload is None else json.dumps(payload).encode()

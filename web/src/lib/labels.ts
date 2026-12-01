@@ -11,5 +11,13 @@ const UNIT_STATE: Record<string, string> = {
   closed: "encerrada",
 };
 
+const MEMBER_STATUS: Record<string, string> = {
+  invited: "Convite pendente",
+  active: "Ativo",
+  suspended: "Suspenso",
+  revoked: "Revogado",
+};
+
+export const memberStatusLabel = (status: string) => MEMBER_STATUS[status] ?? "Situação desconhecida";
 export const accountStatusLabel = (status: string) => ACCOUNT_STATUS[status] ?? "Situação desconhecida";
 export const unitStateLabel = (state: string) => UNIT_STATE[state] ?? "situação desconhecida";

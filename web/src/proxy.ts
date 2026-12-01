@@ -6,6 +6,9 @@ import { contentSecurityPolicy } from "@/lib/security/headers";
 
 /** Caminhos abertos a quem não entrou. Tudo o mais é fechado por padrão. */
 const PUBLIC_PATHS = new Set(["/login"]);
+/** Abertos a quem não entrou só para leitura: nenhum envio sem sessão passa daqui. */
+const PUBLIC_READ_PATHS = new Set(["/convite"]);
+const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64");
@@ -43,7 +46,9 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(claims?.sub) && claims?.is_anonymous !== true;
 
   const { pathname, search } = request.nextUrl;
-  if (!signedIn && !PUBLIC_PATHS.has(pathname)) {
+  const open =
+    PUBLIC_PATHS.has(pathname) || (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method));
+  if (!signedIn && !open) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";

@@ -1,0 +1,71 @@
+/** Regras de leitura dos formulários de acesso. Quem decide o que pode é o banco. */
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TOKEN = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/;
+
+export const VALIDITY_DAYS = [1, 7, 30] as const;
+
+export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID.test(value);
+
+/** O código do convite, colado sozinho ou dentro do link inteiro. */
+export function tokenFrom(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  return TOKEN.exec(value.trim().toLowerCase())?.[0] ?? null;
+}
+
+export type InviteRequest = { tenant: string; email: string; role: string; unit: string | null; days: number };
+
+export function readInvite(form: FormData): InviteRequest | null {
+  const tenant = form.get("tenant");
+  const email = form.get("email");
+  const role = form.get("role");
+  const unit = form.get("unit") || null;
+  const days = Number(form.get("days"));
+  if (!isUuid(tenant) || !isUuid(role) || (unit !== null && !isUuid(unit))) return null;
+  if (typeof email !== "string" || email.trim() === "" || email.length > 254) return null;
+  if (!VALIDITY_DAYS.some((allowed) => allowed === days)) return null;
+  return { tenant, email: email.trim().toLowerCase(), role, unit, days };
+}
+
+const INVITE_ERRORS: Record<string, string> = {
+  "23505": "Já existe um convite pendente para este e-mail. Cancele-o antes de criar outro.",
+  "42501": "Seu acesso não permite este convite.",
+  "22023": "Confira o e-mail, o papel e a unidade.",
+  "53400": "Não há vaga para mais uma pessoa nesta conta.",
+};
+
+export const INVITE_INVALID = INVITE_ERRORS["22023"]!;
+export const inviteError = (code: string | undefined) =>
+  INVITE_ERRORS[code ?? ""] ?? "Não foi possível criar o convite. Tente de novo.";
+
+export const CHANGEABLE = ["active", "suspended", "revoked"] as const;
+
+/** Avisos depois de mudar um acesso. Só estes códigos viram texto: nada do endereço é exibido. */
+const NOTICES: Record<string, { text: string; failed: boolean }> = {
+  feito: { text: "Acesso atualizado.", failed: false },
+  negado: { text: "Seu acesso não permite mudar o desta pessoa.", failed: true },
+  dono: { text: "A conta precisa continuar com um proprietário ativo.", failed: true },
+  mudou: { text: "A situação deste acesso já tinha mudado. Confira a lista.", failed: true },
+  falha: { text: "Não foi possível mudar o acesso. Tente de novo.", failed: true },
+};
+
+export const notice = (code: unknown) =>
+  typeof code === "string" && Object.hasOwn(NOTICES, code) ? NOTICES[code]! : null;
+
+const NOTICE_BY_ERROR: Record<string, string> = { "42501": "negado", "23514": "dono", "22023": "mudou" };
+
+export const noticeFor = (code: string | undefined) => NOTICE_BY_ERROR[code ?? ""] ?? "falha";
+
+export const INVITE_REFUSED =
+  "Este convite não vale para esta conta. Ele pode ter vencido, sido usado ou cancelado, ou ter sido enviado a outro e-mail.";
+
+export const answerError = (code: string | undefined) => {
+  if (code === "42501") return INVITE_REFUSED;
+  if (code === "23505") return "Você já tem um vínculo com esta empresa. Fale com quem administra os acessos.";
+  return "Não foi possível concluir. Tente de novo.";
+};
+
+export const formatDate = (iso: string) =>
+  new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(
+    new Date(iso),
+  );

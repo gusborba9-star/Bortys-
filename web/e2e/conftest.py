@@ -107,7 +107,8 @@ def world(backend):
     for index, (key, owner) in enumerate([("a", "dona-a"), ("b", "dono-b")]):
         root = f"{10_000_000 + base + index:08d}"
         tenant = str(backend.sql(
-            "select public.platform_provision_tenant(%s, %s, %s, 5, 10, 2, 'company', %s)",
+            # vagas de sobra: os testes de acesso convidam várias pessoas
+            "select public.platform_provision_tenant(%s, %s, %s, 5, 200, 2, 'company', %s)",
             [f"Empresa {key.upper()} {run}", f"e2e-{key}-{run}", ids[owner], root],
             user=ids["plataforma"], aal="aal2")[0][0])
         for branch, name in [("0001", f"Matriz {key.upper()}"), ("0002", f"Filial {key.upper()}")]:

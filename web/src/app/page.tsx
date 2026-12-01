@@ -1,11 +1,14 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
+import { canManageAccess } from "@/lib/data/team";
 import { accountStatusLabel, unitStateLabel } from "@/lib/labels";
 import { signOut } from "./actions";
 
 export default async function HomePage() {
   const user = await requireUser();
   const accounts = await myAccounts();
+  const managed = await Promise.all(accounts.map((account) => canManageAccess(account.id)));
   return (
     <main>
       <header>
@@ -20,10 +23,17 @@ export default async function HomePage() {
       {accounts.length === 0 ? (
         <p className="card">Você ainda não tem acesso ativo a nenhuma conta. Peça um convite ao responsável.</p>
       ) : (
-        accounts.map((account) => (
+        accounts.map((account, index) => (
           <section key={account.id} className="card" aria-label={account.name}>
             <h2>{account.name}</h2>
             <p className="muted">{accountStatusLabel(account.status)}</p>
+            {managed[index] ? (
+              <p>
+                <Link href={`/empresas/${account.id}/acessos`} prefetch={false}>
+                  Gerir acessos
+                </Link>
+              </p>
+            ) : null}
             {account.units.length === 0 ? (
               <p>Nenhuma unidade cadastrada.</p>
             ) : (

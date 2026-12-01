@@ -10,7 +10,7 @@ Next.js 16 (App Router, TypeScript, Node 24 LTS), um monólito. O navegador fala
 
 | Momento | Onde | O que acontece |
 |---|---|---|
-| Toda requisição | `src/proxy.ts` | gera o nonce da política de conteúdo, renova o token vencido, confere a assinatura e manda para o login quem não entrou. Fechado por padrão: só `/login` é aberto |
+| Toda requisição | `src/proxy.ts` | gera o nonce da política de conteúdo, renova o token vencido, confere a assinatura e manda para o login quem não entrou. Fechado por padrão: só `/login` é aberto, e `/convite` apenas para leitura ([etapa 5](03-acessos.md)) |
 | Cada página e ação que lê dado | `src/lib/auth/session.ts` | pergunta ao servidor de autenticação quem é a pessoa (`getUser`). Sessão encerrada deixa de valer na página seguinte |
 | Leitura de dados | `src/lib/data/access.ts` | consulta com o token da pessoa; quem decide o que aparece é a RLS do banco |
 | Entrar e sair | ações no servidor | funcionam sem JavaScript; sair encerra só o aparelho atual |
