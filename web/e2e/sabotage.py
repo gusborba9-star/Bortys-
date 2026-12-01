@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Retira uma proteção do app por vez e exige que algum teste reprove.
+
+    python3 web/e2e/sabotage.py                 todas
+    python3 web/e2e/sabotage.py "nome" ...      escolhidas
+
+Altera os arquivos no lugar e sempre os devolve como estavam.
+"""
+import os
+import pathlib
+import subprocess
+import sys
+
+WEB = pathlib.Path(__file__).resolve().parents[1]
+ROOT = WEB.parent
+
+# (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
+SABOTAGES = [
+    ("porta: sem sessão passa pelo proxy", "src/proxy.ts",
+     "if (!signedIn && !PUBLIC_PATHS.has(pathname)) {", "if (false) {", "closed_by_default"),
+    ("porta: caminho aberto a mais", "src/proxy.ts",
+     'new Set(["/login"])', 'new Set(["/login", "/qualquer"])', "closed_by_default"),
+    ("sessão: página confia só na assinatura do token", "src/lib/auth/session.ts",
+     "const { data, error } = await supabase.auth.getUser();\n  const user = data.user;",
+     "const { data, error } = await supabase.auth.getClaims();\n  const c = data?.claims;\n"
+     "  const user = c ? { id: c.sub, email: c.email, is_anonymous: c.is_anonymous } : null;",
+     "removes_the_session_for_good"),
+    ("sessão: anônimo passa pelo proxy", "src/proxy.ts",
+     "claims?.is_anonymous !== true;", "true;", "anonymous_session"),
+    ("sessão: redirecionamento perde os cookies", "src/proxy.ts",
+     "for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);", "",
+     "without_a_valid_renewal"),
+    ("sessão: renovação não chega ao navegador", "src/proxy.ts",
+     "for (const { name, value, options } of toSet) response.cookies.set(name, value, options);", "",
+     "expired_token_is_renewed"),
+    ("saída: não encerra a sessão", "src/app/actions.ts",
+     'const { error } = await supabase.auth.signOut({ scope: "local" });', "const error = null as null | { status: number };",
+     "even_if_the_server_fails or removes_the_session_for_good"),
+    ("sessão: anônimo reconhecido pela página", "src/lib/auth/session.ts",
+     "if (error || !user || user.is_anonymous) return null;", "if (error || !user) return null;",
+     "anonymous_session"),
+    ("saída: derruba os outros aparelhos", "src/app/actions.ts",
+     'signOut({ scope: "local" })', 'signOut({ scope: "global" })', "keeps_the_other_device"),
+    ("cookie: legível por script", "src/lib/auth/cookies.ts", "httpOnly: true,", "httpOnly: false,",
+     "out_of_reach"),
+    ("cookie: sem Secure", "src/lib/auth/cookies.ts", "secure: production,", "secure: false,", "unit"),
+    ("cookie: enviado por outro site", "src/lib/auth/cookies.ts", 'sameSite: "lax",', 'sameSite: "none",',
+     "out_of_reach"),
+    ("destino: aceita qualquer endereço", "src/lib/security/redirect.ts",
+     'if (!value.startsWith("/") || value.startsWith("//")) return "/";',
+     'if (value) return value;', "never_sends or hidden_destination"),
+    ("destino: aceita //outro-site", "src/lib/security/redirect.ts",
+     'url.origin !== BASE || url.pathname.startsWith("//")', "url.origin !== BASE", "unit"),
+    ("destino: sem conferência no servidor", "src/app/login/actions.ts",
+     'redirect(safeNextPath(form.get("next")));', 'redirect(String(form.get("next")));', "hidden_destination"),
+    ("login: conta o motivo da recusa", "src/app/login/actions.ts",
+     "return { error: loginError(error.status), email };", "return { error: error.message, email };",
+     "does_not_say_who_exists"),
+    ("login: limite de envio solto", "next.config.ts", 'bodySizeLimit: "32kb"', 'bodySizeLimit: "10mb"',
+     "from_another_site"),
+    ("login: aceita envio de outro site", "next.config.ts", 'serverActions: { bodySizeLimit: "32kb" },',
+     'serverActions: { bodySizeLimit: "32kb", allowedOrigins: ["exemplo.invalid", "null"] },',
+     "from_another_site"),
+    ("cabeçalhos: scripts sem assinatura", "src/lib/security/headers.ts",
+     "'nonce-${nonce}' 'strict-dynamic'", "'unsafe-inline' 'nonce-${nonce}' 'strict-dynamic'", "security_headers"),
+    ("cabeçalhos: política não vai na resposta", "src/proxy.ts",
+     'response.headers.set("Content-Security-Policy", csp);', "", "security_headers"),
+    ("cabeçalhos: nonce fixo", "src/proxy.ts",
+     'Buffer.from(crypto.getRandomValues(new Uint8Array(16))).toString("base64")', '"Zml4bw=="',
+     "security_headers"),
+    ("cabeçalhos: página guardada em cache", "src/proxy.ts",
+     'response.headers.set("Cache-Control", "private, no-store");', "", "security_headers"),
+    ("cabeçalhos: sem os fixos", "next.config.ts", "headers: STATIC_SECURITY_HEADERS", "headers: STATIC_SECURITY_HEADERS.slice(0, 1)",
+     "static_files"),
+    ("cabeçalhos: anuncia o framework", "next.config.ts", "poweredByHeader: false,", "poweredByHeader: true,",
+     "security_headers"),
+    ("configuração: aceita chave secreta", "src/lib/env.ts",
+     '!publishableKey.startsWith("sb_publishable_") && jwtRole(publishableKey) !== "anon"', "false",
+     "secret_key"),
+    ("configuração: aceita http de fora", "src/lib/env.ts", "LOCAL_HOSTS.has(url.hostname)", "true", "unit"),
+]
+
+
+def run(command, env=None):
+    done = subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, capture_output=True, text=True,
+                          timeout=900)
+    return done.returncode, done.stdout + done.stderr
+
+
+def check(how):
+    """Devolve (reprovou, saída)."""
+    if how == "unit":
+        code, output = run(["npm", "--prefix", "web", "run", "-s", "test"])
+        return code != 0 and "failed" in output, output
+    code, output = run(["npm", "--prefix", "web", "run", "-s", "build"])
+    if code:
+        raise RuntimeError("a sabotagem quebrou a compilação (não prova nada):\n" + output[-2000:])
+    code, output = run(["tools/test_db.sh", "-c", "web/e2e/pytest.ini", "-x", "-k", how],
+                       {"BORTYS_TARGETS": "web/e2e"})
+    return code == 1 and "FAILED" in output, output
+
+
+def main(names):
+    chosen = [s for s in SABOTAGES if not names or s[0] in names]
+    if names and len(chosen) != len(names):
+        print("nome desconhecido")
+        return 2
+    missed = []
+    for name, file, old, new, how in SABOTAGES:
+        if (WEB / file).read_text(encoding="utf-8").count(old) != 1:
+            print(f"trecho não encontrado uma única vez: {name}")
+            return 2
+    for number, (name, file, old, new, how) in enumerate(chosen, 1):
+        path = WEB / file
+        original = path.read_text(encoding="utf-8")
+        try:
+            path.write_text(original.replace(old, new), encoding="utf-8")
+            detected, output = check(how)
+        except RuntimeError as error:
+            detected, output = False, str(error)
+        finally:
+            path.write_text(original, encoding="utf-8")
+        print(f"[{number}/{len(chosen)}] {'DETECTADA' if detected else 'NÃO DETECTADA'} {name}", flush=True)
+        if not detected:
+            missed.append(name)
+            print(output[-1500:])
+    # deixa a compilação de volta ao código verdadeiro
+    run(["npm", "--prefix", "web", "run", "-s", "build"])
+    print(f"{len(chosen) - len(missed)} de {len(chosen)} detectadas")
+    return 1 if missed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
