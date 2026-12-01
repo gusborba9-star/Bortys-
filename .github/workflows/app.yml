@@ -77,6 +77,8 @@ jobs:
           node-version: 24
       - name: PostgreSQL 17, dependências e navegador
         run: |
+          # o espelho do sistema falha de vez em quando; o apt repete em vez de derrubar a execução
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-bortys-retries >/dev/null
           sudo apt-get install -y -q postgresql-common >/dev/null
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
           sudo apt-get install -y -q postgresql-17 >/dev/null
@@ -108,6 +110,8 @@ jobs:
           version: 3.4.0
       - name: Dependências e compilação
         run: |
+          # o espelho do sistema falha de vez em quando; o apt repete em vez de derrubar a execução
+          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-bortys-retries >/dev/null
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q -r web/e2e/requirements.txt
           "$RUNNER_TEMP/venv/bin/python" -m playwright install --with-deps chromium >/dev/null
