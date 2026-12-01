@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Alcance:** prévias controladas. Nenhuma publicação liberada ao público.
-- **Situação:** GitHub ligado ao projeto pelo responsável em 2026-12-01. Falta conferir a primeira prévia e criar a regra de firewall.
+- **Situação:** GitHub ligado ao projeto pelo responsável em 2026-12-01 e prévia conferida no mesmo dia. Faltam a conferência de acesso sem login, a regra de firewall e o plano comercial.
 
 ## Decisões
 
@@ -27,6 +27,26 @@ A Vercel [marca como produção a primeira publicação de um projeto](https://v
 | Acesso ao banco | nenhum: as variáveis existem só em prévia; a publicação responde erro 500 |
 | Exposição | `bortys.vercel.app` foi atribuído a ela. Enquanto a proteção era a padrão (alguns minutos), esse domínio podia estar público. A proteção passou a `all` no mesmo dia |
 | Correção | mantida no histórico: é a partir dela que as publicações seguintes saem como prévia |
+
+## Prévia conferida em 2026-12-01
+
+Conferido por pedidos autenticados à prévia (a ferramenta da Vercel cria para isso um link temporário, que não foi compartilhado).
+
+| Item | Resultado |
+|---|---|
+| Ambiente | prévia, e não produção |
+| Função do servidor | executa em `gru1` |
+| `/login` | 200, política de conteúdo com nonce novo a cada pedido, `Cache-Control` privado sem armazenamento, cabeçalhos fixos |
+| Página fechada sem sessão | leva ao login |
+| Scripts de terceiro | nenhum |
+| Serviço de imagens | recusa com 400, em `/_next/image` e `/_vercel/image` |
+
+O serviço de imagens continua ligado na Vercel mesmo com `unoptimized: true`, que o desliga fora dela, e respondia a pedidos por arquivos do próprio site (não havia imagem para entregar; endereços externos já eram recusados). Ele atende antes do proxy do app, então recusar no proxy não funciona. O que fecha é `localPatterns` e `remotePatterns` vazios em `next.config.ts`. Quem precisar de imagem no futuro libera o caminho exato.
+
+Não conferido na prévia:
+
+- acesso sem login à Vercel: o ambiente de construção não alcança `vercel.app`. Conferir abrindo `https://bortys.vercel.app/login` em janela anônima; o esperado é a tela de entrada da Vercel;
+- entrada com usuário: os ataques com autenticação rodam na CI, contra um Supabase descartável.
 
 ## Regra de firewall a criar
 
