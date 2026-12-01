@@ -424,7 +424,7 @@ def test_cancellation_refuses_everything_else_and_changes_nothing(db, a, b):
 def test_cancellation_needs_the_sales_module(db, a):
     t, unit, owner = a["tenant"], a["unit"], a["owner"]
     quote = resumed_with_quote(db, a)
-    db.platform("select public.platform_set_entitlement(%s, 'sales', now() - interval '1 second')", [t])
+    db.platform("select public.platform_set_entitlement(%s, 'sales', now() - interval '1 second', 'motivo de teste')", [t])
     db.fails("42501", owner, CANCEL, [t, unit, quote])
 
 

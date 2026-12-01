@@ -70,6 +70,7 @@ label {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
   min-height: 2.75rem;
@@ -77,7 +78,8 @@ button {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   padding: 0 0.75rem;
   border: 1px solid var(--line);
@@ -160,4 +162,9 @@ label.check input {
   width: 1.25rem;
   min-height: 1.25rem;
   flex: none;
+}
+
+textarea {
+  padding-block: 0.5rem;
+  resize: vertical;
 }

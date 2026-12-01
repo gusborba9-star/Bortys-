@@ -1163,7 +1163,7 @@ def test_overdue_cancellation_keeps_every_other_restriction(db, a, b):
     with pytest.raises(psycopg.Error):
         db.run(owner, "update public.quotes set status = 'cancelled' where id = %s", [quote])
     assert hashes(db, t, ["quotes", "quote_cancellations"] + MONEY) == before
-    db.platform("select public.platform_set_entitlement(%s, 'sales', now() - interval '1 second')", [t])
+    db.platform("select public.platform_set_entitlement(%s, 'sales', now() - interval '1 second', 'motivo de teste')", [t])
     db.fails("42501", owner, CANCEL, [t, unit, quote])
 
 

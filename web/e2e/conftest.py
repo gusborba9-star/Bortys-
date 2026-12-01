@@ -11,6 +11,7 @@ import os
 import pathlib
 import socket
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -134,10 +135,12 @@ def free_port():
 @contextlib.contextmanager
 def running_app(env):
     port = free_port()
+    # a saída vai para um arquivo: num cano que ninguém lê, o servidor para quando ele enche
+    log = tempfile.TemporaryFile()
     process = subprocess.Popen(
         ["node", "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", str(port)], cwd=WEB,
         env={**os.environ, "NODE_ENV": "production", "NEXT_TELEMETRY_DISABLED": "1", **env},
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        stdout=log, stderr=subprocess.STDOUT)
     url = f"http://localhost:{port}"
     try:
         for _ in range(150):
@@ -151,8 +154,10 @@ def running_app(env):
         yield url
     finally:
         process.terminate()
-        output = process.communicate(timeout=20)[0].decode(errors="replace")
-        (WEB / "e2e" / "app.log").write_text(output)
+        process.wait(timeout=20)
+        log.seek(0)
+        (WEB / "e2e" / "app.log").write_bytes(log.read())
+        log.close()
 
 
 @pytest.fixture(scope="session")

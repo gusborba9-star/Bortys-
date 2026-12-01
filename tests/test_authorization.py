@@ -216,9 +216,14 @@ def test_platform_operations_require_staff_role_and_mfa(db, a):
                  "select public.platform_correct_unit_tax_id(gen_random_uuid(), gen_random_uuid(), null, 'ataque')",
                  "select public.platform_correct_tax_root(gen_random_uuid(), gen_random_uuid(), '11111111', '{}', 'ataque')",
                  "select public.platform_set_module_lifecycle('crm', 'designed', 'ataque')",
-                 "select public.platform_set_module_rollout('crm', 'none', true, 'ataque')",
-                 "select public.platform_allow_module(gen_random_uuid(), 'crm', true)",
-                 "select public.platform_set_entitlement(gen_random_uuid(), 'crm', null)",
+                 "select public.platform_set_module_rollout('crm', 'none', 'ataque')",
+                 "select public.platform_suspend_module('crm', true, 'ataque')",
+                 "select public.platform_allow_module(gen_random_uuid(), 'crm', true, 'ataque')",
+                 "select public.platform_set_entitlement(gen_random_uuid(), 'crm', null, 'ataque')",
+                 "select public.platform_set_tenant_module(gen_random_uuid(), 'crm', false, 'ataque')",
+                 "select public.platform_modules()",
+                 "select public.platform_tenants()",
+                 "select public.platform_tenant_modules(gen_random_uuid())",
                  "select public.platform_replay_event(gen_random_uuid(), 'ataque')"]:
         db.fails("42501", a["owner"], call, aal="aal2")
     db.admin("update public.platform_staff set active = false where user_id = %s", [PLATFORM])

@@ -35,6 +35,18 @@ Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e
 
 O bloco anterior de 191 ataques foi ampliado para 222 e aprovado na instalação local; no projeto, desta vez, rodou só a parte dos convites. Os convites usam e-mail simulado em `request.jwt.claims`: o login real com convite é exercitado na CI, contra um Supabase descartável.
 
+## Quinta migração: papel na equipe (2026-12-01)
+
+`20261201000005` (`my_platform_role`, a pessoa lê o próprio papel na equipe), aplicada pela integração com o GitHub no merge do PR #19 (`0711345`).
+
+| Verificação | Resultado |
+|---|---|
+| Migrações registradas | cinco |
+| Estrutura contra a instalação local | idêntica nos 11 grupos: 53 tabelas, 391 colunas, 270 restrições, 138 índices, 172 funções, 156 gatilhos, 66 políticas, concessões e dados de referência |
+| Ataques à função nova numa transação desfeita | 8 verificações, 0 falhas: operação da plataforma recusada sem segundo fator, sem login recusado, cadastro da equipe ilegível |
+| Nada gravado | 0 pessoas na equipe da plataforma e 0 empresas |
+| Avisos de segurança | nenhum erro; intencionais: RLS sem política em 9 tabelas internas e 55 funções privilegiadas para usuário autenticado |
+
 ## Validação anterior (2026-11-29)
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.

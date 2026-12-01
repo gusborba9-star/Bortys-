@@ -2,16 +2,16 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** o fluxo ponta a ponta passa com dois tenants.
-- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; telas de papéis e do segundo fator testadas localmente. As telas aguardam a CI e o merge; o segundo fator ainda não foi conferido contra o servidor de autenticação real.
+- **Situação:** concluída em 2026-12-01: telas na `main` (PR #19), CI aprovada, segundo fator conferido contra um servidor de autenticação Supabase real e descartável, e migrações conferidas no banco do projeto. Nenhuma publicação com usuário real.
 
 ## Partes, na ordem
 
 | Parte | Entrega | Estado |
 |---|---|---|
 | 5a-banco | convite por e-mail com link de uso único | testado e conferido no banco do projeto |
-| 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | testado (abaixo) |
-| 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | testado localmente |
-| 5b | segundo fator para a equipe da plataforma | testado localmente; falta o Supabase real |
+| 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | concluído |
+| 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | concluído |
+| 5b | segundo fator para a equipe da plataforma | concluído |
 
 ## Como o convite funciona
 
@@ -111,4 +111,5 @@ Pelas telas:
 - Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 55 de 55 proteções do app retiradas e detectadas.
 - Segundo fator, local: banco, 828 testes (PostgreSQL 16) e 3 de 3 proteções novas detectadas; 110 testes unitários; navegador, 108 aprovados e 4 pulados; 9 de 9 proteções novas detectadas. O servidor de autenticação é o substituto local.
 - PR #18 (telas de convite): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados; Gitleaks reprovado por alarme falso num código de convite sintético de um teste. Sem exceção criada: o responsável apagou o ramo em 2026-12-01 e o trabalho foi reenviado num ramo novo, com o valor corrigido. Desde então o Gitleaks roda também localmente antes de cada envio.
-- CI das três partes juntas: a registrar. A migração `20261201000005` só entra no banco do projeto depois do merge.
+- CI das três partes juntas (PR #19 e `main` no commit `0711345`; execuções [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46699561937) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46699561663)): 828 testes no PostgreSQL 17; 463 de 463 proteções do banco retiradas e detectadas; 110 testes unitários; navegador, 108 aprovados e 4 pulados, e 64 de 64 proteções do app detectadas; Supabase descartável real, 104 aprovados e 8 pulados; Gitleaks sem vazamento.
+- Migração `20261201000005` aplicada ao banco do projeto e [conferida](../onda-1/09-validacao-supabase.md).

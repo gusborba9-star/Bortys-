@@ -16,12 +16,13 @@ def lifecycle(db, module, state):
 
 
 def rollout(db, module, value, suspended=False):
-    db.platform("select public.platform_set_module_rollout(%s, %s, %s, 'motivo de teste')", [module, value, suspended])
+    db.platform("select public.platform_set_module_rollout(%s, %s, 'motivo de teste')", [module, value])
+    db.platform("select public.platform_suspend_module(%s, %s, 'motivo de teste')", [module, suspended])
 
 
 def test_lifecycle_cannot_skip_steps_and_unreleased_cannot_be_activated(db, a):
     db.admin("insert into public.modules (key, name) values ('lab', 'Laboratório')")
-    db.platform("select public.platform_set_entitlement(%s, 'lab', null)", [a["tenant"]])
+    db.platform("select public.platform_set_entitlement(%s, 'lab', null, 'motivo de teste')", [a["tenant"]])
     states = ["designed", "implemented", "tested", "security_reviewed", "homologated"]
     for index, state in enumerate(states):
         if index:
@@ -29,11 +30,12 @@ def test_lifecycle_cannot_skip_steps_and_unreleased_cannot_be_activated(db, a):
         for skipped in (states + ["released"])[index + 2:]:
             db.fails("23514", uid(1), "select public.platform_set_module_lifecycle('lab', %s, 'pulo indevido')",
                      [skipped], aal="aal2")
-        db.fails("23514", a["owner"], "select public.set_tenant_module(%s, 'lab', true)", [a["tenant"]])
-        db.fails("23514", uid(1), "select public.platform_set_module_rollout('lab', 'general', false, 'cedo demais')",
+        # o que a Bortys não oferece responde como o que não existe
+        db.fails("22023", a["owner"], "select public.set_tenant_module(%s, 'lab', true)", [a["tenant"]])
+        db.fails("23514", uid(1), "select public.platform_set_module_rollout('lab', 'general', 'cedo demais')",
                  aal="aal2")
     lifecycle(db, "lab", "released")
-    db.fails("23514", a["owner"], "select public.set_tenant_module(%s, 'lab', true)", [a["tenant"]])
+    db.fails("22023", a["owner"], "select public.set_tenant_module(%s, 'lab', true)", [a["tenant"]])
     rollout(db, "lab", "general")
     toggle(db, a, "lab", True)
 
@@ -42,10 +44,10 @@ def test_allowlist_limits_pilot_release(db, a, b):
     db.admin("insert into public.modules (key, name) values ('pilot', 'Piloto')")
     release(db, "pilot", "allowlist")
     for company in (a, b):
-        db.platform("select public.platform_set_entitlement(%s, 'pilot', null)", [company["tenant"]])
-    db.platform("select public.platform_allow_module(%s, 'pilot', true)", [a["tenant"]])
+        db.platform("select public.platform_set_entitlement(%s, 'pilot', null, 'motivo de teste')", [company["tenant"]])
+    db.platform("select public.platform_allow_module(%s, 'pilot', true, 'motivo de teste')", [a["tenant"]])
     toggle(db, a, "pilot", True)
-    db.fails("23514", b["owner"], "select public.set_tenant_module(%s, 'pilot', true)", [b["tenant"]])
+    db.fails("22023", b["owner"], "select public.set_tenant_module(%s, 'pilot', true)", [b["tenant"]])
     assert db.one(b["owner"], "select count(*) from public.modules where key = 'pilot'") == 0
     assert db.one(a["owner"], "select count(*) from public.modules where key = 'pilot'") == 1
 
@@ -107,10 +109,10 @@ def test_suspension_expiry_and_regression_stop_dependents_without_touching_other
     blocked(b)
     independent_module_works(1)
     rollout(db, "crm", "general")
-    db.platform("select public.platform_set_entitlement(%s, 'crm', now() - interval '1 minute')", [a["tenant"]])
+    db.platform("select public.platform_set_entitlement(%s, 'crm', now() - interval '1 minute', 'motivo de teste')", [a["tenant"]])
     blocked(a)
     independent_module_works(2)
-    db.platform("select public.platform_set_entitlement(%s, 'crm', null)", [a["tenant"]])
+    db.platform("select public.platform_set_entitlement(%s, 'crm', null, 'motivo de teste')", [a["tenant"]])
     lifecycle(db, "crm", "tested")
     blocked(b)
     assert db.one(b["owner"], "select count(*) from public.service_requests") == 1
@@ -119,7 +121,9 @@ def test_suspension_expiry_and_regression_stop_dependents_without_touching_other
 def test_only_authorized_people_toggle_modules(db, a, b):
     db.fails("42501", b["owner"], "select public.set_tenant_module(%s, 'connect', false)", [a["tenant"]])
     db.fails("42501", uid(1), "select public.set_tenant_module(%s, 'connect', false)", [a["tenant"]], aal="aal1")
-    db.platform("select public.set_tenant_module(%s, 'connect', false)", [a["tenant"]])
+    # a equipe da Bortys age pela função própria, com motivo
+    db.fails("42501", uid(1), "select public.set_tenant_module(%s, 'connect', false)", [a["tenant"]], aal="aal2")
+    db.platform("select public.platform_set_tenant_module(%s, 'connect', false, 'pedido do cliente')", [a["tenant"]])
     manager, _, _ = db.member(a["tenant"], a["owner"], 160, ["modules.manage"])
     db.run(manager, "select public.set_tenant_module(%s, 'connect', true)", [a["tenant"]])
 

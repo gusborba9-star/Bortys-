@@ -31,7 +31,8 @@ begin
         'post_closure_register_payment', 'post_closure_settle_payment', 'post_closure_link_payment', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event',
         'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
-        'my_platform_role')
+        'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
+        'platform_modules', 'platform_tenants', 'platform_tenant_modules')
   loop
     execute format('drop function %s', f.sig);
   end loop;

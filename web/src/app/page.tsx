@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
+import { companyModules } from "@/lib/data/modules";
 import { platformRole } from "@/lib/data/security";
 import { canManageAccess } from "@/lib/data/team";
 import { accountStatusLabel, unitStateLabel } from "@/lib/labels";
@@ -9,7 +10,10 @@ import { signOut } from "./actions";
 export default async function HomePage() {
   const user = await requireUser();
   const [accounts, staff] = await Promise.all([myAccounts(), platformRole()]);
-  const managed = await Promise.all(accounts.map((account) => canManageAccess(account.id)));
+  const [managed, modules] = await Promise.all([
+    Promise.all(accounts.map((account) => canManageAccess(account.id))),
+    Promise.all(accounts.map(async (account) => (await companyModules(account.id)) !== null)),
+  ]);
   return (
     <main>
       <header>
@@ -22,7 +26,10 @@ export default async function HomePage() {
         </form>
       </header>
       {staff === null ? null : (
-        <p className="card">
+        <p className="card actions">
+          <Link href="/plataforma" prefetch={false}>
+            Painel da Bortys
+          </Link>
           <Link href="/seguranca" prefetch={false}>
             Segundo fator da equipe Bortys
           </Link>
@@ -39,6 +46,13 @@ export default async function HomePage() {
               <p>
                 <Link href={`/empresas/${account.id}/acessos`} prefetch={false}>
                   Gerir acessos
+                </Link>
+              </p>
+            ) : null}
+            {modules[index] ? (
+              <p>
+                <Link href={`/empresas/${account.id}/modulos`} prefetch={false}>
+                  Módulos
                 </Link>
               </p>
             ) : null}

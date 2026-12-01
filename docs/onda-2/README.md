@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; etapas 1 a 3 concluídas; etapa 4 concluída (prévia na Vercel com acesso restrito) e etapa 5 (acessos) em andamento; nenhuma produção liberada
+- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito) e 5 (acessos) concluídas; etapa 6 (painéis) em verificação; nenhuma produção liberada
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -15,14 +15,14 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 2 | Primeira aplicação no Supabase | estrutura igual à local; ataques em transação desfeita; avisos de segurança e desempenho conferidos; schema `app` fora da API; login anônimo desligado | concluída em 2026-12-01 ([registro](../onda-1/09-validacao-supabase.md)) |
 | 3 | Aplicação Next.js: login real, sessão no servidor, cabeçalhos de segurança | `request.jwt.claims` e `aal` conferidos; testes; varredura de dependências e de segredos na CI | concluída em 2026-12-01 ([definição, provas e limites](01-aplicacao.md)) |
 | 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | concluída em 2026-12-01: prévia conferida e fechada a quem não entra na Vercel; firewall passou a condição para acesso externo ([registro](02-hospedagem.md)) |
-| 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | em andamento: convite no banco na `main`; telas de acesso, de papéis e do segundo fator testadas localmente, em verificação na CI; o segundo fator falta no Supabase real ([situação](03-acessos.md)) |
-| 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | pendente |
+| 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](03-acessos.md)) |
+| 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | em verificação: testada localmente; falta CI, merge e conferência no banco ([registro](04-paineis.md)) |
 | 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | pendente |
 | 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | pendente (exige plano com cópia) |
 
 ## Antes de liberar acesso a pessoa de fora
 Nada disto trava a construção; tudo trava o primeiro usuário externo.
-- Regra de firewall no login ([etapa 4](02-hospedagem.md)).
+- Regra de firewall no login, no segundo fator e no painel da Bortys ([etapa 4](02-hospedagem.md)).
 - Limite de tentativas por visitante, com chave secreta configurada pelo responsável ([etapa 3](01-aplicacao.md)).
 - Cadastro público desligado no Supabase, confirmado.
 - Provedor de e-mail decidido (convite e recuperação de acesso).

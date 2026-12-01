@@ -35,7 +35,14 @@ export default async function SecurityPage({
       ) : null}
       <div className="card">
         {factor.active && factor.confirmed ? (
-          <p>Ativo e confirmado nesta sessão.</p>
+          <>
+            <p>Ativo e confirmado nesta sessão.</p>
+            <p>
+              <Link href="/plataforma" prefetch={false}>
+                Abrir o painel da Bortys
+              </Link>
+            </p>
+          </>
         ) : factor.active ? (
           <>
             <p>Digite o código do seu aplicativo autenticador para liberar as operações da plataforma.</p>

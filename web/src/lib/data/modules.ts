@@ -1,0 +1,57 @@
+import "server-only";
+
+import { requireUser } from "@/lib/auth/session";
+import type { CatalogModule, ModuleRow } from "@/lib/modules";
+import { createClient } from "@/lib/supabase/server";
+
+const UNREADABLE = "Não foi possível ler os módulos.";
+
+/** Os módulos pela visão da empresa. `null` quando o banco diz que a pessoa não os administra. */
+export async function companyModules(tenant: string): Promise<ModuleRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("tenant_module_status", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw new Error(UNREADABLE);
+  return data as ModuleRow[];
+}
+
+/** O catálogo visto de uma empresa. O banco só responde à equipe da Bortys com segundo fator. */
+export async function staffTenantModules(tenant: string): Promise<ModuleRow[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_tenant_modules", { p_tenant: tenant });
+  if (error) throw new Error(UNREADABLE);
+  return data as ModuleRow[];
+}
+
+export async function catalogue(): Promise<CatalogModule[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_modules");
+  if (error) throw new Error(UNREADABLE);
+  return data as CatalogModule[];
+}
+
+export type Company = { id: string; name: string; slug: string; status: string; members: number; units: number };
+
+const PAGE = 50;
+
+async function companies(args: Record<string, string | number | null>): Promise<Company[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_tenants", args);
+  if (error) throw new Error("Não foi possível ler as contas.");
+  return data as Company[];
+}
+
+/** Uma página de contas, na ordem do identificador; `next` é de onde a seguinte continua. */
+export async function companyPage(search: string | null, after: string | null) {
+  const rows = await companies({ p_search: search, p_after: after, p_limit: PAGE + 1 });
+  const shown = rows.slice(0, PAGE);
+  return { companies: shown, next: rows.length > PAGE ? shown.at(-1)!.slug : null };
+}
+
+export async function company(id: string): Promise<Company | null> {
+  return (await companies({ p_id: id }))[0] ?? null;
+}
