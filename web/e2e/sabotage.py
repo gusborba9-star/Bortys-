@@ -16,6 +16,12 @@ ROOT = WEB.parent
 
 # (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
 SABOTAGES = [
+    ("porta: envio sem sessão passa pelo proxy", "src/proxy.ts",
+     "if (!signedIn && !PUBLIC_PATHS.has(pathname)) {",
+     'if (!signedIn && !PUBLIC_PATHS.has(pathname) && request.method === "GET") {', "stop_at_the_door"),
+    ("superfície: otimizador de imagens ligado", "next.config.ts", "images: { unoptimized: true },", "",
+     "image_optimizer"),
+    ("hospedagem: a main publica sozinha", "vercel.json", '"**": false', '"**": true', "unit"),
     ("registro: o app lê coluna não declarada", "src/lib/data/access.ts",
      'select("id,name,status")', 'select("id,name,status,slug")', "unit"),
     ("porta: sem sessão passa pelo proxy", "src/proxy.ts",

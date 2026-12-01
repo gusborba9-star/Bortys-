@@ -227,7 +227,8 @@ def test_returns_to_the_requested_page_and_skips_login_when_signed_in(page, worl
     assert page.url == app + "/"
 
 
-def test_login_posted_from_another_site_is_refused(page, world, app):
+def captured_login(page, world):
+    """O envio do formulário de entrada, interceptado antes de sair, sem os cabeçalhos do navegador."""
     captured = {}
 
     def keep(route, request):
@@ -238,7 +239,10 @@ def test_login_posted_from_another_site_is_refused(page, world, app):
             route.continue_()
 
     page.route("**/login", keep)
-    sign_in(page, world, "dona-a")
+    page.goto("/login")
+    page.get_by_label("E-mail").fill(world["people"]["dona-a"])
+    page.get_by_label("Senha").fill(world["password"])
+    page.get_by_role("button", name="Entrar").click()
     for _ in range(100):
         if captured:
             break
@@ -247,16 +251,49 @@ def test_login_posted_from_another_site_is_refused(page, world, app):
     headers = {k: v for k, v in captured["headers"].items()
                if not k.startswith(":") and k not in ("content-length", "origin", "referer", "host", "cookie",
                                                      "accept-encoding")}
+    return headers, captured["body"]
+
+
+@pytest.mark.parametrize("scripts", [True, False])
+def test_login_only_runs_at_its_own_address(browser, app, world, scripts):
+    """O limite de tentativas da hospedagem olha o caminho /login: o envio não pode valer em outro."""
+    context = browser.new_context(base_url=app, java_script_enabled=scripts)
+    headers, body = captured_login(context.new_page(), world)
+    context.close()
+    headers["origin"] = app
+    # controle: no endereço certo, entra
+    _, answer, _ = fetch(app + "/login", headers, body)
+    assert COOKIE in str(answer.get_all("set-cookie"))
+    for path in ["/", "/qualquer", "/LOGIN", "/%6cogin", "/login.rsc", "/favicon.ico", "/_next/image",
+                 "/_next/static/x", "/_next/static/chunks/x.js", "/_next/data/x/login.json"]:
+        status, answer, _ = fetch(app + path, headers, body)
+        assert COOKIE not in str(answer.get_all("set-cookie")), (path, status)
+
+
+def test_posts_without_session_stop_at_the_door(app):
+    for path in ["/", "/qualquer"]:
+        status, headers, _ = fetch(app + path, {"content-type": "text/plain", "origin": app}, b"x")
+        assert status == 303 and "/login" in headers["location"], (path, status)
+
+
+@pytest.mark.parametrize("query", ["", "?url=%2Ffavicon.ico&w=64&q=75"])
+def test_image_optimizer_is_not_served(app, query):
+    status, _, _ = fetch(app + "/_next/image" + query)
+    assert status == 404
+
+
+def test_login_posted_from_another_site_is_refused(page, world, app):
+    headers, body = captured_login(page, world)
     # controle: a mesma requisição, vinda do próprio site, entra
-    status, answer, _ = fetch(app + "/login", {**headers, "origin": app}, captured["body"])
+    status, answer, _ = fetch(app + "/login", {**headers, "origin": app}, body)
     assert COOKIE in str(answer.get_all("set-cookie")), status
     # o mesmo envio, inchado além do limite, não é processado
-    boundary = captured["body"].split(b"\r\n", 1)[0]
+    boundary = body.split(b"\r\n", 1)[0]
     extra = boundary + b'\r\ncontent-disposition: form-data; name="x"\r\n\r\n' + b"x" * 100_000 + b"\r\n"
-    status, answer, _ = fetch(app + "/login", {**headers, "origin": app}, extra + captured["body"])
+    status, answer, _ = fetch(app + "/login", {**headers, "origin": app}, extra + body)
     assert status >= 400 and COOKIE not in str(answer.get_all("set-cookie")), status
     for origin in ["https://exemplo.invalid", "null"]:
-        status, answer, _ = fetch(app + "/login", {**headers, "origin": origin}, captured["body"])
+        status, answer, _ = fetch(app + "/login", {**headers, "origin": origin}, body)
         assert COOKIE not in str(answer.get_all("set-cookie")), (origin, status)
         assert status >= 400, (origin, status)
 
