@@ -3,8 +3,11 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/security/redirect";
 import { LoginForm } from "./login-form";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Entrar · Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Entrar · Bortys") };
+}
 
 export default async function LoginPage({
   searchParams,
@@ -13,13 +16,14 @@ export default async function LoginPage({
 }) {
   const next = safeNextPath((await searchParams).next);
   if (await currentUser()) redirect(next);
+  const t = await getT();
   return (
     <main>
-      <h1>Entrar na Bortys</h1>
+      <h1>{t("Entrar na Bortys")}</h1>
       <div className="card">
         <LoginForm next={next} />
       </div>
-      <p className="muted">O acesso é criado por convite. Não há cadastro aberto.</p>
+      <p className="muted">{t("O acesso é criado por convite. Não há cadastro aberto.")}</p>
     </main>
   );
 }

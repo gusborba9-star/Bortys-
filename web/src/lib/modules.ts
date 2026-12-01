@@ -1,4 +1,6 @@
 /** Regras de leitura dos formulários de módulos. Quem decide o que pode é o banco. */
+import { formatDateOnly } from "./i18n/format";
+import type { Locale, Message, T } from "./i18n/translate";
 import { isUuid } from "./invitations";
 
 export const LIFECYCLE = ["designed", "implemented", "tested", "security_reviewed", "homologated", "released"] as const;
@@ -34,8 +36,10 @@ export type CatalogModule = {
   tenants_enabled: number;
 };
 
-const label = (table: Record<string, string>) => (key: string) =>
-  Object.hasOwn(table, key) ? table[key]! : "Situação desconhecida";
+const label =
+  (table: Record<string, Message>) =>
+  (key: string): Message =>
+    Object.hasOwn(table, key) ? table[key]! : "Situação desconhecida";
 
 /** O que a empresa lê. */
 export const companyStateLabel = label({
@@ -79,14 +83,14 @@ export function neighbours(lifecycle: Lifecycle): { next: Lifecycle | null; prev
 }
 
 const ZONE = "America/Sao_Paulo";
-export const formatDay = (instant: string) =>
-  new Intl.DateTimeFormat("pt-BR", { timeZone: ZONE }).format(new Date(instant));
+export const formatDay = (locale: Locale, instant: string) => formatDateOnly(locale, instant);
 /** AAAA-MM-DD de um instante, no horário de Brasília. */
 export const today = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: ZONE }).format(now);
 
-export function entitlementLabel(row: Pick<ModuleRow, "entitled" | "entitled_until">): string {
-  if (row.entitled) return row.entitled_until ? `Direito até ${formatDay(row.entitled_until)}` : "Direito sem término";
-  return row.entitled_until ? `Direito encerrado em ${formatDay(row.entitled_until)}` : "Sem direito";
+export function entitlementLabel(t: T, row: Pick<ModuleRow, "entitled" | "entitled_until">): string {
+  const date = row.entitled_until ? formatDay(t.locale, row.entitled_until) : null;
+  if (row.entitled) return date ? t("Direito até {date}", { date }) : t("Direito sem término");
+  return date ? t("Direito encerrado em {date}", { date }) : t("Sem direito");
 }
 
 // ───────── formulários ─────────
@@ -173,7 +177,7 @@ export function readEntitlement(form: FormData, now = new Date()) {
 
 // ───────── avisos ─────────
 
-type Notice = { text: string; failed: boolean };
+type Notice = { text: Message; failed: boolean };
 
 const notices = (table: Record<string, Notice>) => (code: unknown) =>
   typeof code === "string" && Object.hasOwn(table, code) ? table[code]! : null;

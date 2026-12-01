@@ -15,32 +15,43 @@ import {
 } from "@/lib/queue";
 import { Reason } from "../reason";
 import { replayEvent } from "./actions";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Fila de eventos · Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Fila de eventos · Bortys") };
+}
 
-function Health({ status }: { status: QueueStatus }) {
+async function Health({ status }: { status: QueueStatus }) {
+  const t = await getT();
   return (
-    <section className="card" aria-label="Situação da fila">
-      <h2>Situação</h2>
-      <p className={status.health === "ok" ? undefined : "error"}>{healthLabel(status.health)}</p>
-      {status.scheduled ? null : <p className="error">O agendamento do worker não está ativo neste banco.</p>}
+    <section className="card" aria-label={t("Situação da fila")}>
+      <h2>{t("Situação")}</h2>
+      <p className={status.health === "ok" ? undefined : "error"}>{t(healthLabel(status.health))}</p>
+      {status.scheduled ? null : <p className="error">{t("O agendamento do worker não está ativo neste banco.")}</p>}
       <p className="muted">
-        Última rodada: {status.last_run_at ? formatInstant(status.last_run_at) : "nenhuma registrada"}.
+        {t("Última rodada: {when}.", {
+          when: status.last_run_at ? formatInstant(t.locale, status.last_run_at) : t("nenhuma registrada"),
+        })}
       </p>
       <ul>
-        <li>Aguardando entrega: {status.waiting}</li>
-        <li>Em nova tentativa: {status.retrying}</li>
-        <li>Parados: {status.dead}</li>
-        <li>Retidos atrás de um parado: {status.held}</li>
-        <li>Maior espera: {status.oldest_wait_seconds > 0 ? waitLabel(status.oldest_wait_seconds) : "nenhuma"}</li>
+        <li>{t("Aguardando entrega: {count}", { count: status.waiting })}</li>
+        <li>{t("Em nova tentativa: {count}", { count: status.retrying })}</li>
+        <li>{t("Parados: {count}", { count: status.dead })}</li>
+        <li>{t("Retidos atrás de um parado: {count}", { count: status.held })}</li>
+        <li>
+          {t("Maior espera: {wait}", {
+            wait: status.oldest_wait_seconds > 0 ? waitLabel(t, status.oldest_wait_seconds) : t("nenhuma"),
+          })}
+        </li>
       </ul>
     </section>
   );
 }
 
-function Event({ event, dead, mayReplay }: { event: QueueEvent; dead: boolean; mayReplay: boolean }) {
+async function Event({ event, dead, mayReplay }: { event: QueueEvent; dead: boolean; mayReplay: boolean }) {
+  const t = await getT();
   return (
-    <section className="card" aria-label={`Evento ${event.id}`}>
+    <section className="card" aria-label={t("Evento {id}", { id: event.id })}>
       <h3>{event.event_type}</h3>
       <p>
         <Link href={`/plataforma/empresas/${event.tenant_id}`} prefetch={false}>
@@ -48,19 +59,22 @@ function Event({ event, dead, mayReplay }: { event: QueueEvent; dead: boolean; m
         </Link>
       </p>
       <p className="muted">
-        Criado em {formatInstant(event.occurred_at)} · tentativas: {event.attempts}
-        {dead ? "" : ` · próxima: ${formatInstant(event.next_attempt_at)}`}
+        {t("Criado em {when} · tentativas: {count}", {
+          when: formatInstant(t.locale, event.occurred_at),
+          count: event.attempts,
+        })}
+        {dead ? "" : ` · ${t("próxima: {when}", { when: formatInstant(t.locale, event.next_attempt_at) })}`}
       </p>
-      <p>Último erro: {errorLabel(event.error)}.</p>
-      {event.held > 0 ? <p>Eventos do mesmo registro esperando por este: {event.held}.</p> : null}
+      <p>{t("Último erro: {error}.", { error: errorLabel(t, event.error) })}</p>
+      {event.held > 0 ? <p>{t("Eventos do mesmo registro esperando por este: {count}.", { count: event.held })}</p> : null}
       {dead && mayReplay ? (
         <details>
-          <summary className="neutral">Reprocessar</summary>
-          <p>Reprocesse depois de corrigida a causa: o evento volta à fila com as tentativas zeradas.</p>
+          <summary className="neutral">{t("Reprocessar")}</summary>
+          <p>{t("Reprocesse depois de corrigida a causa: o evento volta à fila com as tentativas zeradas.")}</p>
           <form action={replayEvent} className="stack">
             <input type="hidden" name="event" value={event.id} />
             <Reason />
-            <button type="submit">Reprocessar evento</button>
+            <button type="submit">{t("Reprocessar evento")}</button>
           </form>
         </details>
       ) : null}
@@ -79,6 +93,7 @@ export default async function QueuePage({
   }>;
 }) {
   const role = await requireStaff();
+  const t = await getT();
   const query = await searchParams;
   const state = queueState(query.lista);
   const [status, page] = await Promise.all([queueStatus(), queueEvents(state, readCursor(query.em, query.id))]);
@@ -88,29 +103,29 @@ export default async function QueuePage({
     <main>
       <p>
         <Link href="/plataforma" prefetch={false}>
-          Voltar ao painel
+          {t("Voltar ao painel")}
         </Link>
       </p>
-      <h1>Fila de eventos</h1>
+      <h1>{t("Fila de eventos")}</h1>
       {message ? (
         <p role="status" className={message.failed ? "card error" : "card"}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : null}
       <Health status={status} />
-      <nav aria-label="Listas da fila">
+      <nav aria-label={t("Listas da fila")}>
         <Link href="/plataforma/fila" prefetch={false} aria-current={dead ? "page" : undefined}>
-          Parados
+          {t("Parados")}
         </Link>{" "}
         ·{" "}
         <Link href="/plataforma/fila?lista=tentativas" prefetch={false} aria-current={dead ? undefined : "page"}>
-          Em nova tentativa
+          {t("Em nova tentativa")}
         </Link>
       </nav>
-      <h2>{dead ? "Eventos parados" : "Eventos em nova tentativa"}</h2>
-      {role === "support" && dead ? <p className="card">Seu papel consulta a fila, mas não reprocessa.</p> : null}
+      <h2>{dead ? t("Eventos parados") : t("Eventos em nova tentativa")}</h2>
+      {role === "support" && dead ? <p className="card">{t("Seu papel consulta a fila, mas não reprocessa.")}</p> : null}
       {page.events.length === 0 ? (
-        <p className="card">Nenhum evento nesta lista.</p>
+        <p className="card">{t("Nenhum evento nesta lista.")}</p>
       ) : (
         page.events.map((event) => (
           <Event key={event.id} event={event} dead={dead} mayReplay={role !== "support"} />
@@ -122,7 +137,7 @@ export default async function QueuePage({
             href={`/plataforma/fila?${new URLSearchParams({ ...(dead ? {} : { lista: "tentativas" }), em: page.next.at, id: page.next.id })}`}
             prefetch={false}
           >
-            Próximos eventos
+            {t("Próximos eventos")}
           </Link>
         </p>
       ) : null}

@@ -1,3 +1,5 @@
+import type { Message } from "@/lib/i18n/translate";
+
 export type Credentials = { email: string; password: string };
 
 /** Limita o que chega ao servidor de autenticação. A senha segue como foi digitada. */
@@ -16,11 +18,11 @@ export function readCredentials(form: FormData): Credentials | null {
  * Uma mensagem só para e-mail inexistente, senha errada, conta sem confirmação ou bloqueada:
  * a resposta não conta quem tem cadastro.
  */
-export const LOGIN_REFUSED = "E-mail ou senha inválidos.";
-export const LOGIN_THROTTLED = "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
-export const LOGIN_UNAVAILABLE = "Não foi possível entrar agora. Tente de novo em instantes.";
+export const LOGIN_REFUSED: Message = "E-mail ou senha inválidos.";
+export const LOGIN_THROTTLED: Message = "Muitas tentativas. Aguarde alguns minutos e tente de novo.";
+export const LOGIN_UNAVAILABLE: Message = "Não foi possível entrar agora. Tente de novo em instantes.";
 
-export function loginError(status: number | undefined): string {
+export function loginError(status: number | undefined): Message {
   if (status === 429) return LOGIN_THROTTLED;
   if (status === undefined || status === 0 || status >= 500) return LOGIN_UNAVAILABLE;
   return LOGIN_REFUSED;

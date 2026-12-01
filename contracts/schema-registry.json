@@ -571,6 +571,15 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
+    "user_preference": {
+      "table": "user_preferences", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "user_id": {"type": "uuid", "required": true, "classification": "personal"},
+        "locale": {"type": "text", "required": true, "classification": "personal"},
+        "theme": {"type": "text", "required": true, "classification": "personal"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
     "work_order": {
       "table": "work_orders", "owner": "service", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -669,7 +678,7 @@
     {"kind": "automation", "ref": "legal-entity-derivation", "fields": ["unit.legal_entity_id", "customer.legal_entity_id"]},
     {"kind": "integration", "ref": "event-envelope-v1", "fields": ["domain_event.event_type", "domain_event.version", "domain_event.payload", "domain_event.aggregate_seq"]},
     {"kind": "integration", "ref": "external-link-guard", "fields": ["external_link.entity_type", "external_link.entity_id"]},
-    {"kind": "screen", "ref": "web:/login", "fields": []},
+    {"kind": "screen", "ref": "web:/login", "fields": [], "functions": ["my_preferences"]},
     {"kind": "screen", "ref": "web:/convite", "fields": [], "functions": ["invitation_preview", "accept_invitation_link"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/acessos", "fields": ["membership.id", "membership.tenant_id", "membership.user_id", "membership.status", "membership.created_at", "role_assignment.tenant_id", "role_assignment.membership_id", "role_assignment.role_id", "role_assignment.unit_id", "role_assignment.id", "role.id", "role.tenant_id", "role.name"], "functions": ["invitation_directory", "create_invitation", "set_membership_status", "assign_role", "unassign_role"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/acessos/papeis", "fields": ["permission.code", "permission.description", "role.id", "role.tenant_id", "role.key", "role.name", "role.is_owner", "role_permission.tenant_id", "role_permission.role_id", "role_permission.permission_code"], "functions": ["invitation_directory", "save_role"]},
@@ -679,6 +688,7 @@
     {"kind": "screen", "ref": "web:/plataforma", "fields": [], "functions": ["my_platform_role", "platform_tenants"]},
     {"kind": "screen", "ref": "web:/plataforma/modulos", "fields": [], "functions": ["my_platform_role", "platform_modules", "platform_set_module_lifecycle", "platform_set_module_rollout", "platform_suspend_module"]},
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},
-    {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]}
+    {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]},
+    {"kind": "screen", "ref": "web:/preferencias", "fields": [], "functions": ["my_preferences", "set_my_preferences"]}
   ]
 }

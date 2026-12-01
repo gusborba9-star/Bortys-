@@ -15,6 +15,9 @@ import {
   staffNotice,
   today,
 } from "@/lib/modules";
+import { translator } from "../src/lib/i18n/translate";
+
+const pt = translator("pt-BR");
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 
@@ -107,12 +110,12 @@ describe("direito de uso", () => {
   });
 
   it("descreve a vigência", () => {
-    expect(entitlementLabel({ entitled: true, entitled_until: null })).toBe("Direito sem término");
-    expect(entitlementLabel({ entitled: true, entitled_until: "2027-01-02T02:59:59Z" })).toBe(
+    expect(entitlementLabel(pt, { entitled: true, entitled_until: null })).toBe("Direito sem término");
+    expect(entitlementLabel(pt, { entitled: true, entitled_until: "2027-01-02T02:59:59Z" })).toBe(
       "Direito até 01/01/2027",
     );
-    expect(entitlementLabel({ entitled: false, entitled_until: "2026-01-01T12:00:00Z" })).toContain("encerrado");
-    expect(entitlementLabel({ entitled: false, entitled_until: null })).toBe("Sem direito");
+    expect(entitlementLabel(pt, { entitled: false, entitled_until: "2026-01-01T12:00:00Z" })).toContain("encerrado");
+    expect(entitlementLabel(pt, { entitled: false, entitled_until: null })).toBe("Sem direito");
   });
 });
 

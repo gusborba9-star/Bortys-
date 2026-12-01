@@ -8,10 +8,14 @@ import { accountStatusLabel } from "@/lib/labels";
 import { entitlementLabel, rolloutLabel, staffNotice, staffStateLabel, today, type ModuleRow } from "@/lib/modules";
 import { Reason } from "../../reason";
 import { setEntitlement, setForCompany, setPilot } from "./actions";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Conta · Painel da Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Conta · Painel da Bortys") };
+}
 
-function Controls({ tenant, row }: { tenant: string; row: ModuleRow }) {
+async function Controls({ tenant, row }: { tenant: string; row: ModuleRow }) {
+  const t = await getT();
   const hidden = (
     <>
       <input type="hidden" name="tenant" value={tenant} />
@@ -21,54 +25,54 @@ function Controls({ tenant, row }: { tenant: string; row: ModuleRow }) {
   return (
     <>
       <details>
-        <summary className="neutral">Direito de uso</summary>
+        <summary className="neutral">{t("Direito de uso")}</summary>
         <form action={setEntitlement} className="stack">
           {hidden}
           <fieldset>
-            <legend>Vigência</legend>
+            <legend>{t("Vigência")}</legend>
             <label className="check">
               <input type="radio" name="term" value="open" required />
-              Sem término
+              {t("Sem término")}
             </label>
             <label className="check">
               <input type="radio" name="term" value="until" />
-              Até o fim do dia informado
+              {t("Até o fim do dia informado")}
             </label>
             <label className="check">
               <input type="radio" name="term" value="end" />
-              Encerrar agora
+              {t("Encerrar agora")}
             </label>
           </fieldset>
           <label>
-            Último dia (horário de Brasília)
+            {t("Último dia (horário de Brasília)")}
             <input type="date" name="until" min={today()} max="2100-12-31" />
           </label>
           <Reason />
-          <button type="submit">Salvar direito</button>
+          <button type="submit">{t("Salvar direito")}</button>
         </form>
       </details>
       {row.rollout === "allowlist" || row.allowlisted ? (
         <details>
-          <summary className="neutral">Piloto</summary>
+          <summary className="neutral">{t("Piloto")}</summary>
           <form action={setPilot} className="stack">
             {hidden}
             <input type="hidden" name="allowed" value={String(!row.allowlisted)} />
             <Reason />
-            <button type="submit">{row.allowlisted ? "Retirar do piloto" : "Incluir no piloto"}</button>
+            <button type="submit">{row.allowlisted ? t("Retirar do piloto") : t("Incluir no piloto")}</button>
           </form>
         </details>
       ) : null}
       {row.enabled || row.state === "disabled" ? (
         <details>
           <summary className={row.enabled ? undefined : "neutral"}>
-            {row.enabled ? "Desligar pela empresa" : "Ligar pela empresa"}
+            {row.enabled ? t("Desligar pela empresa") : t("Ligar pela empresa")}
           </summary>
-          <p>Use apenas a pedido da empresa ou para protegê-la. Ela vê a situação no painel dela.</p>
+          <p>{t("Use apenas a pedido da empresa ou para protegê-la. Ela vê a situação no painel dela.")}</p>
           <form action={setForCompany} className="stack">
             {hidden}
             <input type="hidden" name="enabled" value={String(!row.enabled)} />
             <Reason />
-            <button type="submit">{row.enabled ? "Confirmar desligamento" : "Confirmar ativação"}</button>
+            <button type="submit">{row.enabled ? t("Confirmar desligamento") : t("Confirmar ativação")}</button>
           </form>
         </details>
       ) : null}
@@ -84,6 +88,7 @@ export default async function CompanyModulesPage({
   searchParams: Promise<{ aviso?: string | string[] }>;
 }) {
   const role = await requireStaff();
+  const t = await getT();
   const { conta } = await params;
   const account = isUuid(conta) ? await company(conta) : null;
   if (!account) notFound();
@@ -93,29 +98,40 @@ export default async function CompanyModulesPage({
     <main>
       <p>
         <Link href="/plataforma" prefetch={false}>
-          Voltar ao painel
+          {t("Voltar ao painel")}
         </Link>
       </p>
       <h1>{account.name}</h1>
       <p className="muted">
-        {account.slug} · {accountStatusLabel(account.status)}
+        {account.slug} · {t(accountStatusLabel(account.status))}
       </p>
       {message ? (
         <p role="status" className={message.failed ? "card error" : "card"}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : null}
-      {role === "support" ? <p className="card">O suporte consulta; não altera.</p> : null}
+      {role === "support" ? <p className="card">{t("O suporte consulta; não altera.")}</p> : null}
       {modules.map((row) => (
-        <section key={row.module_key} className="card" aria-label={row.name}>
-          <h2>{row.name}</h2>
-          <p>{staffStateLabel(row.state)}</p>
+        <section key={row.module_key} className="card" aria-label={t.system(row.name)}>
+          <h2>{t.system(row.name)}</h2>
+          <p>{t(staffStateLabel(row.state))}</p>
           <p className="muted">
-            {entitlementLabel(row)}. Oferta: {rolloutLabel(row.rollout ?? "none")}.
-            {row.allowlisted ? " Empresa no piloto." : ""}
+            {t("{entitlement}. Oferta: {rollout}.", {
+              entitlement: entitlementLabel(t, row),
+              rollout: t(rolloutLabel(row.rollout ?? "none")),
+            })}
+            {row.allowlisted ? ` ${t("Empresa no piloto.")}` : ""}
           </p>
-          {row.waiting_on.length > 0 ? <p className="muted">Depende de: {row.waiting_on.join(", ")}.</p> : null}
-          {row.required_by.length > 0 ? <p className="muted">Dependem dele: {row.required_by.join(", ")}.</p> : null}
+          {row.waiting_on.length > 0 ? (
+            <p className="muted">
+              {t("Depende de: {modules}.", { modules: row.waiting_on.map((name) => t.system(name)).join(", ") })}
+            </p>
+          ) : null}
+          {row.required_by.length > 0 ? (
+            <p className="muted">
+              {t("Dependem dele: {modules}.", { modules: row.required_by.map((name) => t.system(name)).join(", ") })}
+            </p>
+          ) : null}
           {role === "support" ? null : <Controls tenant={account.id} row={row} />}
         </section>
       ))}

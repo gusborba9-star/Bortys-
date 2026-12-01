@@ -7,6 +7,8 @@ import { safeNextPath } from "@/lib/security/redirect";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { LoginState } from "./state";
+import { savedPreferences } from "@/lib/data/preferences";
+import { rememberPreferences } from "@/lib/preferences.server";
 
 export async function signIn(_previous: LoginState, form: FormData): Promise<LoginState> {
   const typed = form.get("email");
@@ -21,5 +23,7 @@ export async function signIn(_previous: LoginState, form: FormData): Promise<Log
     await reportFailure("sign_in", error, "auth_error");
     return { error: loginError(error.status), email };
   }
+  // a escolha de quem entrou vale já na próxima tela; a de quem usou antes não fica
+  await rememberPreferences(await savedPreferences(supabase));
   redirect(safeNextPath(form.get("next")));
 }

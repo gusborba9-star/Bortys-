@@ -5,6 +5,8 @@ import { useActionState, useEffect, useRef } from "react";
 import { formatDate, tokenFrom } from "@/lib/invitations";
 import { answerInvitation, switchAccount } from "./actions";
 import { INITIAL_ANSWER_STATE } from "./state";
+import { useT } from "@/lib/i18n/client";
+import { roleName } from "@/lib/roles";
 
 const KEY = "bortys-convite";
 
@@ -32,6 +34,7 @@ function forget() {
 }
 
 export function Invitation({ email }: { email: string | null }) {
+  const t = useT();
   const [state, action, pending] = useActionState(answerInvitation, INITIAL_ANSWER_STATE);
   const field = useRef<HTMLInputElement>(null);
   const token = useRef("");
@@ -50,13 +53,13 @@ export function Invitation({ email }: { email: string | null }) {
   if (email === null) {
     return (
       <div className="card stack">
-        <p>Para ver e aceitar o convite, entre com o e-mail que o recebeu.</p>
+        <p>{t("Para ver e aceitar o convite, entre com o e-mail que o recebeu.")}</p>
         <p>
           <Link href="/login?next=%2Fconvite" prefetch={false}>
-            Entrar
+            {t("Entrar")}
           </Link>
         </p>
-        <p className="muted">Ainda não tem senha? Fale com quem convidou você.</p>
+        <p className="muted">{t("Ainda não tem senha? Fale com quem convidou você.")}</p>
       </div>
     );
   }
@@ -64,9 +67,9 @@ export function Invitation({ email }: { email: string | null }) {
   if (state.stage === "accepted") {
     return (
       <div className="card stack" role="status">
-        <p>Convite aceito. A empresa já aparece nas suas contas.</p>
+        <p>{t("Convite aceito. A empresa já aparece nas suas contas.")}</p>
         <p>
-          <Link href="/">Ir para minhas contas</Link>
+          <Link href="/">{t("Ir para minhas contas")}</Link>
         </p>
       </div>
     );
@@ -74,7 +77,7 @@ export function Invitation({ email }: { email: string | null }) {
 
   return (
     <div className="card stack">
-      <p className="muted">Você entrou como {email}.</p>
+      <p className="muted">{t("Você entrou como {email}.", { email })}</p>
       {state.stage === "preview" ? (
         <form action={action} className="stack">
           <input type="hidden" name="token" value={state.token} />
@@ -83,31 +86,31 @@ export function Invitation({ email }: { email: string | null }) {
           <ul>
             {state.grants.map((grant, index) => (
               <li key={index}>
-                {grant.role} <span className="muted">· {grant.unit ?? "todas as unidades"}</span>
+                {roleName(t, grant.role)} <span className="muted">· {grant.unit ?? t("todas as unidades")}</span>
               </li>
             ))}
           </ul>
-          <p className="muted">Vale até {formatDate(state.expires)}.</p>
+          <p className="muted">{t("Vale até {date}.", { date: formatDate(t.locale, state.expires) })}</p>
           <button type="submit" disabled={pending}>
-            {pending ? "Aceitando…" : "Aceitar convite"}
+            {pending ? t("Aceitando…") : t("Aceitar convite")}
           </button>
         </form>
       ) : (
         <form action={action} className="stack">
           <label>
-            Código ou link do convite
+            {t("Código ou link do convite")}
             <input ref={field} name="token" autoComplete="off" autoCapitalize="none" maxLength={2048} required />
           </label>
           <p role="alert" className="error">
-            {state.error}
+            {state.error ? t(state.error) : ""}
           </p>
           <button type="submit" disabled={pending}>
-            {pending ? "Procurando…" : "Ver convite"}
+            {pending ? t("Procurando…") : t("Ver convite")}
           </button>
         </form>
       )}
       <form action={switchAccount}>
-        <button type="submit">Sair e entrar com outro e-mail</button>
+        <button type="submit">{t("Sair e entrar com outro e-mail")}</button>
       </form>
     </div>
   );

@@ -1,3 +1,5 @@
+import type { Message } from "./i18n/translate";
+
 /** Regras do segundo fator (código do aplicativo autenticador). Quem confere é o servidor de autenticação. */
 
 export function readCode(value: unknown): string | null {
@@ -6,7 +8,7 @@ export function readCode(value: unknown): string | null {
   return /^[0-9]{6}$/.test(digits) ? digits : null;
 }
 
-const NOTICES: Record<string, { text: string; failed: boolean }> = {
+const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   confirmado: { text: "Código aceito.", failed: false },
   exigido: { text: "O painel da Bortys pede o segundo fator nesta sessão.", failed: true },
   codigo: { text: "Código recusado. Confira o relógio do aparelho e use o código atual.", failed: true },

@@ -6,9 +6,11 @@ import { platformRole } from "@/lib/data/security";
 import { canManageAccess } from "@/lib/data/team";
 import { accountStatusLabel, unitStateLabel } from "@/lib/labels";
 import { signOut } from "./actions";
+import { getT } from "@/lib/preferences.server";
 
 export default async function HomePage() {
   const user = await requireUser();
+  const t = await getT();
   const [accounts, staff] = await Promise.all([myAccounts(), platformRole()]);
   const [managed, modules] = await Promise.all([
     Promise.all(accounts.map((account) => canManageAccess(account.id))),
@@ -21,48 +23,51 @@ export default async function HomePage() {
           <h1>Bortys</h1>
           <p className="muted">{user.email}</p>
         </div>
+        <Link href="/preferencias" prefetch={false}>
+          {t("Idioma e tema")}
+        </Link>
         <form action={signOut}>
-          <button type="submit">Sair</button>
+          <button type="submit">{t("Sair")}</button>
         </form>
       </header>
       {staff === null ? null : (
         <p className="card actions">
           <Link href="/plataforma" prefetch={false}>
-            Painel da Bortys
+            {t("Painel da Bortys")}
           </Link>
           <Link href="/seguranca" prefetch={false}>
-            Segundo fator da equipe Bortys
+            {t("Segundo fator da equipe Bortys")}
           </Link>
         </p>
       )}
       {accounts.length === 0 ? (
-        <p className="card">Você ainda não tem acesso ativo a nenhuma conta. Peça um convite ao responsável.</p>
+        <p className="card">{t("Você ainda não tem acesso ativo a nenhuma conta. Peça um convite ao responsável.")}</p>
       ) : (
         accounts.map((account, index) => (
           <section key={account.id} className="card" aria-label={account.name}>
             <h2>{account.name}</h2>
-            <p className="muted">{accountStatusLabel(account.status)}</p>
+            <p className="muted">{t(accountStatusLabel(account.status))}</p>
             {managed[index] ? (
               <p>
                 <Link href={`/empresas/${account.id}/acessos`} prefetch={false}>
-                  Gerir acessos
+                  {t("Gerir acessos")}
                 </Link>
               </p>
             ) : null}
             {modules[index] ? (
               <p>
                 <Link href={`/empresas/${account.id}/modulos`} prefetch={false}>
-                  Módulos
+                  {t("Módulos")}
                 </Link>
               </p>
             ) : null}
             {account.units.length === 0 ? (
-              <p>Nenhuma unidade cadastrada.</p>
+              <p>{t("Nenhuma unidade cadastrada.")}</p>
             ) : (
               <ul>
                 {account.units.map((unit) => (
                   <li key={unit.id}>
-                    {unit.name} <span className="muted">· {unitStateLabel(unit.state)}</span>
+                    {unit.name} <span className="muted">· {t(unitStateLabel(unit.state))}</span>
                   </li>
                 ))}
               </ul>

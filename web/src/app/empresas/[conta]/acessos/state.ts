@@ -1,5 +1,7 @@
+import type { Message } from "@/lib/i18n/translate";
+
 export type InviteState = {
-  error: string;
+  error: Message | "";
   created: { email: string; token: string; expires: string } | null;
 };
 

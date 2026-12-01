@@ -11,7 +11,8 @@ export type Person = {
   status: string;
   /** validade do convite ainda não aceito */
   expires: string | null;
-  grants: { id: string; role: string; unit: string | null }[];
+  /** `role` nulo e `unit` vazia são nomes que não vieram na leitura */
+  grants: { id: string; role: string | null; unit: string | null }[];
 };
 
 export type Team = { people: Person[]; roles: { id: string; name: string }[]; truncated: boolean };
@@ -75,8 +76,8 @@ export async function team(tenant: string, units: { id: string; name: string }[]
           .filter((grant) => grant.membership_id === member.id)
           .map((grant) => ({
             id: grant.id,
-            role: roleRows.find((role) => role.id === grant.role_id)?.name ?? "papel desconhecido",
-            unit: grant.unit_id === null ? null : (units.find((u) => u.id === grant.unit_id)?.name ?? "uma unidade"),
+            role: roleRows.find((role) => role.id === grant.role_id)?.name ?? null,
+            unit: grant.unit_id === null ? null : (units.find((u) => u.id === grant.unit_id)?.name ?? ""),
           })),
       };
     }),

@@ -1,4 +1,5 @@
 /** Regras de leitura dos formulários de papéis. Quem decide o que pode é o banco. */
+import { LOCALES, translator, type Message, type T } from "./i18n/translate";
 import { isUuid } from "./invitations";
 
 const PERMISSION = /^[a-z]+(\.[a-z_]+)+$/;
@@ -27,6 +28,14 @@ export const sameName = (a: string, b: string) => fold(a) === fold(b);
 const fold = (name: string) =>
   name.normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("pt-BR");
 
+/** O papel que nasce com toda conta. Os demais nomes são de quem os criou e não se traduzem. */
+export const OWNER_ROLE = "Proprietário";
+
+export const roleName = (t: T, name: string) => (name === OWNER_ROLE ? t(OWNER_ROLE) : name);
+
+/** Nome que, em algum idioma, passaria pelo do dono da conta. */
+export const looksLikeOwner = (name: string) => LOCALES.some((locale) => sameName(name, translator(locale)(OWNER_ROLE)));
+
 export type AssignmentRequest = { tenant: string; member: string; role: string; unit: string | null };
 
 export function readAssignment(form: FormData): AssignmentRequest | null {
@@ -38,7 +47,7 @@ export function readAssignment(form: FormData): AssignmentRequest | null {
   return { tenant, member, role, unit };
 }
 
-const NOTICES: Record<string, { text: string; failed: boolean }> = {
+const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   salvo: { text: "Papel salvo.", failed: false },
   negado: {
     text: "Seu acesso não permite: você só concede o que tem e só altera o papel de quem não passa do seu alcance.",

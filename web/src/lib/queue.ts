@@ -1,4 +1,6 @@
 /** Regras de leitura da tela da fila de eventos. Quem decide o que pode é o banco. */
+import { formatDateTime } from "./i18n/format";
+import type { Locale, Message, T } from "./i18n/translate";
 import { isUuid } from "./invitations";
 
 export type QueueHealth = "ok" | "late" | "dead" | "stopped";
@@ -31,36 +33,32 @@ export type QueueEvent = {
 
 export type Cursor = { at: string; id: string };
 
-const HEALTH: Record<QueueHealth, string> = {
+const HEALTH: Record<QueueHealth, Message> = {
   ok: "Em dia.",
   late: "Atrasada: há evento esperando há mais de 5 minutos.",
   dead: "Há eventos parados, que só voltam com reprocessamento.",
   stopped: "Parada: o worker não registra uma rodada há mais de 5 minutos.",
 };
 
-export const healthLabel = (health: string) =>
+export const healthLabel = (health: string): Message =>
   Object.hasOwn(HEALTH, health) ? HEALTH[health as QueueHealth] : "Situação desconhecida.";
 
-export function errorLabel(error: string | null): string {
-  if (error === null) return "sem registro";
-  if (error === "hidden") return "texto não exibido, para não mostrar dado de cliente";
-  if (error === "lease expired") return "o worker não concluiu dentro do prazo";
-  return `código ${error}`;
+export function errorLabel(t: T, error: string | null): string {
+  if (error === null) return t("sem registro");
+  if (error === "hidden") return t("texto não exibido, para não mostrar dado de cliente");
+  if (error === "lease expired") return t("o worker não concluiu dentro do prazo");
+  return t("código {code}", { code: error });
 }
 
-export function waitLabel(seconds: number): string {
-  if (seconds < 60) return "menos de 1 minuto";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
-  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h`;
-  return `${Math.floor(seconds / 86_400)} dias`;
+export function waitLabel(t: T, seconds: number): string {
+  if (seconds < 60) return t("menos de 1 minuto");
+  if (seconds < 3600) return t("{count} min", { count: Math.floor(seconds / 60) });
+  if (seconds < 86_400) return t("{count} h", { count: Math.floor(seconds / 3600) });
+  const days = Math.floor(seconds / 86_400);
+  return days === 1 ? t("1 dia") : t("{count} dias", { count: days });
 }
 
-export const formatInstant = (instant: string) =>
-  new Intl.DateTimeFormat("pt-BR", {
-    timeZone: "America/Sao_Paulo",
-    dateStyle: "short",
-    timeStyle: "medium",
-  }).format(new Date(instant));
+export const formatInstant = (locale: Locale, instant: string) => formatDateTime(locale, instant, "medium");
 
 export const queueState = (value: unknown): QueueState => (value === "tentativas" ? "retrying" : "dead");
 

@@ -4,6 +4,9 @@ import { useActionState, useState, useSyncExternalStore } from "react";
 import { formatDate, VALIDITY_DAYS } from "@/lib/invitations";
 import { createInvitation } from "./actions";
 import { INITIAL_INVITE_STATE } from "./state";
+import { useT } from "@/lib/i18n/client";
+import type { Message } from "@/lib/i18n/translate";
+import { roleName } from "@/lib/roles";
 
 type Option = { id: string; name: string };
 
@@ -12,16 +15,19 @@ const never = () => () => {};
 function Created({ email, token, expires }: { email: string; token: string; expires: string }) {
   // sem JavaScript sai o caminho; com ele, o endereço completo deste site
   const origin = useSyncExternalStore(never, () => window.location.origin, () => "");
-  const [copied, setCopied] = useState("");
+  const t = useT();
+  const [copied, setCopied] = useState<Message | "">("");
   const link = `${origin}/convite#${token}`;
   return (
     <div className="stack" role="status">
       <p>
-        Convite criado para <strong>{email}</strong>, válido até {formatDate(expires)}. Copie o link agora e envie à
-        pessoa: ele não aparece de novo.
+        {t("Convite criado para {email}, válido até {date}. Copie o link agora e envie à pessoa: ele não aparece de novo.", {
+          email,
+          date: formatDate(t.locale, expires),
+        })}
       </p>
       <label>
-        Link do convite
+        {t("Link do convite")}
         <input readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
       </label>
       <button
@@ -33,40 +39,41 @@ function Created({ email, token, expires }: { email: string; token: string; expi
           )
         }
       >
-        Copiar link
+        {t("Copiar link")}
       </button>
-      <p className="muted">{copied}</p>
+      <p className="muted">{copied ? t(copied) : ""}</p>
     </div>
   );
 }
 
 export function InviteForm({ tenant, roles, units }: { tenant: string; roles: Option[]; units: Option[] }) {
+  const t = useT();
   const [state, action, pending] = useActionState(createInvitation, INITIAL_INVITE_STATE);
   return (
     <>
       <form action={action} className="stack">
         <input type="hidden" name="tenant" value={tenant} />
         <label>
-          E-mail da pessoa
+          {t("E-mail da pessoa")}
           <input name="email" type="email" autoComplete="off" autoCapitalize="none" maxLength={254} required />
         </label>
         <label>
-          Papel
+          {t("Papel")}
           <select name="role" required defaultValue="">
             <option value="" disabled>
-              Escolha o papel
+              {t("Escolha o papel")}
             </option>
             {roles.map((role) => (
               <option key={role.id} value={role.id}>
-                {role.name}
+                {roleName(t, role.name)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Onde vale
+          {t("Onde vale")}
           <select name="unit" defaultValue="">
-            <option value="">Todas as unidades</option>
+            <option value="">{t("Todas as unidades")}</option>
             {units.map((unit) => (
               <option key={unit.id} value={unit.id}>
                 {unit.name}
@@ -75,20 +82,20 @@ export function InviteForm({ tenant, roles, units }: { tenant: string; roles: Op
           </select>
         </label>
         <label>
-          Validade do link
+          {t("Validade do link")}
           <select name="days" defaultValue="7">
             {VALIDITY_DAYS.map((days) => (
               <option key={days} value={days}>
-                {days === 1 ? "1 dia" : `${days} dias`}
+                {days === 1 ? t("1 dia") : t("{count} dias", { count: days })}
               </option>
             ))}
           </select>
         </label>
         <p role="alert" className="error">
-          {state.error}
+          {state.error ? t(state.error) : ""}
         </p>
         <button type="submit" disabled={pending}>
-          {pending ? "Criando…" : "Criar convite"}
+          {pending ? t("Criando…") : t("Criar convite")}
         </button>
       </form>
       {state.created ? <Created key={state.created.token} {...state.created} /> : null}

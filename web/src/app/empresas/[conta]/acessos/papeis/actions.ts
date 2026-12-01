@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/invitations";
-import { readRole, roleNoticeFor, sameName } from "@/lib/roles";
+import { looksLikeOwner, readRole, roleNoticeFor, sameName } from "@/lib/roles";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +24,8 @@ export async function saveRole(form: FormData): Promise<void> {
   const roles = existing.data as { id: string; key: string; name: string }[];
   const edited = roles.find((role) => role.id === request.role);
   if (request.role !== null && !edited) redirect(`${page}?aviso=invalido`);
-  if (roles.some((role) => role.id !== request.role && sameName(role.name, request.name))) {
+  const taken = roles.some((role) => role.id !== request.role && sameName(role.name, request.name));
+  if (taken || looksLikeOwner(request.name)) {
     redirect(`${page}?aviso=nome`);
   }
   // a função do banco atualiza o papel que tiver esta chave: a de um papel novo é sorteada aqui, nunca lida

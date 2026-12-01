@@ -7,8 +7,11 @@ import { companyModules } from "@/lib/data/modules";
 import { isUuid } from "@/lib/invitations";
 import { companyNotice, companyStateLabel, formatDay, type ModuleRow } from "@/lib/modules";
 import { toggleModule } from "./actions";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Módulos · Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Módulos · Bortys") };
+}
 
 function Toggle({ tenant, module, enabled, label }: { tenant: string; module: string; enabled: boolean; label: string }) {
   return (
@@ -21,24 +24,29 @@ function Toggle({ tenant, module, enabled, label }: { tenant: string; module: st
   );
 }
 
-function Choice({ tenant, row }: { tenant: string; row: ModuleRow }) {
+async function Choice({ tenant, row }: { tenant: string; row: ModuleRow }) {
+  const t = await getT();
   if (row.enabled) {
     if (row.required_by.length > 0) {
-      return <p className="muted">Para desligar, desligue antes: {row.required_by.join(", ")}.</p>;
+      const modules = row.required_by.map((name) => t.system(name)).join(", ");
+      return <p className="muted">{t("Para desligar, desligue antes: {modules}.", { modules })}</p>;
     }
     return (
       <details>
-        <summary>Desligar</summary>
+        <summary>{t("Desligar")}</summary>
         <p>
-          Os registros ficam guardados e quem tem permissão continua consultando. Novas inclusões e alterações param.
+          {t("Os registros ficam guardados e quem tem permissão continua consultando. Novas inclusões e alterações param.")}
         </p>
-        <Toggle tenant={tenant} module={row.module_key} enabled={false} label="Confirmar desligamento" />
+        <Toggle tenant={tenant} module={row.module_key} enabled={false} label={t("Confirmar desligamento")} />
       </details>
     );
   }
   if (row.state !== "disabled") return null;
-  if (row.waiting_on.length > 0) return <p className="muted">Ligue antes: {row.waiting_on.join(", ")}.</p>;
-  return <Toggle tenant={tenant} module={row.module_key} enabled label="Ligar" />;
+  if (row.waiting_on.length > 0) {
+    const modules = row.waiting_on.map((name) => t.system(name)).join(", ");
+    return <p className="muted">{t("Ligue antes: {modules}.", { modules })}</p>;
+  }
+  return <Toggle tenant={tenant} module={row.module_key} enabled label={t("Ligar")} />;
 }
 
 export default async function ModulesPage({
@@ -50,6 +58,7 @@ export default async function ModulesPage({
 }) {
   await requireUser();
   const { conta } = await params;
+  const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   // conta alheia e conta que não existe respondem igual
   if (!account) notFound();
@@ -58,25 +67,25 @@ export default async function ModulesPage({
   return (
     <main>
       <p>
-        <Link href="/">Voltar às contas</Link>
+        <Link href="/">{t("Voltar às contas")}</Link>
       </p>
-      <h1>Módulos · {account.name}</h1>
+      <h1>{t("Módulos · {name}", { name: account.name })}</h1>
       {message ? (
         <p role="status" className={message.failed ? "card error" : "card"}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : null}
       {modules === null ? (
-        <p className="card">Você não administra os módulos desta conta.</p>
+        <p className="card">{t("Você não administra os módulos desta conta.")}</p>
       ) : modules.length === 0 ? (
-        <p className="card">Nenhum módulo está disponível para esta conta ainda.</p>
+        <p className="card">{t("Nenhum módulo está disponível para esta conta ainda.")}</p>
       ) : (
         modules.map((row) => (
-          <section key={row.module_key} className="card" aria-label={row.name}>
-            <h2>{row.name}</h2>
-            <p>{companyStateLabel(row.state)}</p>
+          <section key={row.module_key} className="card" aria-label={t.system(row.name)}>
+            <h2>{t.system(row.name)}</h2>
+            <p>{t(companyStateLabel(row.state))}</p>
             {row.entitled && row.entitled_until ? (
-              <p className="muted">Direito até {formatDay(row.entitled_until)}.</p>
+              <p className="muted">{t("Direito até {date}.", { date: formatDay(t.locale, row.entitled_until) })}</p>
             ) : null}
             <Choice tenant={account.id} row={row} />
           </section>

@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { getT } from "@/lib/preferences.server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getT();
   return (
     <main>
-      <h1>Página não encontrada</h1>
-      <Link href="/">Voltar ao início</Link>
+      <h1>{t("Página não encontrada")}</h1>
+      <Link href="/">{t("Voltar ao início")}</Link>
     </main>
   );
 }
