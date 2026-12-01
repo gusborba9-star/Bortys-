@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos) e 6 (painéis) concluídas; etapa 7 a seguir; nenhuma produção liberada
+- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos), 6 (painéis) e 7 (worker, observabilidade, temas e idiomas) concluídas; falta a 8 (cópia de segurança e restauração, que exige plano com cópia); nenhuma produção liberada
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -17,7 +17,7 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | concluída em 2026-12-01: prévia conferida e fechada a quem não entra na Vercel; firewall passou a condição para acesso externo ([registro](02-hospedagem.md)) |
 | 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](03-acessos.md)) |
 | 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](04-paineis.md)) |
-| 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | pendente |
+| 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | concluída em 2026-12-01: CI aprovada, merges (PR #22 e #23) e banco do projeto conferido, com o agendador rodando ([worker e observabilidade](05-eventos-e-observabilidade.md), [temas e idiomas](06-temas-e-idiomas.md)) |
 | 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | pendente (exige plano com cópia) |
 
 ## Antes de liberar acesso a pessoa de fora
@@ -28,6 +28,9 @@ Nada disto trava a construção; tudo trava o primeiro usuário externo.
 - Provedor de e-mail decidido (convite e recuperação de acesso).
 - Segundo fator ativado por toda a equipe da Bortys e decidido para proprietários e gestores de empresa.
 - Revisão independente de segurança, LGPD e plano com cópia de segurança.
+- Prazo de retenção de eventos, caixa de entrada e chaves de idempotência (hoje nada é apagado).
+- Canal de aviso fora do painel para a fila parada (depende do provedor de e-mail).
+- Credencial do `bortys_worker`: só quando houver o primeiro consumidor externo.
 
 ## Riscos acompanhados
 - Banco único (ADR-0012); revisão independente e LGPD antes de dado real.

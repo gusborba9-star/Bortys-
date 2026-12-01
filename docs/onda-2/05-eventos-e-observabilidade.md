@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** falha e repetição testadas.
-- **Situação:** implementada e testada localmente; aguarda a CI, o merge e a conferência da migração `20261201000007` no banco do projeto. Temas e idiomas, a outra parte da etapa, têm [registro próprio](06-temas-e-idiomas.md).
+- **Situação:** concluída em 2026-12-01: CI aprovada, merge (PR #22) e migração `20261201000007` conferida no banco do projeto, onde o agendador roda sozinho. Temas e idiomas, a outra parte da etapa, têm [registro próprio](06-temas-e-idiomas.md).
 - **Autoridade:** Blueprint §33.8 (entrega confiável) e §33.9 (observabilidade); [ADR-0004](../onda-1/adr/ADR-0004-eventos-e-idempotencia.md).
 
 ## Definição
@@ -71,4 +71,14 @@
 
 ## Provas
 
-Preenchido ao fechar a etapa.
+| Onde | Resultado |
+|---|---|
+| Banco local (PostgreSQL 16) e CI (PostgreSQL 17) | testes do worker, da fila, da correlação e do painel da fila na suíte completa; cada proteção retirada reprova ao menos um teste |
+| Navegador | painel da fila: acesso por papel, lista, continuação, reprocessamento repetido ou já resolvido, falha de leitura |
+| Banco do projeto, estrutura | idêntica à local nos 11 grupos conferidos |
+| Banco do projeto, agendador | `pg_cron` 1.6.4; dois agendamentos ativos; todas as execuções com sucesso (a pior em 53 ms); sinal de vida atualizado a cada minuto; nenhum papel de cliente alcança o esquema `cron` |
+| Banco do projeto, ataques numa transação desfeita | 44 verificações, 0 falhas (consumidor que falha até parar e depois entrega; ordem mantida; erro sem a mensagem; correlação; fila e eventos recusados a quem não é da equipe com segundo fator; suporte não reprocessa; worker e registros fechados) |
+| Banco do projeto, depois dos ataques | nada gravado: 0 empresas, equipe, eventos e consumidores; só os 11 eventos de auditoria da carga de referência |
+| Avisos do Supabase | segurança: só os intencionais (tabelas internas sem política; funções privilegiadas só para usuário autenticado). Desempenho: índices ainda sem uso |
+
+Registro completo em [conferência do banco](../onda-1/09-validacao-supabase.md).
