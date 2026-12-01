@@ -1,0 +1,33 @@
+# Supabase descartável dos testes do app na CI. Fica fora de supabase/ de propósito:
+# a integração do GitHub com o projeto hospedado nunca deve ler esta configuração.
+project_id = "bortys-e2e"
+
+[api]
+port = 54321
+schemas = ["public"]
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+# sem o provedor de e-mail não há login por senha; o cadastro aberto continua desligado acima
+[auth.email]
+enable_signup = true
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# os testes entram muitas vezes do mesmo endereço
+[auth.rate_limit]
+sign_in_sign_ups = 1000
+token_refresh = 1000

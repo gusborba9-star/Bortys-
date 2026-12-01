@@ -16,6 +16,8 @@ ROOT = WEB.parent
 
 # (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
 SABOTAGES = [
+    ("registro: o app lê coluna não declarada", "src/lib/data/access.ts",
+     'select("id,name,status")', 'select("id,name,status,slug")', "unit"),
     ("porta: sem sessão passa pelo proxy", "src/proxy.ts",
      "if (!signedIn && !PUBLIC_PATHS.has(pathname)) {", "if (false) {", "closed_by_default"),
     ("porta: caminho aberto a mais", "src/proxy.ts",

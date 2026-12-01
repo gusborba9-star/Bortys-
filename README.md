@@ -19,7 +19,13 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 ## Current status
 
-This repository contains the product direction, roadmap, Wave 1 definitions and a tested database model (`supabase/migrations`, `contracts`, `tests`). There is no application and nothing runs in production.
+This repository contains the product direction, roadmap, Wave 1 definitions, a tested database model (`supabase/migrations`, `contracts`, `tests`) and an application skeleton (`web/`: sign-in, server-side session and tenant-isolated reading; see [Wave 2](docs/onda-2/README.md)). The application is not hosted and nothing runs in production.
+
+Run the application checks (Node 24):
+
+```
+cd web && npm ci && npm test && npm run build
+```
 
 Run the model tests (PostgreSQL 17 is the CI target):
 

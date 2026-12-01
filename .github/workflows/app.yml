@@ -1,0 +1,149 @@
+# App Next.js (web/): verificação, ataques no navegador e varredura de dependências e segredos.
+name: app
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  verificacao:
+    name: tipos, lint, testes, compilação e dependências
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Falhas conhecidas nas dependências do app
+        run: npm audit --audit-level=high
+      - name: Assinaturas dos pacotes publicados
+        run: npm audit signatures
+      - name: Falhas conhecidas nas dependências dos testes
+        working-directory: .
+        run: |
+          python3 -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/pip" install -q pip-audit==2.10.1
+          "$RUNNER_TEMP/audit/bin/pip-audit" --strict -r web/e2e/requirements.txt
+
+  segredos:
+    name: segredos no histórico (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # instalado pelo gerenciador do Go, que confere o código contra o registro público de somas
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: '"$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --verbose .'
+
+  ataques:
+    name: ataques no navegador e sabotagens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: PostgreSQL 17, dependências e navegador
+        run: |
+          sudo apt-get install -y -q postgresql-common >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -q postgresql-17 >/dev/null
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r web/e2e/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" -m playwright install --with-deps chromium >/dev/null
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          npm --prefix web ci
+      - name: Ataques contra o app compilado
+        run: |
+          npm --prefix web run build
+          BORTYS_TARGETS=web/e2e tools/test_db.sh -c web/e2e/pytest.ini -rs
+      - name: Cada proteção retirada precisa reprovar algum teste
+        run: python3 web/e2e/sabotage.py
+
+  supabase:
+    name: ataques contra um Supabase descartável de verdade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.4.0
+      - name: Dependências e compilação
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r web/e2e/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" -m playwright install --with-deps chromium >/dev/null
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          npm --prefix web ci
+          npm --prefix web run build
+      - name: Pilha local do Supabase com as migrações do repositório
+        run: |
+          stack="$RUNNER_TEMP/pilha"
+          mkdir -p "$stack/supabase"
+          cp -r supabase/migrations "$stack/supabase/migrations"
+          cp web/e2e/supabase-ci.toml "$stack/supabase/config.toml"
+          supabase start --workdir "$stack" \
+            -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector,mailpit,postgres-meta,supavisor
+          # chaves geradas para esta máquina descartável; não são segredos do projeto
+          supabase status --workdir "$stack" -o env > "$RUNNER_TEMP/status.env"
+          set -a
+          . "$RUNNER_TEMP/status.env"
+          set +a
+          {
+            echo "E2E_SUPABASE_URL=${API_URL:?}"
+            echo "E2E_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:?}"
+            echo "E2E_SERVICE_KEY=${SERVICE_ROLE_KEY:?}"
+            echo "E2E_DB_URL=${DB_URL:?}"
+          } >> "$GITHUB_ENV"
+      - name: Ataques com autenticação, API de dados e segundo fator reais
+        run: python3 -m pytest web/e2e -c web/e2e/pytest.ini -q -rs -p no:cacheprovider
+
+  resultado:
+    name: resultado
+    needs: [verificacao, segredos, ataques, supabase]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Reprova se qualquer parte falhou, foi cancelada ou não rodou
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTADOS" = "success success success success"

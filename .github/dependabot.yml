@@ -1,0 +1,25 @@
+# Atualizações mensais e agrupadas: cada uma passa pela mesma CI antes de entrar.
+# Alertas de segurança do GitHub não dependem deste arquivo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directories: [/tools, /web/e2e]
+    schedule:
+      interval: monthly
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acoes:
+        patterns: ["*"]

@@ -16,6 +16,10 @@ Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e
 
 **Ponto aberto:** o cadastro público por e-mail está ligado. Sem empresa vinculada, a conta criada não alcança dados; recomenda-se desligar até existir a aplicação.
 
+## Segunda migração de continuidade (2026-12-01)
+
+`20261201000003` (raiz de CNPJ compartilhada), aplicada pela integração com o GitHub: três migrações registradas; estrutura idêntica à instalação local nos 11 grupos conferidos; 191 ataques numa transação desfeita, 0 falhas; nada gravado (0 usuários, empresas, vínculos, lançamentos e exceções; só os 11 eventos de auditoria da carga de referência). `block_exceptions` sem acesso direto. Avisos de segurança: apenas os intencionais (RLS sem política em 8 tabelas internas; 50 funções privilegiadas para usuário autenticado). Desempenho: só índices ainda sem uso.
+
 ## Validação anterior (2026-11-29)
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.
