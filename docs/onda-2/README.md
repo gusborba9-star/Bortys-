@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos), 6 (painéis) e 7 (worker, observabilidade, temas e idiomas) concluídas; etapa 8 (cópia de segurança e restauração, ensaiada com cópia própria) concluída; falta o fechamento da onda com a prévia na Vercel; nenhuma produção liberada
+- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos), 6 (painéis) e 7 (worker, observabilidade, temas e idiomas) concluídas; etapa 8 (cópia de segurança e restauração, ensaiada com cópia própria) concluída; Onda 2 fechada em 2026-12-01 com a prévia da onda na Vercel (ramo `previa/onda-2`, commit d05b037, estado READY, região gru1, tela de entrada servida com os cabeçalhos de segurança; acesso fechado a quem não entra na Vercel); nenhuma produção liberada
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -18,7 +18,7 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](03-acessos.md)) |
 | 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | concluída em 2026-12-01: CI aprovada, merge e banco do projeto conferido ([registro](04-paineis.md)) |
 | 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | concluída em 2026-12-01: CI aprovada, merges (PR #22 e #23) e banco do projeto conferido, com o agendador rodando ([worker e observabilidade](05-eventos-e-observabilidade.md), [temas e idiomas](06-temas-e-idiomas.md)) |
-| 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | restauração concluída em 2026-12-01 com cópia própria em banco descartável ([receita e provas](07-copia-e-restauracao.md)); fechamento da onda após a prévia na Vercel |
+| 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | restauração concluída em 2026-12-01 com cópia própria em banco descartável ([receita e provas](07-copia-e-restauracao.md)); onda fechada com a prévia `previa/onda-2` conferida; só a tela de entrada foi vista, sem usuário de teste no banco |
 
 ## Antes de liberar acesso a pessoa de fora
 Nada disto trava a construção; tudo trava o primeiro usuário externo.
