@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em abertura, sem aplicação executável; nada está em produção.
+**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em execução: em 2026-12-01 o modelo virou migrações e foi aplicado ao banco definitivo provisório (ADR-0012), só com dado sintético; sem aplicação executável; nada está em produção.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 

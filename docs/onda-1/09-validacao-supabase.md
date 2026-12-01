@@ -1,5 +1,23 @@
 # Validação do modelo num projeto Supabase
 
+## Primeira aplicação definitiva (2026-12-01)
+
+Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e `20261201000002` aplicadas pela integração com o GitHub.
+
+| Verificação | Resultado |
+|---|---|
+| Estrutura (colunas, restrições, índices, funções, gatilhos, políticas, concessões, dados de referência) contra a instalação local | idêntica; única diferença: o Supabase concede `usage` em `public` também por nome a `service_role` (o acesso já existe para todos os papéis e não alcança objeto algum). O banco local passou a reproduzir isso |
+| Ataques numa transação desfeita | 191 verificações, 0 falhas |
+| Nada gravado pelos testes | 0 usuários, 0 empresas; auditoria só com a carga de referência |
+| API com a chave pública, sem login | leitura, escrita e funções recusadas (401); schemas `app` e `auth` fora da API |
+| Login anônimo | desligado |
+| Avisos de segurança | nenhum erro; RLS sem política (7 tabelas internas) e funções privilegiadas para usuário autenticado (49) são intencionais |
+| Avisos de desempenho | 1 chave sem índice (corrigida na migração seguinte); índices sem uso, esperado em banco vazio |
+
+**Ponto aberto:** o cadastro público por e-mail está ligado. Sem empresa vinculada, a conta criada não alcança dados; recomenda-se desligar até existir a aplicação.
+
+## Validação anterior (2026-11-29)
+
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.
 
 > **Vale para a versão com 404 testes.** As mudanças posteriores (alcance do bloqueio forçado e cancelamento no prazo vencido) foram testadas só em PostgreSQL 16 local. Os números abaixo são daquela versão; falta repetir a validação no Supabase.

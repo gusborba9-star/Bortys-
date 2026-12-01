@@ -261,6 +261,19 @@
         "used_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
       }
     },
+    "block_exception": {
+      "table": "block_exceptions", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "other_tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "tax_root": {"type": "text", "required": true, "classification": "personal"},
+        "exempt": {"type": "boolean", "required": true, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "personal"},
+        "decided_by": {"type": "uuid", "required": true, "classification": "personal"},
+        "decided_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
     "closed_unit_block": {
       "table": "closed_unit_blocks", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -573,6 +586,8 @@
     }
   },
   "relations": [
+    {"name": "block_exceptions_other_tenant_id_fkey", "from": "block_exception", "to": "tenant", "columns": ["other_tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "block_exceptions_tenant_id_fkey", "from": "block_exception", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "bookings_tenant_id_customer_id_asset_id_fkey", "from": "booking", "to": "customer_asset", "columns": ["tenant_id", "customer_id", "asset_id"], "references": ["tenant_id", "customer_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "bookings_tenant_id_legal_entity_id_customer_id_fkey", "from": "booking", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "bookings_tenant_id_legal_entity_id_unit_id_fkey", "from": "booking", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},

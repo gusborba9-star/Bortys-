@@ -141,7 +141,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
         "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
         "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",
-        "post_closure_link_payment"]}
+        "post_closure_link_payment", "platform_set_block_exception"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

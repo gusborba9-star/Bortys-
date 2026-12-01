@@ -1,6 +1,6 @@
 # Onda 1 — Definições
 
-**Situação em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto, sem bloquear a Onda 2. As três decisões do ADR-0009 foram aprovadas, mas sua correção no SQL/testes ainda integra o fechamento da Onda 1. Nada disto está em produção.
+**Situação em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto, sem bloquear a Onda 2. As três decisões do ADR-0009 foram aprovadas e implementadas. Nada disto está em produção.
 
 | Bloco | Concluídos | Evidência |
 |---|---|---|
