@@ -37,3 +37,28 @@ F1 foi concluído no primeiro bloco da Onda 2: a consulta de módulos, a escrita
 F3 (descoberta do setor público no Roadmap §16) e F4 (inteligência de mercado no início de cada fatia) foram concluídos em 2026-11-30.
 
 Pendências já registradas em outros documentos (validação no Supabase, revisão independente de segurança e adjudicação de CNPJ compartilhado) não são repetidas aqui.
+
+## 4. Revisão de 2026-12-01 antes da primeira migração
+
+Revisão por um segundo agente, sem a participação de quem escreveu o modelo. Não substitui a revisão independente exigida antes de dados reais. Não foi encontrado caminho sem login nem leitura ou escrita direta entre empresas.
+
+| Achado | Gravidade | Situação |
+|---|---|---|
+| Saldo de estoque mudava com movimento descartado (`on conflict do nothing`) | alta | corrigido |
+| Uma unidade ocupava origens de lançamento e referências de pagamento de outra | alta | corrigido |
+| Pessoa logada sem empresa gerava consultas de dezenas de segundos com muitos registros | alta | corrigido: 200 mil registros respondem em menos de 0,1 s no teste local |
+| Textos sem limite de tamanho | média | corrigido |
+| Editar um papel retirava acesso de quem tinha mais poder | média | corrigido |
+| Sessão anônima do Supabase valia como pessoa | baixa | corrigido no modelo; manter o login anônimo desligado no projeto |
+| CNPJ cadastrado por terceiro e bloqueado em escopo de unidade impede o titular, e a mensagem revela o bloqueio | média | **decisão do responsável pendente**, antes de dados reais |
+
+Testes em `tests/test_review_findings.py`, com sabotagens `revisão: …`. As políticas reescritas foram comparadas com as anteriores no PostgreSQL 16 local: 178 pessoas, 66 políticas, 42.120 comparações, nenhuma diferença (verificação pontual, fora da suíte).
+
+| Ponto registrado | Destino |
+|---|---|
+| `memberships.user_id` e `platform_staff.user_id` sem vínculo com `auth.users` | Onda 2, com o login real |
+| Anonimização de mensagens e consentimentos, que só aceitam inclusão | antes de dados reais (LGPD) |
+| Funções nascem sem execução pública: ganchos de autenticação exigirão concessão explícita | Onda 2 |
+| Worker pela API exigiria conceder `bortys_worker` ao `authenticator`; decidir o acesso do worker | Onda 2 |
+| Referência de pagamento agora é única por unidade: rever com o provedor real | Onda 5 |
+| Chave de idempotência das operações pós-encerramento vale para a conta inteira (risco baixo) | rever na Onda 3 |

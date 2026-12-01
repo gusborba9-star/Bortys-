@@ -1,6 +1,6 @@
 # Regras estruturais antes de congelar o Core (Roadmap §22-A)
 
-**Modelo** = executável e testado em `db/reference`. **Especificado** = definido aqui, sem código. Valores (percentuais, prazos, tarifas) são configuração de cada empresa ou decisão do responsável do produto; nenhum é fixado.
+**Modelo** = executável e testado em `supabase/migrations`. **Especificado** = definido aqui, sem código. Valores (percentuais, prazos, tarifas) são configuração de cada empresa ou decisão do responsável do produto; nenhum é fixado.
 
 ## 1. Agenda
 - **Modelo:** recurso por unidade; intervalos antes e depois; sem sobreposição; reserva provisória de até 24 h; estados em [`state-machines.json`](../../contracts/state-machines.json).
@@ -21,6 +21,10 @@
 
 ## 4. Livro financeiro e fronteiras
 - **Modelo:** centavos, somente inclusão, origem única, estorno espelhado. A referência de pagamento não troca de provedor, identificação nem lançamento ligado.
+- **Modelo:** a origem é única por unidade, no lançamento e na referência de pagamento: uma unidade não ocupa nem descobre a origem de outra. As origens das operações pós-encerramento só as próprias funções gravam.
+- **Modelo:** o recebimento de ordem (`work_order`) é uma entrada de ordem concluída da unidade e, havendo orçamento, pelo valor e moeda aprovados. Sinal e parcela usam outra origem (Onda 3).
+- **Modelo:** contestação ganha (`dispute_won`) exige permissão de estorno e devolve, uma vez e pelo mesmo valor, um recebimento contestado da unidade.
+- **Modelo:** o saldo de estoque muda somente junto da gravação do movimento.
 - Cobre contas e caixa operacionais. **Fora:** escrituração, apuração de tributos, emissão fiscal e folha; entram por integração.
 
 ## 5. Importação e migração (especificado)

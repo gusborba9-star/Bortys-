@@ -1,0 +1,6 @@
+# Lido pela integração do Supabase com o GitHub, que aplica apenas `supabase/migrations`.
+# Autenticação e API são configuradas no painel do projeto e conferidas na homologação.
+project_id = "bortys"
+
+[db]
+major_version = 17

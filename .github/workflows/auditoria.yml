@@ -74,7 +74,7 @@ jobs:
           fi
 
   travas:
-    name: travas (segredos e contratos)
+    name: travas (segredos, contratos e migrações)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -82,7 +82,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Segredos nos arquivos e nos commits enviados; compatibilidade dos contratos
+      - name: Segredos nos arquivos e nos commits enviados; compatibilidade dos contratos e das migrações
         # num PR, a base é a do PR; na main, o commit anterior; à mão, só os arquivos e o último commit
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -93,6 +93,7 @@ jobs:
             python3 tools/secret_scan.py
           fi
           python3 tools/schema_check.py gate "${BASE:-HEAD^}"
+          python3 tools/migration_check.py gate "${BASE:-HEAD^}"
 
   resultado:
     name: resultado

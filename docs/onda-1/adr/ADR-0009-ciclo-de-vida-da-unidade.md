@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** regras aprovadas, incluídas as três decisões de borda fechadas em 2026-11-30, implementadas e testadas no modelo de referência (`db/reference`). A homologação na aplicação e no Supabase pertence à Onda 2. Não está em produção.
+- **Estado:** regras aprovadas, incluídas as três decisões de borda fechadas em 2026-11-30, implementadas e testadas no modelo de referência (`supabase/migrations`). A homologação na aplicação e no Supabase pertence à Onda 2. Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade

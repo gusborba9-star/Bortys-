@@ -19,6 +19,8 @@
 | Homologação | projeto Supabase próprio | sintéticos |
 | Produção | projeto Supabase próprio | reais |
 
+Enquanto não houver dado real, vale o banco único provisório do [ADR-0012](ADR-0012-banco-unico-provisorio-e-migracoes.md).
+
 Nunca copiar dado real para desenvolvimento. Segredos ficam nas variáveis de ambiente dos provedores. `service_role` não recebe privilégio nas tabelas e funções do modelo: processos de servidor usam o papel `bortys_worker` ou concessão nomeada. O caminho do usuário usa o papel `authenticated`.
 
 ## Deploy

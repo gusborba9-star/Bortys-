@@ -23,6 +23,7 @@ O passo `travas` roda antes de qualquer entrada na `main`:
 
 - `tools/secret_scan.py`: recusa chaves, tokens, senhas em endereço de banco, arquivos sigilosos (`.env`, chaves, o arquivo comercial privado) e valores em reais em documentos, nos arquivos atuais e em cada linha e mensagem dos commits enviados. Cobre os formatos listados no script, não qualquer segredo: não substitui o cuidado de quem escreve.
 - `tools/schema_check.py gate`: compara `contracts/schema-registry.json` com o da base.
+- `tools/migration_check.py gate`: em `supabase/migrations`, migração já integrada não muda, não some e não é renomeada; a nova tem versão posterior; comando que apaga, renomeia ou desliga proteção exige o comentário `-- risco:` com o impacto e a volta. Lê o texto do SQL: não substitui a revisão da migração.
 
 Se a trava de segredos acusar, trocar o segredo exposto vem antes de limpar o commit.
 

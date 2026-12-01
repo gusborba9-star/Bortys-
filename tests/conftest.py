@@ -21,12 +21,15 @@ import pytest
 import remote
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SQL_FILES = ["0001_foundation.sql", "0002_operations_contracts.sql"]
+MIGRATIONS = ROOT / "supabase" / "migrations"
+# a mesma lista, na mesma ordem, que o Supabase aplica
+SQL_FILES = sorted(p.name for p in MIGRATIONS.glob("*.sql"))
 MODULE_ORDER = ["crm", "sales", "scheduling", "service", "inventory", "finance", "connect"]
 
 
 def sql_text(name):
-    return (ROOT / "db" / "reference" / name).read_text(encoding="utf-8")
+    folder = ROOT / "db" if name == "down.sql" else MIGRATIONS
+    return (folder / name).read_text(encoding="utf-8")
 
 
 def uid(n):
@@ -39,9 +42,10 @@ TAX_ROOTS = {"a": "10000001", "b": "20000002"}
 NEW_UNIT = "select public.create_unit(%s, %s, %s, %s)"
 _branches = itertools.count(100)
 
-# O que o Supabase concede, por padrão, a tudo que é criado em `public`. Reproduzido no banco local
-# para que a instalação seja testada contra os mesmos privilégios do projeto real.
-SUPABASE_DEFAULTS = """
+# Como no Supabase: quem instala é o dono do banco e não é superusuário (lá, o papel `postgres`).
+# Assim as funções privilegiadas rodam, aqui, com o mesmo poder que terão no projeto real.
+OWNER_ROLE = "bortys_dono"
+SUPABASE_ROLES = """
 do $$
 declare r text;
 begin
@@ -50,7 +54,15 @@ begin
       execute format('create role %I nologin', r);
     end if;
   end loop;
+  if not exists (select 1 from pg_roles where rolname = 'bortys_dono') then
+    create role bortys_dono login nosuperuser createrole createdb bypassrls;
+  end if;
 end $$;
+grant anon, authenticated, service_role to bortys_dono with admin option;
+"""
+# O que o Supabase concede, por padrão, a tudo que o dono cria em `public`. Reproduzido no banco local
+# para que a instalação seja testada contra os mesmos privilégios do projeto real.
+SUPABASE_DEFAULTS = """
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
 alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
@@ -83,10 +95,14 @@ class Db:
     def __init__(self, name):
         self.name = name
 
-    def connect(self, autocommit=True):
+    def connect(self, autocommit=True, user=None):
         return psycopg.connect(
             host=os.environ["BORTYS_PGHOST"], port=os.environ["BORTYS_PGPORT"],
-            user=os.environ.get("BORTYS_PGUSER", "postgres"), dbname=self.name, autocommit=autocommit)
+            user=user or os.environ.get("BORTYS_PGUSER", "postgres"), dbname=self.name, autocommit=autocommit)
+
+    def owner(self, autocommit=True):
+        """Conexão de quem instala e reverte o modelo; no remoto, a própria conta informada."""
+        return self.connect(autocommit, None if remote.ENABLED else OWNER_ROLE)
 
     @contextlib.contextmanager
     def pooled(self):
@@ -221,9 +237,11 @@ def release(db, module, rollout="general"):
 
 
 def install(db):
-    with db.connect(autocommit=False) as conn:
+    """Cada migração na própria transação, como o Supabase aplica."""
+    with db.owner() as conn:
         for name in SQL_FILES:
-            conn.execute(sql_text(name))
+            with conn.transaction():
+                conn.execute(sql_text(name))
 
 
 def seed(db):
@@ -249,6 +267,12 @@ def drop_database(root, name):
             time.sleep(1)
 
 
+def create_copy(root, name):
+    """Cópia do molde, com o mesmo dono (sem isso o esquema `public` mudaria de mãos)."""
+    owner = "" if remote.ENABLED else f" owner {OWNER_ROLE}"
+    root.admin(f"create database {name} template {MOLD}{owner}")
+
+
 @pytest.fixture(scope="session")
 def template():
     """Um banco molde, instalado e semeado uma vez. No modo `reset` remoto, nada a preparar."""
@@ -260,9 +284,14 @@ def template():
     if remote.CLONE:
         remote.check(root)
         drop_database(root, MOLD)
-    root.admin(f"create database {MOLD}")
+    if remote.CLONE:
+        root.admin(f"create database {MOLD}")
+    else:
+        root.admin(SUPABASE_ROLES)
+        root.admin(f"create database {MOLD} owner {OWNER_ROLE}")
     db = Db(MOLD)
-    db.admin(SUPABASE_DEFAULTS)
+    with db.owner() as conn:
+        conn.execute(SUPABASE_DEFAULTS)
     install(db)
     if remote.CLONE:
         remote.allow_test_roles(db)
@@ -291,7 +320,7 @@ def prepared(template):
     name = f"bortys_t{_counter[0]}"
     root = Db("postgres")
     drop_database(root, name)
-    root.admin(f"create database {name} template {MOLD}")
+    create_copy(root, name)
     yield Db(name), template
     remote.forget(name)
     drop_database(root, name)

@@ -17,7 +17,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 | Item | Estado | Gate |
 |---|---|---|
 | ADR-0009: política para CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada | ✅ decisão aprovada em 2026-11-30 | decisão encerrada; não reabrir sem evidência nova |
-| Alinhar `db/reference`, contratos, testes e sabotagens às três decisões | ⬜ pendente | concluir e executar cobertura PostgreSQL 17 antes de integrar fluxos afetados na Onda 2 |
+| Alinhar o modelo SQL, contratos, testes e sabotagens às três decisões | ⬜ pendente | concluir e executar cobertura PostgreSQL 17 antes de integrar fluxos afetados na Onda 2 |
 | Homologar migrations, autenticação real e serviço de aplicação no Supabase atual | ↪ Onda 2 | não declarar homologado antes da execução real |
 
 ## Complementos
@@ -25,6 +25,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
 - [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
 - [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
+- [Banco único provisório e entrega das migrações](adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 - [Ajustes pendentes](11-ajustes-pendentes.md)
 - [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
 - [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
@@ -39,7 +40,7 @@ Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do 
 | ICP e comprador | ↪ definir antes da seleção dos pilotos, com evidência competitiva, dados de produto e economia unitária |
 | Selecionar o fluxo principal | ✅ [fluxo e escopo](07-escopo-mvp.md) |
 | Stack, ambientes e deploy | ✅ [ADR-0002](adr/ADR-0002-stack-ambientes-deploy.md) |
-| Modelo de dados inicial | ✅ `db/reference` |
+| Modelo de dados inicial | ✅ `supabase/migrations` |
 | LGPD e classificação | ✅ requisitos em [02](02-dados-e-lgpd.md); falta revisão jurídica |
 | Hipótese de preço e disposição a pagar | ↪ consolidar nas Ondas 3/5 e medir nos pilotos da Onda 4 |
 | ADRs | ✅ [adr/](adr/) |
@@ -107,7 +108,7 @@ Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos 
 ## Limite de implementação do repositório (2026-11-30)
 
 Na branch de consolidação, o repositório contém:
-- modelo SQL de referência em db/reference;
+- modelo SQL em supabase/migrations;
 - contratos JSON de eventos, estados e schema registry;
 - testes automatizados do modelo e ferramentas para executá-los;
 - documentação de produto, arquitetura, decisões e roadmap.

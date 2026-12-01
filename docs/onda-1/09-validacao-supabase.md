@@ -42,7 +42,7 @@ Ver o cabeçalho de [`tests/remote.py`](../../tests/remote.py). Os testes se rec
 
 ## Estado atual do projeto Supabase conectado (2026-11-30)
 
-A inspeção atual do projeto bortys-teste (PostgreSQL 17.12) encontrou **zero migrations registradas** e nenhuma tabela de domínio da Bortys instalada. O único objeto específico identificado foi bortys_disposable.marker, com uma linha, usado como marcador de banco descartável. Portanto, os scripts em db/reference continuam sendo modelo de referência testado, não schema implantado no projeto.
+A inspeção atual do projeto bortys-teste (PostgreSQL 17.12) encontrou **zero migrations registradas** e nenhuma tabela de domínio da Bortys instalada. O único objeto específico identificado foi bortys_disposable.marker, com uma linha, usado como marcador de banco descartável. Portanto, naquela data o modelo (hoje em `supabase/migrations`) não estava implantado no projeto.
 
 O advisor do Supabase sinalizou RLS desativado em bortys_disposable.marker. A correção sugerida pelo advisor é:
 

@@ -215,3 +215,126 @@ def test_the_plan_of_an_earlier_change_does_not_cover_a_new_one():
     assert schema_check.compat(old, new)[2]
     new["entities"]["customer"]["migration"] = {"up": "y.sql", "rollback": "y.down.sql"}
     assert schema_check.compat(old, new)[2] == []
+
+
+# ───────────────────────────── migrações do banco ─────────────────────────────
+
+FIRST = "supabase/migrations/20260101000000_inicio.sql"
+LATER = "supabase/migrations/20260102000000_depois.sql"
+RISK_NOTE = "-- risco: apaga a coluna antiga; volta recriando e copiando do backup\n"
+
+
+def migrated(repo):
+    """Repositório com uma migração já integrada."""
+    repo.write(FIRST, "create table public.a (id int);\n")
+    repo.base = repo.commit()
+    return repo
+
+
+def gate(repo):
+    repo.commit()
+    return repo.tool("migration_check.py", "gate", repo.base)
+
+
+def test_the_repository_migrations_pass_the_folder_check():
+    done = subprocess.run([sys.executable, "tools/migration_check.py"], cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout
+
+
+def test_a_new_later_migration_is_accepted(repo):
+    migrated(repo).write(LATER, "create table public.b (id int);\n")
+    assert gate(repo)[0] == 0
+
+
+def test_the_first_migrations_of_a_repository_are_accepted(repo):
+    repo.write(FIRST, "create table public.a (id int);\n")
+    assert gate(repo)[0] == 0
+
+
+@pytest.mark.parametrize("text", ["create table public.a (id bigint);\n", "create table public.a (id int);\n\n"])
+def test_an_integrated_migration_cannot_change(repo, text):
+    migrated(repo).write(FIRST, text)
+    code, out = gate(repo)
+    assert code == 1 and "já integrada foi alterada" in out
+
+
+def test_an_integrated_migration_cannot_be_removed_or_renamed(repo):
+    migrated(repo)
+    (repo.path / FIRST).rename(repo.path / "supabase/migrations/20260101000000_outro.sql")
+    code, out = gate(repo)
+    assert code == 1 and "removida ou renomeada" in out
+
+
+def test_a_new_migration_cannot_come_before_an_integrated_one(repo):
+    migrated(repo).write("supabase/migrations/20251231000000_antes.sql", "create table public.b (id int);\n")
+    code, out = gate(repo)
+    assert code == 1 and "versão anterior" in out
+
+
+@pytest.mark.parametrize("name", ["down.sql", "20260103_curta.sql", "20260103000000_Maiuscula.sql",
+                                  "20260103000000_notas.md"])
+def test_only_migration_files_live_in_the_folder(repo, name):
+    migrated(repo).write(f"supabase/migrations/{name}", "select 1;\n")
+    repo.commit()
+    code, out = repo.tool("migration_check.py")
+    assert code == 1 and name in out
+
+
+def test_two_migrations_cannot_share_a_version(repo):
+    migrated(repo).write("supabase/migrations/20260101000000_gemea.sql", "select 1;\n")
+    repo.commit()
+    code, out = repo.tool("migration_check.py")
+    assert code == 1 and "versão repetida" in out
+
+
+@pytest.mark.parametrize("sql", [
+    "drop table public.a;",
+    "  DROP\n  POLICY p on public.a;",
+    "drop trigger t on public.a;",
+    "drop function app.f();",
+    "truncate public.a;",
+    "delete from public.a;",
+    "alter table public.a drop column id;",
+    "alter table public.a drop id;",
+    "alter table public.a rename column id to code;",
+    "alter table public.a disable row level security;",
+    "alter table public.a disable trigger all;",
+    "alter table public.a no force row level security;",
+    "with x as (delete from public.a returning *) select count(*) from x;",
+    "do $$ begin execute 'drop table public.a'; end $$;",
+    "do $x$ begin delete from public.a; end $x$;",
+    "select 'a;b'; /* ; */ drop schema app cascade;",
+])
+def test_a_destructive_migration_needs_a_written_risk(repo, sql):
+    migrated(repo).write(LATER, sql + "\n")
+    code, out = gate(repo)
+    assert code == 1 and "-- risco:" in out
+    repo.write(LATER, RISK_NOTE + sql + "\n")
+    assert gate(repo)[0] == 0
+
+
+@pytest.mark.parametrize("note", ["-- risco:\n", "-- risco: sim\n", "select 1; -- risco: texto longo o bastante aqui\n"])
+def test_an_empty_risk_note_does_not_count(repo, note):
+    migrated(repo).write(LATER, note + "drop table public.a;\n")
+    assert gate(repo)[0] == 1
+
+
+@pytest.mark.parametrize("sql", [
+    "-- drop table public.a;\nselect 1;",
+    "create function app.f() returns void language sql as $$ delete from public.a $$;",
+    "create or replace function app.f() returns void language plpgsql as $f$ begin truncate public.a; end $f$;",
+    "create trigger t before truncate on public.a for each statement execute function app.f();",
+    "create trigger t before update or delete on public.a for each row execute function app.f();",
+    "create trigger t before truncate or delete on public.a for each statement execute function app.f();",
+    "revoke truncate, references on public.a from authenticated;",
+    "grant select on public.a to authenticated;",
+])
+def test_ordinary_changes_do_not_ask_for_a_risk_note(repo, sql):
+    migrated(repo).write(LATER, sql + "\n")
+    code, out = gate(repo)
+    assert code == 0, out
+
+
+def test_the_migration_gate_refuses_an_unknown_base(repo):
+    migrated(repo)
+    assert repo.tool("migration_check.py", "gate", "0" * 40)[0] != 0
