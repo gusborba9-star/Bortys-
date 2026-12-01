@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** o fluxo ponta a ponta passa com dois tenants.
-- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; telas de papéis e do segundo fator testadas localmente. Nada disso depois do convite no banco entrou na `main` (abaixo), e o segundo fator ainda não foi conferido contra o servidor de autenticação real.
+- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; telas de papéis e do segundo fator testadas localmente. As telas aguardam a CI e o merge; o segundo fator ainda não foi conferido contra o servidor de autenticação real.
 
 ## Partes, na ordem
 
@@ -110,5 +110,5 @@ Pelas telas:
 - App, local: 75 testes unitários; navegador contra o app compilado, 78 aprovados e 3 pulados (só valem no Supabase real); 44 de 44 proteções retiradas detectadas.
 - Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 55 de 55 proteções do app retiradas e detectadas.
 - Segundo fator, local: banco, 828 testes (PostgreSQL 16) e 3 de 3 proteções novas detectadas; 110 testes unitários; navegador, 108 aprovados e 4 pulados; 9 de 9 proteções novas detectadas. O servidor de autenticação é o substituto local.
-- CI das telas de convite (PR #18): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados. **Gitleaks reprovado**: alarme falso num código de convite sintético de um teste. A exceção não foi criada, porque silenciar uma verificação de segurança é decisão do responsável; sem merge até lá.
-- CI das telas de papéis e do segundo fator: ainda não rodou (depende do mesmo desbloqueio). A migração `20261201000005` **não** foi aplicada no banco do projeto.
+- PR #18 (telas de convite): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados; Gitleaks reprovado por alarme falso num código de convite sintético de um teste. Sem exceção criada: o responsável apagou o ramo em 2026-12-01 e o trabalho foi reenviado num ramo novo, com o valor corrigido. Desde então o Gitleaks roda também localmente antes de cada envio.
+- CI das três partes juntas: a registrar. A migração `20261201000005` só entra no banco do projeto depois do merge.
