@@ -419,9 +419,9 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
 - [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
-- [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
-- [ ] repetir no projeto Supabase de teste a validação da versão atual do modelo;
-- [ ] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API;
+- [x] repetir a conferência após a primeira migração aplicada como `postgres` ([registro de 2026-12-01](onda-1/09-validacao-supabase.md));
+- [x] repetir no projeto Supabase de teste a validação da versão atual do modelo (estrutura e ataques, sem a suíte que apaga o modelo; [registro](onda-1/09-validacao-supabase.md));
+- [x] conferir com o login real que `request.jwt.claims` e `aal` se comportam como no modelo, e manter o schema `app` fora da API (Supabase descartável na CI `app`; [etapa 3 da Onda 2](onda-2/01-aplicacao.md));
 - [ ] criar índices para os relacionamentos que o analisador de desempenho do Supabase aponta sem cobertura, medindo com volume;
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;

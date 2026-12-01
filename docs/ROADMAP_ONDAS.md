@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em execução: em 2026-12-01 o modelo virou migrações e foi aplicado ao banco definitivo provisório (ADR-0012), só com dado sintético; sem aplicação executável; nada está em produção.
+**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em execução: em 2026-12-01 o modelo virou migrações e foi aplicado ao banco definitivo provisório (ADR-0012), só com dado sintético; o esqueleto do app (login, sessão e leitura isolada) está em `web/`, testado na CI e sem hospedagem; nada está em produção.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 
@@ -49,7 +49,7 @@ Fechar decisões, contratos e modelo de referência que condicionam a fundação
 
 Empresas isoladas, autenticação, permissões, auditoria, painel admin, ativação de módulos, eventos, observabilidade, temas e idiomas.
 
-- Concluídos no plano de referência: 5 de 190.
+- Concluídos no plano de referência: 5 de 190. As etapas executáveis são acompanhadas em [onda-2/README](onda-2/README.md).
 - Gate: dois tenants de teste isolados; permissões no servidor; login, convite e revogação; backup restaurado; CI bloqueando falhas; módulo de exemplo ativa/desativa sem vazamento nem perda de histórico. A revisão jurídica/operacional LGPD deve estar concluída antes de qualquer uso de dados pessoais reais; desenvolvimento e homologação anteriores usam dados sintéticos.
 
 ## Onda 3 — Núcleo operacional (124 itens)

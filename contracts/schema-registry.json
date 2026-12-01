@@ -666,6 +666,8 @@
     {"kind": "automation", "ref": "post-closure-operations", "fields": ["post_closure_operation.idempotency_key", "ledger_entry.reverses_id", "payment_reference.status", "payment_reference.ledger_entry_id"]},
     {"kind": "automation", "ref": "legal-entity-derivation", "fields": ["unit.legal_entity_id", "customer.legal_entity_id"]},
     {"kind": "integration", "ref": "event-envelope-v1", "fields": ["domain_event.event_type", "domain_event.version", "domain_event.payload", "domain_event.aggregate_seq"]},
-    {"kind": "integration", "ref": "external-link-guard", "fields": ["external_link.entity_type", "external_link.entity_id"]}
+    {"kind": "integration", "ref": "external-link-guard", "fields": ["external_link.entity_type", "external_link.entity_id"]},
+    {"kind": "screen", "ref": "web:/login", "fields": []},
+    {"kind": "screen", "ref": "web:/", "fields": ["membership.tenant_id", "membership.user_id", "membership.status", "tenant.id", "tenant.name", "tenant.status", "unit.id", "unit.tenant_id", "unit.name", "unit.state"]}
   ]
 }
