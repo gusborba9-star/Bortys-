@@ -71,7 +71,7 @@ def forged_claims(user_id):
 # ───────── portas fechadas ─────────
 
 @pytest.mark.parametrize("path", ["/", "/qualquer", "/api/segredo", "/login/extra", "/%2e%2e/login-falso",
-                                  "/favicon.icox", "/login.json"])
+                                  "/favicon.icox", "/login.json", "/convite/x", "/convite.json", "/empresas"])
 def test_everything_but_login_is_closed_by_default(app, path):
     status, headers, body = fetch(app + path)
     # nem "não existe" sai para quem não entrou: tudo leva à porta
@@ -102,7 +102,7 @@ def test_rsc_and_prefetch_requests_are_closed_too(app):
 
 def test_security_headers_and_no_cache(app):
     nonces = set()
-    for path in ["/login", "/login", "/"]:
+    for path in ["/login", "/login", "/", "/convite"]:
         _, headers, body = fetch(app + path)
         policy = headers["content-security-policy"]
         for part in ["default-src 'self'", "frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'",
@@ -121,7 +121,7 @@ def test_security_headers_and_no_cache(app):
         assert "max-age=63072000" in headers["strict-transport-security"]
         assert headers["x-powered-by"] is None
         assert headers["access-control-allow-origin"] is None
-    assert len(nonces) == 3, "o nonce se repetiu"
+    assert len(nonces) == 4, "o nonce se repetiu"
 
 
 def test_client_supplied_policy_and_nonce_are_ignored(app):
@@ -264,10 +264,30 @@ def test_login_only_runs_at_its_own_address(browser, app, world, scripts):
     # controle: no endereço certo, entra
     _, answer, _ = fetch(app + "/login", headers, body)
     assert COOKIE in str(answer.get_all("set-cookie"))
-    for path in ["/", "/qualquer", "/LOGIN", "/%6cogin", "/login.rsc", "/favicon.ico", "/_next/image",
+    for path in ["/", "/convite", "/qualquer", "/LOGIN", "/%6cogin", "/login.rsc", "/favicon.ico", "/_next/image",
                  "/_next/static/x", "/_next/static/chunks/x.js", "/_next/data/x/login.json"]:
         status, answer, _ = fetch(app + path, headers, body)
         assert COOKIE not in str(answer.get_all("set-cookie")), (path, status)
+
+
+def test_signed_in_cannot_try_passwords_through_another_address(browser, app, world):
+    """Quem já tem conta não contorna o limite testando senhas num caminho que ele não olha."""
+    context = browser.new_context(base_url=app)
+    headers, body = captured_login(context.new_page(), world)
+    context.close()
+    wrong = body.replace(world["password"].encode(), b"senha-errada-qualquer")
+    assert wrong != body
+    other = browser.new_context(base_url=app)
+    page = other.new_page()
+    signed_in(page, world, "dono-b")
+    headers.update(origin=app, cookie="; ".join(f"{c['name']}={c['value']}" for c in other.cookies()))
+    other.close()
+    # controle: em /login o envio é processado e a senha certa se distingue da errada
+    assert fetch(app + "/login", headers, body)[1].get("x-action-redirect")
+    for path in ["/", "/convite"]:
+        for sent in (body, wrong):
+            _, answer, _ = fetch(app + path, headers, sent)
+            assert not answer.get("x-action-redirect") and COOKIE not in str(answer.get_all("set-cookie")), path
 
 
 def test_posts_without_session_stop_at_the_door(app):

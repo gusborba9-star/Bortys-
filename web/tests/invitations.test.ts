@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  answerError,
+  inviteError,
+  INVITE_REFUSED,
+  notice,
+  noticeFor,
+  readInvite,
+  tokenFrom,
+} from "../src/lib/invitations";
+import { safeNextPath } from "../src/lib/security/redirect";
+
+const TOKEN = "0123456789abcdef".repeat(4);
+const ID = "11111111-2222-4333-8444-555555555555";
+
+function form(values: Record<string, string>) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(values)) data.set(key, value);
+  return data;
+}
+
+const valid = { tenant: ID, email: " Ana@Exemplo.test ", role: ID, unit: "", days: "7" };
+
+describe("código do convite", () => {
+  it("sai do código puro, do link inteiro e do fragmento", () => {
+    for (const input of [TOKEN, ` ${TOKEN.toUpperCase()} `, `https://app.exemplo/convite#${TOKEN}`, `#${TOKEN}`]) {
+      expect(tokenFrom(input)).toBe(TOKEN);
+    }
+  });
+
+  it("recusa o que não é um código", () => {
+    for (const input of [null, 1, "", "#", TOKEN.slice(1), `${TOKEN}0`, `g${TOKEN.slice(1)}`, "x".repeat(3000) + TOKEN]) {
+      expect(tokenFrom(input)).toBeNull();
+    }
+  });
+});
+
+describe("formulário de convite", () => {
+  it("lê o pedido e normaliza o e-mail", () => {
+    expect(readInvite(form(valid))).toEqual({ tenant: ID, email: "ana@exemplo.test", role: ID, unit: null, days: 7 });
+    expect(readInvite(form({ ...valid, unit: ID }))?.unit).toBe(ID);
+  });
+
+  it.each([
+    { tenant: "1" },
+    { role: "" },
+    { unit: "x" },
+    { email: "  " },
+    { email: `${"a".repeat(250)}@x.io` },
+    { days: "0" },
+    { days: "365" },
+    { days: "7.5" },
+    { days: "" },
+  ])("recusa %o", (change) => {
+    expect(readInvite(form({ ...valid, ...change }))).toBeNull();
+  });
+});
+
+describe("mensagens", () => {
+  it("avisos vêm de uma lista fechada: nada do endereço é exibido", () => {
+    for (const code of ["<script>", "__proto__", "constructor", "toString", "", undefined, ["feito"]]) {
+      expect(notice(code)).toBeNull();
+    }
+    expect(notice("feito")?.failed).toBe(false);
+    for (const error of ["42501", "23514", "22023", "XX000", undefined]) {
+      expect(notice(noticeFor(error))?.failed).toBe(true);
+    }
+  });
+
+  it("erro desconhecido não vaza o texto do banco", () => {
+    expect(inviteError("XX000")).toBe("Não foi possível criar o convite. Tente de novo.");
+    expect(inviteError(undefined)).toBe(inviteError("XX000"));
+    expect(answerError("42501")).toBe(INVITE_REFUSED);
+    expect(answerError("XX000")).not.toBe(INVITE_REFUSED);
+  });
+
+  it("o login volta para a tela do convite", () => {
+    expect(safeNextPath("/convite")).toBe("/convite");
+  });
+});

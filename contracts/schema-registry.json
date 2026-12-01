@@ -670,6 +670,8 @@
     {"kind": "integration", "ref": "event-envelope-v1", "fields": ["domain_event.event_type", "domain_event.version", "domain_event.payload", "domain_event.aggregate_seq"]},
     {"kind": "integration", "ref": "external-link-guard", "fields": ["external_link.entity_type", "external_link.entity_id"]},
     {"kind": "screen", "ref": "web:/login", "fields": []},
-    {"kind": "screen", "ref": "web:/", "fields": ["membership.tenant_id", "membership.user_id", "membership.status", "tenant.id", "tenant.name", "tenant.status", "unit.id", "unit.tenant_id", "unit.name", "unit.state"]}
+    {"kind": "screen", "ref": "web:/convite", "fields": [], "functions": ["invitation_preview", "accept_invitation_link"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/acessos", "fields": ["membership.id", "membership.tenant_id", "membership.user_id", "membership.status", "membership.created_at", "role_assignment.tenant_id", "role_assignment.membership_id", "role_assignment.role_id", "role_assignment.unit_id", "role.id", "role.tenant_id", "role.name"], "functions": ["invitation_directory", "create_invitation", "set_membership_status"]},
+    {"kind": "screen", "ref": "web:/", "fields": ["membership.tenant_id", "membership.user_id", "membership.status", "tenant.id", "tenant.name", "tenant.status", "unit.id", "unit.tenant_id", "unit.name", "unit.state"], "functions": ["invitation_directory"]}
   ]
 }
