@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { platformRole, secondFactor } from "@/lib/data/security";
 import { isUuid } from "@/lib/invitations";
 import { mfaNoticeFor, readCode } from "@/lib/mfa";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { EnrollState } from "./state";
 
@@ -19,14 +20,20 @@ export async function startEnrollment(): Promise<EnrollState> {
   // um cadastro largado no meio não pode ficar valendo ao lado do novo
   for (const factorId of factor.unfinished) {
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
-    if (error) return FAILED;
+    if (error) {
+      await reportFailure("remove_factor", error, "auth_error");
+      return FAILED;
+    }
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
     issuer: "Bortys",
     friendlyName: `bortys-${Date.now().toString(36)}`,
   });
-  if (error) return FAILED;
+  if (error) {
+    await reportFailure("enroll_factor", error, "auth_error");
+    return FAILED;
+  }
   return {
     error: "",
     pending: { factor: data.id, secret: data.totp.secret, uri: data.totp.uri, image: data.totp.qr_code },
@@ -44,6 +51,9 @@ export async function confirmCode(form: FormData): Promise<void> {
   if (!code) redirect(`${back}codigo`);
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) redirect(`${back}${mfaNoticeFor(error.status)}`);
+  if (error) {
+    await reportFailure("verify_code", error, "auth_error");
+    redirect(`${back}${mfaNoticeFor(error.status)}`);
+  }
   redirect("/seguranca?aviso=confirmado");
 }

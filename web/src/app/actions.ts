@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -10,6 +11,6 @@ import { createClient } from "@/lib/supabase/server";
 export async function signOut() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });
-  if (error) console.error("signOut", error.status);
+  if (error) await reportFailure("sign_out", error, "auth_error");
   redirect("/login");
 }

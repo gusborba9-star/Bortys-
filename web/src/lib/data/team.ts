@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireUser } from "@/lib/auth/session";
+import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 export type Person = {
@@ -26,7 +27,7 @@ async function directory(tenant: string): Promise<Directory | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("invitation_directory", { p_tenant: tenant });
   if (error?.code === "42501") return null;
-  if (error) throw new Error("Não foi possível ler os convites.");
+  if (error) throw await readFailed("invitation_directory", error, "Não foi possível ler os convites.");
   return data as Directory;
 }
 
@@ -47,7 +48,10 @@ export async function team(tenant: string, units: { id: string; name: string }[]
     supabase.from("role_assignments").select("id,membership_id,role_id,unit_id").eq("tenant_id", tenant).limit(1000),
     supabase.from("roles").select("id,name").eq("tenant_id", tenant).order("name").limit(LIMIT),
   ]);
-  if (members.error || assignments.error || roles.error) throw new Error("Não foi possível ler os acessos.");
+  if (members.error || assignments.error || roles.error) {
+    const failure = (members.error ?? assignments.error ?? roles.error)!;
+    throw await readFailed("team", failure, "Não foi possível ler os acessos.");
+  }
   const roleRows = roles.data as { id: string; name: string }[];
   const granted = assignments.data as {
     id: string;
@@ -94,14 +98,16 @@ export async function roleBoard(tenant: string): Promise<RoleBoard | null> {
     supabase.from("permissions").select("code,description").order("code").limit(LIMIT),
     supabase.from("roles").select("id,name,is_owner").eq("tenant_id", tenant).order("name").limit(LIMIT),
   ]);
-  if (permissions.error || roles.error) throw new Error("Não foi possível ler os papéis.");
+  if (permissions.error || roles.error) {
+    throw await readFailed("roles", (permissions.error ?? roles.error)!, "Não foi possível ler os papéis.");
+  }
   const roleRows = roles.data as { id: string; name: string; is_owner: boolean }[];
   // salvar um papel com a lista pela metade apagaria o resto: lê em partes até o fim
   const held: { role_id: string; permission_code: string }[] = [];
   for (let from = 0; ; from += PAGE) {
     const grants = await supabase.from("role_permissions").select("role_id,permission_code")
       .eq("tenant_id", tenant).order("role_id").order("permission_code").range(from, from + PAGE - 1);
-    if (grants.error) throw new Error("Não foi possível ler os papéis.");
+    if (grants.error) throw await readFailed("role_permissions", grants.error, "Não foi possível ler os papéis.");
     held.push(...(grants.data as typeof held));
     if (grants.data.length < PAGE) break;
   }

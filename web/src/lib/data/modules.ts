@@ -2,6 +2,7 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth/session";
 import type { CatalogModule, ModuleRow } from "@/lib/modules";
+import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 const UNREADABLE = "Não foi possível ler os módulos.";
@@ -12,7 +13,7 @@ export async function companyModules(tenant: string): Promise<ModuleRow[] | null
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("tenant_module_status", { p_tenant: tenant });
   if (error?.code === "42501") return null;
-  if (error) throw new Error(UNREADABLE);
+  if (error) throw await readFailed("tenant_module_status", error, UNREADABLE);
   return data as ModuleRow[];
 }
 
@@ -21,7 +22,7 @@ export async function staffTenantModules(tenant: string): Promise<ModuleRow[]> {
   await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("platform_tenant_modules", { p_tenant: tenant });
-  if (error) throw new Error(UNREADABLE);
+  if (error) throw await readFailed("platform_tenant_modules", error, UNREADABLE);
   return data as ModuleRow[];
 }
 
@@ -29,7 +30,7 @@ export async function catalogue(): Promise<CatalogModule[]> {
   await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("platform_modules");
-  if (error) throw new Error(UNREADABLE);
+  if (error) throw await readFailed("platform_modules", error, UNREADABLE);
   return data as CatalogModule[];
 }
 
@@ -41,7 +42,7 @@ async function companies(args: Record<string, string | number | null>): Promise<
   await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("platform_tenants", args);
-  if (error) throw new Error("Não foi possível ler as contas.");
+  if (error) throw await readFailed("platform_tenants", error, "Não foi possível ler as contas.");
   return data as Company[];
 }
 

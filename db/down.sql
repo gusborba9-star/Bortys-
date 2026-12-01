@@ -32,10 +32,19 @@ begin
         'worker_consume_once', 'worker_complete_event', 'worker_fail_event',
         'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
         'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
-        'platform_modules', 'platform_tenants', 'platform_tenant_modules')
+        'platform_modules', 'platform_tenants', 'platform_tenant_modules', 'platform_queue',
+        'platform_queue_events')
   loop
     execute format('drop function %s', f.sig);
   end loop;
+end $$;
+
+-- os agendamentos chamam funções que deixam de existir
+do $$
+begin
+  if to_regclass('cron.job') is not null then
+    execute 'select cron.unschedule(jobid) from cron.job where jobname like ''bortys-%''';
+  end if;
 end $$;
 
 drop schema if exists app cascade;

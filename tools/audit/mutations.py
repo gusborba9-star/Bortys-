@@ -6,6 +6,7 @@ Proteção nova no modelo entra com a sua sabotagem no mesmo envio.
 """
 F = "supabase/migrations/20261201000001_foundation.sql"
 B = "supabase/migrations/20261201000002_operations_contracts.sql"
+W = "supabase/migrations/20261201000007_event_worker.sql"
 
 M={
  'sem cobertura de papel': (F,"  if app.is_owner(p_tenant) then return; end if;","  return;"),
@@ -44,6 +45,36 @@ M={
  'cliente escolhe empresa do registro': (B,"  new.legal_entity_id := (select u.legal_entity_id from public.units u\n                          where u.tenant_id = new.tenant_id and u.id = new.unit_id);\n","  if new.legal_entity_id is null then\n  select u.legal_entity_id into new.legal_entity_id from public.units u\n  where u.tenant_id = new.tenant_id and u.id = new.unit_id;\n  end if;\n"),
  'cliente escolhe empresa do item': (B,"  new.legal_entity_id := (select c.legal_entity_id from public.customers c\n                          where c.tenant_id = new.tenant_id and c.id = new.customer_id);\n","  if new.legal_entity_id is null then\n  select c.legal_entity_id into new.legal_entity_id from public.customers c\n  where c.tenant_id = new.tenant_id and c.id = new.customer_id;\n  end if;\n"),
  'cliente troca de empresa': (B,"'id', 'legal_entity_id', 'unit_id',","'id', 'unit_id',"),
+ 'worker: consumidor atendido recebe de novo': (W, 'if public.worker_consume_once(v_next.consumer, v_event.id) then', 'if true then'),
+ 'worker: tempo esgotado derruba a rodada': (W, 'when others or query_canceled or assert_failure then', 'when others or assert_failure then'),
+ 'worker: afirmação falha derruba a rodada': (W, 'when others or query_canceled or assert_failure then', 'when others or query_canceled then'),
+ 'worker: mensagem do erro é guardada': (W, "concat_ws(' ', v_state, v_consumer, nullif(v_constraint, ''))", 'sqlerrm'),
+ 'worker: rodada segue depois do tempo esgotado': (W, "v_stopped := v_state = '57014';", 'v_stopped := false;'),
+ 'worker: espera linha travada sem limite': (W, "perform set_config('lock_timeout', '2s', true);", 'null;'),
+ 'worker: regra adiada só no fim': (W, 'set constraints all immediate;', 'null;'),
+ 'worker: ignora o teto da rodada': (W, 'v_done + v_failed < v_limit', 'v_done + v_failed < 500'),
+ 'worker: sem orçamento de tempo': (W, ' and clock_timestamp() - v_started < v_budget', ''),
+ 'worker: efeito sem correlação': (W, "perform set_config('app.correlation_id', coalesce(v_event.correlation_id, ''), true);", 'null;'),
+ 'worker: falhas fora do sinal de vida': (W, "values ('outbox', clock_timestamp(), v_done, v_failed, v_done, v_failed)", "values ('outbox', clock_timestamp(), v_done, 0, v_done, 0)"),
+ 'worker: registro aceita qualquer texto como função': (W, "handler    text not null check (handler ~ '^[a-z_][a-z0-9_]{0,62}$'),", 'handler    text not null,'),
+ 'worker: rodada chamável por qualquer papel': (W, 'revoke all on function app.run_outbox(int, int), app.correlation_id() from public;', 'grant execute on function app.run_outbox(int, int), app.correlation_id() to public;'),
+ 'worker: registro de consumidores aberto': (W, 'revoke all on app.event_handlers, app.worker_heartbeat from public, anon, authenticated, bortys_worker;', 'grant all on app.event_handlers, app.worker_heartbeat to anon, authenticated, service_role, bortys_worker;'),
+ 'correlação: qualquer cabeçalho é gravado': (W, "where h ~ '^[A-Za-z0-9-]{8,64}$'))", 'where true))'),
+ 'correlação: cabeçalho passa na frente do banco': (W, "  select coalesce(\n    left(nullif(current_setting('app.correlation_id', true), ''), 200),\n", '  select coalesce(\n    null,\n'),
+ 'correlação: auditoria sem a pista': (W, "    app.correlation_id(),\n    left(nullif(current_setting('app.request_id', true), ''), 200),", "    null,\n    left(nullif(current_setting('app.request_id', true), ''), 200),"),
+ 'correlação: evento sem a pista': (W, "'bortys.database', app.correlation_id(),", "'bortys.database', null,"),
+ 'fila: saúde sem conferir a equipe': (W, "  perform app.require_platform(array['owner', 'operator', 'support']);\n  -- sem a extensão", '  -- sem a extensão'),
+ 'fila: lista sem conferir a equipe': (W, "  perform app.require_platform(array['owner', 'operator', 'support']);\n  if p_state is null", '  if p_state is null'),
+ 'fila: texto de erro de fora aparece': (W, "else 'hidden' end,", 'else o.last_error end,'),
+ 'fila: formato de erro frouxo': (W, "'^[0-9A-Z]{5}( [a-z][a-z0-9_.]{0,63}){0,2}$'", "'^[0-9A-Z]{5}'"),
+ 'fila: página sem teto': (W, 'limit least(greatest(coalesce(p_limit, 50), 1), 100);', 'limit coalesce(p_limit, 50);'),
+ 'fila: continuação ignorada': (W, 'and (p_after_at is null or (o.occurred_at, o.id) > (p_after_at, p_after_id))', 'and true'),
+ 'fila: estado livre': (W, "if p_state is null or p_state not in ('dead', 'retrying') then", 'if false then'),
+ 'fila: worker parado parece bem': (W, "case when beat.at is null or now() - beat.at > interval '5 minutes' then 'stopped'", "case when beat.at is null then 'stopped'"),
+ 'fila: morto não aparece na saúde': (W, "         when numbers.dead > 0 then 'dead'\n", ''),
+ 'fila: atraso não aparece': (W, "         when numbers.oldest > 300 then 'late'\n", ''),
+ 'fila: retido pelo morto envelhece a fila': (W, 'select 1 from dead_events d where d.tenant_id = h.tenant_id', 'select 1 from dead_events d where false and d.tenant_id = h.tenant_id'),
+ 'fila: nova tentativa mistura quem nunca falhou': (W, "else o.status in ('pending', 'processing') and o.attempts > 0 and o.last_error is not null end", "else o.status in ('pending', 'processing') end"),
 }
 
 def m(name, f, old, new):

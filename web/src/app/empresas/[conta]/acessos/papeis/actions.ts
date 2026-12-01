@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/invitations";
 import { readRole, roleNoticeFor, sameName } from "@/lib/roles";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 export async function saveRole(form: FormData): Promise<void> {
@@ -16,7 +17,10 @@ export async function saveRole(form: FormData): Promise<void> {
   if (!request) redirect(`${page}?aviso=invalido`);
   const supabase = await createClient();
   const existing = await supabase.from("roles").select("id,key,name").eq("tenant_id", tenant).limit(500);
-  if (existing.error) redirect(`${page}?aviso=falha`);
+  if (existing.error) {
+    await reportFailure("roles", existing.error);
+    redirect(`${page}?aviso=falha`);
+  }
   const roles = existing.data as { id: string; key: string; name: string }[];
   const edited = roles.find((role) => role.id === request.role);
   if (request.role !== null && !edited) redirect(`${page}?aviso=invalido`);
@@ -31,5 +35,6 @@ export async function saveRole(form: FormData): Promise<void> {
     p_name: request.name,
     p_permissions: request.permissions,
   });
+  if (error) await reportFailure("save_role", error);
   redirect(`${page}?aviso=${error ? roleNoticeFor(error.code) : "salvo"}`);
 }

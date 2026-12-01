@@ -1,15 +1,19 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { authCookieOptions } from "@/lib/auth/cookies";
 import { readSupabaseEnv } from "@/lib/env";
+import { CORRELATION_HEADER } from "@/lib/log";
 
 /** Um cliente por requisição, sempre com a identidade de quem pediu. Nunca com chave secreta. */
 export async function createClient() {
   const { url, publishableKey } = readSupabaseEnv(process.env);
   const store = await cookies();
+  const requestId = (await headers()).get(CORRELATION_HEADER);
   return createServerClient(url, publishableKey, {
+    // o banco grava este identificador no evento e na auditoria do que o pedido fizer
+    global: { headers: requestId ? { [CORRELATION_HEADER]: requestId } : {} },
     cookieOptions: authCookieOptions(process.env.NODE_ENV === "production"),
     cookies: {
       getAll: () => store.getAll(),

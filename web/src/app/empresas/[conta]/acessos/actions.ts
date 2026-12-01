@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { CHANGEABLE, INVITE_INVALID, inviteError, isUuid, noticeFor, readInvite } from "@/lib/invitations";
 import { readAssignment } from "@/lib/roles";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { InviteState } from "./state";
 
@@ -21,7 +22,10 @@ export async function createInvitation(_previous: InviteState, form: FormData): 
     p_days: request.days,
   });
   const row = (data as { invitation_token: string; invitation_expires_at: string }[] | null)?.[0];
-  if (error || !row) return { error: inviteError(error?.code), created: null };
+  if (error || !row) {
+    await reportFailure("create_invitation", error ?? {});
+    return { error: inviteError(error?.code), created: null };
+  }
   revalidatePath(`/empresas/${request.tenant}/acessos`);
   // o código só existe nesta resposta: o banco guarda o resumo dele
   return {
@@ -42,6 +46,7 @@ export async function changeAccess(form: FormData): Promise<void> {
     p_membership: member,
     p_status: status,
   });
+  if (error) await reportFailure("set_membership_status", error);
   redirect(`/empresas/${tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
 }
 
@@ -56,6 +61,7 @@ export async function giveRole(form: FormData): Promise<void> {
     p_role: request.role,
     p_unit: request.unit,
   });
+  if (error) await reportFailure("assign_role", error);
   redirect(`/empresas/${request.tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
 }
 
@@ -66,5 +72,6 @@ export async function takeRole(form: FormData): Promise<void> {
   if (!isUuid(tenant) || !isUuid(assignment)) redirect("/");
   const supabase = await createClient();
   const { error } = await supabase.rpc("unassign_role", { p_tenant: tenant, p_assignment: assignment });
+  if (error) await reportFailure("unassign_role", error);
   redirect(`/empresas/${tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
 }

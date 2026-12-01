@@ -4,6 +4,8 @@
     python3 web/e2e/sabotage.py                 todas
     python3 web/e2e/sabotage.py "nome" ...      escolhidas
 
+`BORTYS_SHARD=1/2` roda só uma parte; juntas, as partes cobrem todas.
+
 Altera os arquivos no lugar e sempre os devolve como estavam.
 """
 import os
@@ -211,6 +213,33 @@ SABOTAGES = [
      "if (row.waiting_on.length > 0) return", "if (false) return", "dependencies_are_shown"),
     ("registro: o app chama função não declarada", "src/lib/data/team.ts",
      'rpc("invitation_directory"', 'rpc("account_capacity"', "unit"),
+    ("fila: página sem a porta da equipe", "src/app/plataforma/fila/page.tsx",
+     "const role = await requireStaff();", 'const role = "owner" as string;', "same_door"),
+    ("fila: consulta vê o botão de reprocessar", "src/app/plataforma/fila/page.tsx",
+     'mayReplay={role !== "support"}', "mayReplay={true}", "support_reads_the_queue"),
+    ("fila: continuação ignorada pela tela", "src/app/plataforma/fila/page.tsx",
+     "queueEvents(state, readCursor(query.em, query.id))", "queueEvents(state, null)", "pages_from_where"),
+    ("fila: evento já resolvido vira pedido inválido", "src/app/plataforma/fila/actions.ts",
+     "    replayNoticeFor,\n", "    () => (replayNoticeFor(undefined)),\n", "stale_queue_screen"),
+    ("fila: dia impossível chega ao banco", "src/lib/queue.ts",
+     'if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day || day < "2000-01-01") return null;',
+     "if (Number.isNaN(parsed.getTime())) return null;", "unit"),
+    ("fila: aviso aceita chave herdada", "src/lib/queue.ts",
+     'Object.hasOwn(NOTICE_BY_ERROR, code ?? "") ? NOTICE_BY_ERROR[code!]! : "falha";',
+     'NOTICE_BY_ERROR[code ?? ""] ?? "falha";', "unit"),
+    ("registro: o navegador escolhe o identificador do pedido", "src/proxy.ts",
+     "headers.set(CORRELATION_HEADER, requestId);", "", "browser_cannot_choose"),
+    ("registro: o banco não recebe o identificador", "src/lib/supabase/server.ts",
+     "global: { headers: requestId ? { [CORRELATION_HEADER]: requestId } : {} },", "", "browser_cannot_choose"),
+    ("registro: aceita campo fora da forma", "src/lib/log.ts",
+     'if (typeof value === "string" && shape.test(value)) line[name] = value;',
+     'if (typeof value === "string" && shape) line[name] = value;', "unit"),
+    ("registro: recusa do painel sem rastro", "src/app/plataforma/act.ts",
+     'if (error) await reportFailure("platform_action", error);', "", "refused_action_is_logged"),
+    ("registro: login recusado sem rastro", "src/app/login/actions.ts",
+     'await reportFailure("sign_in", error, "auth_error");', "", "refused_login_is_logged"),
+    ("registro: erro de página sem rastro", "src/instrumentation.ts",
+     "context) => {\n  console.error(", "context) => {\n  String(", "support_code"),
 ]
 
 
@@ -238,6 +267,11 @@ def main(names):
     if names and len(chosen) != len(names):
         print("nome desconhecido")
         return 2
+    part, parts = map(int, os.environ.get("BORTYS_SHARD", "1/1").split("/"))
+    if not 1 <= part <= parts:
+        print("BORTYS_SHARD inválido")
+        return 2
+    chosen = chosen[part - 1::parts]
     missed = []
     for name, file, old, new, how in SABOTAGES:
         if (WEB / file).read_text(encoding="utf-8").count(old) != 1:
