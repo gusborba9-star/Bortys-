@@ -252,10 +252,10 @@ def test_a_limited_manager_cannot_go_beyond_their_own_access(open_page, backend,
     page.goto(access_path(world, "a"))
     boss = backend.sql("select id from public.memberships where tenant_id = %s and user_id = %s",
                        [world["accounts"]["a"]["id"], world["ids"]["dona-a"]])[0][0]
+    # sobre o proprietário a tela nem oferece o comando; o servidor recusa a mesma coisa nos testes do banco
     owner = member_card(page, backend, boss)
-    owner.get_by_text("Mudar papéis", exact=True).click()
-    owner.get_by_role("button", name="Retirar Proprietário · todas as unidades").click()
-    page.get_by_text("Seu acesso não permite mudar o desta pessoa.").wait_for()
+    owner.get_by_text("Só um proprietário altera o acesso de outro proprietário.").wait_for()
+    assert owner.get_by_text("Mudar papéis", exact=True).count() == 0
     assert snapshot(backend, world, "a") == before
 
     # o que está no próprio alcance continua possível

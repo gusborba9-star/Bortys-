@@ -177,10 +177,16 @@ export default async function AccessPage({
                     </li>
                   ))}
                 </ul>
-                {person.self || person.status === "invited" ? null : (
-                  <Roles tenant={account.id} person={person} roles={access.roles} units={openUnits} />
+                {person.owner && !person.self && !access.viewerOwns ? (
+                  <p className="muted">{t("Só um proprietário altera o acesso de outro proprietário.")}</p>
+                ) : (
+                  <>
+                    {person.self || person.status === "invited" ? null : (
+                      <Roles tenant={account.id} person={person} roles={access.roles} units={openUnits} />
+                    )}
+                    <Controls tenant={account.id} person={person} />
+                  </>
                 )}
-                <Controls tenant={account.id} person={person} />
               </section>
             );
           })}

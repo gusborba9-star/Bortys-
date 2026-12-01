@@ -18,6 +18,10 @@ ROOT = WEB.parent
 
 # (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
 SABOTAGES = [
+    ("acessos: gestor vê comandos sobre o proprietário", "src/app/empresas/[conta]/acessos/page.tsx",
+     "{person.owner && !person.self && !access.viewerOwns ? (", "{false ? (", "manager_is_not_offered"),
+    ("início: sem aviso para quem não tem o que abrir", "src/app/page.tsx",
+     "{!managed[index] && !modules[index] ? (", "{false ? (", "nothing_to_open"),
     ("porta: envio sem sessão passa pelo proxy", "src/proxy.ts",
      "if (!signedIn && !open) {",
      'if (!signedIn && !open && request.method === "GET") {', "stop_at_the_door"),
@@ -137,7 +141,8 @@ SABOTAGES = [
     ("papéis: quem não administra vê a tela", "src/lib/data/team.ts",
      "if ((await directory(tenant)) === null) return null;", "await directory(tenant);", "sees_no_roles"),
     ("papéis: mistura papéis de outra empresa", "src/lib/data/team.ts",
-     'select("id,name,is_owner").eq("tenant_id", tenant)', 'select("id,name,is_owner")', "never_show_in_the_other"),
+     'select("id,name,is_owner").eq("tenant_id", tenant).order("name").limit(LIMIT),\n  ]);\n  if (permissions.error',
+     'select("id,name,is_owner").order("name").limit(LIMIT),\n  ]);\n  if (permissions.error', "never_show_in_the_other"),
     ("papéis: muda o próprio papel pela tela", "src/app/empresas/[conta]/acessos/page.tsx",
      'person.self || person.status === "invited" ? null', 'person.status === "invited" ? null', "their_own_access"),
     ("papéis: troca papel de convite pendente", "src/app/empresas/[conta]/acessos/page.tsx",
