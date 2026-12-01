@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; esqueleto do app sem hospedagem; nada em produção
+- **Status:** em execução; etapas 1 a 3 concluídas; etapa 4 em andamento (prévia na Vercel com acesso restrito); nenhuma produção liberada
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -14,11 +14,15 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 1 | Modelo como migrações; instalação por dono sem superusuário; trava de migrações; correções da revisão | CI no PostgreSQL 17 aprovada | concluída |
 | 2 | Primeira aplicação no Supabase | estrutura igual à local; ataques em transação desfeita; avisos de segurança e desempenho conferidos; schema `app` fora da API; login anônimo desligado | concluída em 2026-12-01 ([registro](../onda-1/09-validacao-supabase.md)) |
 | 3 | Aplicação Next.js: login real, sessão no servidor, cabeçalhos de segurança | `request.jwt.claims` e `aal` conferidos; testes; varredura de dependências e de segredos na CI | concluída em 2026-12-01 ([definição, provas e limites](01-aplicacao.md)) |
-| 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | em andamento ([situação](02-hospedagem.md)) |
+| 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | em andamento: prévia conferida e fechada a quem não entra na Vercel; falta a regra de firewall ([situação](02-hospedagem.md)) |
 | 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | pendente |
 | 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | pendente |
 | 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | pendente |
 | 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | pendente (exige plano com cópia) |
 
 ## Riscos acompanhados
-Banco único (ADR-0012); revisão independente e LGPD antes de dado real; custos de plano são decisão do responsável; limite de tentativas de login compartilhado, a resolver antes de usuário externo ([etapa 3](01-aplicacao.md)).
+- Banco único (ADR-0012); revisão independente e LGPD antes de dado real.
+- Limite de tentativas de login compartilhado, a resolver antes de usuário externo ([etapa 3](01-aplicacao.md)).
+- Cadastro público no Supabase do projeto: desligamento pelo responsável ainda não confirmado.
+- Plano pago: decidido para o fim da construção ([etapa 4](02-hospedagem.md)). A etapa 8 pede plano com cópia: antes dela, decidir se a restauração é ensaiada com cópia própria num banco descartável ou se o plano é antecipado.
+- A `main` não tem proteção de ramo (conferido em 2026-12-01): a CI reprova, mas não impede o merge; hoje a trava é o processo. Em repositório privado, o GitHub só oferece [regras de ramo em plano pago](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).

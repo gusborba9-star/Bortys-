@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Alcance:** prévias controladas. Nenhuma publicação liberada ao público.
-- **Situação:** GitHub ligado ao projeto pelo responsável em 2026-12-01 e prévia conferida no mesmo dia. Faltam a conferência de acesso sem login, a regra de firewall e o plano comercial.
+- **Situação:** GitHub ligado ao projeto pelo responsável, prévia conferida e acesso sem login barrado, tudo em 2026-12-01. Plano pago decidido para o fim da construção. Falta a regra de firewall.
 
 ## Decisões
 
@@ -14,7 +14,7 @@
 | Quem acessa | autenticação da Vercel em **todos** os endereços (`ssoProtection: all`), inclusive `bortys.vercel.app`. A proteção padrão deixaria o domínio de produção público |
 | Barra de comentários da Vercel | desligada em prévia e produção: nenhum script de terceiro é injetado nas páginas |
 | Variáveis | `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`, só no ambiente de prévia. Nenhuma chave secreta |
-| Produção | não liberada. Exige plano comercial aprovado pelo responsável e decisão de publicar. Liberar também exige rever a proteção de acesso |
+| Produção | não liberada. Exige o plano pago (ver abaixo) e decisão de publicar. Liberar também exige rever a proteção de acesso |
 
 Para gerar uma prévia: enviar o que se quer ver para um ramo `previa/<assunto>`.
 
@@ -40,17 +40,17 @@ Conferido por pedidos autenticados à prévia (a ferramenta da Vercel cria para 
 | Página fechada sem sessão | leva ao login |
 | Scripts de terceiro | nenhum |
 | Serviço de imagens | recusa com 400, em `/_next/image` e `/_vercel/image` |
+| Acesso sem login | conferido pelo responsável: `https://bortys.vercel.app/login` abre a tela de entrada da Vercel, e não o app |
 
 O serviço de imagens continua ligado na Vercel mesmo com `unoptimized: true`, que o desliga fora dela, e respondia a pedidos por arquivos do próprio site (não havia imagem para entregar; endereços externos já eram recusados). Ele atende antes do proxy do app, então recusar no proxy não funciona. O que fecha é `localPatterns` e `remotePatterns` vazios em `next.config.ts`. Quem precisar de imagem no futuro libera o caminho exato.
 
 Não conferido na prévia:
 
-- acesso sem login à Vercel: o ambiente de construção não alcança `vercel.app`. Conferir abrindo `https://bortys.vercel.app/login` em janela anônima; o esperado é a tela de entrada da Vercel;
 - entrada com usuário: os ataques com autenticação rodam na CI, contra um Supabase descartável.
 
 ## Regra de firewall a criar
 
-A conexão usada para configurar a Vercel não teve acesso ao firewall do projeto. No painel: projeto `bortys` → Firewall → nova regra:
+**Ainda não criada.** A conexão usada para configurar a Vercel não tem acesso ao firewall do projeto (recusado de novo em 2026-12-01). Reconectar a integração da Vercel permite tentar por ela; pelo painel: projeto `bortys` → Firewall → nova regra, e publicar a mudança:
 
 | Campo | Valor |
 |---|---|
@@ -58,6 +58,12 @@ A conexão usada para configurar a Vercel não teve acesso ao firewall do projet
 | Ação | limite de requisições, janela fixa de 300 segundos, 10 por endereço IP; excedeu, responde 429 |
 
 O caminho basta porque o envio do login só é processado em `/login`, com e sem JavaScript (`test_login_only_runs_at_its_own_address`).
+
+## Plano pago
+
+Decisão do responsável em 2026-12-01: construir toda a Bortys e, ao terminar, antes do mercado real, passar a Vercel para plano pago e o Supabase para o Pro. Até lá não há produção.
+
+**A confirmar:** os pilotos usam empresas externas e dado real, e o [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md) exige plano com cópia de segurança antes do primeiro dado real. Recomendação: contratar antes dos pilotos, e não só antes do mercado.
 
 ## Limites conhecidos
 
