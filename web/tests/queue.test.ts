@@ -8,6 +8,9 @@ import {
   replayNoticeFor,
   waitLabel,
 } from "../src/lib/queue";
+import { translator } from "../src/lib/i18n/translate";
+
+const pt = translator("pt-BR");
 
 const ID = "3f2b8c1e-5d4a-4b7e-9c10-8a6f2e1d4b5c";
 
@@ -62,14 +65,14 @@ describe("fila de eventos", () => {
       expect(replayNoticeFor(code)).toBe("falha");
     }
     expect(healthLabel("constructor")).toBe("Situação desconhecida.");
-    expect(errorLabel("hidden")).toContain("não exibido");
-    expect(errorLabel("lease expired")).toContain("prazo");
-    expect(errorLabel(null)).toBe("sem registro");
-    expect(errorLabel("P0001 t.first")).toBe("código P0001 t.first");
+    expect(errorLabel(pt, "hidden")).toContain("não exibido");
+    expect(errorLabel(pt, "lease expired")).toContain("prazo");
+    expect(errorLabel(pt, null)).toBe("sem registro");
+    expect(errorLabel(pt, "P0001 t.first")).toBe("código P0001 t.first");
   });
 
   it("mostra a espera em unidade legível", () => {
-    expect([waitLabel(0), waitLabel(59), waitLabel(60), waitLabel(3600), waitLabel(172_800)]).toEqual([
+    expect([waitLabel(pt, 0), waitLabel(pt, 59), waitLabel(pt, 60), waitLabel(pt, 3600), waitLabel(pt, 172_800)]).toEqual([
       "menos de 1 minuto",
       "menos de 1 minuto",
       "1 min",

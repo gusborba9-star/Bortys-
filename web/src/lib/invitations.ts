@@ -1,4 +1,6 @@
 /** Regras de leitura dos formulários de acesso. Quem decide o que pode é o banco. */
+import { formatDateTime } from "./i18n/format";
+import type { Locale, Message } from "./i18n/translate";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/;
@@ -27,7 +29,7 @@ export function readInvite(form: FormData): InviteRequest | null {
   return { tenant, email: email.trim().toLowerCase(), role, unit, days };
 }
 
-const INVITE_ERRORS: Record<string, string> = {
+const INVITE_ERRORS: Record<string, Message> = {
   "23505": "Já existe um convite pendente para este e-mail. Cancele-o antes de criar outro.",
   "42501": "Seu acesso não permite este convite.",
   "22023": "Confira o e-mail, o papel e a unidade.",
@@ -35,13 +37,13 @@ const INVITE_ERRORS: Record<string, string> = {
 };
 
 export const INVITE_INVALID = INVITE_ERRORS["22023"]!;
-export const inviteError = (code: string | undefined) =>
+export const inviteError = (code: string | undefined): Message =>
   INVITE_ERRORS[code ?? ""] ?? "Não foi possível criar o convite. Tente de novo.";
 
 export const CHANGEABLE = ["active", "suspended", "revoked"] as const;
 
 /** Avisos depois de mudar um acesso. Só estes códigos viram texto: nada do endereço é exibido. */
-const NOTICES: Record<string, { text: string; failed: boolean }> = {
+const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   feito: { text: "Acesso atualizado.", failed: false },
   negado: { text: "Seu acesso não permite mudar o desta pessoa.", failed: true },
   dono: { text: "A conta precisa continuar com um proprietário ativo.", failed: true },
@@ -62,16 +64,13 @@ const NOTICE_BY_ERROR: Record<string, string> = {
 
 export const noticeFor = (code: string | undefined) => NOTICE_BY_ERROR[code ?? ""] ?? "falha";
 
-export const INVITE_REFUSED =
+export const INVITE_REFUSED: Message =
   "Este convite não vale para esta conta. Ele pode ter vencido, sido usado ou cancelado, ou ter sido enviado a outro e-mail.";
 
-export const answerError = (code: string | undefined) => {
+export const answerError = (code: string | undefined): Message => {
   if (code === "42501") return INVITE_REFUSED;
   if (code === "23505") return "Você já tem um vínculo com esta empresa. Fale com quem administra os acessos.";
   return "Não foi possível concluir. Tente de novo.";
 };
 
-export const formatDate = (iso: string) =>
-  new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(
-    new Date(iso),
-  );
+export const formatDate = (locale: Locale, iso: string) => formatDateTime(locale, iso, "short");

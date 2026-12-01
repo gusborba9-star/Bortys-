@@ -7,7 +7,7 @@ drop table if exists
   public.service_requests, public.catalog_items, public.customer_assets, public.customers,
   public.tenant_modules, public.tenant_entitlements, public.module_allowlist, public.module_dependencies,
   public.modules, public.idempotency_keys, public.inbox_events, public.outbox_events, public.audit_events,
-  public.platform_staff, public.role_assignments, public.role_permissions, public.roles, public.permissions,
+  public.user_preferences, public.platform_staff, public.role_assignments, public.role_permissions, public.roles, public.permissions,
   public.memberships, public.limit_changes, public.unit_closures, public.operation_blocks, public.closed_unit_blocks, public.quota_events, public.block_exceptions, public.tenant_limits, public.units, public.legal_entities, public.tenants
 cascade;
 
@@ -33,7 +33,7 @@ begin
         'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
         'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
         'platform_modules', 'platform_tenants', 'platform_tenant_modules', 'platform_queue',
-        'platform_queue_events')
+        'platform_queue_events', 'my_preferences', 'set_my_preferences')
   loop
     execute format('drop function %s', f.sig);
   end loop;

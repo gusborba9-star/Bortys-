@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAssignment, readRole, roleNotice, roleNoticeFor, sameName } from "../src/lib/roles";
+import { looksLikeOwner, readAssignment, readRole, roleNotice, roleNoticeFor, sameName } from "../src/lib/roles";
 
 const ID = "11111111-2222-4333-8444-555555555555";
 
@@ -45,6 +45,15 @@ describe("formulário de papel", () => {
       expect(sameName("Proprietário", other), other).toBe(true);
     }
     expect(sameName("Atendente", "Atendente 2")).toBe(false);
+  });
+
+  it("reserva o nome do dono em todos os idiomas", () => {
+    for (const taken of ["Owner", " OWNER ", "Proprietário", "proprietario", "Ｏwner"]) {
+      expect(looksLikeOwner(taken), taken).toBe(true);
+    }
+    for (const free of ["Co-owner", "Owner assistant", "Proprietário da loja", "Dono"]) {
+      expect(looksLikeOwner(free), free).toBe(false);
+    }
   });
 });
 

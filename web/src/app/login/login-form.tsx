@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { signIn } from "./actions";
 import { INITIAL_LOGIN_STATE } from "./state";
+import { useT } from "@/lib/i18n/client";
 
 export function LoginForm({ next }: { next: string }) {
+  const t = useT();
   const [state, action, pending] = useActionState(signIn, INITIAL_LOGIN_STATE);
   return (
     <form action={action} className="stack">
       <input type="hidden" name="next" value={next} />
       <label>
-        E-mail
+        {t("E-mail")}
         <input
           name="email"
           type="email"
@@ -22,14 +24,14 @@ export function LoginForm({ next }: { next: string }) {
         />
       </label>
       <label>
-        Senha
+        {t("Senha")}
         <input name="password" type="password" autoComplete="current-password" maxLength={72} required />
       </label>
       <p role="alert" className="error">
-        {state.error}
+        {state.error ? t(state.error) : ""}
       </p>
       <button type="submit" disabled={pending}>
-        {pending ? "Entrando…" : "Entrar"}
+        {pending ? t("Entrando…") : t("Entrar")}
       </button>
     </form>
   );

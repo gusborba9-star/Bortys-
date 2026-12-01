@@ -404,6 +404,17 @@
  "prazo sem limite": "test_unit_lifecycle.py::test_only_the_platform_extends_the_deadline",
  "prazo vencido avança": "test_unit_lifecycle.py::test_expired_deadline_only_cancels_concludes_and_settles",
  "prazo vencido conversa": "test_unit_lifecycle.py::test_expired_deadline_only_cancels_concludes_and_settles",
+ "preferências: aberta a quem não entrou": "test_preferences.py::test_other_roles_cannot_call_it",
+ "preferências: grava sem identidade": "test_preferences.py::test_no_identity_cannot_write",
+ "preferências: idioma qualquer": "test_preferences.py::test_unknown_values_are_refused_by_the_database",
+ "preferências: lê a escolha alheia": "test_preferences.py::test_each_person_reads_and_changes_only_their_own",
+ "preferências: mudar não troca o tema": "test_preferences.py::test_each_person_reads_and_changes_only_their_own",
+ "preferências: regravar igual mexe na data": "test_preferences.py::test_saving_the_same_choice_changes_nothing",
+ "preferências: sessão anônima grava": "test_preferences.py::test_an_anonymous_session_is_nobody",
+ "preferências: tabela aberta ao cliente": "test_preferences.py::test_the_table_itself_is_closed",
+ "preferências: tabela sem RLS": "test_preferences.py::test_row_level_security_stays_on_even_if_a_grant_slips_in",
+ "preferências: tema qualquer": "test_preferences.py::test_unknown_values_are_refused_by_the_database",
+ "preferências: valor ausente sem recusa própria": "test_preferences.py::test_a_missing_value_is_refused",
  "qualquer mudança cancela": "test_limit_reductions.py::test_immediate_change_only_cancels_what_stops_making_sense",
  "raiz alheia sem confirmar": "test_cnpj.py::test_correction_cannot_silently_take_another_accounts_root",
  "reabre para resolver sem empresa ativa": "test_organization_limits.py::test_inactive_legal_entity_stops_new_records_but_not_revocation",
@@ -546,5 +557,9 @@
  "worker: tempo esgotado derruba a rodada": "test_worker.py::test_run_out_of_time_is_recorded_and_ends_the_run",
  "última decisão: ignora o forçado": "test_block_scopes.py::test_replacing_the_owner_does_not_free_a_blocked_self_employed",
  "última decisão: ignora unidade já encerrada": "test_block_scopes.py::test_block_on_a_closed_unit_remembers_who_owned_the_account",
- "última decisão: vale a mais antiga": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle"
+ "última decisão: vale a mais antiga": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle",
+ "preferências: outro papel passa pelo dono": "test_preferences.py::test_no_other_role_passes_for_the_owner_in_any_language",
+ "preferências: dono imitado com caractere invisível": "test_preferences.py::test_no_other_role_passes_for_the_owner_in_any_language",
+ "preferências: dono imitado com letra de outra largura": "test_preferences.py::test_no_other_role_passes_for_the_owner_in_any_language",
+ "preferências: dono imitado pelo acento": "test_preferences.py::test_no_other_role_passes_for_the_owner_in_any_language"
 }

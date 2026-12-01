@@ -144,7 +144,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "post_closure_link_payment", "platform_set_block_exception", "create_invitation", "invitation_preview",
         "accept_invitation_link", "invitation_directory", "my_platform_role", "platform_set_tenant_module",
         "platform_suspend_module", "tenant_module_status", "platform_tenant_modules", "platform_modules",
-        "platform_tenants", "platform_queue", "platform_queue_events"]}
+        "platform_tenants", "platform_queue", "platform_queue_events", "my_preferences",
+        "set_my_preferences"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

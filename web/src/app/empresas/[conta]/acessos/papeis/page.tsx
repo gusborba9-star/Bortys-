@@ -5,12 +5,15 @@ import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { roleBoard, type RoleBoard } from "@/lib/data/team";
 import { isUuid } from "@/lib/invitations";
-import { roleNotice } from "@/lib/roles";
+import { roleName, roleNotice } from "@/lib/roles";
 import { saveRole } from "./actions";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Papéis · Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Papéis · Bortys") };
+}
 
-function RoleForm({
+async function RoleForm({
   tenant,
   role,
   permissions,
@@ -21,16 +24,17 @@ function RoleForm({
   permissions: RoleBoard["permissions"];
   label: string;
 }) {
+  const t = await getT();
   return (
     <form action={saveRole} className="stack">
       <input type="hidden" name="tenant" value={tenant} />
       <input type="hidden" name="role" value={role?.id ?? ""} />
       <label>
-        Nome do papel
+        {t("Nome do papel")}
         <input name="name" defaultValue={role?.name} maxLength={120} autoComplete="off" required />
       </label>
       <fieldset>
-        <legend>O que libera</legend>
+        <legend>{t("O que libera")}</legend>
         {permissions.map((permission) => (
           <label key={permission.code} className="check">
             <input
@@ -39,7 +43,7 @@ function RoleForm({
               value={permission.code}
               defaultChecked={role?.permissions.includes(permission.code)}
             />
-            {permission.description}
+            {t.system(permission.description)}
           </label>
         ))}
       </fieldset>
@@ -57,6 +61,7 @@ export default async function RolesPage({
 }) {
   await requireUser();
   const { conta } = await params;
+  const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   // conta alheia e conta que não existe respondem igual
   if (!account) notFound();
@@ -66,44 +71,44 @@ export default async function RolesPage({
     <main>
       <p>
         <Link href={`/empresas/${account.id}/acessos`} prefetch={false}>
-          Voltar aos acessos
+          {t("Voltar aos acessos")}
         </Link>
       </p>
-      <h1>Papéis · {account.name}</h1>
+      <h1>{t("Papéis · {name}", { name: account.name })}</h1>
       {message ? (
         <p role="status" className={message.failed ? "card error" : "card"}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : null}
       {board === null ? (
-        <p className="card">Você não administra os acessos desta conta.</p>
+        <p className="card">{t("Você não administra os acessos desta conta.")}</p>
       ) : board.truncated ? (
-        <p className="card error">Há papéis demais para editar nesta tela. Fale com a Bortys.</p>
+        <p className="card error">{t("Há papéis demais para editar nesta tela. Fale com a Bortys.")}</p>
       ) : (
         <>
-          <section className="card" aria-label="Criar papel">
-            <h2>Criar papel</h2>
-            <p className="muted">Você só concede o que você mesmo tem em todas as unidades.</p>
-            <RoleForm tenant={account.id} permissions={board.permissions} label="Criar papel" />
+          <section className="card" aria-label={t("Criar papel")}>
+            <h2>{t("Criar papel")}</h2>
+            <p className="muted">{t("Você só concede o que você mesmo tem em todas as unidades.")}</p>
+            <RoleForm tenant={account.id} permissions={board.permissions} label={t("Criar papel")} />
           </section>
-          <h2>Papéis da conta</h2>
+          <h2>{t("Papéis da conta")}</h2>
           {board.roles.map((role) => (
-            <section key={role.id} className="card" aria-label={role.name}>
-              <h3>{role.name}</h3>
+            <section key={role.id} className="card" aria-label={roleName(t, role.name)}>
+              <h3>{roleName(t, role.name)}</h3>
               {role.owner ? (
-                <p className="muted">Libera tudo e não se altera.</p>
+                <p className="muted">{t("Libera tudo e não se altera.")}</p>
               ) : (
                 <>
                   <p className="muted">
                     {board.permissions
                       .filter((permission) => role.permissions.includes(permission.code))
-                      .map((permission) => permission.description)
-                      .join(" · ") || "Não libera nada."}
+                      .map((permission) => t.system(permission.description))
+                      .join(" · ") || t("Não libera nada.")}
                   </p>
                   <details>
-                    <summary className="neutral">Editar</summary>
-                    <p className="muted">A mudança vale na hora para quem tem este papel.</p>
-                    <RoleForm tenant={account.id} role={role} permissions={board.permissions} label="Salvar papel" />
+                    <summary className="neutral">{t("Editar")}</summary>
+                    <p className="muted">{t("A mudança vale na hora para quem tem este papel.")}</p>
+                    <RoleForm tenant={account.id} role={role} permissions={board.permissions} label={t("Salvar papel")} />
                   </details>
                 </>
               )}

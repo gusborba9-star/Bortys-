@@ -1,8 +1,10 @@
+import type { Message } from "@/lib/i18n/translate";
+
 export type AnswerState =
-  | { stage: "ask"; error: string }
+  | { stage: "ask"; error: Message | "" }
   | {
       stage: "preview";
-      error: string;
+      error: Message | "";
       token: string;
       company: string;
       expires: string;

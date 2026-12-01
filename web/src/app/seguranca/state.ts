@@ -1,5 +1,7 @@
+import type { Message } from "@/lib/i18n/translate";
+
 export type EnrollState = {
-  error: string;
+  error: Message | "";
   pending: { factor: string; secret: string; uri: string; image: string } | null;
 };
 

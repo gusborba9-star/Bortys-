@@ -32,7 +32,8 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
              "platform_tenants", "platform_set_module_lifecycle", "platform_set_module_rollout",
              "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
-             "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event"}
+             "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event",
+             "my_preferences", "set_my_preferences"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 

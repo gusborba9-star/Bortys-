@@ -6,8 +6,11 @@ import { platformRole, secondFactor } from "@/lib/data/security";
 import { mfaNotice } from "@/lib/mfa";
 import { CodeForm } from "./code-form";
 import { Enroll } from "./enroll";
+import { getT } from "@/lib/preferences.server";
 
-export const metadata: Metadata = { title: "Segundo fator · Bortys" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Segundo fator · Bortys") };
+}
 
 export default async function SecurityPage({
   searchParams,
@@ -17,6 +20,7 @@ export default async function SecurityPage({
   await requireUser();
   // só a equipe da Bortys usa segundo fator por enquanto; para o resto a página não existe
   if ((await platformRole()) === null) notFound();
+  const t = await getT();
   const factor = await secondFactor();
   const query = await searchParams;
   const message = mfaNotice(query.aviso);
@@ -25,38 +29,38 @@ export default async function SecurityPage({
   return (
     <main>
       <p>
-        <Link href="/">Voltar às contas</Link>
+        <Link href="/">{t("Voltar às contas")}</Link>
       </p>
-      <h1>Segundo fator</h1>
+      <h1>{t("Segundo fator")}</h1>
       {message ? (
         <p role="status" className={message.failed ? "card error" : "card"}>
-          {message.text}
+          {t(message.text)}
         </p>
       ) : null}
       <div className="card">
         {factor.active && factor.confirmed ? (
           <>
-            <p>Ativo e confirmado nesta sessão.</p>
+            <p>{t("Ativo e confirmado nesta sessão.")}</p>
             <p>
               <Link href="/plataforma" prefetch={false}>
-                Abrir o painel da Bortys
+                {t("Abrir o painel da Bortys")}
               </Link>
             </p>
           </>
         ) : factor.active ? (
           <>
-            <p>Digite o código do seu aplicativo autenticador para liberar as operações da plataforma.</p>
+            <p>{t("Digite o código do seu aplicativo autenticador para liberar as operações da plataforma.")}</p>
             <CodeForm factor={factor.active} />
           </>
         ) : (
           <>
-            <p>As operações da plataforma exigem um código do aplicativo autenticador, além da senha.</p>
+            <p>{t("As operações da plataforma exigem um código do aplicativo autenticador, além da senha.")}</p>
             {retry ? <CodeForm factor={retry} /> : null}
             <Enroll />
           </>
         )}
       </div>
-      <p className="muted">Perdeu o aparelho? A troca é feita por quem administra o projeto de autenticação.</p>
+      <p className="muted">{t("Perdeu o aparelho? A troca é feita por quem administra o projeto de autenticação.")}</p>
     </main>
   );
 }

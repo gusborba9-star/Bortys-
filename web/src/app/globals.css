@@ -1,3 +1,7 @@
+/*
+ * Tokens de tema, versão 1 (Blueprint §43.6). Todo componente usa só estes nomes. O teste de
+ * contraste lê este bloco: os dois blocos escuros precisam ser iguais.
+ */
 :root {
   color-scheme: light dark;
   --bg: #f7f7f5;
@@ -5,18 +9,38 @@
   --text: #17181a;
   --muted: #55585e;
   --line: #d8d9dc;
+  --field-line: #80848c;
   --accent: #1f4fd8;
   --accent-text: #ffffff;
   --danger: #a4161a;
 }
 
+/* escolha da pessoa: vale mais que a do aparelho */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111214;
+  --card: #1b1d20;
+  --text: #eceef0;
+  --muted: #a9adb4;
+  --line: #33363b;
+  --field-line: #6f747d;
+  --accent: #8fb0ff;
+  --accent-text: #0b1020;
+  --danger: #ff9a9d;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #111214;
     --card: #1b1d20;
     --text: #eceef0;
     --muted: #a9adb4;
     --line: #33363b;
+    --field-line: #6f747d;
     --accent: #8fb0ff;
     --accent-text: #0b1020;
     --danger: #ff9a9d;
@@ -82,7 +106,7 @@ select,
 textarea {
   width: 100%;
   padding: 0 0.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   background: var(--bg);
   color: var(--text);
 }
@@ -167,4 +191,12 @@ label.check input {
 textarea {
   padding-block: 0.5rem;
   resize: vertical;
+}
+
+/* o leitor de código precisa de fundo claro em qualquer tema */
+img.qr {
+  background: #ffffff;
+  padding: 0.5rem;
+  max-width: 100%;
+  height: auto;
 }
