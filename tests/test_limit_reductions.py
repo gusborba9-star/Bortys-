@@ -18,9 +18,10 @@ def schedule(db, t, units, members=60, entities=3):
 
 
 def due(db, change):
-    db.admin("alter table public.limit_changes disable trigger a_history")
+    # por classe e não por nome: o preparo não pode reprovar só porque um gatilho saiu
+    db.admin("alter table public.limit_changes disable trigger user")
     db.admin("update public.limit_changes set effective_at = now() - interval '1 second' where id = %s", [change])
-    db.admin("alter table public.limit_changes enable trigger a_history")
+    db.admin("alter table public.limit_changes enable trigger user")
 
 
 def counts(db, t):
@@ -90,6 +91,24 @@ def test_scheduled_reduction_never_removes_anything(db, a):
 @pytest.mark.parametrize("new", [(11, 60, 3), (10, 61, 3), (9, 60, 4), (10, 60, 3), (None, 60, 3)])
 def test_a_reduction_lowers_something_and_raises_nothing(db, a, new):
     db.fails("22023", PLATFORM, SCHEDULE, [a["tenant"], *new, "inválida"], aal="aal2")
+
+
+def test_reduction_history_cannot_be_rewritten(db, a):
+    t = a["tenant"]
+    row = "select to_jsonb(c) from public.limit_changes c where id = %s"
+    change = schedule(db, t, 5)
+    pending = db.admin(row, [change])
+    # pendente: só a resolução pode ser gravada
+    db.admin_fails("42501", "update public.limit_changes set max_units = 1 where id = %s", [change])
+    db.admin_fails("42501", "delete from public.limit_changes where id = %s", [change])
+    assert db.admin(row, [change]) == pending
+    db.platform(CANCEL, [change, "cliente desistiu"])
+    resolved = db.admin(row, [change])
+    db.admin_fails("42501", "update public.limit_changes set resolution = 'outra' where id = %s", [change])
+    db.admin_fails("42501", """update public.limit_changes set status = 'pending', resolved_by = null,
+        resolved_at = null, resolution = null where id = %s""", [change])
+    db.admin_fails("42501", "delete from public.limit_changes where id = %s", [change])
+    assert db.admin(row, [change]) == resolved
 
 
 def test_schedule_validation_and_single_pending(db, a):

@@ -66,6 +66,19 @@ def cnpj(root, branch="0001"):
     return number
 
 
+def pytest_collection_modifyitems(config, items):
+    """`BORTYS_SHARD=2/4` roda só uma parte da suíte; juntas, as partes cobrem todos os testes."""
+    shard = os.environ.get("BORTYS_SHARD")
+    if not shard:
+        return
+    part, parts = map(int, shard.split("/"))
+    if not 1 <= part <= parts:
+        raise pytest.UsageError("BORTYS_SHARD inválido")
+    keep = items[part - 1::parts]
+    config.hook.pytest_deselected(items=[i for i in items if i not in set(keep)])
+    items[:] = keep
+
+
 class Db:
     def __init__(self, name):
         self.name = name

@@ -1,0 +1,16 @@
+# Versões fixas: o mesmo conjunto aqui e na automação. Inclui dependências indiretas.
+pytest==9.1.1
+psycopg==3.3.9
+psycopg-binary==3.3.9
+jsonschema==4.26.0
+rfc3339-validator==0.1.4  # sem ele o jsonschema aceita calado qualquer "date-time"
+six==1.17.0
+attrs==26.1.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+rpds-py==2026.6.3
+typing_extensions==4.16.0
+iniconfig==2.3.0
+packaging==26.3
+pluggy==1.6.0
+Pygments==2.21.0
