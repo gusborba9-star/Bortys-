@@ -3,11 +3,13 @@
 
 Uso:
   schema_check.py compat ANTIGO.json NOVO.json
+  schema_check.py gate BASE        compara o registro deste diretório com o do commit BASE
   schema_check.py extension REGISTRO.json ENTIDADE CAMPO
   schema_check.py impact REGISTRO.json ENTIDADE[.CAMPO]
 """
 import json
 import re
+import subprocess
 import sys
 
 # Nomes que significam a mesma coisa: um campo de extensão não pode recriar o dado.
@@ -22,18 +24,30 @@ SYNONYMS = [
 ]
 STRICTNESS = ["public", "internal", "confidential", "personal", "sensitive"]
 CONSUMER_KINDS = {"screen", "report", "workflow", "integration", "automation"}
+REGISTRY = "contracts/schema-registry.json"
 
 
 def _norm(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
+def _planned(plan, previous):
+    """Plano completo e escrito para esta mudança: o de uma mudança anterior não vale de novo."""
+    return bool(plan and plan.get("up") and plan.get("rollback") and plan != previous)
+
+
 def compat(old, new):
-    """Retorna (mudanças incompatíveis, mudanças compatíveis, erros de versão)."""
+    """Retorna (mudanças incompatíveis, mudanças compatíveis, erros que reprovam)."""
     breaking, safe, errors = [], [], []
+    removed_with_plan = set()
     for name, entity in old["entities"].items():
         if name not in new["entities"]:
             breaking.append(f"entidade removida: {name}")
+            # a entidade some do registro, então o plano dela fica em `removals`
+            if _planned(new.get("removals", {}).get(name), old.get("removals", {}).get(name)):
+                removed_with_plan.add(name)
+            else:
+                errors.append(f"{name}: removida sem plano de migração e rollback em `removals`")
             continue
         nxt = new["entities"][name]
         changes_b, changes_s = [], []
@@ -61,20 +75,26 @@ def compat(old, new):
             target.append(f"campo novo: {name}.{field}")
         if (changes_b or changes_s) and nxt["version"] <= entity["version"]:
             errors.append(f"{name}: mudou sem subir a versão")
-        if changes_b:
-            plan = nxt.get("migration") or {}
-            if not (plan.get("up") and plan.get("rollback")):
-                errors.append(f"{name}: mudança incompatível sem plano de migração e rollback")
+        elif nxt["version"] < entity["version"]:
+            errors.append(f"{name}: a versão voltou atrás")
+        if changes_b and not _planned(nxt.get("migration"), entity.get("migration")):
+            errors.append(f"{name}: mudança incompatível sem plano de migração e rollback")
         breaking += changes_b
         safe += changes_s
     safe += [f"entidade nova: {n}" for n in new["entities"].keys() - old["entities"].keys()]
     old_rel = {r["name"]: r for r in old["relations"]}
     new_rel = {r["name"]: r for r in new["relations"]}
     for name, rel in old_rel.items():
-        if name not in new_rel:
-            breaking.append(f"relação removida: {name}")
-        elif new_rel[name] != rel:
-            breaking.append(f"relação alterada: {name}")
+        if new_rel.get(name) == rel:
+            continue
+        breaking.append(f"relação {'alterada' if name in new_rel else 'removida'}: {name}")
+        source = rel["from"]
+        before, after = old["entities"].get(source), new["entities"].get(source)
+        if source in removed_with_plan:
+            continue
+        if not (before and after and after["version"] > before["version"]
+                and _planned(after.get("migration"), before.get("migration"))):
+            errors.append(f"{name}: relação mudou sem nova versão e plano em {source}")
     safe += [f"relação nova: {n}" for n in new_rel.keys() - old_rel.keys()]
     return breaking, safe, errors
 
@@ -113,14 +133,36 @@ def impact(registry, target):
     return sorted(set(hits))
 
 
+def _git(*args):
+    return subprocess.run(["git", *args], capture_output=True, check=True, encoding="utf-8").stdout
+
+
+def registry_at(base):
+    """O registro como estava em BASE; None se ainda não existia. Commit desconhecido é erro."""
+    _git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")
+    if not _git("ls-tree", "--name-only", base, "--", REGISTRY).strip():
+        return None
+    return json.loads(_git("show", f"{base}:{REGISTRY}"))
+
+
+def report(old, new):
+    breaking, safe, errors = compat(old, new)
+    for title, items in (("INCOMPATÍVEL", breaking), ("compatível", safe), ("ERRO", errors)):
+        for item in items:
+            print(f"{title}: {item}")
+    return 1 if errors else 0
+
+
 def main(argv):
     load = lambda p: json.load(open(p, encoding="utf-8"))
+    if len(argv) == 2 and argv[0] == "gate":
+        old = registry_at(argv[1])
+        if old is None:
+            print("registro novo: nada a comparar")
+            return 0
+        return report(old, load(REGISTRY))
     if len(argv) == 3 and argv[0] == "compat":
-        breaking, safe, errors = compat(load(argv[1]), load(argv[2]))
-        for title, items in (("INCOMPATÍVEL", breaking), ("compatível", safe), ("ERRO", errors)):
-            for item in items:
-                print(f"{title}: {item}")
-        return 1 if errors else 0
+        return report(load(argv[1]), load(argv[2]))
     if len(argv) == 4 and argv[0] == "extension":
         reasons = extension(load(argv[1]), argv[2], argv[3])
         print("\n".join(reasons) or "permitido")

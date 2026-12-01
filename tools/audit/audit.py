@@ -29,7 +29,7 @@ COPIED = ("db", "tests", "tools", "contracts")
 DETECTORS = HERE / "detectors.json"
 # mudança aqui altera o resultado de qualquer proteção: confere todas
 GLOBAL_FILES = ("tests/conftest.py", "tests/remote.py", "tests/pytest.ini", "tools/test_db.sh",
-                "tools/schema_check.py", "tools/audit/audit.py", "tools/requirements-test.txt",
+                "tools/schema_check.py", "tools/secret_scan.py", "tools/audit/audit.py", "tools/requirements-test.txt",
                 ".github/workflows/auditoria.yml")
 
 
