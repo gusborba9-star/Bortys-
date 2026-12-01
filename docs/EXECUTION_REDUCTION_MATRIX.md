@@ -146,10 +146,10 @@ O cliente pode iniciar como sistema principal sem integrar nada. Integração n�
 | Testes de isolamento, autorização, concorrência e idempotência | Preservar | São gates obrigatórios em cada fatia funcional |
 | Capacidades compartilhadas com Tysvora | Preservar no nível de especificação | Reusar contratos e padrões, sem compartilhar banco, deploy, dados ou serviço entre produtos |
 | ADRs de organização, limites e ciclo de vida | Preservar | Não alterar invariantes comerciais/administrativas sem novo ADR |
-| PR #1, PR #2 e PR #4 | Aguardam autorização explícita de merge | Integração na ordem #1 → #2 → #4. Após a #1, retarget #2 e #4 para `main` e reexecutar CI; as três branches estão sem conflito entre si e com a `main`. |
-| 590 testes PostgreSQL 17 e 290 sabotagens | Evidência da versão de referência na CI `auditoria` (run 46539547793) | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes; a integração das PRs deve preservar a evidência e reexecutar a suíte de CI |
+| PR #1, PR #2 e PR #4 | Integradas à `main` | Integração feita na ordem #1 → #2 → #4, com CI. Novas mudanças entram por PR com CI. |
+| 596 testes PostgreSQL 17 e 290 sabotagens | Evidência da versão de referência na CI `auditoria` (run 46541133521) | Distinguir versão, ambiente e escopo; não declarar aplicação pronta; repetir validação após mudanças relevantes; a CI roda em cada PR e na entrada da `main` |
 
-**Atenção:** não existe aplicação executável nem operação em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A evidência atual combinada é 590/590 testes em PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46539547793); a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão integral dos fluxos de referência foi concluída e registrada em `docs/onda-1/10-roteiro-de-revisao.md`. O financeiro não está homologado para operações reais.
+**Atenção:** não existe aplicação executável nem operação em produção. O modelo SQL e seus testes são uma base de referência testada, não um produto funcional. A evidência atual combinada é 596/596 testes em PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46541133521); a validação Supabase de 404 testes refere-se a uma versão anterior. A revisão integral dos fluxos de referência foi concluída e registrada em `docs/onda-1/10-roteiro-de-revisao.md`. O financeiro não está homologado para operações reais.
 
 ## 8. Fronteiras de domínio e decisões de implementação
 

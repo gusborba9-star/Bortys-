@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 590/590 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46539547793). PRs #1, #2 e #4 seguem abertas, sem merge; Onda 2 ainda não iniciada; nada está em produção.
+**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em abertura, sem aplicação executável; nada está em produção.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 
@@ -28,7 +28,7 @@ A plataforma pode ter módulos concluídos e homologados ainda desativados para 
 
 | Onda | Concluídos | Situação |
 |---|---:|---|
-| 1 — Definições | 29 de 33 marcações originais | Os 4 itens originalmente ligados à descoberta comercial foram reclassificados: ICP/comprador e preço vão aos gates pré-piloto; jornadas específicas serão verificadas por telemetria e homologação/pilotos. Não bloqueiam a Onda 2. As três decisões ADR-0009 estão implementadas e validadas no modelo de referência; merges das PRs ainda pendentes. |
+| 1 — Definições | 29 de 33 marcações originais | Os 4 itens originalmente ligados à descoberta comercial foram reclassificados: ICP/comprador e preço vão aos gates pré-piloto; jornadas específicas serão verificadas por telemetria e homologação/pilotos. Não bloqueiam a Onda 2. As três decisões ADR-0009 estão implementadas e validadas no modelo de referência; PRs #1, #2 e #4 integradas à `main`. |
 | 2 — Fundação | 5 de 190 marcados no plano de referência | contratos/decisões preliminares; não representam aplicação, deploy ou fundação executável |
 | 3 — Núcleo operacional | 4 de 124 marcados no plano de referência | modelo/contratos iniciais; não representam fluxos de aplicação executáveis |
 | 5 — Expansão e capacidades de produto | 0 de 314 | construir antes dos pilotos; paralelizar por dependência |
@@ -42,8 +42,8 @@ Os números representam marcações documentais e de modelo de referência no Ro
 Fechar decisões, contratos e modelo de referência que condicionam a fundação. A auditoria competitiva sustenta a validação da categoria e orienta a cobertura de capacidades; a Onda 1 não depende de entrevistas comerciais.
 
 - Concluídos no plano original: 29 de 33 marcações; os quatro itens comerciais/de descoberta foram transferidos para gates posteriores, não apagados.
-- Decisões de borda do ADR-0009: política aprovada e implementada no SQL/contratos; 590/590 testes PostgreSQL 17 e 290/290 sabotagens aprovados na CI `auditoria` (run 46539547793).
-- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; as três decisões ADR-0009 implementadas no SQL/contratos e cobertas por testes de regressão e sabotagem; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas. A Onda 2 pode começar após a integração das PRs #1, #2 e #4; não há necessidade de entrevistas comerciais para desbloquear a construção.
+- Decisões de borda do ADR-0009: política aprovada e implementada no SQL/contratos; 596/596 testes PostgreSQL 17 e 290/290 sabotagens aprovados na CI `auditoria` (run 46541133521).
+- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; as três decisões ADR-0009 implementadas no SQL/contratos e cobertas por testes de regressão e sabotagem; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas. Com as PRs #1, #2 e #4 integradas, a Onda 2 pode começar; não há necessidade de entrevistas comerciais para desbloquear a construção.
 
 ## Onda 2 — Fundação (190 itens)
 

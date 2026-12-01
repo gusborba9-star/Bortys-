@@ -55,9 +55,9 @@ Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um ban
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46539547793](https://github.com/gusborba9-star/Bortys-/actions/runs/46539547793), commit de código `7024da0`) executou **590/590 testes em PostgreSQL 17**, em dois shards (295 + 295), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
+A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46541133521](https://github.com/gusborba9-star/Bortys-/actions/runs/46541133521), commit de código `adbed03`) executou **596/596 testes em PostgreSQL 17**, em dois shards (298 + 298), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
 
-A auditoria automatizada da PR #2 contém **290 sabotagens efetivas**. No run 46539547793, os quatro shards detectaram 73 + 73 + 72 + 72 sabotagens, totalizando **290/290**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
+A auditoria automatizada da PR #2 contém **290 sabotagens efetivas**. No run 46541133521, os quatro shards detectaram 73 + 73 + 72 + 72 sabotagens, totalizando **290/290**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
 
 ## Falhas encontradas no próprio modelo e corrigidas
 
@@ -95,7 +95,7 @@ A auditoria automatizada da PR #2 contém **290 sabotagens efetivas**. No run 46
 Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
 
 ## Limites conhecidos
-- A versão atual foi validada em CI com PostgreSQL 17 (590/590 testes e 290/290 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
+- A versão atual foi validada em CI com PostgreSQL 17 (596/596 testes e 290/290 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
 - Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
@@ -114,7 +114,7 @@ Na branch de consolidação, o repositório contém:
 
 Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
 
-A validação final da referência foi executada na CI com PostgreSQL 17: 590/590 testes aprovados e 290/290 sabotagens detectadas (run 46539547793). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI está registrada na PR #2, dependente da PR #1; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
+A validação final da referência foi executada na CI com PostgreSQL 17: 596/596 testes aprovados e 290/290 sabotagens detectadas (run 46541133521). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI foi integrada à `main` pela PR #2; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
 
 
 ## Status de fechamento da Onda 1 — 2026-11-30
@@ -122,13 +122,12 @@ A validação final da referência foi executada na CI com PostgreSQL 17: 590/59
 ### Concluído e validado
 - Três decisões do ADR-0009 aprovadas e implementadas no SQL de referência e nos contratos.
 - Testes de regressão para CNPJ compartilhado, consumo da liberação e bloqueio pós-encerramento.
-- CI PostgreSQL 17: **590/590 testes aprovados**.
+- CI PostgreSQL 17: **596/596 testes aprovados**.
 - Auditoria adversarial: **290/290 sabotagens detectadas**; quatro shards (73, 73, 72 e 72) e agregador aprovado.
-- PR #4 sincronizada com a ponta da PR #1; branch reportada como mergeável.
+- PRs #1 (modelo e testes), #2 (CI e auditoria) e #4 (documentação consolidada) integradas à `main`, nesta ordem, com autorização do responsável.
 
-### Pendente para concluir a integração da Onda 1
-- Merge explícito das PRs #1 (modelo e testes), #2 (CI/auditoria) e #4 (documentação consolidada). As três permanecem abertas; nenhuma foi mesclada nesta atualização.
-- Revalidar a CI após a integração das PRs, preservando a evidência da versão final.
+### Registro da integração
+- A correção final (bloqueio sobre unidade já encerrada) passou por testes, corridas e sabotagens, sem revisor separado; a revisão independente de segurança segue exigida antes de dados reais.
 
 ### Alocado às etapas seguintes — não é falha da referência
 - **Onda 2:** migrations versionadas, aplicação, autenticação real, APIs, Control Center, runtime inicial, integração com o Supabase atual e homologação dos fluxos com dados sintéticos.

@@ -34,7 +34,7 @@ The approved product scope is the complete scope described by docs/BLUEPRINT.md 
 
 Execution rules: [Execution Governance](docs/EXECUTION_GOVERNANCE.md). Commercial pricing and package details are maintained in the private document `bortys-valores-comerciais-privado.md`, intentionally kept outside GitHub. Blueprint sections 11, 25, 29 and 44 describe monetization architecture, entitlements and usage mechanics; they do not replace the private commercial source. Do not copy prices or commercial limits into this repository.
 
-The PostgreSQL 17 CI and full adversarial audit run in PR #2. The current correction adds regression tests for release consumption, shared CNPJ ownership and blocking already-closed units; report exact passing counts only after the active run completes.
+The PostgreSQL 17 suite and the adversarial audit run on every pull request and on `main` (see `tools/audit/README.md`). Current counts and run evidence are in [the Wave 1 index](docs/onda-1/README.md).
 
 ## Working principles
 
