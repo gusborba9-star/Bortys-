@@ -542,3 +542,8 @@ m('convite: identificador ausente aceito', I, "  if p_user is null then raise ex
 m('convite: vínculo ativo sem pessoa', I, "  check (user_id is not null or status in ('invited', 'revoked'));", "  check (true);")
 m('convite: revogação não deixa marca', I, "  if new.status = 'revoked' then new.revoked_at := clock_timestamp(); end if;\n", "")
 m('convite: link anterior à revogação vale', I, "    and not exists (select 1 from public.memberships p\n                    where p.tenant_id = i.tenant_id and p.user_id = app.uid() and p.revoked_at >= i.created_at)\n", "")
+
+P = "supabase/migrations/20261201000005_platform_role.sql"
+m('papel de plataforma: conta o de outra pessoa', P, "where s.user_id = app.uid() and s.active", "where s.active order by s.user_id")
+m('papel de plataforma: inativo vale', P, "where s.user_id = app.uid() and s.active", "where s.user_id = app.uid()")
+m('papel de plataforma: aberto a quem não entrou', P, "revoke all on function public.my_platform_role() from public, anon;", "grant execute on function public.my_platform_role() to anon;")

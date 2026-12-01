@@ -6,10 +6,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 import pytest
 
 from conftest import running_app
+from stub import totp
 
 COOKIE = "__Host-bortys-auth"
 REFUSED = "E-mail ou senha inválidos."
@@ -497,17 +499,6 @@ def test_unavailable_auth_server_closes_the_door(world, browser, stub_only):
 
 # ───────── só contra o Supabase de verdade ─────────
 
-def totp(secret, moment=None):
-    import hashlib
-    import hmac
-    import struct
-    key = base64.b32decode(secret + "=" * (-len(secret) % 8))
-    counter = struct.pack(">Q", int((moment or time.time()) // 30))
-    digest = hmac.new(key, counter, hashlib.sha1).digest()
-    offset = digest[-1] & 15
-    return f"{(struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7fffffff) % 1_000_000:06d}"
-
-
 def test_second_factor_reaches_the_database(real_only, world):
     backend = real_only
     token = access_token(backend, world, "plataforma")
@@ -525,6 +516,30 @@ def test_second_factor_reaches_the_database(real_only, world):
     assert claims_of(upgraded["access_token"])["aal"] == "aal2"
     status, body = backend.api(rpc, {}, token=upgraded["access_token"])
     assert status == 200, body
+
+
+def test_password_alone_cannot_replace_or_remove_the_second_factor(real_only, world):
+    """Quem só tem a senha de quem já ativou o segundo fator não troca nem retira o fator."""
+    backend = real_only
+    email = f"fator-{uuid.uuid4().hex[:10]}@exemplo.test"
+    backend.create_user(email)
+    world["people"][email] = email
+    token = access_token(backend, world, email)
+    _, factor = backend.api("/auth/v1/factors", {"factor_type": "totp", "friendly_name": "primeiro"}, token=token)
+    _, challenge = backend.api(f"/auth/v1/factors/{factor['id']}/challenge", {}, token=token)
+    status, upgraded = backend.api(f"/auth/v1/factors/{factor['id']}/verify",
+                                   {"challenge_id": challenge["id"], "code": totp(factor["totp"]["secret"])},
+                                   token=token)
+    assert status == 200, upgraded
+    thief = access_token(backend, world, email)
+    assert claims_of(thief)["aal"] == "aal1"
+    status, body = backend.api("/auth/v1/factors", {"factor_type": "totp", "friendly_name": "do-intruso"},
+                               token=thief)
+    assert status in (400, 401, 403, 422), (status, body)
+    status, body = backend.api(f"/auth/v1/factors/{factor['id']}", token=thief, method="DELETE")
+    assert status in (400, 401, 403, 422), (status, body)
+    _, user = backend.api("/auth/v1/user", token=thief)
+    assert [(f["id"], f["status"]) for f in user["factors"]] == [(factor["id"], "verified")]
 
 
 def test_public_sign_up_and_anonymous_sign_in_are_off(real_only):

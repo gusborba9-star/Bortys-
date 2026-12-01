@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-01
 - **Pronto quando:** o fluxo ponta a ponta passa com dois tenants.
-- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; tela de papéis testada localmente. Falta o segundo fator da plataforma. As telas ainda não entraram na `main` (abaixo).
+- **Situação:** convite no banco e no app testados, com o fluxo ponta a ponta em duas empresas; telas de papéis e do segundo fator testadas localmente. Nada disso depois do convite no banco entrou na `main` (abaixo), e o segundo fator ainda não foi conferido contra o servidor de autenticação real.
 
 ## Partes, na ordem
 
@@ -11,7 +11,7 @@
 | 5a-banco | convite por e-mail com link de uso único | testado e conferido no banco do projeto |
 | 5a-app | tela de acessos por empresa (convidar, listar, suspender, reativar, revogar) e tela de aceite | testado (abaixo) |
 | 5c | tela de papéis (criar, editar e atribuir). Incluída porque conta nova só tem o papel de proprietário: sem ela, não há outro papel para convidar (Blueprint §21) | testado localmente |
-| 5b | segundo fator para a equipe da plataforma | pendente |
+| 5b | segundo fator para a equipe da plataforma | testado localmente; falta o Supabase real |
 
 ## Como o convite funciona
 
@@ -26,6 +26,7 @@
 |---|---|---|
 | `/empresas/<conta>/acessos` | quem administra acessos | convida, mostra o link uma única vez, lista, suspende, reativa, cancela e revoga (revogar pede um segundo toque). Ninguém muda o próprio acesso por ali |
 | `/empresas/<conta>/acessos/papeis` | quem administra acessos | cria papel com nome e permissões e edita os que não são o de proprietário. Em `/acessos`, dá e retira papel de quem já tem acesso, na conta toda ou numa unidade |
+| `/seguranca` | equipe da Bortys; para o resto não existe | ativa o aplicativo autenticador e confirma o código da sessão |
 | `/convite` | aberta para leitura | recebe o código, pede o login com o e-mail convidado, mostra empresa e papel e aceita |
 
 O código vai no link depois do `#`, parte que o navegador não envia a servidor nenhum: não aparece em endereço registrado. A tela o tira da barra, guarda só naquela aba para sobreviver ao login e apaga depois do aceite. Sem JavaScript, a pessoa cola o link.
@@ -41,6 +42,24 @@ Quem decide o que cada um pode conceder é o banco (`save_role`, `assign_role`, 
 - as permissões são lidas em partes até o fim: salvar com a lista cortada apagaria o que ficou de fora;
 - convite pendente não troca de papel pela tela: cancela-se e convida-se de novo;
 - apagar papel ainda não existe; um papel sem uso pode ficar sem permissão alguma.
+
+## Segundo fator da plataforma
+
+As operações da plataforma já exigiam segundo fator no banco (`app.require_platform`). Agora há tela para ativá-lo e confirmá-lo. A migração `20261201000005` acrescenta só `my_platform_role()`, que conta à pessoa o papel dela mesma.
+
+| Tentativa | Resultado |
+|---|---|
+| Quem não é da equipe, ou está inativo, abrir a tela ou repetir os envios | não existe; nenhum fator criado |
+| Só com a senha, acrescentar ou trocar o fator de quem já tem | a tela não oferece e recusa o envio repetido; a recusa do servidor de autenticação está num teste que só roda contra o Supabase real |
+| Enviar o código por outro endereço, fora do alcance do limite por caminho | não conta |
+| Cadastro largado no meio | a chave anterior é apagada ao gerar outra |
+| Chave secreta | aparece uma vez, nunca no endereço |
+
+Limites:
+- **Quem tiver a senha de alguém da equipe que ainda não ativou o fator pode ativar o seu.** Ao dar o papel, a pessoa ativa na hora. O papel continua sendo concedido pelo responsável direto no banco.
+- Aparelho perdido: o fator é removido no painel do Supabase.
+- Proprietários e gestores de empresas também são perfis privilegiados (Blueprint §9) e **ainda não têm segundo fator**; falta decidir a exigência no banco para esses papéis.
+- O limite de tentativas de código é o do Supabase, por endereço do servidor do app, compartilhado.
 
 ## Falha encontrada e corrigida: senha testada por outro endereço
 
@@ -89,6 +108,7 @@ Pelas telas:
 
 - Banco (PR #17): 823 testes locais; CI aprovada no PostgreSQL 17, com a auditoria completa das proteções; [conferência no banco do projeto](../onda-1/09-validacao-supabase.md).
 - App, local: 75 testes unitários; navegador contra o app compilado, 78 aprovados e 3 pulados (só valem no Supabase real); 44 de 44 proteções retiradas detectadas.
-- Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 13 proteções retiradas (11 novas e 2 que tocam o mesmo código), todas detectadas.
+- Papéis, local: 97 testes unitários; navegador, 95 aprovados e 3 pulados; 55 de 55 proteções do app retiradas e detectadas.
+- Segundo fator, local: banco, 828 testes (PostgreSQL 16) e 3 de 3 proteções novas detectadas; 110 testes unitários; navegador, 108 aprovados e 4 pulados; 9 de 9 proteções novas detectadas. O servidor de autenticação é o substituto local.
 - CI das telas de convite (PR #18): verificação, navegador com sabotagens, Supabase descartável real, suíte no PostgreSQL 17 e auditoria aprovados. **Gitleaks reprovado**: alarme falso num código de convite sintético de um teste. A exceção não foi criada, porque silenciar uma verificação de segurança é decisão do responsável; sem merge até lá.
-- CI da tela de papéis: ainda não rodou (depende do mesmo desbloqueio).
+- CI das telas de papéis e do segundo fator: ainda não rodou (depende do mesmo desbloqueio). A migração `20261201000005` **não** foi aplicada no banco do projeto.

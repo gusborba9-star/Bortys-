@@ -15,7 +15,7 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 | 2 | Primeira aplicação no Supabase | estrutura igual à local; ataques em transação desfeita; avisos de segurança e desempenho conferidos; schema `app` fora da API; login anônimo desligado | concluída em 2026-12-01 ([registro](../onda-1/09-validacao-supabase.md)) |
 | 3 | Aplicação Next.js: login real, sessão no servidor, cabeçalhos de segurança | `request.jwt.claims` e `aal` conferidos; testes; varredura de dependências e de segredos na CI | concluída em 2026-12-01 ([definição, provas e limites](01-aplicacao.md)) |
 | 4 | Hospedagem: Vercel ligada ao GitHub, prévias controladas, mesma região do banco | prévia acessível só a quem deve; produção apenas ao fim da etapa; plano comercial aprovado pelo responsável | concluída em 2026-12-01: prévia conferida e fechada a quem não entra na Vercel; firewall passou a condição para acesso externo ([registro](02-hospedagem.md)) |
-| 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | em andamento: convite no banco na `main`; telas de acesso e de papéis testadas, aguardando merge; falta o segundo fator ([situação](03-acessos.md)) |
+| 5 | Convite, aceite e revogação; segundo fator para a plataforma | fluxo ponta a ponta com dois tenants | em andamento: convite no banco na `main`; telas de acesso, de papéis e do segundo fator testadas localmente, aguardando merge; o segundo fator falta no Supabase real ([situação](03-acessos.md)) |
 | 6 | Painel administrativo e ativação de módulos | módulo de exemplo ativa e desativa sem vazamento nem perda | pendente |
 | 7 | Worker da outbox, observabilidade, temas e idiomas | falha e repetição testadas | pendente |
 | 8 | Cópia de segurança e restauração; fechamento da onda | restauração ensaiada; Roadmap atualizado | pendente (exige plano com cópia) |
@@ -26,6 +26,7 @@ Nada disto trava a construção; tudo trava o primeiro usuário externo.
 - Limite de tentativas por visitante, com chave secreta configurada pelo responsável ([etapa 3](01-aplicacao.md)).
 - Cadastro público desligado no Supabase, confirmado.
 - Provedor de e-mail decidido (convite e recuperação de acesso).
+- Segundo fator ativado por toda a equipe da Bortys e decidido para proprietários e gestores de empresa.
 - Revisão independente de segurança, LGPD e plano com cópia de segurança.
 
 ## Riscos acompanhados
