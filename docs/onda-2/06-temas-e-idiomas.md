@@ -3,6 +3,7 @@
 - **Data:** 2026-12-01
 - **Pronto quando:** cada pessoa escolhe idioma e tema, a escolha vale em todas as telas e em todos os aparelhos dela, e nenhuma tela mostra texto sem tradução ou ilegível em um dos temas.
 - **Autoridade:** Blueprint §43.5 (idiomas) e §43.6 (temas); §19 (marca própria, tratada à parte, ver "Fora desta etapa").
+- **Situação:** concluída em 2026-12-01: CI aprovada, merge (PR #23) e migração `20261201000008` conferida no banco do projeto. Nenhuma publicação com usuário real.
 - **Banco:** migração `20261201000008_user_preferences.sql`.
 
 ## Definição
@@ -71,4 +72,17 @@
 
 ## Provas
 
-Preenchido ao fechar a etapa.
+| Onde | Resultado |
+|---|---|
+| Banco, suíte local e CI | 51 testes de preferências e do nome do dono; 15 proteções retiradas, todas reprovam algum teste |
+| App, testes unitários | 210 (idiomas, cookie, contraste, tokens, detector de texto sem tradução com teste próprio) |
+| Navegador | 30 testes novos: padrão e aparelho, aplicação imediata com e sem JavaScript, outro aparelho, pessoa seguinte, cookie e formulário forjados, gravação recusada, leitura que falha, envio repetido, toda tela da empresa e da Bortys nos dois idiomas num celular de 320 px, telas sem sessão, convite em inglês, permissões e dono, nome do dono imitado |
+| Sabotagens do app | 119 no total, 27 novas ou corrigidas nesta parte; todas detectadas, localmente e na CI (agora em 4 partes, para caber no prazo) |
+| Banco do projeto, estrutura | idêntica à local nos 11 grupos conferidos |
+| Banco do projeto, ataques numa transação desfeita | 28 verificações, 0 falhas |
+| Banco do projeto, depois dos ataques | nada gravado: 0 empresas, equipe, papéis e escolhas; só os 11 eventos de auditoria da carga de referência |
+| Avisos do Supabase | segurança: só os intencionais; nenhuma função nova alcançável por anônimo. Desempenho: índices ainda sem uso |
+
+Falha encontrada e corrigida durante a etapa: um papel criado com o nome "Owner" se passaria pelo dono nas telas em inglês. Fechado na tela e no banco.
+
+Registro completo em [conferência do banco](../onda-1/09-validacao-supabase.md).

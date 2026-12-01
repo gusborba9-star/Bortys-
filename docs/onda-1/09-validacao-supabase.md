@@ -60,6 +60,33 @@ O bloco anterior de 191 ataques foi ampliado para 222 e aprovado na instalação
 | Avisos de segurança | nenhum erro; intencionais: RLS sem política em 9 tabelas internas e 61 funções privilegiadas para usuário autenticado |
 | Avisos de desempenho | só índices ainda sem uso |
 
+## Sétima migração: worker da outbox (2026-12-01)
+
+`20261201000007`, aplicada pela integração com o GitHub no merge do PR #22 (`03b9a11`).
+
+| Verificação | Resultado |
+|---|---|
+| Migrações registradas | sete |
+| Estrutura contra a instalação local | idêntica nos 11 grupos: 55 tabelas, 400 colunas, 275 restrições, 142 índices, 186 funções, 156 gatilhos, 66 políticas, concessões e dados de referência |
+| Agendador | extensão `pg_cron` 1.6.4; dois agendamentos ativos (worker da fila, a cada minuto; limpeza do histórico dos agendamentos), sem uso do esquema `cron` por `anon`, `authenticated`, `service_role` nem `bortys_worker`; execuções com sucesso, a pior em 53 ms; sinal de vida atualizado a cada rodada |
+| Ataques numa transação desfeita | 44 verificações, 0 falhas: identificador do pedido (válido, curto, com espaço, com marcação, longo demais); entrega com efeito, falha, repetição até a oitava tentativa, evento seguinte retido e liberado depois da correção; erro guardado sem a mensagem; fila e lista de eventos recusadas a anônimo, `service_role`, dono de empresa e equipe sem segundo fator; suporte e operador no que lhes cabe; worker, registro de consumidores, sinal de vida e agendador fechados a todo papel de cliente. Cinco comparações do roteiro dependem do `pg_cron` e só valem no banco do projeto: lá, todas deram o resultado esperado |
+| Nada gravado | 0 empresas, equipe, eventos e consumidores de conferência; só os 11 eventos de auditoria da carga de referência |
+| Avisos de segurança | nenhum erro; intencionais: RLS sem política em 11 tabelas internas e funções privilegiadas para usuário autenticado |
+| Avisos de desempenho | só índices ainda sem uso |
+
+## Oitava migração: idioma e tema (2026-12-01)
+
+`20261201000008`, aplicada pela integração com o GitHub no merge do PR #23 (`68aa23e`).
+
+| Verificação | Resultado |
+|---|---|
+| Migrações registradas | oito |
+| Estrutura contra a instalação local | idêntica nos 11 grupos: 56 tabelas, 404 colunas, 279 restrições, 143 índices, 188 funções, 156 gatilhos, 66 políticas, 85 concessões de função, concessões e dados de referência |
+| Ataques numa transação desfeita | 28 verificações, 0 falhas: anônimo, `service_role` e sessão sem identidade recusados; cada pessoa lê e grava só a própria escolha; equipe da Bortys e outra pessoa não a veem; idioma e tema desconhecidos, maiúsculas, texto de ataque e valor ausente recusados; tabela fechada ao cliente e ao servidor; gravação e alteração diretas recusadas; sete formas de imitar o nome do dono (caixa, espaço, acento, caractere invisível, letra de outra largura, acento separado, renomeação) recusadas; nome que só menciona o dono aceito; dono mantém o nome |
+| Nada gravado | 0 empresas, equipe, papéis, escolhas e eventos de conferência; só os 11 eventos de auditoria da carga de referência |
+| Avisos de segurança | nenhum erro; intencionais: RLS sem política em 12 tabelas internas e 65 funções privilegiadas para usuário autenticado, nenhuma para anônimo |
+| Avisos de desempenho | só índices ainda sem uso (43) |
+
 ## Validação anterior (2026-11-29)
 
 **Data:** 2026-11-29. **Ambiente:** projeto de teste separado (`bortys-teste`, região de São Paulo, PostgreSQL 17), sem usuários nem dados reais. Não é homologação de produção.

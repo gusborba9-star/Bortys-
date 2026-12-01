@@ -5,7 +5,7 @@
 
 > **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 596/596 testes PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46541133521); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
-> **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 6 concluídas, etapa 7 a seguir ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
+> **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 7 concluídas, a 8 (cópia de segurança e restauração) a seguir ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
 
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
 
@@ -71,20 +71,22 @@ Gate de saída:
 - CI bloqueia falhas críticas.
 
 ### Situação da fundação — testado e validado até 2026-12-01
-Referência: commit `48ad58a`, integrado à `main` em `db3aa7b`; CI [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46710578581) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46710578525) aprovadas. Uma entrega só é marcada quando estiver completa, integrada e homologada.
+Referência: commit `68aa23e` (merge do PR #23) na `main`; CI [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422690) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422682) aprovadas. Uma entrega só é marcada quando estiver completa, integrada e homologada.
 
 | Entrega | Testado e validado | Falta para marcar |
 |---|---|---|
-| Repositório, padrões e CI | PostgreSQL 17: 867 testes; 518 de 518 proteções retiradas detectadas; travas de segredos, contratos e migrações. App: lint, tipos, 143 testes, compilação, 391 assinaturas de pacotes, nenhuma vulnerabilidade conhecida, Gitleaks sem vazamento | `main` sem proteção de ramo: a CI não impede o merge |
-| Ambientes | local; CI com bancos descartáveis; banco definitivo provisório com 6 migrações ([conferência](onda-1/09-validacao-supabase.md)); prévia na Vercel, na região do banco, fechada a quem não entra na Vercel ([etapa 4](onda-2/02-hospedagem.md)) | staging e produção separados (ADR-0012); regra de firewall antes de acesso externo; entrada com usuário na prévia |
+| Repositório, padrões e CI | PostgreSQL 17: 994 testes; 563 de 563 proteções retiradas detectadas; travas de segredos, contratos e migrações. App: lint, tipos, 210 testes, compilação, assinaturas de pacotes, nenhuma vulnerabilidade conhecida, 119 de 119 sabotagens detectadas, Gitleaks sem vazamento | `main` sem proteção de ramo: a CI não impede o merge |
+| Ambientes | local; CI com bancos descartáveis; banco definitivo provisório com 8 migrações ([conferência](onda-1/09-validacao-supabase.md)); prévia na Vercel, na região do banco, fechada a quem não entra na Vercel ([etapa 4](onda-2/02-hospedagem.md)) | staging e produção separados (ADR-0012); regra de firewall antes de acesso externo; entrada com usuário na prévia |
 | Autenticação e sessão | login, saída e renovação, sessão no servidor, recusa uniforme, cabeçalhos de segurança, segundo fator da equipe. Navegador contra o app compilado, com substituto local do servidor de login: 133 aprovados e 4 pulados; contra Supabase descartável real: 129 aprovados e 8 pulados; 83 de 83 proteções retiradas detectadas ([etapa 3](onda-2/01-aplicacao.md), [etapa 5](onda-2/03-acessos.md)) | recuperação de acesso, segundo fator para quem administra empresa, limite de tentativas por visitante, prazo do token |
 | Organizações e unidades | modelo no banco com testes; app mostra empresas e unidades, só leitura | cadastro e administração na aplicação |
 | Vínculos, convites e RBAC | convite por e-mail com link de uso único no banco (PR #17: CI no PostgreSQL 17 com auditoria completa; [banco do projeto conferido](onda-1/09-validacao-supabase.md)); telas de convite, aceite, suspensão, revogação e papéis, com fluxo ponta a ponta em duas empresas, na `main` com CI aprovada ([etapa 5](onda-2/03-acessos.md)) | apagar papel; envio por e-mail; recuperação de acesso |
 | RLS e isolamento | testes negativos no modelo; no app, cada uma de duas empresas vê só a sua e a chave pública sozinha não lê nada; no banco do projeto, estrutura igual à local e 191 ataques numa transação desfeita, sem falha | o gate com os fluxos completos, convite e revogação incluídos |
 | Auditoria de ações críticas | trilha no modelo, com testes | gravação e consulta a partir dos fluxos da aplicação |
 | Entitlements e módulos | painel da empresa e painel da Bortys para liberar, ligar, suspender e encerrar módulo, com módulos de teste: sem vazamento entre empresas nem perda de histórico; [banco do projeto conferido](onda-1/09-validacao-supabase.md) ([etapa 6](onda-2/04-paineis.md)) | primeiro módulo de negócio; aprovação em dupla; provisionamento e limites pelo painel |
+| Eventos e observabilidade | worker da fila dentro do banco, rodando sozinho a cada minuto no banco do projeto; falha, nova tentativa até a oitava, retenção do que vem depois e reprocessamento testados; painel da fila para a equipe da Bortys; identificador do pedido do navegador ao banco e à auditoria; registro do servidor sem dado pessoal ([etapa 7](onda-2/05-eventos-e-observabilidade.md)) | prazo de retenção; aviso fora do painel; primeiro consumidor de negócio |
+| Temas e idiomas | português e inglês, tema claro, escuro e automático, por pessoa, em todas as telas, com contraste e texto sem tradução conferidos por teste; banco do projeto conferido ([etapa 7](onda-2/06-temas-e-idiomas.md)) | marca própria por empresa e idioma padrão da empresa (dependem dos direitos comerciais) |
 
-Sem nada validado na aplicação: storage privado, configuração por empresa, logs e monitoramento, cópia e restauração, modelo de ameaças e revisão LGPD. A revisão independente de segurança continua pendente.
+Sem nada validado na aplicação: storage privado, configuração por empresa, alertas externos, cópia e restauração, modelo de ameaças e revisão LGPD. A revisão independente de segurança continua pendente.
 
 ## Fase 2 — MVP operacional
 **Prioridade:** P0  
