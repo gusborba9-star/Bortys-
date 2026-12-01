@@ -132,16 +132,22 @@ def free_port():
         return sock.getsockname()[1]
 
 
+class AppUrl(str):
+    """O endereço do app, com o arquivo para onde vai o que o servidor registra."""
+    log_path: str
+
+
 @contextlib.contextmanager
 def running_app(env):
     port = free_port()
     # a saída vai para um arquivo: num cano que ninguém lê, o servidor para quando ele enche
-    log = tempfile.TemporaryFile()
+    log = tempfile.NamedTemporaryFile()
     process = subprocess.Popen(
         ["node", "node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", str(port)], cwd=WEB,
         env={**os.environ, "NODE_ENV": "production", "NEXT_TELEMETRY_DISABLED": "1", **env},
         stdout=log, stderr=subprocess.STDOUT)
-    url = f"http://localhost:{port}"
+    url = AppUrl(f"http://localhost:{port}")
+    url.log_path = log.name
     try:
         for _ in range(150):
             try:

@@ -678,6 +678,7 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/modulos", "fields": [], "functions": ["tenant_module_status", "set_tenant_module"]},
     {"kind": "screen", "ref": "web:/plataforma", "fields": [], "functions": ["my_platform_role", "platform_tenants"]},
     {"kind": "screen", "ref": "web:/plataforma/modulos", "fields": [], "functions": ["my_platform_role", "platform_modules", "platform_set_module_lifecycle", "platform_set_module_rollout", "platform_suspend_module"]},
-    {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]}
+    {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},
+    {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]}
   ]
 }

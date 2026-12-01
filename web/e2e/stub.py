@@ -32,7 +32,7 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
              "platform_tenants", "platform_set_module_lifecycle", "platform_set_module_rollout",
              "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
-             "platform_set_tenant_module"}
+             "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 
@@ -274,7 +274,7 @@ class Stub:
         if offset:
             statement += sql.SQL(" offset {}").format(sql.Literal(int(offset)))
         try:
-            with self.client(claims) as conn:
+            with self.client(claims, request) as conn:
                 rows = self.rows(conn.execute(statement, params))
         except psycopg.Error as error:
             return self.reply(request, 403, {"code": error.sqlstate, "message": "refused"})
@@ -292,7 +292,7 @@ class Stub:
         arguments = sql.SQL(",").join(sql.SQL("{} => %s").format(sql.Identifier(name)) for name in body)
         statement = sql.SQL("select * from public.{}({})").format(sql.Identifier(function), arguments)
         try:
-            with self.client(claims) as conn:
+            with self.client(claims, request) as conn:
                 returns_set = conn.execute(
                     "select proretset from pg_proc where oid = %s::regproc", [f"public.{function}"]).fetchone()[0]
                 rows = self.rows(conn.execute(statement, list(body.values())))
@@ -305,11 +305,13 @@ class Stub:
         return self.reply(request, 204, None) if value in (None, "") else self.reply(request, 200, value)
 
     @contextlib.contextmanager
-    def client(self, claims):
+    def client(self, claims, request):
         """Uma transação com o papel de quem pede, como a API de dados faz."""
         with self.connect() as conn, conn.transaction():
             conn.execute("set local role " + ("authenticated" if claims else "anon"))
             conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps(claims or {})])
+            headers = {name.lower(): value for name, value in request.headers.items()}
+            conn.execute("select set_config('request.headers', %s, true)", [json.dumps(headers)])
             yield conn
 
     @staticmethod

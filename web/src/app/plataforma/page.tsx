@@ -34,6 +34,11 @@ export default async function PlatformPage({
           Catálogo de módulos
         </Link>
       </p>
+      <p className="card">
+        <Link href="/plataforma/fila" prefetch={false}>
+          Fila de eventos
+        </Link>
+      </p>
       <h2>Contas</h2>
       <form method="get" className="stack">
         <label>

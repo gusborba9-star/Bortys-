@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth/staff";
 import { moduleNoticeFor, readReason } from "@/lib/modules";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -17,6 +18,7 @@ export async function staffAct<T>(
   read: (form: FormData) => T | null,
   page: (request: T) => string,
   call: (supabase: Client, request: T, reason: string) => PromiseLike<{ error: { code?: string } | null }>,
+  noticeFor: (code: string | undefined) => string = moduleNoticeFor,
 ): Promise<never> {
   await requireStaff();
   if ((await headers()).has("x-action-forwarded")) redirect("/plataforma?aviso=falha");
@@ -26,5 +28,6 @@ export async function staffAct<T>(
   const reason = readReason(form);
   if (reason === null) redirect(`${back}motivo`);
   const { error } = await call(await createClient(), request, reason);
-  redirect(`${back}${error ? moduleNoticeFor(error.code) : "salvo"}`);
+  if (error) await reportFailure("platform_action", error);
+  redirect(`${back}${error ? noticeFor(error.code) : "salvo"}`);
 }

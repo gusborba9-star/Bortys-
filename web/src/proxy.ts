@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/auth/cookies";
 import { readSupabaseEnv } from "@/lib/env";
+import { CORRELATION_HEADER } from "@/lib/log";
 import { contentSecurityPolicy } from "@/lib/security/headers";
 
 /** Caminhos abertos a quem não entrou. Tudo o mais é fechado por padrão. */
@@ -15,11 +16,14 @@ export async function proxy(request: NextRequest) {
   const https =
     request.headers.get("x-forwarded-proto") === "https" || request.nextUrl.protocol === "https:";
   const csp = contentSecurityPolicy(nonce, { dev: process.env.NODE_ENV === "development", https });
+  // sorteado aqui, por cima do que o navegador tenha mandado
+  const requestId = crypto.randomUUID();
 
   const forwarded = () => {
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
     headers.set("content-security-policy", csp);
+    headers.set(CORRELATION_HEADER, requestId);
     return NextResponse.next({ request: { headers } });
   };
 

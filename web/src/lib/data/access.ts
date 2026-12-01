@@ -1,6 +1,7 @@
 import "server-only";
 
 import { requireUser } from "@/lib/auth/session";
+import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
 export type AccountAccess = {
@@ -23,14 +24,18 @@ export async function myAccounts(): Promise<AccountAccess[]> {
     .eq("user_id", user.id)
     .eq("status", "active")
     .limit(LIMIT);
-  if (memberships.error) throw new Error("Não foi possível ler os vínculos.");
+  if (memberships.error) {
+    throw await readFailed("memberships", memberships.error, "Não foi possível ler os vínculos.");
+  }
   const ids = (memberships.data as { tenant_id: string }[]).map((m) => m.tenant_id);
   if (ids.length === 0) return [];
   const [tenants, units] = await Promise.all([
     supabase.from("tenants").select("id,name,status").in("id", ids).order("name").limit(LIMIT),
     supabase.from("units").select("id,tenant_id,name,state").in("tenant_id", ids).order("name").limit(LIMIT),
   ]);
-  if (tenants.error || units.error) throw new Error("Não foi possível ler as contas.");
+  if (tenants.error || units.error) {
+    throw await readFailed("accounts", (tenants.error ?? units.error)!, "Não foi possível ler as contas.");
+  }
   const unitRows = units.data as { id: string; tenant_id: string; name: string; state: string }[];
   return (tenants.data as { id: string; name: string; status: string }[]).map((tenant) => ({
     ...tenant,

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { answerError, INVITE_REFUSED, tokenFrom } from "@/lib/invitations";
+import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { AnswerState } from "./state";
 
@@ -16,10 +17,15 @@ export async function answerInvitation(_previous: AnswerState, form: FormData): 
   const supabase = await createClient();
   if (form.get("intent") === "accept") {
     const { error } = await supabase.rpc("accept_invitation_link", { p_token: token });
-    return error ? { stage: "ask", error: answerError(error.code) } : { stage: "accepted", error: "" };
+    if (!error) return { stage: "accepted", error: "" };
+    await reportFailure("accept_invitation_link", error);
+    return { stage: "ask", error: answerError(error.code) };
   }
   const { data, error } = await supabase.rpc("invitation_preview", { p_token: token });
-  if (error) return { stage: "ask", error: answerError(error.code) };
+  if (error) {
+    await reportFailure("invitation_preview", error);
+    return { stage: "ask", error: answerError(error.code) };
+  }
   const rows = data as Preview;
   const first = rows[0];
   if (!first) return { stage: "ask", error: INVITE_REFUSED };
@@ -37,6 +43,6 @@ export async function answerInvitation(_previous: AnswerState, form: FormData): 
 export async function switchAccount() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut({ scope: "local" });
-  if (error) console.error("signOut", error.status);
+  if (error) await reportFailure("sign_out", error, "auth_error");
   redirect("/login?next=%2Fconvite");
 }
