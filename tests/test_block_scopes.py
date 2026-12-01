@@ -680,6 +680,17 @@ def test_shared_tax_root_needs_an_explicit_decision(db, a, b, scope):
     db.run(b["owner"], REOPEN, [b["tenant"], unit])
 
 
+def test_account_block_needs_a_decision_for_a_root_shared_through_another_entity(db, a, b):
+    # a raiz da unidade encerrada é só desta conta; a repetida está em outra empresa legal dela
+    t, other = a["tenant"], "77888999"
+    unit_of(db, a["owner"], t, other)
+    unit_of(db, b["owner"], b["tenant"], other, "0005")
+    db.fails("55000", PLATFORM, SCOPED, [t, a["unit2"], "account"], aal="aal2")
+    assert state(db, a["unit2"]) == "active" and blocks(db, t) == [] and flags(db, t) == {False}
+    force(db, a, "account", shared=False)
+    assert db.admin("select excluded_roots from public.operation_blocks") == [([other],)]
+
+
 def test_shared_root_spares_only_accounts_with_disjoint_known_owners(db, a, b):
     root, owner = a["tax_root"], a["owner"]
     b_entity, _ = unit_of(db, b["owner"], b["tenant"], root, "0005")
