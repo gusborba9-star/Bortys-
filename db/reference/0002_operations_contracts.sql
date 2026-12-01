@@ -431,7 +431,7 @@ declare
   v_unit uuid := nullif(to_jsonb(new) ->> 'unit_id', '')::uuid;
   v_ok boolean;
 begin
-  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon') then
+  if app.uid() is null and not app.is_db_admin() then
     raise exception 'authentication required' using errcode = '42501';
   end if;
   if tg_op = 'INSERT' then
@@ -472,7 +472,7 @@ language plpgsql stable set search_path = '' as
 $$
 begin
   if app.uid() is null then
-    if current_setting('role', true) in ('authenticated', 'anon') then
+    if not app.is_db_admin() then
       raise exception 'authentication required' using errcode = '42501';
     end if;
   elsif not app.has_perm(p_tenant, p_code, p_unit) then
@@ -1593,3 +1593,36 @@ grant execute on function public.unit_pendings(uuid, uuid), public.close_unit(uu
   public.post_closure_register_payment(uuid, uuid, uuid, text, text, text, text),
   public.post_closure_settle_payment(uuid, uuid, uuid, text, text, text),
   public.post_closure_link_payment(uuid, uuid, uuid, uuid, text, text) to authenticated;
+
+-- Cada chave estrangeira tem índice que começa pelas colunas dela: sem ele, apagar ou alterar a
+-- linha referenciada e cruzar as duas tabelas varre a tabela inteira.
+create index bookings_customer_asset_fk_idx on public.bookings (tenant_id, customer_id, asset_id);
+create index bookings_legal_entity_customer_fk_idx on public.bookings (tenant_id, legal_entity_id, customer_id);
+create index bookings_legal_entity_unit_fk_idx on public.bookings (tenant_id, legal_entity_id, unit_id);
+create index bookings_unit_resource_fk_idx on public.bookings (tenant_id, unit_id, resource_id);
+create index consent_records_legal_entity_customer_fk_idx on public.consent_records (tenant_id, legal_entity_id, customer_id);
+create index conversations_legal_entity_customer_fk_idx on public.conversations (tenant_id, legal_entity_id, customer_id);
+create index conversations_legal_entity_unit_fk_idx on public.conversations (tenant_id, legal_entity_id, unit_id);
+create index customer_assets_legal_entity_customer_fk_idx on public.customer_assets (tenant_id, legal_entity_id, customer_id);
+create index ledger_entries_legal_entity_unit_fk_idx on public.ledger_entries (tenant_id, legal_entity_id, unit_id);
+create index ledger_entries_unit_reverses_fk_idx on public.ledger_entries (tenant_id, unit_id, reverses_id);
+create index messages_unit_conversation_fk_idx on public.messages (tenant_id, unit_id, conversation_id);
+create index payment_references_legal_entity_unit_fk_idx on public.payment_references (tenant_id, legal_entity_id, unit_id);
+create index payment_references_unit_ledger_entry_fk_idx on public.payment_references (tenant_id, unit_id, ledger_entry_id);
+create index post_closure_operations_unit_fk_idx on public.post_closure_operations (tenant_id, unit_id);
+create index quote_cancellations_unit_quote_fk_idx on public.quote_cancellations (tenant_id, unit_id, quote_id);
+create index quote_lines_unit_quote_fk_idx on public.quote_lines (tenant_id, unit_id, quote_id);
+create index quote_lines_catalog_item_fk_idx on public.quote_lines (tenant_id, catalog_item_id);
+create index quotes_unit_customer_request_fk_idx on public.quotes (tenant_id, unit_id, customer_id, request_id);
+create index quotes_legal_entity_customer_fk_idx on public.quotes (tenant_id, legal_entity_id, customer_id);
+create index quotes_legal_entity_unit_fk_idx on public.quotes (tenant_id, legal_entity_id, unit_id);
+create index service_requests_customer_asset_fk_idx on public.service_requests (tenant_id, customer_id, asset_id);
+create index service_requests_legal_entity_customer_fk_idx on public.service_requests (tenant_id, legal_entity_id, customer_id);
+create index service_requests_legal_entity_unit_fk_idx on public.service_requests (tenant_id, legal_entity_id, unit_id);
+create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);
+create index stock_movements_unit_stock_item_fk_idx on public.stock_movements (tenant_id, unit_id, stock_item_id);
+create index work_orders_unit_customer_booking_fk_idx on public.work_orders (tenant_id, unit_id, customer_id, booking_id);
+create index work_orders_unit_customer_quote_fk_idx on public.work_orders (tenant_id, unit_id, customer_id, quote_id);
+create index work_orders_customer_asset_fk_idx on public.work_orders (tenant_id, customer_id, asset_id);
+create index work_orders_legal_entity_customer_fk_idx on public.work_orders (tenant_id, legal_entity_id, customer_id);
+create index work_orders_legal_entity_unit_fk_idx on public.work_orders (tenant_id, legal_entity_id, unit_id);

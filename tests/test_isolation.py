@@ -1,10 +1,12 @@
 """Isolamento entre empresas e superfície de privilégios."""
+import os
 import uuid
 
 import psycopg
 import pytest
 from psycopg.types.json import Jsonb
 
+import remote
 from conftest import insert
 
 BUSINESS = ["customers", "customer_assets", "catalog_items", "service_requests", "quotes", "quote_lines",
@@ -293,3 +295,69 @@ def test_membership_in_two_companies_keeps_contexts_apart(db, a, b):
     assert db.run(user, "select tenant_id::text from public.customers") == [(a["tenant"],)]
     db.fails("42501", user, "insert into public.customers (tenant_id, name) values (%s, 'x')", [b["tenant"]])
     insert(db, user, "customers", {"tenant_id": a["tenant"], "name": "ok"})
+
+
+@pytest.mark.parametrize("call", [
+    "select app.module_enabled(%(t)s, 'crm')",
+    "select app.require_write(%(t)s, 'quotes.write', %(u)s)",
+])
+def test_a_role_granted_later_does_not_skip_the_identity_checks(db, a, call):
+    """Papel que ganhe acesso no futuro é tratado como cliente: só a administração do banco é isenta."""
+    params = {"t": a["tenant"], "u": a["unit"]}
+    db.admin("create role bortys_futuro nologin")
+    try:
+        db.admin("grant usage on schema app to bortys_futuro")
+        # com todas as funções liberadas, só a checagem de identidade pode barrar
+        db.admin("grant execute on all functions in schema app to bortys_futuro")
+        if "module_enabled" in call:
+            assert db.one(None, call, params, role="bortys_futuro") is False
+        else:
+            assert "authentication required" in db.fails("42501", None, call, params, role="bortys_futuro")
+        db.admin(call, params)  # a administração do banco continua isenta
+    finally:
+        db.admin("drop owned by bortys_futuro")
+        db.admin("drop role bortys_futuro")
+
+
+@pytest.mark.skipif(remote.ENABLED, reason="abre conexão direta com um papel recém-criado")
+def test_a_direct_login_is_not_treated_as_database_administration(db, a):
+    """Sem `set role`, vale o papel da conexão: um login novo não herda a isenção."""
+    db.admin("create role bortys_futuro login")
+    try:
+        db.admin("grant usage on schema app to bortys_futuro")
+        db.admin("grant execute on all functions in schema app to bortys_futuro")
+        with psycopg.connect(host=os.environ["BORTYS_PGHOST"], port=os.environ["BORTYS_PGPORT"],
+                             user="bortys_futuro", dbname=db.name, autocommit=True) as conn:
+            assert conn.execute("select app.module_enabled(%s, 'crm')", [a["tenant"]]).fetchone() == (False,)
+            with pytest.raises(psycopg.errors.InsufficientPrivilege, match="authentication required"):
+                conn.execute("select app.require_write(%s, 'quotes.write', %s)", [a["tenant"], a["unit"]])
+    finally:
+        db.admin("drop owned by bortys_futuro")
+        db.admin("drop role bortys_futuro")
+
+
+def test_a_role_granted_later_cannot_change_a_state_without_identity(db, a):
+    db.admin("create role bortys_futuro nologin bypassrls")
+    try:
+        db.admin("grant select, update on public.service_requests to bortys_futuro")
+        status = db.admin("""select to_state from app.state_transitions
+            where machine = 'service_requests' and from_state = 'new' limit 1""")
+        db.admin("grant usage on schema app to bortys_futuro")
+        db.admin("grant execute on all functions in schema app to bortys_futuro")
+        assert "authentication required" in db.fails(
+            "42501", None, "update public.service_requests set status = %s where id = %s",
+            [status[0][0], a["request"]], role="bortys_futuro")
+    finally:
+        db.admin("drop owned by bortys_futuro")
+        db.admin("drop role bortys_futuro")
+
+
+def test_every_foreign_key_has_a_covering_index(db):
+    """Sem índice, apagar ou juntar pela chave varre a tabela; chave nova precisa do índice dela."""
+    rows = db.admin("""select c.conrelid::regclass::text, c.conname from pg_constraint c
+        where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+          and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indpred is null
+            and (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)
+        order by 1, 2""")
+    assert rows == []
+

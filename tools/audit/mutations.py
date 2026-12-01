@@ -311,7 +311,7 @@ m('bloqueio: conta grava CNPJ em unidade liberada', F, '    if old.operation_rel
 
 m('membership expiry ignored in tenant list', F, "$body$ select app.member_active(p_tenant) $body$;", "$body$ select exists (select 1 from public.memberships where tenant_id = p_tenant and user_id = app.uid() and status = 'active') $body$;")
 
-m('módulo revela direito sem identidade', F, "select (coalesce(current_setting('role', true), '') not in ('authenticated', 'anon')", "select (app.uid() is null")
+m('módulo revela direito sem identidade', F, "or app.is_db_admin())\n", "or app.uid() is null)\n")
 
 m('encerrada bloqueada: decisão sem registro', B, "    insert into public.closed_unit_blocks (tenant_id, unit_id, owner_ids, decided_by, reason)\n    values (p_tenant, p_unit, app.account_owners(p_tenant) || coalesce(\n              (select d.owner_ids from app.last_unit_block(p_tenant, p_unit) d where v_release is not null), '{}'),\n            app.uid(), p_reason);\n", "")
 m('encerrada bloqueada: esquece donos pendentes', B, "d where v_release is not null), '{}'),", "d where false), '{}'),")
@@ -323,3 +323,28 @@ m('decisão em encerrada apagável', F, "create trigger closed_blocks_append_onl
 m('decisão em encerrada truncável', F, "create trigger closed_blocks_no_truncate before truncate on public.closed_unit_blocks\n  for each statement execute function app.forbid_change();\n", "")
 m('decisão em encerrada sem auditoria', F, "create trigger zz_audit after insert on public.closed_unit_blocks\n  for each row execute function app.audit_row('keys');\n", "")
 m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks', 'quota_events',", "'operation_blocks', 'quota_events',")
+
+m('administração do banco: qualquer papel', F, "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')", "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER') or true")
+m('administração do banco: conexão direta isenta', F, "session_user::text)::name,", "current_user::text)::name,")
+m('estado: papel novo dispensa identidade', B, "  if app.uid() is null and not app.is_db_admin() then\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon') then\n")
+m('escrita: papel novo dispensa identidade', B, "    if not app.is_db_admin() then\n", "    if current_setting('role', true) in ('authenticated', 'anon') then\n")
+m('chave estrangeira sem índice no modelo base', F, "create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);\n", "")
+m('chave estrangeira sem índice nas operações', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "")
+
+S = "tools/secret_scan.py"
+C = "tools/schema_check.py"
+m('segredos: histórico não conferido', S, "found = tree_findings() + (range_findings(argv[1]) if argv else [])", "found = tree_findings()")
+m('segredos: arquivos não conferidos', S, "found = tree_findings() + (range_findings(argv[1]) if argv else [])", "found = range_findings(argv[1]) if argv else []")
+m('segredos: achado não reprova', S, "    return 1 if found else 0\n", "    return 0\n")
+m('segredos: base desconhecida ignorada', S, '    git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")  # base desconhecida reprova\n    log = ["log", f"{base}..HEAD",', '    log = ["log", "HEAD..HEAD",')
+m('segredos: arquivo sigiloso aceito', S, "        if FORBIDDEN_FILE.search(path):\n", "        if False:\n")
+m('segredos: arquivo sigiloso apagado esquecido', S, "             if FORBIDDEN_FILE.search(path)]", "             if False]")
+m('segredos: valor comercial aceito', S, "    rules = RULES + [PRICE] if path.lower().endswith(\".md\") else RULES\n", "    rules = RULES\n")
+m('segredos: linha parecida com cabeçalho pulada', S, '        elif not inside and line.startswith("+++ "):', '        elif line.startswith("+++ "):')
+m('contratos: erro não reprova', C, "    return 1 if errors else 0\n", "    return 0\n")
+m('contratos: entidade removida sem plano', C, '                errors.append(f"{name}: removida sem plano de migração e rollback em `removals`")\n', "                pass\n")
+m('contratos: relação muda sem plano', C, '            errors.append(f"{name}: relação mudou sem nova versão e plano em {source}")\n', "            pass\n")
+m('contratos: plano antigo reaproveitado', C, ' and plan != previous)', ')')
+m('contratos: base desconhecida ignorada', C, '    _git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")\n    if not _git("ls-tree", "--name-only", base, "--", REGISTRY).strip():\n        return None\n    return json.loads(_git("show", f"{base}:{REGISTRY}"))\n', "    return None\n")
+m('segredos: mensagem de commit não conferida', S, "            found += [(f\"mensagem do commit {commit}\", name) for line in lines\n                      for name in line_findings(\"mensagem.md\", line)]\n", "            pass\n")
+m('contratos: versão volta atrás', C, '            errors.append(f"{name}: a versão voltou atrás")\n', "            pass\n")

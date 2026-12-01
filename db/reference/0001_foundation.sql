@@ -397,6 +397,17 @@ create function app.uid() returns uuid
 language sql stable set search_path = '' as
 $$ select nullif(app.claims() ->> 'sub', '')::uuid $$;
 
+-- Lista de permitidos para o que dispensa identidade: só quem administra o banco, isto é, o dono do
+-- schema `app` (quem instala o modelo), os membros dele e o superusuário. Vale o papel assumido
+-- (`set role`) ou, sem ele, o papel da conexão. Papel criado depois nasce sem a dispensa.
+create function app.is_db_admin() returns boolean
+language sql stable set search_path = '' as
+$$
+  select pg_catalog.pg_has_role(
+    coalesce(nullif(nullif(pg_catalog.current_setting('role', true), 'none'), ''), session_user::text)::name,
+    (select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')
+$$;
+
 create function app.require_uid() returns uuid
 language plpgsql stable set search_path = '' as
 $$
@@ -2207,7 +2218,7 @@ $$
     union
     select md.depends_on from public.module_dependencies md join need on md.module_key = need.k)
   -- o estado de módulos de uma empresa só é informado a quem pertence a ela ou à plataforma
-  select (coalesce(current_setting('role', true), '') not in ('authenticated', 'anon') or app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']))
+  select (app.member_active(p_tenant) or app.is_platform(array['owner', 'operator']) or app.is_db_admin())
     and not exists (
     select 1 from need
     where not exists (
@@ -2445,3 +2456,17 @@ grant execute on function
 
 grant execute on function public.worker_claim_events(int, int), public.worker_consume_once(text, uuid),
   public.worker_complete_event(uuid, uuid), public.worker_fail_event(uuid, uuid, text) to bortys_worker;
+
+-- Cada chave estrangeira tem índice que começa pelas colunas dela: sem ele, apagar ou alterar a
+-- linha referenciada e cruzar as duas tabelas varre a tabela inteira.
+create index inbox_events_event_fk_idx on public.inbox_events (event_id);
+create index module_allowlist_tenant_fk_idx on public.module_allowlist (tenant_id);
+create index module_dependencies_depends_on_fk_idx on public.module_dependencies (depends_on);
+create index operation_blocks_legal_entity_fk_idx on public.operation_blocks (tenant_id, legal_entity_id);
+create index operation_blocks_unit_fk_idx on public.operation_blocks (tenant_id, unit_id);
+create index role_assignments_role_fk_idx on public.role_assignments (tenant_id, role_id);
+create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);
+create index role_permissions_permission_code_fk_idx on public.role_permissions (permission_code);
+create index tenant_entitlements_module_key_fk_idx on public.tenant_entitlements (module_key);
+create index tenant_modules_module_key_fk_idx on public.tenant_modules (module_key);
+create index unit_closures_unit_fk_idx on public.unit_closures (tenant_id, unit_id);

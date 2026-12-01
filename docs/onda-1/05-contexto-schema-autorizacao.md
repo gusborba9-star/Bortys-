@@ -16,7 +16,7 @@ Relações livres entre quaisquer registros (grafo dinâmico) não existem ainda
 ## Versionamento
 1. Toda mudança em entidade sobe a versão dela.
 2. Incompatível (remover, trocar tipo, tornar obrigatório, rebaixar classificação, trocar dono ou fonte de verdade) exige `migration.up` e `migration.rollback`.
-3. `python3 tools/schema_check.py compat antigo.json novo.json` falha sem isso. O bloqueio automático no CI entra na Onda 2.
+3. `python3 tools/schema_check.py compat antigo.json novo.json` falha sem isso. A automação roda `schema_check.py gate` em todo pull request e na `main` (passo `travas`) e reprova, além disso, remoção de entidade sem plano em `removals`, mudança de relação sem nova versão e plano, plano repetido de uma mudança anterior e versão que volta atrás.
 
 ## Campos de extensão
 - Primeiro reutilizar: `schema_check.py extension REGISTRO ENTIDADE CAMPO` recusa nome ou sinônimo que repita uma fonte de verdade. A lista de sinônimos é curta e precisa crescer com o uso.

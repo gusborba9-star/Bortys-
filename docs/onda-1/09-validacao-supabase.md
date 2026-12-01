@@ -28,7 +28,7 @@ O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso
 ## Avisos que permanecem, e por quê
 - **Funções privilegiadas executáveis por usuário autenticado (46):** são a interface do modelo. Cada uma autoriza antes de agir, e um teste fixa a lista exata.
 - **RLS sem política (5 tabelas internas):** intencional; ninguém acessa essas tabelas diretamente.
-- **Desempenho:** 39 relacionamentos sem índice de cobertura (informativo; contagem repetida por consulta ao catálogo) e índices ainda sem uso num banco vazio. Fica no Roadmap para a Onda 2.
+- **Desempenho:** 39 relacionamentos sem índice de cobertura (informativo; contagem repetida por consulta ao catálogo) e índices ainda sem uso num banco vazio. Fica no Roadmap para a Onda 2. **Atualização (Onda 2):** o modelo de referência passou a criar índice para cada chave estrangeira (41 faltavam na versão atual) e um teste reprova chave nova sem índice; ainda não conferido no Supabase.
 
 ## Diferenças em relação a produção
 - A instalação foi feita por um papel de teste sem superusuário (`createrole`, `bypassrls`), que passou a ser dono dos objetos; não por `postgres`, cuja senha não se define por SQL. Os privilégios padrão desse papel foram igualados aos de `postgres`.

@@ -19,6 +19,13 @@ como aviso no resultado.
 
 O resultado que vale é o do passo `resultado`: reprova se qualquer parte falhar, for cancelada ou não rodar.
 
+O passo `travas` roda antes de qualquer entrada na `main`:
+
+- `tools/secret_scan.py`: recusa chaves, tokens, senhas em endereço de banco, arquivos sigilosos (`.env`, chaves, o arquivo comercial privado) e valores em reais em documentos, nos arquivos atuais e em cada linha e mensagem dos commits enviados. Cobre os formatos listados no script, não qualquer segredo: não substitui o cuidado de quem escreve.
+- `tools/schema_check.py gate`: compara `contracts/schema-registry.json` com o da base.
+
+Se a trava de segredos acusar, trocar o segredo exposto vem antes de limpar o commit.
+
 “Atingidas” são as sabotagens cujo comando SQL mudou, cujo teste mudou (inclusive um auxiliar
 importado de outro arquivo) ou que são novas ou foram alteradas. Mudança em `conftest.py`, no script
 do banco de teste, nas dependências, no fluxo da automação ou na própria auditoria confere todas.

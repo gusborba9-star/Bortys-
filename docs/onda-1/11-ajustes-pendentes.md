@@ -28,9 +28,11 @@ Quando um item for resolvido, marcar com o commit e a evidência.
 
 | Item | Ajuste | Destino |
 |---|---|---|
-| F1 | A consulta de módulos libera quem não é `authenticated` nem `anon`. Trocar a lista de bloqueados por uma lista explícita de permitidos. | Onda 2, antes de expor a API |
+| F6 | Varredura de dependências na automação (exigida pelo ADR-0002; a de segredos já existe). | Onda 2 |
 | F2 | `messages` não distingue resposta da Assistant de resposta humana e não registra fonte nem modelo. Afeta créditos e auditoria. | Onda 5, antes da Assistant |
 | F5 | Valores comerciais antigos: decidido em 2026-11-30 não reescrever o histórico; apagar a branch `docs/roadmap-em-ondas` depois do merge; tratar os valores como já expostos; antes de tornar o repositório público ou dar acesso a terceiros, migrar para um repositório sem o histórico antigo. | Depois do merge |
+
+F1 foi concluído no primeiro bloco da Onda 2: a consulta de módulos, a escrita e a mudança de estado sem identidade só são aceitas da administração do banco (`app.is_db_admin()`, lista de permitidos). Antes, um papel criado depois, ou uma conexão sem `set role`, era dispensado. Testes em `tests/test_isolation.py`, com sabotagens próprias.
 
 F3 (descoberta do setor público no Roadmap §16) e F4 (inteligência de mercado no início de cada fatia) foram concluídos em 2026-11-30.
 
