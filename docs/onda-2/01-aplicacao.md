@@ -26,6 +26,8 @@ Next.js 16 (App Router, TypeScript, Node 24 LTS), um monólito. O navegador fala
 | Redirecionamento para fora depois do login | destino conferido no servidor |
 | Envio forjado por outro site ou corpo gigante | origem conferida pelo Next.js; limite de 32 kB |
 | Script injetado, quadro, dado em cache | política de conteúdo com nonce por requisição, cabeçalhos fixos, `Cache-Control: private, no-store` |
+| Serviço de imagens da Next exposto sem uso | desligado |
+| Envio sem sessão a uma página fechada | para na porta, com 303 |
 | Chave secreta configurada por engano | o app recusa qualquer chave que não seja publicável ou `anon` |
 | Sessão anônima | recusada no proxy e na página |
 | Coluna ou tela fora do controle de impacto | `web/tests/screens.test.ts` exige o registro em `contracts/schema-registry.json` |
@@ -61,4 +63,3 @@ Cada página confere o token (local no proxy, com chave assimétrica) e faz uma 
 | Token de acesso copiado e usado direto na API do Supabase | vale até vencer (padrão de 1 hora), mesmo depois de sair; as páginas do app recusam na hora | decidir o prazo do token antes de dado real |
 | Convite, recuperação de senha e segundo fator sem tela | contas são criadas só pela administração | etapa 5 |
 | Cadastro público no projeto hospedado | conta sem vínculo não alcança dado, mas pode ser criada por qualquer um | responsável desligar no painel do Supabase |
-| Versão do Node | o app exige 24; o projeto na Vercel está em 26 | etapa 4: igualar |

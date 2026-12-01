@@ -21,7 +21,7 @@ enable_anonymous_sign_ins = false
 
 # sem o provedor de e-mail não há login por senha; o cadastro aberto continua desligado acima
 [auth.email]
-enable_signup = true
+enabled = true
 
 [auth.mfa.totp]
 enroll_enabled = true
