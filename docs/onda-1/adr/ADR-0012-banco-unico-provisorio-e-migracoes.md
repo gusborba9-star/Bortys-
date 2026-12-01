@@ -1,7 +1,7 @@
 # ADR-0012 — Banco único provisório e entrega das migrações
 
 - **Data:** 2026-12-01
-- **Estado:** aprovado pelo responsável; ainda não implantado
+- **Estado:** aprovado pelo responsável; implantado em 2026-12-01 ([conferência](../09-validacao-supabase.md))
 - **Autoridade superior:** Blueprint, Roadmap, [ADR-0002](ADR-0002-stack-ambientes-deploy.md)
 - **Altera:** a separação entre homologação e produção do ADR-0002, de forma provisória
 
@@ -21,7 +21,7 @@ Não há aplicação nem dado real. Manter um projeto descartável e outro defin
 - revisão independente de segurança da aplicação e do banco;
 - revisão jurídica LGPD;
 - decidir a separação de homologação e produção, retomando o ADR-0002;
-- adjudicação de CNPJ já usado em outra conta ([pendências](../11-ajustes-pendentes.md)).
+- decidir o cadastro público de acessos (hoje ligado no projeto, sem aplicação).
 
 ## Consequências
 Um erro de migração atinge o único banco: por isso a ordem acima e a volta por migração nova. A integração precisa de acesso do Supabase ao repositório, concedido pelo responsável.

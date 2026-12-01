@@ -21,6 +21,7 @@ SCOPED = "select public.platform_close_unit(%s, %s, 'fraude em análise', %s)"
 SHARED = "select public.platform_close_unit(%s, %s, 'fraude em análise', %s, %s)"
 LIFT = "select public.platform_release_operation_block(%s, %s, 'análise concluída')"
 UNDO = "select public.platform_revoke_operation_block_release(%s, %s, 'surgiu fato novo')"
+REACH = "select public.platform_close_unit(%s, %s, 'fraude em análise', 'unit', true)"  # CNPJ em outra conta
 BLOCKS = "select id::text, scope, situation from public.platform_operation_blocks(%s)"
 PROVISION = "select public.platform_provision_tenant('Nova', %s, %s, 3, 5, 2, %s, %s)"
 NEW_ENTITY = "select public.create_legal_entity(%s, 'Nova Ltda', %s)"
@@ -50,7 +51,8 @@ def situation(db, tenant):
 
 def denied(db, user, sql, params=None, **kw):
     message = db.fails("55000", user, sql, params, **kw)
-    assert "blocked" in message or "requires Bortys release" in message, message
+    assert ("blocked" in message or "requires Bortys release" in message
+            or "tax id requires verification by Bortys" in message), message
     return message
 
 
@@ -488,7 +490,7 @@ def test_operator_cannot_apply_a_new_block_to_an_already_closed_unit(db, a):
 
 
 def block_closed(db, tenant, unit, scope="unit"):
-    db.platform(SCOPED, [tenant, unit, scope])
+    db.platform(SHARED, [tenant, unit, scope, True])  # a resposta só pesa com CNPJ em outra conta
 
 
 def closed_self_employed(db, n):
@@ -678,6 +680,17 @@ def test_shared_tax_root_needs_an_explicit_decision(db, a, b, scope):
     db.run(b["owner"], REOPEN, [b["tenant"], unit])
 
 
+def test_account_block_needs_a_decision_for_a_root_shared_through_another_entity(db, a, b):
+    # a raiz da unidade encerrada é só desta conta; a repetida está em outra empresa legal dela
+    t, other = a["tenant"], "77888999"
+    unit_of(db, a["owner"], t, other)
+    unit_of(db, b["owner"], b["tenant"], other, "0005")
+    db.fails("55000", PLATFORM, SCOPED, [t, a["unit2"], "account"], aal="aal2")
+    assert state(db, a["unit2"]) == "active" and blocks(db, t) == [] and flags(db, t) == {False}
+    force(db, a, "account", shared=False)
+    assert db.admin("select excluded_roots from public.operation_blocks") == [([other],)]
+
+
 def test_shared_root_spares_only_accounts_with_disjoint_known_owners(db, a, b):
     root, owner = a["tax_root"], a["owner"]
     b_entity, _ = unit_of(db, b["owner"], b["tenant"], root, "0005")
@@ -720,7 +733,7 @@ def test_unit_scope_keeps_that_establishment_out_of_other_accounts(db, a, b, ori
     entity, twin = unit_of(db, b["owner"], b["tenant"], root, "0002")  # mesmo CNPJ da Filial de A
     sibling = str(db.one(b["owner"], NEW_UNIT, [b["tenant"], "Irmã", entity, cnpj(root, "0004")]))
     close(db, b, twin)
-    db.platform(FORCE, [t, a["unit2"]])
+    db.platform(REACH, [t, a["unit2"]])
     if origin == "reopen":
         denied(db, b["owner"], REOPEN, [b["tenant"], twin])
         db.run(b["owner"], RESUME, [b["tenant"], twin])
@@ -986,7 +999,7 @@ def test_registration_in_another_account_cannot_slip_past_a_block(db, a, b, scop
                               "public.create_legal_entity(%s, 'y', %s)",
                   [b["tenant"], entity, b["tenant"], root], "aal1")
     result = race_against_open_transaction(
-        db, (PLATFORM, SCOPED, [a["tenant"], a["unit2"], scope], "aal2"), second, isolation)
+        db, (PLATFORM, SHARED, [a["tenant"], a["unit2"], scope, True], "aal2"), second, isolation)
     assert result == ("55000" if isolation == "read committed" else "40001")
 
 
@@ -1018,7 +1031,7 @@ def test_return_cannot_slip_past_a_block_on_a_closed_twin(db, a, b, isolation):
     db.run(b["owner"], CLOSE, [b["tenant"], twin])
     db.run(owner, START, [t, unit])
     result = race_against_open_transaction(
-        db, (PLATFORM, SCOPED, [b["tenant"], twin, "unit"], "aal2"), (owner, REOPEN, [t, unit], "aal1"),
+        db, (PLATFORM, REACH, [b["tenant"], twin], "aal2"), (owner, REOPEN, [t, unit], "aal1"),
         isolation)
     assert result == ("55000" if isolation == "read committed" else "40001")
     assert state(db, unit) == "closing"
@@ -1223,7 +1236,7 @@ def membership_of(db, tenant, user):
 def covered_other_account(db, a, b, scope):
     entity, unit = unit_of(db, b["owner"], b["tenant"], a["tax_root"], SUFFIX[scope])
     close(db, b, unit)
-    force(db, a, scope, shared=None if scope == "unit" else True)
+    force(db, a, scope, shared=True)
     denied(db, b["owner"], REOPEN, [b["tenant"], unit])
     return entity, unit
 
@@ -1253,7 +1266,7 @@ def test_operator_cannot_free_another_account_by_changing_its_kind(db, a, scope)
     entity = str(db.admin("select id from public.legal_entities where tenant_id = %s", [twin])[0][0])
     unit = str(db.one(owner, NEW_UNIT, [twin, "x", None, cnpj(root, SUFFIX[scope])]))
     close(db, {"tenant": twin, "owner": owner}, unit)
-    force(db, a, scope, shared=None if scope == "unit" else True)
+    force(db, a, scope, shared=True)
     denied(db, owner, REOPEN, [twin, unit])
     params = [twin, entity, "self_employed", None]
     db.fails("42501", operator(db), SET_KIND, params, aal="aal2")
@@ -1348,8 +1361,8 @@ def test_suspended_owner_is_still_an_owner_for_the_block(db, a):
 def test_two_blocked_units_with_one_tax_id_return_as_they_are_released(db, a, b):
     t, root = a["tenant"], a["tax_root"]
     _, twin = unit_of(db, b["owner"], b["tenant"], root, "0002")
-    db.platform(FORCE, [t, a["unit2"]])
-    db.platform(FORCE, [b["tenant"], twin])
+    db.platform(REACH, [t, a["unit2"]])
+    db.platform(REACH, [b["tenant"], twin])
     db.platform(RELEASE, [t, a["unit2"]])
     denied(db, b["owner"], REOPEN, [b["tenant"], twin])  # a liberação de uma não vale para a outra
     db.run(a["owner"], REOPEN, [t, a["unit2"]])
@@ -1361,8 +1374,8 @@ def test_two_blocked_units_with_one_tax_id_return_as_they_are_released(db, a, b)
 def test_both_released_twins_return_in_any_order(db, a, b):
     t, root = a["tenant"], a["tax_root"]
     _, twin = unit_of(db, b["owner"], b["tenant"], root, "0002")
-    db.platform(FORCE, [t, a["unit2"]])
-    db.platform(FORCE, [b["tenant"], twin])
+    db.platform(REACH, [t, a["unit2"]])
+    db.platform(REACH, [b["tenant"], twin])
     db.platform(RELEASE, [t, a["unit2"]])
     db.platform(RELEASE, [b["tenant"], twin])
     db.run(b["owner"], REOPEN, [b["tenant"], twin])
@@ -1437,7 +1450,7 @@ def test_a_correction_that_moves_a_block_cannot_be_overtaken(db, a, b, correctio
         entity = str(db.one(b["owner"], NEW_ENTITY, [b["tenant"], None]))
         db.platform("select public.platform_correct_tax_root(%s, %s, %s, '{}', 'preparo', true)",
                     [b["tenant"], entity, root])
-        db.platform(FORCE, [t, a["unit2"]])
+        db.platform(REACH, [t, a["unit2"]])
         first = (PLATFORM, FIX_UNIT, [t, a["unit2"], cnpj(root, "0055")], "aal2")
         second = (b["owner"], NEW_UNIT, [b["tenant"], "x", entity, cnpj(root, "0055")], "aal1")
     result = race_against_open_transaction(db, first, second, isolation)
@@ -1642,14 +1655,14 @@ def test_every_operational_table_goes_through_the_account_queue(db):
 
 def twins(db, a, b):
     entity, twin = unit_of(db, b["owner"], b["tenant"], a["tax_root"], "0002")  # CNPJ da Filial de A
-    db.platform(FORCE, [a["tenant"], a["unit2"]])
+    db.platform(REACH, [a["tenant"], a["unit2"]])
     return twin
 
 
 def test_a_returned_unit_keeps_its_release_in_later_cycles(db, a, b):
     t, owner, unit = a["tenant"], a["owner"], a["unit2"]
     twin = twins(db, a, b)
-    db.platform(FORCE, [b["tenant"], twin])
+    db.platform(REACH, [b["tenant"], twin])
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
     db.run(owner, START, [t, unit])
@@ -1664,11 +1677,11 @@ def test_a_block_decided_after_the_return_reaches_the_unit_again(db, a, b):
     twin = twins(db, a, b)
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
-    db.platform(FORCE, [b["tenant"], twin])
+    db.platform(REACH, [b["tenant"], twin])
     db.run(owner, START, [t, unit])
     denied(db, owner, REOPEN, [t, unit])
     # saída: a Bortys força de novo esta unidade e libera
-    db.platform(FORCE, [t, unit])
+    db.platform(REACH, [t, unit])
     denied(db, owner, REOPEN, [t, unit])
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
@@ -1677,7 +1690,7 @@ def test_a_block_decided_after_the_return_reaches_the_unit_again(db, a, b):
 def test_a_release_does_not_travel_to_another_registration_of_the_same_tax_id(db, a, b):
     t, owner, unit = a["tenant"], a["owner"], a["unit2"]
     twin = twins(db, a, b)
-    db.platform(FORCE, [b["tenant"], twin])
+    db.platform(REACH, [b["tenant"], twin])
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
     third = uid(722)
@@ -1772,7 +1785,7 @@ def test_a_release_memory_holds_only_for_the_number_it_was_given_for(db, a, b):
     twin = twins(db, a, b)
     entity = db.admin("select legal_entity_id from public.units where id = %s", [twin])[0][0]
     blocked = str(db.one(b["owner"], NEW_UNIT, [b["tenant"], "outra", entity, cnpj(a["tax_root"], "0060")]))
-    db.platform(FORCE, [b["tenant"], blocked])
+    db.platform(REACH, [b["tenant"], blocked])
     db.platform(RELEASE, [t, unit])
     db.run(owner, REOPEN, [t, unit])
     denied(db, PLATFORM, FIX_UNIT, [t, unit, cnpj(a["tax_root"], "0060")], aal="aal2")
@@ -1784,7 +1797,7 @@ def test_account_cannot_put_a_tax_id_on_its_blocked_unit(db, a, b, released):
     t, unit = a["tenant"], a["unit2"]
     _, other = unit_of(db, b["owner"], b["tenant"], a["tax_root"], "0055")
     close(db, b, other)
-    db.platform(FORCE, [t, unit])
+    db.platform(REACH, [t, unit])
     db.platform(FIX_UNIT, [t, unit, None])
     if released:
         db.platform(RELEASE, [t, unit])

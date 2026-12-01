@@ -36,7 +36,7 @@ F1 foi concluído no primeiro bloco da Onda 2: a consulta de módulos, a escrita
 
 F3 (descoberta do setor público no Roadmap §16) e F4 (inteligência de mercado no início de cada fatia) foram concluídos em 2026-11-30.
 
-Pendências já registradas em outros documentos (validação no Supabase, revisão independente de segurança e adjudicação de CNPJ compartilhado) não são repetidas aqui.
+Pendências já registradas em outros documentos (revisão independente de segurança) não são repetidas aqui.
 
 ## 4. Revisão de 2026-12-01 antes da primeira migração
 
@@ -50,7 +50,7 @@ Revisão por um segundo agente, sem a participação de quem escreveu o modelo. 
 | Textos sem limite de tamanho | média | corrigido |
 | Editar um papel retirava acesso de quem tinha mais poder | média | corrigido |
 | Sessão anônima do Supabase valia como pessoa | baixa | corrigido no modelo; manter o login anônimo desligado no projeto |
-| CNPJ cadastrado por terceiro e bloqueado em escopo de unidade impede o titular, e a mensagem revela o bloqueio | média | **decisão do responsável pendente**, antes de dados reais |
+| CNPJ cadastrado por terceiro e bloqueado em escopo de unidade impede o titular, e a mensagem revela o bloqueio | média | corrigido (decisão do responsável de 2026-12-01; [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md#alcance-do-bloqueio-forçado)) |
 
 Testes em `tests/test_review_findings.py`, com sabotagens `revisão: …`. As políticas reescritas foram comparadas com as anteriores no PostgreSQL 16 local: 178 pessoas, 66 políticas, 42.120 comparações, nenhuma diferença (verificação pontual, fora da suíte).
 
