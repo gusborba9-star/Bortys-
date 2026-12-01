@@ -1,6 +1,6 @@
 # Onda 1 — Definições
 
-**Situação em 2026-11-29:** 29 de 33 itens concluídos. Os 4 abertos dependem de conversas com empresas. Nada disto está em produção.
+**Situação em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto, sem bloquear a Onda 2. As três decisões do ADR-0009 foram aprovadas, mas sua correção no SQL/testes ainda integra o fechamento da Onda 1. Nada disto está em produção.
 
 | Bloco | Concluídos | Evidência |
 |---|---|---|
@@ -10,44 +10,58 @@
 | §24-A Contexto e esquema | 6 de 6 | [05](05-contexto-schema-autorizacao.md), registro e verificador |
 | §32.2 Contratos | 3 de 3 | [06](06-contratos-de-plataforma.md), modelo e testes |
 
-Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35.
+Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35. Os quatro itens comerciais/de descoberta da Fase 0 também foram reclassificados para seus gates posteriores; permanecem rastreados, não são considerados entregas perdidas.
+
+## Correção final obrigatória antes da Onda 2
+
+| Item | Estado | Gate |
+|---|---|---|
+| ADR-0009: política para CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada | ✅ decisão aprovada em 2026-11-30 | decisão encerrada; não reabrir sem evidência nova |
+| Alinhar `db/reference`, contratos, testes e sabotagens às três decisões | ⬜ pendente | concluir e executar cobertura PostgreSQL 17 antes de integrar fluxos afetados na Onda 2 |
+| Homologar migrations, autenticação real e serviço de aplicação no Supabase atual | ↪ Onda 2 | não declarar homologado antes da execução real |
 
 ## Complementos
-- [Fluxo principal e escopo dos pilotos](07-escopo-mvp.md)
+- [Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos](07-escopo-mvp.md)
 - [Antecipações no modelo para ondas futuras](08-antecipacoes-do-modelo.md)
 - [Validação do modelo num projeto Supabase](09-validacao-supabase.md)
 - [Roteiro para a revisão independente](10-roteiro-de-revisao.md)
+- [Ajustes pendentes](11-ajustes-pendentes.md)
 - [Empresa legal, unidades e limites contratados](adr/ADR-0008-hierarquia-e-limites.md)
 - [Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento](adr/ADR-0009-ciclo-de-vida-da-unidade.md)
 
 ## Fase 0
 | Item | Situação |
 |---|---|
-| Escolher segmentos-piloto | ✅ pet shop e assistência técnica ([ADR-0001](adr/ADR-0001-ondas-e-decisoes.md)) |
-| Entrevistar empresas | ⬜ [roteiro pronto](01-nichos-jornadas-e-entrevistas.md) |
-| Mapear jornadas reais e exceções | ⬜ hipóteses prontas |
-| Definir ICP e comprador | ⬜ proposta a aprovar e confirmar |
+| Perfis operacionais de referência | ✅ pet shop e assistência técnica como hipóteses iniciais; não limitam o mercado ([ADR-0001](adr/ADR-0001-ondas-e-decisoes.md)) |
+| Auditoria de mercado e concorrentes | ✅ evidências em `COMPETITIVE_AUDIT.md`; valida a categoria e orienta o baseline competitivo |
+| Entrevistas pré-construção | ↪ não são gate; usar apenas para lacunas específicas durante homologação/pilotos |
+| Jornadas reais e exceções | ↪ validar por testes representativos, telemetria e operação assistida nas ondas 2–4 |
+| ICP e comprador | ↪ definir antes da seleção dos pilotos, com evidência competitiva, dados de produto e economia unitária |
 | Selecionar o fluxo principal | ✅ [fluxo e escopo](07-escopo-mvp.md) |
 | Stack, ambientes e deploy | ✅ [ADR-0002](adr/ADR-0002-stack-ambientes-deploy.md) |
 | Modelo de dados inicial | ✅ `db/reference` |
 | LGPD e classificação | ✅ requisitos em [02](02-dados-e-lgpd.md); falta revisão jurídica |
-| Hipótese de preço e disposição a pagar | ⬜ decisão do responsável |
+| Hipótese de preço e disposição a pagar | ↪ consolidar nas Ondas 3/5 e medir nos pilotos da Onda 4 |
 | ADRs | ✅ [adr/](adr/) |
 
-**Gate da Fase 0:** fluxo priorizado, arquitetura, stack e escopo de entrada dos pilotos definidos. **Segue aberto:** segmentos justificados por evidência e comprador confirmado.
+**Gate da Fase 0:** fluxo técnico de referência, arquitetura, stack, auditoria competitiva e escopo completo/dependências definidos. A validação externa ocorre na Onda 4, após as demais ondas. ICP/comprador, preço e observação de jornadas têm gates próprios antes/durante os pilotos; não bloqueiam a construção.
 
 ## Testes
 ```
-pip install pytest "psycopg[binary]" jsonschema
+pip install -r tools/requirements-test.txt
 tools/test_db.sh -c tests/pytest.ini
 ```
 Requer PostgreSQL 16 instalado (`PG_BIN` aponta para outra versão). Cria um banco descartável e o remove ao final.
 
 Cobrem isolamento entre contas e entre empresas legais, limites contratados, redução de limites, estados da unidade, prazo e encerramento forçado, operações financeiras após o encerramento, CNPJ, privilégios, elevação de acesso, ativação de módulos, estados, concorrência (agenda, estoque, estorno, proprietários, eventos, idempotência), falha e repetição, auditoria, registro de esquemas e reversão do modelo.
 
-São 577 testes, executados em PostgreSQL 16 local. A versão com 404 testes também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a atual ainda não. Também foram removidas ou enfraquecidas, uma por vez, 273 proteções do modelo; ao final, algum teste falhou em todos os casos. Na primeira rodada, nove passaram sem ser notadas ou eram redundantes, e uma contava como detectada só por quebrar o SQL: os testes e a própria sabotagem foram corrigidos. Uma sabotagem da etapa de encerramento forçado era redundante com outra trava e saiu da contagem. Na rodada mais recente, três passaram sem ser notadas e ganharam teste. A verificação é feita à parte e ainda não está automatizada no repositório.
+A suíte de referência evoluiu desde a execução local inicial. A validação final na CI `auditoria` (run [46541133521](https://github.com/gusborba9-star/Bortys-/actions/runs/46541133521), commit de código `adbed03`) executou **596/596 testes em PostgreSQL 17**, em dois shards (298 + 298), todos aprovados. A versão anterior, com 404 testes, também rodou num [projeto Supabase de teste](09-validacao-supabase.md); a versão atual ainda não foi executada nesse projeto.
+
+A auditoria automatizada da PR #2 contém **290 sabotagens efetivas**. No run 46541133521, os quatro shards detectaram 73 + 73 + 72 + 72 sabotagens, totalizando **290/290**, sem falhas. Uma mutação sem efeito transacional independente foi removida após revisão do fluxo completo; o catálogo não conta verificações redundantes como proteções separadas. A automação roda por PR e executa auditoria completa nos eventos e condições definidos em `tools/audit/README.md`.
 
 ## Falhas encontradas no próprio modelo e corrigidas
+
+**2026-11-30 — bloqueio sobre unidade já encerrada sem memória.** A decisão não guardava data nem proprietários: um autônomo com a conta passada a outra pessoa recebia conta nova, um mesmo CNPJ liberado antes não era alcançado e proprietários de um ciclo já terminado voltavam a ser bloqueados. Reproduzido por sete casos de teste, corrigido com o registro `closed_unit_blocks` e coberto por dez sabotagens.
 1. Convite podia virar acesso sem aceite, passando por “suspenso”.
 2. Gatilhos privilegiados podiam revelar a situação de registros de outra empresa.
 3. Total do orçamento em rascunho podia ser sobrescrito pelo cliente.
@@ -81,10 +95,47 @@ São 577 testes, executados em PostgreSQL 16 local. A versão com 404 testes tam
 Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos antes do merge, parte na verificação própria e parte em três rodadas de revisão feitas por outro agente de IA. Essa revisão não substitui a revisão independente.
 
 ## Limites conhecidos
-- A versão atual foi validada só em PostgreSQL local; a validação no projeto Supabase de teste é de uma versão anterior e tem [diferenças em relação a produção](09-validacao-supabase.md).
+- A versão atual foi validada em CI com PostgreSQL 17 (596/596 testes e 290/290 sabotagens); ainda não foi aplicada ao projeto Supabase conectado. A validação remota de 404 testes pertence a uma versão anterior e tem [diferenças em relação à produção](09-validacao-supabase.md).
 - Não houve revisão nem teste de invasão por terceiro independente ([roteiro](10-roteiro-de-revisao.md)).
 - Sem desempenho medido com volume.
 - Os limites contratados não impedem várias lojas usando uma unidade cadastrada nem login compartilhado ([ADR-0008](adr/ADR-0008-hierarquia-e-limites.md)).
 - Limitações do ciclo de vida da unidade e das operações financeiras: [ADR-0009](adr/ADR-0009-ciclo-de-vida-da-unidade.md).
 - Ainda não existem: limite de requisições, links seguros, cofre de segredos, arquivos, MFA para administradores de empresa, aprovação dupla, acesso de suporte controlado, retenção e eliminação de dados.
 - Ver também os limites do [ADR-0003](adr/ADR-0003-multiempresa-e-autorizacao.md).
+
+
+## Limite de implementação do repositório (2026-11-30)
+
+Na branch de consolidação, o repositório contém:
+- modelo SQL de referência em db/reference;
+- contratos JSON de eventos, estados e schema registry;
+- testes automatizados do modelo e ferramentas para executá-los;
+- documentação de produto, arquitetura, decisões e roadmap.
+
+Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
+
+A validação final da referência foi executada na CI com PostgreSQL 17: 596/596 testes aprovados e 290/290 sabotagens detectadas (run 46541133521). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI foi integrada à `main` pela PR #2; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
+
+
+## Status de fechamento da Onda 1 — 2026-11-30
+
+### Concluído e validado
+- Três decisões do ADR-0009 aprovadas e implementadas no SQL de referência e nos contratos.
+- Testes de regressão para CNPJ compartilhado, consumo da liberação e bloqueio pós-encerramento.
+- CI PostgreSQL 17: **596/596 testes aprovados**.
+- Auditoria adversarial: **290/290 sabotagens detectadas**; quatro shards (73, 73, 72 e 72) e agregador aprovado.
+- PRs #1 (modelo e testes), #2 (CI e auditoria) e #4 (documentação consolidada) integradas à `main`, nesta ordem, com autorização do responsável.
+
+### Registro da integração
+- A correção final (bloqueio sobre unidade já encerrada) passou por testes, corridas e sabotagens, sem revisor separado; a revisão independente de segurança segue exigida antes de dados reais.
+
+### Alocado às etapas seguintes — não é falha da referência
+- **Onda 2:** migrations versionadas, aplicação, autenticação real, APIs, Control Center, runtime inicial, integração com o Supabase atual e homologação dos fluxos com dados sintéticos.
+- **Antes de dados pessoais reais e dos pilotos:** revisão jurídica/operacional LGPD; controles de privacidade e segurança implantados; revisão independente de segurança e testes de carga com critérios de aceite.
+- **Ondas 3 e 5:** fechar o ciclo financeiro e a reconciliação antes de habilitar operações financeiras reais.
+- **Ondas 5 e 6:** runtime completo de eventos, conectores e integrações externas; credenciais, contratos e autorizações de terceiros são gates próprios.
+- **Antes da Onda 4:** ICP/comprador, seleção de empresas-piloto, hipótese de preço e critérios de disposição a pagar.
+
+Entrevistas não são gate obrigatório de construção. Usar somente quando avaliações, reclamações, fóruns, comentários técnicos, vagas, telemetria e testes representativos deixarem uma pergunta relevante sem resposta.
+
+**Limite atual:** não existe aplicação executável, migrations de negócio no Supabase ou operação em produção. A validação concluída é do modelo de referência PostgreSQL 17, não de um produto implantado.

@@ -1,40 +1,44 @@
 # BORTYS — Roadmap do Produto
-**Versão:** 1.0  
-**Data:** 2026-11-28  
-**Status:** Planejamento inicial — fases e gates propostos
+**Versão:** 1.1  
+**Data:** 2026-11-30  
+**Status:** backlog completo vigente — sequência de execução governada por ADR-0011
 
-> **Progresso (2026-11-29):** Onda 1 com 29 de 33 itens; os 4 restantes dependem de conversas com empresas. Evidências em [onda-1](onda-1/README.md); ordem de execução em [ondas](ROADMAP_ONDAS.md). Item marcado = definição ou modelo de referência verificado; **não** significa funcionalidade em produção.
+> **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 596/596 testes PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46541133521); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
-> Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, stack, orçamento e disponibilidade.
+> Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
+
+> **Direção vigente (2026-11-30):** construir e homologar o escopo completo deste Roadmap e do Blueprint antes dos pilotos externos. Executar a ordem definida em ROADMAP_ONDAS.md: Fase 0 → Fase 1 → Fase 2 → Fases 4 a 9 → Fase 3 (pilotos). A Fase 3 mantém seu identificador histórico, mas é executada por último. P0/P1/P2 definem prioridade e dependências, não itens que podem ser adiados para depois dos pilotos. Ver ADR-0011 e docs/EXECUTION_GOVERNANCE.md.
 
 ## Visão de entrega
 
-A ordem recomendada é: **fundação segura → fluxo operacional vendável → validação em empresas reais → presença digital e relacionamento → inteligência e integrações → marketplace**.
+A ordem de execução é: **definições → fundação segura → núcleo operacional → presença digital, relacionamento, inteligência, conectividade, marketplace e escala → integração e homologação do escopo completo → pilotos externos**.
 
-Não desenvolver todos os seis pilares em paralelo. O risco de dispersão é maior do que o benefício de amplitude no estágio inicial.
-
+O trabalho deve ser organizado por dependências e fatias verticais. Não reabrir decisões já aprovadas nem repetir auditorias sem mudança de código, falha ou evidência nova.
 ## Fase 0 — Definição e redução de risco
 **Prioridade:** P0  
 **Objetivo:** converter a visão em decisões implementáveis.
 
 Entregas:
-- [x] escolher 2–3 segmentos-piloto;
-- [ ] entrevistar pelo menos 5–10 empresas por segmento candidato;
-- [ ] mapear jornadas reais e exceções;
-- [ ] definir ICP e comprador;
-- [x] selecionar o fluxo principal do MVP;
-- [x] definir stack, ambientes e estratégia de deploy;
-- [x] definir modelo de dados inicial;
+- [x] mapear e auditar categorias de soluções concorrentes, capacidades consolidadas, modelos de operação e sinais públicos de adoção; evidências em [`docs/COMPETITIVE_AUDIT.md`](COMPETITIVE_AUDIT.md) e [`docs/MARKET_INTELLIGENCE.md`](MARKET_INTELLIGENCE.md);
+- [x] estabelecer método de mineração de avaliações, reclamações, fóruns, comentários técnicos e vagas, com primeira amostra rastreável; manter a inteligência de mercado como frente contínua, sem entrevistas obrigatórias nem bloqueio da construção;
+- [x] estabelecer a tese de produto horizontal: Core adaptativo, experiências Solo/Business e operação nativa, conectada ou híbrida;
+- [x] selecionar pet shop e assistência técnica/manutenção como perfis iniciais de referência para os fluxos operacionais, sem exclusividade de mercado ou limitação arquitetural;
+- [x] selecionar o fluxo principal do MVP como marco técnico de integração;
+- [x] definir stack, ambientes, estratégia de deploy e modelo de dados inicial;
 - [x] definir requisitos LGPD e classificação de dados;
-- [ ] definir hipótese de preço e disposição a pagar;
 - [x] criar ADRs das decisões técnicas centrais.
 
+Itens deliberadamente transferidos para gates posteriores:
+- ICP, comprador e segmentos de entrada: definir antes da seleção/onboarding dos pilotos da Onda 4, usando auditoria competitiva, dados de produto, custo de servir e critérios objetivos de atratividade;
+- hipótese final de preço/empacotamento: consolidar durante as Ondas 3 e 5, depois de conhecer custos reais de infraestrutura, suporte, implantação e uso; testar disposição a pagar na Onda 4;
+- jornadas e exceções específicas de cada operação: validar por telemetria, testes representativos e observação assistida durante homologação e pilotos; entrevistas qualitativas são recurso complementar quando existir uma pergunta sem resposta nos dados, não uma etapa obrigatória nem bloqueio de construção.
+
 Gate de saída:
-- problema e usuário comprador definidos;
-- pelo menos um fluxo ponta a ponta priorizado;
-- segmentos-piloto justificados por evidência;
-- arquitetura e stack aprovadas;
-- escopo MVP congelado para o primeiro ciclo.
+- problema e categoria de solução sustentados pela auditoria competitiva e evidências de mercado;
+- fluxo ponta a ponta priorizado como marco técnico;
+- arquitetura, stack e escopo completo aprovados;
+- dependências técnicas e regulatórias mapeadas;
+- pendências comerciais e de validação externa transferidas para seus gates específicos, sem bloquear a fundação ou o núcleo operacional.
 
 ## Fase 1 — Fundação da plataforma
 **Prioridade:** P0  
@@ -43,6 +47,7 @@ Gate de saída:
 Entregas:
 - [ ] estrutura do repositório, padrões e CI;
 - [ ] ambientes local, staging e produção;
+- [ ] manter registro contínuo de evidências públicas de mercado, com fonte, data, cluster, confiança, contraprovas e vínculo a requisitos; automação de coleta depende de revisão dos termos das fontes e privacidade;
 - [ ] autenticação e gestão de sessão;
 - [ ] organizações/tenants e unidades;
 - [ ] memberships, convites e RBAC;
@@ -54,6 +59,7 @@ Entregas:
 - [ ] logs, métricas e monitoramento de erros;
 - [ ] backups e teste de restauração;
 - [ ] documentação de segurança e threat model inicial.
+- [ ] revisão jurídica e operacional LGPD: bases legais, finalidades, papéis controlador/operador, retenção, direitos dos titulares, contratos, compartilhamentos e resposta a incidentes; pode ocorrer em paralelo à implementação com dados sintéticos, mas deve estar concluída antes de processar dados pessoais reais em piloto/produção.
 
 Gate de saída:
 - dois tenants de teste não conseguem acessar dados um do outro;
@@ -82,32 +88,35 @@ Entregas:
 - [ ] testes de ponta a ponta.
 
 Gate de saída:
-- empresa-piloto completa o fluxo sem planilhas paralelas para o processo escolhido;
+- tenant de teste completa o fluxo sem planilhas paralelas para o processo escolhido;
 - dados e estados são consistentes;
 - usuários conseguem executar tarefas sem assistência contínua;
 - métricas de ativação e falhas estão instrumentadas.
 
-## Fase 3 — Pilotos pagos e adequação produto-mercado inicial
-**Prioridade:** P0  
-**Objetivo:** provar valor e viabilidade comercial antes de expandir.
+## Fase 3 — Pilotos externos e validação final do produto completo
+**Prioridade:** gate final  
+**Dependência:** executar somente após as Fases 4 a 9 e os respectivos gates.  
+**Objetivo:** validar valor, confiabilidade, implantação e viabilidade comercial do escopo completo antes da liberação comercial ampla.
 
 Entregas:
-- [ ] onboarding assistido e templates por segmento;
-- [ ] implantação em 5–10 empresas piloto;
-- [ ] telemetria de uso e funis de ativação;
-- [ ] entrevistas de acompanhamento;
-- [ ] correção de fricções e bugs;
-- [ ] suporte e base de conhecimento;
-- [ ] teste de preços e empacotamento;
-- [ ] medir retenção, uso recorrente e disposição a pagar;
-- [ ] documentar processos que exigem extensões de domínio.
+- [ ] selecionar empresas-piloto por cobertura de jornadas e diversidade operacional, não apenas por rótulo setorial; considerar pet shop, assistência técnica/manutenção, clínicas e outros perfis compatíveis com os controles de dados e a maturidade do produto;
+- [ ] confirmar que a revisão jurídica LGPD, contratos de tratamento, segurança, retenção e resposta a incidentes está concluída antes de inserir dados pessoais reais; sem isso, pilotos usam apenas dados sintéticos ou anonimizados de forma efetiva;
+- [ ] definir ICP, comprador e segmento inicial de aquisição com base em evidência competitiva, telemetria, custo de servir e potencial econômico;
+- [ ] consolidar onboarding assistido e templates por perfil operacional;
+- [ ] implantar em 1–2 empresas de pelo menos dois perfis operacionais distintos; ampliar a amostra se necessário para testar jornadas materialmente diferentes;
+- [ ] instrumentar telemetria, funis de ativação, sucesso por jornada e custo de implantação/suporte;
+- [ ] observar operações reais e coletar feedback estruturado; realizar entrevistas apenas quando dados e observação não responderem a uma questão relevante;
+- [ ] corrigir fricções e defeitos comprovados;
+- [ ] testar preço e empacotamento e medir disposição a pagar;
+- [ ] medir retenção, uso recorrente, expansão e custo de servir;
+- [ ] documentar necessidades resolvidas por configuração, preset ou extensão de domínio.
 
 Gate de saída:
 - empresas utilizam o produto em operação recorrente;
 - há evidência de disposição a pagar;
 - retenção e ativação apresentam tendência aceitável;
 - custo de implantação e suporte é conhecido;
-- principais lacunas do MVP estão priorizadas por impacto.
+- defeitos e lacunas comprovadas são priorizados e corrigidos antes da liberação comercial ampla; os pilotos não decidem se capacidades já aprovadas serão construídas.
 
 ## Fase 4 — Presença digital e portal do cliente
 **Prioridade:** P1  
@@ -176,7 +185,7 @@ Gate de saída:
 
 ## Fase 7 — Bortys Connect: conectividade SaaS e sistemas existentes
 **Prioridade:** P1/P2  
-**Objetivo:** permitir que a Bortys opere como sistema principal, conectado ou híbrido, sem obrigar a empresa a substituir imediatamente seus sistemas atuais.
+**Objetivo:** permitir que a Bortys opere como sistema principal, conectado ou híbrido e também como camada adaptativa de operação/orquestração sobre sistemas concorrentes existentes, ampliando a capacidade do ecossistema sem obrigar a empresa a substituir imediatamente o que já funciona. A integração deve agregar contexto, continuidade, automação, governança e visão centralizada, respeitando a fonte de verdade e as permissões de cada domínio.
 
 Entregas:
 - [ ] definir contratos internos de integração e modelo de fonte de verdade por entidade/domínio;
@@ -185,6 +194,7 @@ Entregas:
 - [ ] importadores adicionais e sincronização incremental;
 - [ ] Unified API Layer para categorias prioritárias, sem ocultar diferenças dos fornecedores;
 - [ ] adaptadores nativos priorizados por demanda real;
+- [ ] modo de operação complementar sobre SaaS concorrentes: conectar dados e fluxos autorizados, acrescentar capacidades Bortys e centralizar acompanhamento sem presumir que a Bortys substitui a fonte de verdade externa;
 - [ ] Connector Registry com capacidades, versões e compatibilidade;
 - [ ] mapeamento, validação, normalização e proveniência dos dados;
 - [ ] sincronização idempotente, reprocessamento e resolução de conflitos;
@@ -256,10 +266,10 @@ Avaliar cada iniciativa por:
 7. dependências.
 
 Classificação:
-- **P0:** necessário para provar e operar o MVP;
-- **P1:** amplia adoção, retenção e valor após validação;
-- **P2:** amplia integrações, escala e diferenciação;
-- **P3:** expansão opcional ou dependente de maturidade do mercado.
+- **P0:** fundação, invariantes e dependências que desbloqueiam a construção;
+- **P1:** capacidades de produto que dependem do Core e devem estar prontas antes dos pilotos;
+- **P2:** capacidades avançadas, ecossistema e escala previstas no escopo, também construídas antes dos pilotos;
+- **P3:** itens condicionados por maturidade, autorização ou contrato externo. Não são descartados: construir e testar previamente tudo que está sob controle da Bortys; manter bloqueios externos explícitos e liberar produção somente após a condição correspondente. P0/P1/P2/P3 definem sequência e gates, não exclusão silenciosa do escopo.
 
 ## Indicadores de acompanhamento do roadmap
 
@@ -278,21 +288,21 @@ Revisar mensalmente:
 
 | Risco | Mitigação |
 |---|---|
-| Escopo excessivo e produto genérico | MVP estreito e segmentos-piloto |
+| Lentidão e retrabalho de execução | contratos fechados antes de codificar, fatias verticais, ownership claro, CI seletiva por impacto e uma revisão consolidada por etapa |
 | Customizações por cliente | presets, extensões e critérios de produto |
 | Vazamento entre tenants | RLS, autorização server-side e testes negativos |
 | Marketplace sem liquidez | lançar por região/categoria após densidade |
 | Custos de comunicação/IA | quotas, medição e cobrança por consumo |
 | Integrações frágeis | contratos versionados, idempotência e observabilidade |
 | Exposição de dados pessoais | minimização, consentimento e controles LGPD |
-| Roadmap guiado por opinião | entrevistas, telemetria e métricas de resultado |
+| Roadmap guiado por opinião | auditoria competitiva, evidências de adoção, telemetria, métricas e observação de operação real; entrevistas apenas para lacunas específicas |
 
 ## Regra de execução
 
 Não avançar de fase apenas porque o código foi escrito. Avançar quando os critérios de saída forem demonstrados em ambiente de teste ou com empresas reais, conforme o gate.
 
 ---
-**Próxima revisão:** depois da seleção de segmentos-piloto, definição do MVP e decisão da stack.
+**Próxima revisão:** após conclusão e homologação do escopo completo, antes dos pilotos externos.
 
 
 ## 10. Diretriz transversal: validar amplitude, não escolher um nicho para a arquitetura
@@ -403,9 +413,10 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [x] preservar datas, janela de retenção e autorizações de cada ciclo de encerramento;
 - [x] escolher o alcance do bloqueio forçado (unidade, que é o padrão, empresa legal ou conta), com liberação no mesmo alcance e sem atalho por outro cadastro ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
 - [x] ordenar por conta as gravações operacionais e as decisões sobre unidades, para que um lote não empate com a Bortys nem atrase os cadastros de outras contas ([ADR-0009](onda-1/adr/ADR-0009-ciclo-de-vida-da-unidade.md));
-- [ ] decidir se a Bortys poderá aplicar ou ampliar um bloqueio sobre unidade já encerrada (hoje o alcance é escolhido no encerramento);
-- [ ] decidir se o bloqueio só da unidade deve alcançar, sem pergunta, o mesmo CNPJ já cadastrado em outra conta;
-- [ ] decidir se o cadastro feito por terceiro durante uma liberação conta como uso dela;
+- [x] alinhar SQL de referência, contratos e testes às três decisões fechadas do ADR-0009 (CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada); evidências no [índice da Onda 1](onda-1/README.md);
+- [x] permitir bloqueio administrativo sobre unidade já encerrada, sem reabertura, sem reiniciar retenção e com efeito sobre tentativas futuras de reativação (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
+- [x] tratar CNPJ compartilhado entre contas como conflito de titularidade que exige decisão explícita e auditada, sem bloqueio silencioso de terceiro (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
+- [x] vincular consumo da liberação à conta bloqueada e aos titulares registrados, sem consumo por cadastro iniciado por terceiro (ADR-0009, decisão de 2026-11-30; implementado no modelo de referência);
 - [ ] definir na aplicação tempo limite de transação e repetição quando o banco abortar uma operação por impasse;
 - [x] conferir no projeto Supabase real os privilégios padrão de funções, tabelas e sequências, e fechá-los no modelo ([validação](onda-1/09-validacao-supabase.md));
 - [ ] repetir a conferência após a primeira migração aplicada como `postgres`;
@@ -415,6 +426,7 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 - [ ] efetivar automaticamente a redução agendada na data, mantendo-a pendente quando a ocupação não couber;
 - [ ] avisar sobre prazo de encerramento, fim da retenção de vaga, redução agendada e rodízio de unidades ou acessos;
 - [ ] painel da Bortys para limites, correção cadastral, liberação de vaga, prorrogação, encerramento forçado com escolha do alcance, consulta dos bloqueios e liberação ou revogação do retorno à operação e de cada bloqueio (Blueprint §44);
+- [ ] adjudicação individual de CNPJ/raiz compartilhada no Control Center: visualizar contas/titulares alcançados, registrar decisão de incluir ou poupar cada par conta/raiz, exigir motivo, MFA e trilha de auditoria; não liberar terceiros por coincidência cadastral;
 - [ ] telas da conta com capacidade contratada, em uso, retida e disponível, e fluxo de encerramento com pendências.
 
 **Gate:** usuário só acessa os recursos e relacionamentos autorizados; suspensão e desligamento revogam acesso sem apagar registros legítimos; cobrança e direitos correspondem aos acessos ativos contratados.
@@ -481,7 +493,7 @@ Entregas:
 A Bortys poderá apoiar programas como cessação do tabagismo, diabetes, hipertensão, saúde mental, nutrição e grupos de acompanhamento, organizando convites, vínculos, check-ins, solicitações, ausências, retornos e filas de trabalho para equipes. Não substituirá prontuários oficiais, sistemas do SUS, protocolos, regulação ou decisões clínicas.
 
 ### Descoberta e validação
-- [ ] entrevistar gestores públicos, equipes de UBS, profissionais e cidadãos;
+- [ ] levantar a evidência pública sobre as dores de gestores, equipes de UBS, profissionais e cidadãos e entrevistá-los nas lacunas que ela não responder, mantendo as consultas que a regulação ou o órgão exigir;
 - [ ] mapear fluxos reais de programas e pontos de abandono;
 - [ ] quantificar faltas, perda de seguimento, retrabalho e tempo de busca ativa;
 - [ ] identificar sistemas oficiais e padrões de interoperabilidade aplicáveis;
@@ -805,7 +817,7 @@ O Customer Channel não é um chatbot independente. É a interface conversaciona
 **Gate:** redução demonstrável do tempo de implantação; extensões não quebram isolamento, auditoria ou contratos.
 
 ### Regra de execução
-P0 significa especificar antes de congelar decisões estruturais, não antecipar a implementação completa para o MVP. Priorizar por evidência de demanda, frequência, impacto em receita/custo, risco, dependências e esforço. Toda capacidade precisa de Definition of Done, piloto e métricas antes de ser considerada entregue.
+P0/P1/P2 definem a sequência de implementação e dependências, não a exclusão ou postergação de capacidades aprovadas. Todo item previsto no escopo deve atingir Definition of Done e homologação interna antes dos pilotos externos; os pilotos externos são um gate final de validação integrada.
 
 
 ## 23. Deep dive competitivo — Vagaro, Trinks e Mindbody
@@ -959,7 +971,7 @@ A execução deve reutilizar Core, Context Graph, Booking, Billing, Workforce, C
 - redução de retrabalho e tempo operacional no cliente.
 
 ### Regra de priorização e entrega
-P0 representa contratos e decisões que precisam existir antes de congelar a fundação; não exige antecipar a implementação integral ao MVP. As etapas serão fatiadas por fluxos reais e validadas em pilotos. Não iniciar um marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
+P0 representa contratos e decisões que condicionam a fundação. P1/P2 representam capacidades subsequentes do escopo completo, ordenadas por dependência. Todas devem ser implementadas e homologadas internamente antes dos pilotos externos. Não iniciar marketplace de extensões antes de APIs, permissões, sandbox, versionamento e suporte operacional estarem maduros.
 
 **Definition of Done transversal:** especificação aprovada, implementação, testes funcionais e negativos de autorização, testes de concorrência/falha, observabilidade, documentação, piloto com cliente, métrica de resultado e status explícito de maturidade. Blueprint não equivale a entrega.
 
@@ -1079,7 +1091,7 @@ P0 representa contratos e decisões que precisam existir antes de congelar a fun
 - redução de interrupções, retrabalho e tempo operacional.
 
 ### Regra de execução
-Não implementar uma plataforma enterprise inteira antes de validar os fluxos centrais. P0 fixa contratos e decisões de arquitetura; P1/P2 são entregues por jornadas de negócio. Começar com poucos processos reais que atravessem atendimento, aprovação, execução e sistema externo. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
+Construir as capacidades Enterprise previstas no escopo antes dos pilotos, respeitando dependências e evitando complexidade sem consumidor. P0 fixa contratos e decisões; P1/P2 definem a ordem de implementação por jornadas de negócio. O Event Fabric e a orquestração durável devem ser introduzidos onde a necessidade justificar, sem transformar todo CRUD em workflow assíncrono.
 
 **Definition of Done:** especificação, implementação, testes de isolamento e autorização, concorrência, replay e falha, observabilidade, documentação, piloto, métrica de resultado e status de maturidade. Blueprint e roadmap não significam funcionalidade entregue.
 

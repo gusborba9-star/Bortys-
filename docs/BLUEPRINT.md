@@ -1,10 +1,12 @@
 # BORTYS — Blueprint Mestre do Produto
-**Versão:** 1.0  
-**Data:** 2026-11-28  
-**Status:** Documento fundador — direção estratégica e funcional  
+**Versão:** 1.1  
+**Data:** 2026-11-30  
+**Status:** Documento mestre vigente — direção estratégica e funcional  
 **Repositório:** `gusborba9-star/Bortys-`
 
 > Este documento define o que a Bortys pretende ser, para quem existe, como deve ser estruturada e quais princípios não podem ser violados durante sua evolução. É uma especificação de direção, não uma afirmação de que funcionalidades já estejam implementadas.
+>
+> **Diretriz vigente (ADR-0011):** construir e homologar todo o escopo aprovado neste Blueprint e no Roadmap antes dos pilotos externos. A implementação segue dependências e ondas; a ativação por tenant é progressiva e governada pelo Control Center. MVP é marco técnico de integração, não redução do escopo total.
 
 ## 1. Definição do produto
 
@@ -54,15 +56,14 @@ A Bortys deverá reduzir essa fragmentação sem impor a todas as empresas o mes
 
 A plataforma será horizontal e deverá atender diferentes atividades e portes. A entrada comercial será gradual, priorizando pequenas e médias empresas e validando o produto com operações diversas. Os pilotos não limitam a arquitetura nem obrigam a escolher segmentos com processos semelhantes.
 
-### Estratégia de entrada recomendada
+### Estratégia de construção e entrada recomendada
 
-1. Validar o núcleo universal com pequenas e médias empresas.
-2. Selecionar empresas-piloto com modelos operacionais diferentes, sem restringir o escopo arquitetural.
-3. Implantar com empresas reais e acompanhar tarefas, frequência de uso, retenção e disposição a pagar.
-4. Aprimorar presets, configurações e extensões a partir das diferenças observadas.
-5. Expandir gradualmente aquisição, marketplace, transações e ecossistema de terceiros.
-
-A escolha final dos segmentos-piloto permanece pendente de validação comercial.
+1. Construir o escopo completo aprovado no Blueprint e no Roadmap, respeitando dependências e critérios de qualidade.
+2. Homologar internamente módulos e jornadas à medida que forem concluídos; testes internos não são os pilotos externos.
+3. Concluir integração, segurança, observabilidade, recuperação e onboarding do conjunto de capacidades previsto.
+4. Iniciar os pilotos externos com 1 a 2 empresas de dois nichos distintos, inicialmente pet shop e assistência técnica/manutenção, conforme ADR-0001.
+5. Usar os pilotos para validar usabilidade, confiabilidade, implantação, suporte, uso recorrente, disposição a pagar e correções finais — não para decidir se capacidades já aprovadas serão construídas.
+6. Liberar módulos e capacidades comercialmente de forma progressiva, conforme ciclo de vida, direitos, dependências, contratos e evidências.
 
 ## 4. Princípios de produto inegociáveis
 
@@ -262,6 +263,19 @@ Todos os caminhos convergem para uma camada de ingestão, mapeamento, validaçã
 
 A fonte de verdade deve ser definida por entidade e, quando necessário, por campo ou operação. Evitar sincronização bidirecional indiscriminada. Toda integração precisa definir direção, propriedade dos dados, resolução de conflitos, frequência, política de exclusão, idempotência e tratamento de falhas.
 
+**A Bortys também poderá funcionar como camada complementar de operação e orquestração sobre ERPs, CRMs e sistemas verticais já adotados.** Nesse modo, não será apenas um espelho de dados ou painel agregado. Poderá acrescentar capacidades que atravessam sistemas, desde que autorizadas:
+
+- monitorar eventos e divergências entre sistemas;
+- reconciliar cadastros, pedidos, estoque, agenda, financeiro e estados de atendimento;
+- coordenar fluxos que cruzam mais de um fornecedor;
+- criar filas de exceção, tarefas, aprovações, alertas, prazos e responsáveis;
+- oferecer visão operacional consolidada e histórico de ponta a ponta;
+- manter evidência de origem, linhagem, estado de sincronização e resultado de cada operação.
+
+A camada complementar não presume permissão de escrita. Cada conector declara capacidades reais: leitura, criação, atualização, cancelamento, webhook, consulta incremental e limites. Quando o fornecedor só permite leitura, a Bortys não simula uma alteração externa; registra a necessidade de ação, mantém o estado como pendente e orienta o operador pelo fluxo autorizado. Escritas externas exigem autorização, idempotência, auditoria, tratamento de conflito e confirmação do resultado.
+
+A Bortys não deve criar uma segunda fonte de verdade silenciosa. Pode manter projeções, referências e estado de orquestração próprios, mas precisa identificar claramente qual sistema governa cada dado e qual ação foi efetivamente confirmada nele.
+
 ### 8.2 APIs unificadas e conectores
 
 APIs unificadas podem abstrair fornecedores de uma mesma categoria, como CRM, comércio eletrônico ou pagamentos, mas não garantem cobertura funcional idêntica. O Bortys Connect deverá expor capacidades suportadas, limitações e diferenças do fornecedor. Adaptadores específicos continuam necessários quando houver recursos exclusivos ou cobertura insuficiente.
@@ -340,43 +354,25 @@ Princípios:
 - excedentes devem ser transparentes;
 - não cobrar comissão sobre transações que a Bortys não intermediou/processou.
 
-Preços e limites não estão definidos neste blueprint. Precisam de pesquisa, entrevistas e testes de disposição a pagar.
+Os mecanismos de monetização, planos, direitos, módulos, add-ons, créditos e billing são especificados nas seções 11, 25, 29 e 44. Os valores comerciais, preços e franquias concretos são mantidos no documento privado `bortys-valores-comerciais-privado.md`, fora do GitHub por decisão do responsável. Não copiar esses valores para este repositório. Qualquer hipótese técnica no Blueprint não substitui a tabela comercial privada nem autoriza cobrança sem homologação.
 
-## 12. Escopo recomendado do MVP
+## 12. Escopo completo e marco técnico do MVP
 
-O MVP não é a plataforma inteira. Deve provar que empresas conseguem gerir um fluxo real de ponta a ponta.
+O escopo de produto a construir é o conjunto aprovado neste Blueprint e detalhado no Roadmap, incluindo os seis pilares, motores compartilhados, experiências Solo/Business, módulos operacionais, presença digital, relacionamento, Assistant, Connect, analytics, marketplace, Enterprise e capacidades de ecossistema previstas.
 
-### Incluído no primeiro MVP
-- autenticação e onboarding;
-- tenant, unidade e memberships;
-- RBAC inicial;
-- cadastro de clientes;
-- catálogo de serviços;
-- agenda ou solicitação de serviço;
-- leads e pipeline simples;
-- orçamento/proposta;
-- ordem de serviço ou execução;
-- tarefas e equipe;
-- registros financeiros básicos associados à operação;
-- painel com indicadores essenciais;
-- notificações transacionais;
-- homepage/perfil público básico;
-- portal simples do cliente;
-- auditoria e observabilidade;
-- importação/exportação de dados.
+**Todo o escopo aprovado deve estar implementado, integrado, testado, revisado em segurança e homologado antes dos pilotos externos.** A decisão de construir integralmente não significa ativar tudo para todos: cada módulo segue o ciclo de vida da seção 44.4 e só é habilitado por tenant quando estiver liberado, contratado, autorizado e compatível com suas dependências.
 
-### Explicitamente fora do primeiro MVP
-- marketplace horizontal completo;
-- pagamentos e split complexos;
-- ERP contábil/fiscal completo;
-- folha de pagamento;
-- construtor visual no-code livre;
-- automação arbitrária por scripts;
-- rede social aberta;
-- app nativo separado por segmento;
-- IA autônoma para decisões críticas;
-- microserviços prematuros;
-- dezenas de integrações específicas.
+### MVP como marco técnico
+
+O fluxo operacional de ponta a ponta — captação → cliente/solicitação → orçamento → aceite → agenda/ordem → execução → recebimento/custos → visão de resultado e pós-serviço — é um marco de integração e qualidade dentro da construção. Ele comprova que os motores centrais trabalham juntos, mas não substitui o restante do escopo aprovado nem autoriza iniciar os pilotos externos.
+
+### Fora do escopo de produto da Bortys
+
+Continuam fora apenas domínios que o Blueprint define como especialidades externas ou que não devem ser construídos como capacidades próprias, como escrituração contábil/fiscal, folha de pagamento e processamento/adquirência financeira especializada quando for superior integrar fornecedor. Essa fronteira não elimina a integração governada com tais serviços.
+
+### Regra de entrega
+
+Prioridades P0/P1/P2 e ondas definem dependências e sequência de construção, não exclusão ou adiamento de capacidades aprovadas para depois dos pilotos. Capacidades de terceiros dependem de credenciais, contratos, certificação e autorização; seu status deve ser explícito e nunca simulado como homologado.
 
 ## 13. Métricas de sucesso
 
@@ -414,16 +410,13 @@ O MVP não é a plataforma inteira. Deve provar que empresas conseguem gerir um 
 ## 14. Decisões em aberto
 
 As seguintes decisões exigem evidência antes de serem congeladas:
-- segmentos-piloto e país inicial;
-- stack definitiva;
-- provedor de autenticação, banco, storage e pagamentos;
-- modelo de cobrança e preços;
-- funcionalidades exatas do primeiro MVP;
-- necessidade de app nativo versus PWA;
-- estratégia de domínio e SEO;
+- identificação e adesão das 1–2 empresas-piloto nos dois nichos definidos;
+- hipótese final de preços, franquias e empacotamento;
+- escolha de fornecedores de pagamentos, comunicação e integrações conforme requisitos e contratos;
+- necessidade de app nativo versus PWA, quando a experiência responsiva não atender requisito comprovado;
 - política de retenção e níveis de suporte;
 - requisitos específicos para segmentos regulados;
-- regras de marketplace e pagamentos.
+- termos, credenciais, certificações e autorizações de terceiros.
 
 ## 15. Critério de qualidade e Definition of Done
 
@@ -446,7 +439,7 @@ Este é o documento mestre de direção. Alterações estruturais devem ser regi
 O roadmap detalha sequência e critérios de passagem. Nenhuma fase deve ser considerada concluída apenas por telas ou código produzido: exige integração funcional, testes e validação com usuários reais.
 
 ---
-**Próxima revisão:** após seleção dos segmentos-piloto e decisão de stack/MVP.
+**Próxima revisão:** após consolidação da implementação do escopo completo e antes dos pilotos externos.
 
 
 ## 17. Princípio estrutural: plataforma horizontal e adaptativa
@@ -1015,7 +1008,7 @@ Ordem de consumo recomendada: franquia mensal incluída primeiro, depois packs v
 
 O AI Gateway deverá permitir múltiplos provedores e modelos intercambiáveis, selecionados por tarefa, qualidade, latência, custo, disponibilidade, privacidade e requisitos de dados.
 
-A estratégia inicial poderá avaliar Claude Haiku e modelos GPT disponíveis e contratualmente acessíveis no momento da implementação. Os nomes comerciais mencionados durante o planejamento — incluindo "Claude Haiku 5.5" e "GPT-6 Luna" — são referências a validar: não devem ser tratados como IDs de API, disponibilidade ou preço confirmados sem verificação na documentação oficial e na conta do fornecedor.
+A estratégia inicial poderá avaliar Claude Haiku e modelos GPT disponíveis e contratualmente acessíveis no momento da implementação. Os nomes comerciais mencionados durante o planejamento — incluindo nomes comerciais citados em discussões preliminares — são referências a validar: não devem ser tratados como IDs de API, disponibilidade ou preço confirmados sem verificação na documentação oficial e na conta do fornecedor.
 
 Requisitos:
 - roteamento por classe de tarefa e política de tenant;
@@ -1058,7 +1051,7 @@ Acompanhar por tenant, plano, canal, tarefa e modelo:
 
 **Objetivo:** incorporar padrões de produto já validados no mercado e aprofundá-los de forma integrada à arquitetura horizontal da Bortys, sem copiar interfaces, criar módulos redundantes ou ampliar o escopo sem retorno demonstrável.
 
-A análise detalhada está em `docs/COMPETITIVE_AUDIT.md`. A classificação deve permanecer explícita: coberto, parcial, lacuna ou integrar por fornecedor.
+A análise estrutural está em `docs/COMPETITIVE_AUDIT.md`; a coleta contínua de relatos operacionais, avaliações, vagas e exceções está em `docs/MARKET_INTELLIGENCE.md`. A classificação deve permanecer explícita: coberto, parcial, lacuna ou integrar por fornecedor. Evidência pública gera hipóteses priorizadas; não aprova escopo automaticamente.
 
 ### 30.1 Revenue & Retention Engine
 Compor Core, Customer Relationships, Growth, Billing/Payments e Customer Channel para suportar:
@@ -1123,7 +1116,7 @@ Evoluir Connect e extensibilidade com catálogo de conectores/extensões, contra
 - P1 por segmento: Field Service, estoque avançado, compras/fornecedores e roteirização, ativados por módulos/presets.
 - P2: marketplace de extensões, low-code avançado, benchmarking e otimização preditiva.
 
-P0 significa especificar e proteger decisões estruturais, não implementar todo o escopo antes do MVP. Cada entrega exige problema validado, jornada, regras, exceções, permissões, métrica, custo de servir e gate de qualidade.
+P0/P1/P2 organizam prioridade e dependências de implementação; não excluem capacidades aprovadas nem as postergam para depois dos pilotos. Todas as capacidades previstas no Blueprint/Roadmap devem ser construídas e homologadas antes dos pilotos externos. Cada entrega exige jornada, regras, exceções, permissões, métrica, custo de servir e gate de qualidade.
 
 ### 30.10 Métricas de excelência
 Receita recuperada; conversão e recompra; churn e LTV; ocupação e receita por hora disponível; margem por serviço/equipe/unidade; redução de no-show; tempo de ativação e migração; resolução no primeiro contato; cumprimento de SLA; conciliação automática; retrabalho e erros; adoção e resultado de recomendações.
@@ -1276,7 +1269,7 @@ A evolução do ecossistema deve incluir APIs e eventos versionados, documentaç
 - **P1 de produto:** Process Studio visual, App Composer, Approval Engine, Universal Work Item, Operations Board, Data Quality Workbench e análise de impacto.
 - **P2 de ecossistema:** SDK avançado, marketplace de extensões, biblioteca de processos e BI/datasets avançados.
 
-P0 significa especificar contratos e decisões antes de congelar a fundação, não implementar toda a capacidade antes do MVP. A entrega será incremental e guiada por pilotos.
+P0/P1/P2 definem ordem e dependências. A capacidade completa prevista nesta seção deve estar implementada e homologada antes dos pilotos externos; homologações internas podem ocorrer por módulo ao longo da construção.
 
 **Critério de superioridade:** um administrador de negócio deve conseguir configurar e publicar um fluxo real com validação, permissões, simulação e rastreabilidade sem código; um desenvolvedor deve conseguir estendê-lo sem quebrar isolamento, contratos ou upgrade; e a empresa deve demonstrar redução do tempo de implantação e do retrabalho.
 
@@ -1438,7 +1431,7 @@ Protocolos A2A ou equivalentes poderão ser avaliados para interoperabilidade; n
 - **P1 operacional:** Work Guide, Service Catalog, Service Operations, Deployment Pipeline, DLP, Policy Simulator e Business Service & Asset Graph.
 - **P2 avançado:** Data Product Registry completo, descoberta assistida de dependências e interoperabilidade agent-to-agent.
 
-P0 representa contratos e decisões estruturais a especificar antes de congelar a fundação. A implementação será incremental, por fluxos reais e pilotos.
+P0/P1/P2 definem a ordem de construção e as dependências. As capacidades aprovadas nesta seção devem estar implementadas, testadas e homologadas antes dos pilotos externos; a validação externa não substitui a implementação.
 
 **Critério de superioridade:** processos longos devem retomar após falha, tarefas humanas devem ser concluídas uma única vez, eventos devem ser reprocessáveis sem duplicar efeitos, configurações devem ser promovidas entre ambientes com segurança e integrações devem ter proveniência e reconciliação. A Bortys só poderá declarar essa capacidade entregue após testes e operação comprovada.
 
@@ -2069,7 +2062,7 @@ A primeira onda deve equilibrar reutilização e capacidade de provar valor:
 - Governo: Compras.gov.br dados abertos, Transferegov e NFS-e Nacional; GOV.BR apenas em parceria/contrato com órgão elegível.
 - Saúde: RNDS e sistemas municipais/estaduais, incluindo GERCON, sob credenciamento e autorização.
 
-A ordem final depende de entrevistas com clientes, análise de base instalada, viabilidade de credenciais, custo de suporte e economia unitária. O número de APIs ou endpoints, isoladamente, não determina prioridade.
+A ordem final depende da auditoria de mercado e da base instalada dos sistemas, demanda observada, telemetria da Bortys, viabilidade de credenciais, custo de suporte e economia unitária. Conversas com clientes são complementares e só devem ser usadas para resolver lacunas específicas que não possam ser respondidas por essas evidências. O número de APIs ou endpoints, isoladamente, não determina prioridade.
 
 ### 36.7 Política de produto
 
@@ -3065,6 +3058,8 @@ Create a shared policy/configuration capability used by the Control Center and e
 The engine must resolve precedence deterministically and expose the effective policy and its provenance. Tenant-level settings cannot override platform security, isolation, integrity, legal or financial invariants. Configuration must not become arbitrary code execution or a substitute for tested software changes.
 
 ### 44.4 Agent, module and feature lifecycle governance
+
+All capabilities approved in the Blueprint and Roadmap are part of the pre-pilot build scope. The lifecycle controls maturity and exposure, not whether an approved capability will be built. Modules may be completed and internally homologated while remaining unavailable to specific tenants until commercial release, entitlement, dependency and rollout conditions are met.
 
 Do not represent an agent or module as simply on/off. Track distinct states such as designed, implemented, tested, security-reviewed, homologated, commercially released, entitled, enabled for a tenant, operational, degraded and suspended.
 

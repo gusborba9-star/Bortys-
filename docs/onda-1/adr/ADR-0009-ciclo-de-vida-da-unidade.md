@@ -1,7 +1,7 @@
 # ADR-0009 — Ciclo de vida da unidade, redução de limites, CNPJ e operações após o encerramento
 
 - **Data:** 2026-11-29
-- **Estado:** regras-base aprovadas e implementadas parcialmente no modelo de referência (`db/reference`). As três decisões de borda foram fechadas em 2026-11-30 nesta ADR. **A implementação SQL/testes dessas três decisões permanece pendente** e deve ser concluída antes de integrar os fluxos afetados na aplicação (Onda 2). Não está em produção.
+- **Estado:** regras aprovadas, incluídas as três decisões de borda fechadas em 2026-11-30, implementadas e testadas no modelo de referência (`db/reference`). A homologação na aplicação e no Supabase pertence à Onda 2. Não está em produção.
 - **Substitui:** no [ADR-0008](ADR-0008-hierarquia-e-limites.md), o que tratava de desativação de unidade, redução de limites, CNPJ opcional e pendências correspondentes.
 
 ## Estados da unidade
@@ -55,6 +55,11 @@ Decisão aprovada: a conta não volta a operar sozinha.
 - A liberação usada fica registrada na unidade, para aquele CNPJ (`released_tax_id`, `released_at`): nos ciclos seguintes ela não volta a ser presa por bloqueio **anterior** ao retorno. Bloqueio do mesmo CNPJ decidido **depois** a alcança; a saída é a Bortys forçar de novo esta unidade e liberá-la. O registro não passa a outra unidade nem a outro número.
 - **Correção cadastral que mexe em bloqueio é só do proprietário** da Bortys: CNPJ, raiz ou tipo, quando o valor anterior ou o novo está sob bloqueio de qualquer conta, quando a correção toca unidade bloqueada (mesmo sem CNPJ; a troca de tipo toca todas da conta), ou quando a conta corrigida tem bloqueio ampliado ainda sem uso. O operador não libera nem estende, por correção, o que não pode liberar ou aplicar diretamente. A permissão de atravessar o bloqueio da própria conta vem da função de correção, não do cargo de quem chama.
 
+### Bloqueio sobre unidade já encerrada
+Aplicado pelo proprietário da Bortys, com a mesma função (`platform_close_unit`). Não reabre a unidade, não cria ciclo e não altera retenção, vaga ou pendências. A decisão é gravada em `closed_unit_blocks` (somente inclusão, que a conta não lê): data, proprietários, responsável e motivo. Para a memória de proprietários e para o mesmo CNPJ, vale como um encerramento forçado:
+- os proprietários do momento ficam alcançados mesmo que a conta troque de dono; os de um bloqueio ainda pendente são mantidos, e os de um ciclo já encerrado pelo retorno à operação não voltam;
+- alcança outro cadastro do mesmo CNPJ liberado antes da decisão.
+
 ### Alcance do bloqueio forçado
 A Bortys escolhe no próprio encerramento (`p_scope`), com justificativa e auditoria. Sem escolha, vale **unidade**; nenhum encerramento amplia o bloqueio sozinho.
 
@@ -65,7 +70,7 @@ A Bortys escolhe no próprio encerramento (`p_scope`), com justificativa e audit
 | Conta (`account`) | só o proprietário da Bortys | o acima, para todas as empresas da conta, e: criar empresa legal ou unidade, reativar qualquer uma, qualquer conta nova do proprietário e **operação comercial nova** em todas as unidades, inclusive as que seguem ativas |
 
 - Sob bloqueio de empresa legal, quem já operava segue operando. Sob bloqueio de conta, as unidades ativas só **resolvem o que existe** (a mesma lista fechada do encerramento); cadastros de cliente e catálogo continuam permitidos. Em encerramento comum, o orçamento aprovado não ganha ordem.
-- O que identifica o bloqueado é gravado em `operation_blocks` no momento: raízes de CNPJ e proprietários (ativos ou suspensos; convite não aceito não conta), somados aos atuais. Entram também os proprietários de forçado anterior da unidade que ainda não voltou a operar. Tirar o CNPJ ou trocar o dono não abre atalho.
+- O que identifica o bloqueado é gravado em `operation_blocks` no momento: raízes de CNPJ e proprietários (ativos ou suspensos; convite não aceito não conta), somados aos atuais. Entram também os proprietários de um bloqueio anterior da unidade que ainda não voltou a operar. Tirar o CNPJ ou trocar o dono não abre atalho.
 - **CNPJ presente em outra conta** pode ser de terceiro: o bloqueio ampliado só é gravado depois de a Bortys dizer se o alcança (`p_include_shared_roots`). Sem a resposta, nada é encerrado; a resposta fica na auditoria. Quando a decisão é poupar, são poupadas **só as contas que já tinham a raiz** naquele momento, cada uma só nas raízes que já tinha: conta nova, outro cadastro ou outra raiz bloqueada continuam recusados.
 - Cada bloqueio é liberado sozinho (`platform_release_operation_block`) e a liberação pode ser revogada (`platform_revoke_operation_block_release`) **enquanto não usada**. Uso é a primeira operação que o bloqueio teria recusado; resolver pendências, inclusive pelas operações nomeadas, não conta. Liberar um não libera outro, nem a unidade.
 - Liberar vaga retida ou prorrogar prazo não levanta bloqueio.
@@ -162,6 +167,8 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 | Cancelamento só na reabertura para pendências ou no prazo vencido, e sem ordem | F `cancellation_is_refused_outside_overdue_or_resolution_closing`, `quote_that_originated_an_order_is_not_cancelled`, `work_order_keeps_the_quote_that_originated_it` |
 | Prazo vencido: a conta cancela, com as mesmas restrições | B `account_cancels_its_approved_quote_after_the_deadline`, `overdue_cancellation_keeps_every_other_restriction`, `overdue_quote_with_any_order_is_not_cancelled`, `quote_cancelled_after_the_deadline_never_becomes_an_order`, `extension_closes_the_door_on_a_normal_closing` |
 | Cancelamento e ordem em disputa: um só vence | B `order_started_before_the_deadline_wins_over_the_cancellation`, `order_attempted_during_the_cancellation_is_refused` |
+| Bloqueio em unidade encerrada guarda os proprietários e só os do bloqueio pendente | B `block_on_a_closed_unit_remembers_who_owned_the_account`, `owners_of_a_closed_unit_block_follow_later_decisions`, `block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle` |
+| Alcança o mesmo CNPJ liberado antes; registro privado e imutável | B `block_on_a_closed_unit_reaches_a_registration_released_earlier`, `closed_unit_block_decisions_are_private_and_immutable` |
 | Unidade é o padrão; ampliar é só do proprietário da Bortys | B `unit_scope_is_the_default_and_creates_no_wider_block`, `only_the_bortys_owner_applies_a_wider_block`, `invalid_scope_or_reason_closes_nothing` |
 | Empresa legal: abertura, reativação e outros cadastros recusados | B `entity_block_refuses_opening_and_reopening_in_that_company_only`, `entity_block_follows_the_tax_root_into_other_registrations`, `entity_block_and_new_accounts_of_the_same_owner` |
 | Conta: nada novo, pendências resolvíveis | B `account_block_stops_new_commercial_operations_in_active_units`, `account_block_stops_commitments_on_what_already_exists`, `account_block_still_lets_the_account_resolve_what_exists`, `account_block_does_not_leak_through_a_normal_closing` |
@@ -198,7 +205,6 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 - Co-proprietário convidado e que ainda não aceitou não é alcançado pelo bloqueio de conta nova.
 - Enquanto a conta tiver bloqueio ampliado sem uso, mesmo já liberado, o operador não corrige cadastro nenhum dela.
 - Uma transação mantida aberta durante um cadastro faz a decisão de bloqueio esperar. A aplicação não deve manter transação aberta entre chamadas, e precisa de tempo limite de transação (Onda 2).
-- **Diferença conhecida entre política aprovada e SQL atual:** o modelo ainda não permite registrar/ampliar bloqueio sobre unidade já encerrada sem reabri-la. Corrigir para que o bloqueio seja registrado sem mudar estado, retenção, vaga ou pendências.
 - Sob bloqueio de conta, um orçamento aprovado sem ordem em unidade **ativa** não ganha ordem nem é cancelado ali: a saída é iniciar o encerramento e cancelar com o prazo vencido, ou a liberação.
 - A liberação de retorno não expira; vale até ser usada, revogada ou anulada por novo encerramento forçado.
 - O recebimento não é alocado formalmente à obrigação: um recebimento lançado antes de forma solta não impede o registro por ordem. **O financeiro deste modelo não está homologado para operações reais.** Antes delas, é obrigatória a alocação explícita entre recebimentos e obrigações, sem comparar valores iguais, sem ultrapassar o recebido nem o saldo, com histórico de alocações, estornos e conciliação e testes de concorrência e duplicidade ([Roadmap §30.3](../../ROADMAP.md)).
@@ -210,7 +216,7 @@ Arquivos em [`tests/`](../../../tests): `L` = `test_unit_lifecycle.py`, `P` = `t
 
 ## Decisões fechadas em 2026-11-30
 
-As três decisões abaixo encerram as lacunas de política. A implementação correspondente no SQL de referência e nos testes é um item explícito de correção da Onda 1; nenhum fluxo da aplicação que dependa delas pode ser integrado antes dessa correção.
+As três decisões abaixo encerram as lacunas de política. A implementação no SQL de referência e nos testes foi concluída na Onda 1 (ver o estado abaixo).
 
 1. **Mesmo CNPJ em outra conta — conflito explícito, sem bloqueio silencioso de terceiro.**
    - A coincidência de CNPJ/raiz entre contas é um sinal de conflito, não prova suficiente de identidade do titular, controle comum ou fraude.
@@ -236,7 +242,7 @@ As três decisões abaixo encerram as lacunas de política. A implementação co
 - **Decisão de produto/política:** concluída nesta ADR em 2026-11-30.
 - **CNPJ compartilhado:** escolha explícita, exclusão apenas de titulares ativos disjuntos e não propagação de exceção para novos cadastros implementadas no SQL de referência; adjudicação individual pela interface é Onda 2.
 - **Consumo e alcance da liberação:** restritos à conta bloqueada ou a titulares abrangidos; terceiro com raiz coincidente e titularidade distinta continua bloqueado e não consome a liberação — implementado no SQL de referência.
-- **Unidade encerrada:** bloqueio administrativo sem novo ciclo, retenção ou mudança de estado — implementado no SQL de referência.
-- **Testes:** testes de regressão e sabotagens adicionados; validação automatizada PostgreSQL 17 e auditoria completa pendentes:
+- **Unidade encerrada:** bloqueio administrativo sem novo ciclo, retenção ou mudança de estado, com memória própria da decisão (`closed_unit_blocks`) para proprietários e mesmo CNPJ — implementado no SQL de referência. A primeira versão não guardava essa memória; corrigido em 2026-11-30.
+- **Testes:** validação em 2026-11-30: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas na CI `auditoria`, run [46541133521](https://github.com/gusborba9-star/Bortys-/actions/runs/46541133521). A matriz cobre regressão, autorização, concorrência e sabotagem.
 - **Homologação no Supabase e na aplicação:** pertence à Onda 2, após migrations, autenticação real e implementação do serviço de aplicação.
-- Até a conclusão dos testes automatizados e da auditoria completa, a Onda 1 permanece aberta; não declarar conformidade final nem homologação real.
+- A política e o modelo de referência estão implementados e validados; isso não declara aplicação, banco Supabase, integração ou operação real homologados.

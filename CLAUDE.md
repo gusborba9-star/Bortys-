@@ -1,0 +1,45 @@
+# Bortys — Instruções obrigatórias para Claude Code
+
+Antes de analisar, planejar ou alterar código, leia nesta ordem:
+
+1. [Governança de execução](docs/EXECUTION_GOVERNANCE.md) — processo obrigatório e autoridade documental.
+2. [Blueprint](docs/BLUEPRINT.md) — definição autoritativa do produto e da arquitetura.
+3. [Roadmap](docs/ROADMAP.md) — backlog completo, prioridades, dependências e gates.
+4. [Plano de Ondas](docs/ROADMAP_ONDAS.md) — sequência efetiva de construção.
+5. [Matriz de capacidades e execução](docs/EXECUTION_REDUCTION_MATRIX.md) — profundidade, dependências e sequência.
+6. [Índice da Onda 1](docs/onda-1/README.md) e os contratos/ADRs relevantes para a tarefa.
+
+## Decisões que não podem ser reinterpretadas
+
+- Construir e homologar o escopo completo aprovado no Blueprint e no Roadmap antes dos pilotos externos.
+- Os pilotos externos acontecem na Onda 4, depois das Ondas 1, 2, 3, 5 e 6, conforme dependências.
+- O MVP é um marco técnico de integração do fluxo operacional; não é redução do escopo nem autorização para pilotar antes das demais ondas.
+- A ativação progressiva pelo Control Center controla disponibilidade, rollout, direitos e permissões. Não é justificativa para deixar capacidades aprovadas sem implementação.
+- Bortys Solo e Bortys Business são experiências sobre o mesmo Core, não produtos, bancos ou aplicações independentes.
+- Não criar versões por nicho nem duplicar motores compartilhados.
+- Não reabrir decisões aprovadas por preferência. Só propor mudança quando houver evidência técnica, regulatória, comercial ou operacional nova; registrar em ADR e reconciliar todos os documentos afetados.
+- ADR-0010 é histórico e parcialmente supersedido. ADR-0011 registra a direção vigente. ADR-0001 mantém D1–D6 e D7 corrigida conforme ADR-0011.
+
+## Método obrigatório de execução
+
+1. Antes de codificar, produza Definition of Ready: problema/jornada, comportamento esperado, regras, exceções, permissões, dados, contratos, dependências, critérios de aceite, testes, observabilidade e impacto documental.
+2. Faça uma única revisão consolidada da etapa. Não repita auditorias sem alteração de código, falha, mudança de requisito ou evidência nova.
+3. Implemente fatias verticais integradas; paralelize apenas com contratos estáveis, ownership e limites de arquivo/módulo definidos.
+4. Preserve invariantes de tenant, RBAC, RLS, auditoria, idempotência, concorrência e integridade financeira. Não enfraqueça testes para reduzir CI.
+5. Use seleção de testes e sabotagens por impacto. Mudanças em identidade, isolamento, autorização, RLS, entitlements, ledger, eventos privilegiados ou motor de auditoria exigem a cobertura ampliada definida na governança. Full runs nos marcos de integração, release e alterações do próprio motor de auditoria.
+6. Não marque itens como concluídos com base em documentação, schema de referência ou feature flag. Exija código integrado, testes e evidência de homologação.
+7. Atualize Blueprint/Roadmap/ADRs/índices de forma coordenada quando uma decisão ou contrato mudar. Não deixe guias concorrentes.
+
+## Estado real do repositório e do ambiente
+
+- `db/reference` contém um modelo SQL de referência e testes; não é, por si só, uma aplicação nem uma migration implantada.
+- O projeto Supabase `bortys-teste` foi verificado sem migrations de Bortys e sem tabelas de domínio instaladas; o marcador em schema descartável não representa o produto.
+- A árvore atual não contém frontend/backend executável nem Control Center funcional. Não declare essas capacidades implementadas.
+- Registre versão, ambiente e commit de qualquer resultado de teste. Resultado antigo ou de banco temporário não prova homologação do estado atual.
+- Não aplique SQL no Supabase, não altere dados persistentes, não faça merge de PR, não publique deploy nem altere segredos sem autorização explícita do responsável.
+- A fonte comercial é o arquivo privado `bortys-valores-comerciais-privado.md`, mantido fora do GitHub. Não copie, recrie ou resuma preços, franquias, add-ons ou condições comerciais no repositório. Blueprint §§11, 25, 29 e 44 descrevem mecanismos, não os valores privados.
+- Não inclua credenciais, dados pessoais ou segredos no repositório. Valores comerciais só entram em artefatos de produto após validação e aprovação expressa.
+
+## Regra para conflitos
+
+Se este arquivo, a governança, o Blueprint, o Roadmap, um ADR ou a matriz parecerem contraditórios, interrompa a alteração dependente, identifique a decisão e os documentos afetados e proponha uma reconciliação. Não escolha silenciosamente o documento mais conveniente.
