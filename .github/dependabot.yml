@@ -1,25 +1,39 @@
-# Atualizações mensais e agrupadas: cada uma passa pela mesma CI antes de entrar.
-# Alertas de segurança do GitHub não dependem deste arquivo.
+# Atualizações mensais e agrupadas, cada uma pela mesma CI antes de entrar.
+# Versão principal nova não vira pedido automático: é mudança planejada, feita à mão.
+# `cooldown`: versão recém-publicada espera uma semana (risco de pacote adulterado).
+# Alertas e correções de segurança do GitHub não dependem deste arquivo.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /web
-    schedule:
-      interval: monthly
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       menores:
-        update-types: [minor, patch]
+        patterns: ["*"]
   - package-ecosystem: pip
     directories: [/tools, /web/e2e]
-    schedule:
-      interval: monthly
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       menores:
-        update-types: [minor, patch]
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
+    schedule: {interval: monthly}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       acoes:
         patterns: ["*"]
