@@ -295,8 +295,9 @@ def test_long_reasons_are_refused(db, a, sql):
 
 
 def test_module_reasons_are_limited(db):
-    for sql in ["select public.platform_set_module_rollout('crm', 'general', true, %s)",
-                "select public.platform_set_module_lifecycle('crm', 'deprecated', %s)"]:
+    for sql in ["select public.platform_set_module_rollout('crm', 'general', %s)",
+                "select public.platform_set_module_lifecycle('crm', 'deprecated', %s)",
+                "select public.platform_suspend_module('crm', true, %s)"]:
         db.fails("22023", uid(1), sql, ["m" * 2001], aal="aal2")
 
 

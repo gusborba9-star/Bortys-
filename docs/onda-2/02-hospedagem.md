@@ -59,7 +59,7 @@ Não conferido na prévia:
 
 O caminho basta porque o envio do login só é processado em `/login`, com e sem JavaScript, inclusive para quem já tem sessão (`test_login_only_runs_at_its_own_address` e `test_signed_in_cannot_try_passwords_through_another_address`; a segunda recusa foi acrescentada na [etapa 5](03-acessos.md)).
 
-A mesma regra deve cobrir `/seguranca` (código do segundo fator, [etapa 5](03-acessos.md)), que também só aceita envio no próprio endereço.
+A mesma regra deve cobrir `/seguranca` (código do segundo fator, [etapa 5](03-acessos.md)), que também só aceita envio no próprio endereço. E o painel da Bortys, nos caminhos que começam com `/plataforma` ([etapa 6](04-paineis.md)), cujas ações também recusam envio repassado de outro endereço.
 
 ## Plano pago
 

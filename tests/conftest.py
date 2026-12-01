@@ -201,7 +201,7 @@ def seed_company(db, slug, owner):
     d["unit"] = str(db.one(owner, NEW_UNIT, [t, "Matriz", None, cnpj(tax_root, "0001")]))
     d["unit2"] = str(db.one(owner, NEW_UNIT, [t, "Filial", None, cnpj(tax_root, "0002")]))
     for module in MODULE_ORDER:
-        db.platform("select public.platform_set_entitlement(%s, %s, null)", [t, module])
+        db.platform("select public.platform_set_entitlement(%s, %s, null, 'teste de contrato')", [t, module])
         db.run(owner, "select public.set_tenant_module(%s, %s, true)", [t, module])
     base = {"tenant_id": t}
     unit = {"tenant_id": t, "unit_id": d["unit"]}
@@ -236,7 +236,7 @@ def seed_company(db, slug, owner):
 def release(db, module, rollout="general"):
     for state in ["implemented", "tested", "security_reviewed", "homologated", "released"]:
         db.platform("select public.platform_set_module_lifecycle(%s, %s, 'teste de liberação')", [module, state])
-    db.platform("select public.platform_set_module_rollout(%s, %s, false, 'teste de liberação')", [module, rollout])
+    db.platform("select public.platform_set_module_rollout(%s, %s, 'teste de liberação')", [module, rollout])
 
 
 def install(db):

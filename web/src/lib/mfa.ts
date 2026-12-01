@@ -8,6 +8,7 @@ export function readCode(value: unknown): string | null {
 
 const NOTICES: Record<string, { text: string; failed: boolean }> = {
   confirmado: { text: "Código aceito.", failed: false },
+  exigido: { text: "O painel da Bortys pede o segundo fator nesta sessão.", failed: true },
   codigo: { text: "Código recusado. Confira o relógio do aparelho e use o código atual.", failed: true },
   espera: { text: "Muitas tentativas. Aguarde alguns minutos e tente de novo.", failed: true },
   falha: { text: "Não foi possível concluir. Tente de novo em instantes.", failed: true },

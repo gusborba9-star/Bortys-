@@ -28,7 +28,11 @@ PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
 TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
-             "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role"}
+             "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role",
+             "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
+             "platform_tenants", "platform_set_module_lifecycle", "platform_set_module_rollout",
+             "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
+             "platform_set_tenant_module"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 
