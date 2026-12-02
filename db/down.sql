@@ -1,7 +1,7 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
-  public.external_links, public.consent_records, public.messages, public.conversations,
+  public.customer_relationships, public.external_links, public.consent_records, public.messages, public.conversations,
   public.post_closure_operations, public.quote_cancellations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,
   public.work_orders, public.bookings, public.resources, public.quote_lines, public.quotes,
   public.service_requests, public.catalog_items, public.customer_assets, public.customers,
@@ -33,7 +33,9 @@ begin
         'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
         'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
         'platform_modules', 'platform_tenants', 'platform_tenant_modules', 'platform_queue',
-        'platform_queue_events', 'my_preferences', 'set_my_preferences')
+        'platform_queue_events', 'my_preferences', 'set_my_preferences', 'add_customer_professional',
+        'remove_customer_professional', 'assign_orphan_customer', 'carteira_overview',
+        'platform_set_customer_visibility')
   loop
     execute format('drop function %s', f.sig);
   end loop;

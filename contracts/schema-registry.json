@@ -98,6 +98,16 @@
         "attributes": {"type": "jsonb", "required": false, "classification": "personal"}
       }
     },
+    "customer_relationship": {
+      "table": "customer_relationships", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "membership_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
     "customer": {
       "table": "customers", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -519,7 +529,7 @@
       }
     },
     "tenant": {
-      "table": "tenants", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "table": "tenants", "owner": "platform", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "id": {"type": "uuid", "required": false, "classification": "internal"},
         "name": {"type": "text", "required": true, "classification": "internal"},
@@ -528,7 +538,8 @@
         "locale": {"type": "text", "required": false, "classification": "internal"},
         "timezone": {"type": "text", "required": false, "classification": "internal"},
         "currency": {"type": "text", "required": false, "classification": "internal"},
-        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "customer_visibility": {"type": "text", "required": false, "classification": "internal"}
       }
     },
     "unit_closure": {
@@ -610,6 +621,8 @@
     {"name": "conversations_tenant_id_legal_entity_id_unit_id_fkey", "from": "conversation", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_assets_tenant_id_legal_entity_id_customer_id_fkey", "from": "customer_asset", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customers_tenant_id_fkey", "from": "customer", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "customer_relationships_tenant_id_customer_id_fkey", "from": "customer_relationship", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "customer_relationships_tenant_id_membership_id_fkey", "from": "customer_relationship", "to": "membership", "columns": ["tenant_id", "membership_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customers_tenant_id_legal_entity_id_fkey", "from": "customer", "to": "legal_entity", "columns": ["tenant_id", "legal_entity_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "external_links_tenant_id_fkey", "from": "external_link", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "idempotency_keys_tenant_id_fkey", "from": "idempotency_key", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
