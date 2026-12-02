@@ -19,6 +19,7 @@ import {
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
+import { readTeamTerm } from "@/lib/team-term";
 
 const list = (tenant: string) => `/empresas/${tenant}/clientes`;
 const page = (tenant: string, id: string) => `${list(tenant)}/${id}`;
@@ -225,4 +226,14 @@ export async function setMyName(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("set_my_display_name", { p_tenant: input.tenant, p_name: input.name });
   if (error) await reportFailure("set_my_display_name", error);
   done(input.tenant, null, error ? customerNoticeFor(error.code) : "nome");
+}
+
+export async function setTeamTerm(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readTeamTerm(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_team_term", { p_tenant: input.tenant, p_term: input.term });
+  if (error) await reportFailure("set_team_term", error);
+  custodyPage(input.tenant, error ? customerNoticeFor(error.code) : "salvo");
 }

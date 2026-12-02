@@ -19,6 +19,7 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 9 | Importar errado e não ter como voltar | Nenhuma ferramenta pesquisada desfaz uma importação inteira | Desfaz a importação inteira; mantém o que já tem movimento | 5 | sim |
 | 10 | Importar de novo cria duplicados | Muitos criam de novo ou nunca atualizam | Não repete cliente já existente (e-mail, telefone, nome) nem repetido no mesmo arquivo | 5 | sim |
 | 11 | Atualizar a base importando de novo apaga o que a equipe corrigiu | Atualizar por cima, ou nunca atualizar | Completa só os campos vazios (telefone, e-mail), nunca troca o que está preenchido, e o desfazer respeita o que a equipe mexeu depois | 6 | sim |
+| 12 | O sistema fala «usuário» ou «profissional» para todo negócio | Vocabulário único, ou renomeação campo a campo pelo administrador | A proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) e as telas passam a falar assim; só rótulo, sem mudar permissão, e cada troca fica registrada | 7 | sim |
 
 ## A preencher (próximas fatias)
-União de cadastros duplicados, rótulo por segmento (vendedor, cuidador, técnico), ficha única do cliente, modo por equipe, compartilhamento com prazo, perfil de contador.
+União de cadastros duplicados, ficha única do cliente, modo por equipe, compartilhamento com prazo, perfil de contador.

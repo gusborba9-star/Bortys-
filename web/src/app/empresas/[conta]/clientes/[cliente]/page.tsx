@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { accessLog, customer as readCustomer, memberNames, recordView, responsibles } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, memberNames, recordView, responsibles, teamTerm } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
@@ -14,6 +14,7 @@ import {
   customerStatusLabel,
   purposeLabel,
 } from "@/lib/customers";
+import { TEAM_WORDS } from "@/lib/team-term";
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -39,10 +40,11 @@ export default async function CustomerPage({
   // cliente alheio, fora da carteira e inexistente respondem igual
   if (!found) notFound();
   await recordView(account.id, cliente);
-  const [log, team, names] = await Promise.all([
+  const [log, team, names, term] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
+    teamTerm(account.id),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -173,8 +175,8 @@ export default async function CustomerPage({
         </form>
       </section>
       {team ? (
-        <section className="card" aria-label={t("Profissionais responsáveis")}>
-          <h2>{t("Profissionais responsáveis")}</h2>
+        <section className="card" aria-label={t(TEAM_WORDS[term].responsibles)}>
+          <h2>{t(TEAM_WORDS[term].responsibles)}</h2>
           <ul>
             {team.current.map((id) => (
               <li key={id}>
