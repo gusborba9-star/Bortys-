@@ -26,7 +26,8 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions"}
+TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
+          "customers", "legal_entities", "customer_assets", "consent_records"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
              "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role",
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
@@ -76,6 +77,9 @@ class Stub:
 
             def do_DELETE(self):
                 stub.handle(self, "DELETE")
+
+            def do_PATCH(self):
+                stub.handle(self, "PATCH")
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -169,7 +173,7 @@ class Stub:
         if url.path.startswith("/rest/v1/rpc/") and method == "POST":
             return self.rpc(request, url.path.removeprefix("/rest/v1/rpc/"), body, bearer)
         if url.path.startswith("/rest/v1/"):
-            return self.rest(request, url.path.removeprefix("/rest/v1/"), query, bearer)
+            return self.rest(request, url.path.removeprefix("/rest/v1/"), query, bearer, method, body)
         return self.reply(request, 404, {"message": "not found"})
 
     def token(self, request, grant, body):
@@ -238,7 +242,7 @@ class Stub:
         return refuse(404, "not_found")
 
     # ───────── dados: só o necessário, sempre como o papel do cliente ─────────
-    def rest(self, request, table, query, bearer):
+    def rest(self, request, table, query, bearer, method="GET", body=None):
         if table not in TABLES:
             return self.reply(request, 404, {"message": "not found"})
         claims = None
@@ -246,40 +250,75 @@ class Stub:
             claims = self.claims(bearer)
             if not claims:
                 return self.reply(request, 401, {"code": "PGRST301", "message": "invalid token"})
-        columns = query.pop("select", ["*"])[0].split(",")
+        wants_rows = "return=representation" in (request.headers.get("prefer") or "")
+        columns = query.pop("select", ["*"] if method == "GET" else ["id"])[0].split(",")
         order = query.pop("order", [None])[0]
         limit = query.pop("limit", [None])[0]
         offset = query.pop("offset", [None])[0]
         assert all(NAME.match(c) for c in columns)
+        where, params = [], []
+        if method in ("POST", "PATCH"):
+            assert all(NAME.match(c) for c in columns)
+            changes = body if isinstance(body, list) else [body]
+            assert changes and all(isinstance(row, dict) and row for row in changes)
+            for row in changes:
+                assert all(NAME.match(name) for name in row)
         statement = sql.SQL("select {} from public.{}").format(
             sql.SQL(",").join(map(sql.Identifier, columns)), sql.Identifier(table))
-        where, params = [], []
         for column, (value,) in query.items():
             operator, _, operand = value.partition(".")
             if operator in ("eq", "neq"):
                 comparison = "=" if operator == "eq" else "<>"
                 where.append(sql.SQL("{}::text " + comparison + " %s").format(sql.Identifier(column)))
                 params.append(operand)
+            elif operator == "ilike":
+                where.append(sql.SQL("{}::text ilike %s").format(sql.Identifier(column)))
+                params.append(operand.replace("*", "%"))
             elif operator == "in":
                 where.append(sql.SQL("{}::text = any(%s)").format(sql.Identifier(column)))
                 params.append([v.strip('"') for v in operand.strip("()").split(",")])
             else:
                 return self.reply(request, 400, {"message": "unsupported filter"})
-        if where:
+        if method == "POST":
+            names = list(changes[0])
+            statement = sql.SQL("insert into public.{} ({}) values ({})").format(
+                sql.Identifier(table), sql.SQL(",").join(map(sql.Identifier, names)),
+                sql.SQL(",").join(sql.Placeholder() * len(names)))
+            params = [json.dumps(v) if isinstance(v, (dict, list)) else v for v in changes[0].values()]
+            if wants_rows:
+                statement += sql.SQL(" returning {}").format(sql.SQL(",").join(map(sql.Identifier, columns)))
+        elif method == "PATCH":
+            assert where, "alteração sem filtro"
+            names = list(changes[0])
+            statement = sql.SQL("update public.{} set {} where {}").format(
+                sql.Identifier(table),
+                sql.SQL(",").join(sql.SQL("{} = %s").format(sql.Identifier(n)) for n in names),
+                sql.SQL(" and ").join(where))
+            params = list(changes[0].values()) + params
+            if wants_rows:
+                statement += sql.SQL(" returning {}").format(sql.SQL(",").join(map(sql.Identifier, columns)))
+        elif where:
             statement += sql.SQL(" where ") + sql.SQL(" and ").join(where)
-        if order:
+        if method != "GET":
+            pass
+        elif order:
             statement += sql.SQL(" order by {}").format(
                 sql.SQL(",").join(sql.Identifier(item.split(".")[0]) for item in order.split(",")))
         # como a API de dados: nunca entrega mais que o teto de linhas
-        statement += sql.SQL(" limit {}").format(sql.Literal(min(int(limit or MAX_ROWS), MAX_ROWS)))
-        if offset:
+        if method == "GET":
+            statement += sql.SQL(" limit {}").format(sql.Literal(min(int(limit or MAX_ROWS), MAX_ROWS)))
+        if method == "GET" and offset:
             statement += sql.SQL(" offset {}").format(sql.Literal(int(offset)))
         try:
             with self.client(claims, request) as conn:
-                rows = self.rows(conn.execute(statement, params))
+                cursor = conn.execute(statement, params)
+                rows = self.rows(cursor) if cursor.description else []
         except psycopg.Error as error:
-            return self.reply(request, 403, {"code": error.sqlstate, "message": "refused"})
-        return self.reply(request, 200, rows)
+            return self.reply(request, 403 if error.sqlstate == "42501" else 400,
+                              {"code": error.sqlstate, "message": "refused"})
+        if method == "POST":
+            return self.reply(request, 201, rows if wants_rows else None)
+        return self.reply(request, 200 if wants_rows or method == "GET" else 204, rows if wants_rows or method == "GET" else None)
 
     def rpc(self, request, function, body, bearer):
         if function not in FUNCTIONS:
