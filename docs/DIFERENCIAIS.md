@@ -20,6 +20,7 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 10 | Importar de novo cria duplicados | Muitos criam de novo ou nunca atualizam | Não repete cliente já existente (e-mail, telefone, nome) nem repetido no mesmo arquivo | 5 | sim |
 | 11 | Atualizar a base importando de novo apaga o que a equipe corrigiu | Atualizar por cima, ou nunca atualizar | Completa só os campos vazios (telefone, e-mail), nunca troca o que está preenchido, e o desfazer respeita o que a equipe mexeu depois | 6 | sim |
 | 12 | O sistema fala «usuário» ou «profissional» para todo negócio | Vocabulário único, ou renomeação campo a campo pelo administrador | A proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) e as telas passam a falar assim; só rótulo, sem mudar permissão, e cada troca fica registrada | 7 | sim |
+| 13 | Gerente precisa ver a carteira da equipe, mas o dono não deve ver tudo por ser dono, e ninguém sabe quem olhou | Hierarquia por cargo, dono vê tudo, sem rastro de quem consultou | Supervisão como permissão por unidade (ou empresa), a proprietária não herda, só enxerga (não edita) e cada consulta fica no registro de leitura | 8 | sim |
 
 ## A preencher (próximas fatias)
-União de cadastros duplicados, ficha única do cliente, modo por equipe, compartilhamento com prazo, perfil de contador.
+União de cadastros duplicados, ficha única do cliente, compartilhamento com prazo, perfil de contador.

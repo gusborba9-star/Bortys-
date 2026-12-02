@@ -720,6 +720,7 @@ m('nomes: desligado recebe clientes', YM3, "where m.tenant_id = p_tenant and m.s
 YM4 = "supabase/migrations/20261202000013_customer_import.sql"
 YM5 = "supabase/migrations/20261202000014_customer_import_fill.sql"
 YM6 = "supabase/migrations/20261202000015_team_term.sql"
+YM7 = "supabase/migrations/20261202000016_team_supervision.sql"
 m('importação: e-mail repetido não é visto', YM4, "             case when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "             case when false then 'email'")
 m('importação: e-mail diferencia caixa', YM4, "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(lower(btrim(p)), '') $$;", "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(btrim(p), '') $$;")
 m('importação: telefone com país não casa', YM4, "then right(regexp_replace(p, '\\D', '', 'g'), 11) end $$;", "then regexp_replace(p, '\\D', '', 'g') end $$;")
@@ -763,3 +764,6 @@ m('rótulo da equipe: valor qualquer aceito', YM6, "  if p_term is null or p_ter
 m('rótulo da equipe: troca sem registro', YM6, "  perform app.audit(p_tenant, 'team_term_changed', 'tenants', p_tenant::text, jsonb_build_object('term', v_old),\n    jsonb_build_object('term', p_term), 'rótulo da equipe');\n", "")
 m('rótulo da equipe: repetir o mesmo valor registra de novo', YM6, "  if v_old = p_term then return; end if;\n", "")
 m('rótulo da equipe: aceita termo fora da lista na coluna', YM6, "  check (team_term in ('professional', 'seller', 'caregiver', 'technician', 'attendant'));", "  check (length(team_term) between 1 and 40);")
+m('supervisão: unidade sem filtro de unidade', YM7, "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = ra.tenant_id and s.unit_id = ra.unit_id", "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = ra.tenant_id")
+m('supervisão: gerente de unidade vê a empresa toda', YM7, "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = r.tenant_id and s.unit_id is null", "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = r.tenant_id")
+m('supervisão: proprietária vê tudo por ser proprietária', YM7, "  join public.role_permissions rp on rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code\n  where m.user_id = app.uid() and app.member_active(m.tenant_id)", "  left join public.role_permissions rp on rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code\n  where m.user_id = app.uid() and app.member_active(m.tenant_id) and (rp.permission_code is not null or r.is_owner)")
