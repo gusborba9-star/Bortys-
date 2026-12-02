@@ -314,3 +314,83 @@ def test_responsibles_names_and_the_departed_stay_readable(open_page, backend, w
     assert owner_page.get_by_text("Paciente Dividido").is_visible()
     options = owner_page.locator("select[name=from] option").all_text_contents()
     assert any("Dra. Ana (saiu)" in text for text in options) or any("(saiu)" in text for text in options)
+
+
+CSV = (
+    "Nome;Celular;E-mail;Observação\n"
+    "Maria Souza;(11) 91234-5678;maria@exemplo.test;vip\n"
+    "João Lima;;;\n"
+    "Maria S.;;MARIA@exemplo.test;mesmo e-mail\n"  # repetida na planilha
+    ";11 90000-0000;;sem nome\n"  # com problema
+    "Ana Dias;1.19123E+10;;Excel estragou\n"  # com problema
+    "Rui;11 95555-1111;rui@exemplo.test;\n"
+)
+
+
+def upload(page, content, name="clientes.csv"):
+    page.locator("input[type=file]").set_input_files({"name": name, "mimeType": "text/csv", "buffer": content.encode()})
+
+
+def test_import_a_spreadsheet_checks_every_row_and_can_be_undone(open_page, backend, world):
+    page = open_page()
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    # um cliente já cadastrado: a planilha não o cadastra de novo
+    register(page, world, "Rui Antigo", email="rui@exemplo.test")
+    page.goto(path(world, "a", "importar"))
+    upload(page, CSV)
+    page.get_by_text("6 linhas lidas.").wait_for()
+    # as colunas foram adivinhadas pelo título, sem modelo
+    assert [page.locator("select").nth(i).input_value() for i in range(4)] == ["name", "phone", "email", "skip"]
+    # sem conferir as linhas não se importa
+    assert page.get_by_role("button", name="Importar 3 clientes").is_disabled()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 2").wait_for()
+    summary = page.locator("section", has=page.get_by_role("heading", name="3. Veja o que vai acontecer")).inner_text()
+    for line in ["Novos: 2", "Já existem (ficam de fora): 1", "Repetidos na planilha (ficam de fora): 1", "Com problema (ficam de fora): 2"]:
+        assert line in summary
+    assert backend.sql("select count(*) from public.customers where name = 'Maria Souza'")[0][0] == 0  # nada gravado antes de confirmar
+    press(page, page.get_by_role("button", name="Importar 2 clientes"))
+    page.get_by_role("heading", name="Importação concluída").wait_for()
+    names = sorted(r[0] for r in rows_of(backend, world))
+    assert names == ["João Lima", "Maria Souza", "Rui Antigo"]
+    assert backend.sql("select rows_total, rows_skipped from public.customer_imports where tenant_id = %s",
+                       [world["accounts"]["a"]["id"]])[0] == (6, 4)
+    # a mesma planilha de novo: ninguém novo entra
+    page.goto(path(world, "a", "importar"))
+    upload(page, CSV)
+    page.get_by_text("6 linhas lidas.").wait_for()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 0").wait_for()
+    assert page.get_by_role("button", name="Importar 0 clientes").is_disabled()
+    # desfaz a primeira importação: o que entrou sai; o cadastro antigo fica
+    page.goto(path(world, "a", "importar"))
+    assert page.get_by_text("2 cadastrados, 4 de fora").is_visible()
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Nome\nCarla Nova\n")
+    page.get_by_text("1 linhas lidas.").wait_for()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 1").wait_for()
+    press(page, page.get_by_role("button", name="Importar 1 clientes"))
+    page.get_by_role("button", name="Desfazer esta importação").click()
+    page.get_by_text("Importação desfeita: 1 removidos").wait_for()
+    assert "Carla Nova" not in [r[0] for r in rows_of(backend, world)]
+
+
+def rows_of(backend, world):
+    return backend.sql("select name from public.customers where tenant_id = %s", [world["accounts"]["a"]["id"]])
+
+
+def test_only_who_may_import_sees_the_import_screen(open_page, backend, world, newcomer):
+    page, colleague = open_page(), open_page()
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    page.goto(path(world, "a"))
+    assert page.get_by_role("link", name="Importar planilha").is_visible()
+    # quem atende clientes mas não importa não vê o link e recebe 404
+    tenant, _, people = clinic(backend, world, newcomer)
+    signed_in(colleague, world, people["colega"][0])
+    colleague.goto(f"/empresas/{tenant}/clientes")
+    assert colleague.get_by_role("heading", name="Clientes").is_visible()
+    assert colleague.get_by_role("link", name="Importar planilha").count() == 0
+    assert colleague.goto(f"/empresas/{tenant}/clientes/importar").status == 404

@@ -11,7 +11,7 @@ Etapa fixa antes de construir: conferir se o Blueprint entrega menos que os gran
 ## 2. Onde entregamos menos (lacunas)
 | # | Lacuna | O que o mercado faz | Estado aqui |
 |---|---|---|---|
-| 1 | Importação de clientes por planilha/sistema anterior | Todos permitem migrar a base com mapeamento e prévia | Previsto no Blueprint (§40 e §42), não construído. **Sem isso a empresa não migra.** |
+| 1 | Importação de clientes por planilha/sistema anterior | Todos permitem migrar a base com mapeamento e prévia | **Feito (fatia 5):** aceita a planilha como vem, confere todas as linhas, não repete, desfaz inteira ([detalhe](onda-3/05-importacao-de-clientes.md)) |
 | 2 | Reatribuição em lote | Salesforce e HubSpot: troca de dono em massa e por regra | **Feito (fatia 3):** entrega em lote de quem saiu, com motivo e auditoria |
 | 3 | Registro de quem **leu** o cliente | Sistemas de saúde registram o acesso ao prontuário; o CFM exige que até o acesso por ordem judicial fique registrado | **Feito (fatia 3):** registro de leitura inalterável, falha fechada, tela para quem audita |
 | 4 | Só dois modos de visibilidade (compartilhado / por profissional) | Salesforce: hierarquia (chefe vê o time) e equipes; HubSpot: equipes e equipes aninhadas | Falta o modo **por equipe/unidade** (pet shop e assistência com gerente de loja) |

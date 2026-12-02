@@ -114,6 +114,7 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     for t in BUSINESS:
         expected.setdefault(t, {"select", "insert", "update"})
     expected["quote_lines"] = {"select", "insert", "update", "delete"}
+    expected["customer_imports"] = {"select"}
     expected["customer_accesses"] = {"select", "insert"}  # só colunas: a chave do `on conflict` e a pessoa que consulta
     assert got == expected
 
@@ -128,7 +129,7 @@ def test_function_surface_is_exactly_the_expected(db):
                                     "is_owner", "module_visible", "module_enabled", "my_tenants",
                                     "perm_tenants", "perm_any_tenants", "perm_units", "perm_entities", "owner_tenants",
                                     "module_tenants", "my_membership", "is_responsible", "shared_tenants", "my_portfolio",
-                                    "my_conversations", "my_quotes"]}
+                                    "my_conversations", "my_quotes", "email_key", "phone_key", "name_key"]}
     rpcs = {f"public.{n}" for n in [
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
@@ -150,7 +151,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "set_my_preferences", "add_customer_professional", "remove_customer_professional",
         "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility",
         "record_customer_view", "customer_access_log", "orphan_customers", "reassign_departed_portfolio",
-        "set_my_display_name", "set_member_display_name", "member_names", "customer_workers"]}
+        "set_my_display_name", "set_member_display_name", "member_names", "customer_workers", "customer_match", "start_customer_import",
+        "import_customers", "finish_customer_import", "undo_customer_import"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

@@ -55,7 +55,7 @@ def test_incompatible_changes_need_version_and_rollback_plan():
 
     def planned(e):
         e["fields"].pop("phone")
-        e["version"] = 2
+        e["version"] += 1
         e["migration"] = {"up": "x.sql", "rollback": "x.down.sql"}
 
     assert schema_check.compat(REG, changed(planned))[2] == []

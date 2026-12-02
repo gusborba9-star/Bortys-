@@ -169,3 +169,35 @@ export async function myName(tenant: string): Promise<string> {
   if (error) throw await readFailed("memberships", error, "Não foi possível ler o seu acesso.");
   return (data ? names.get((data as { id: string }).id)?.name : null) ?? "";
 }
+
+export type ImportRow = {
+  id: string;
+  source_name: string;
+  rows_total: number;
+  rows_skipped: number;
+  at: string;
+  finished_at: string | null;
+  undone_at: string | null;
+  created: number;
+};
+
+/** `null` quando a pessoa não pode importar clientes. */
+export async function importHistory(tenant: string): Promise<ImportRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const probe = await supabase.rpc("customer_match", { p_tenant: tenant, p_rows: [] });
+  if (probe.error?.code === "42501") return null;
+  if (probe.error) throw await readFailed("customer_match", probe.error, "Não foi possível conferir o acesso.");
+  const { data, error } = await supabase
+    .from("customer_imports")
+    .select("id,source_name,rows_total,rows_skipped,at,finished_at,undone_at")
+    .eq("tenant_id", tenant)
+    .order("at", { ascending: false })
+    .limit(20);
+  if (error) throw await readFailed("customer_imports", error, "Não foi possível ler as importações.");
+  // a importação fechada guarda quantas linhas ficaram de fora: o resto foi cadastrado
+  return (data as Omit<ImportRow, "created">[]).map((i) => ({
+    ...i,
+    created: i.finished_at ? i.rows_total - i.rows_skipped : 0,
+  }));
+}
