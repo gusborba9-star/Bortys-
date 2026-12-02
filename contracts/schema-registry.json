@@ -98,6 +98,10 @@
         "attributes": {"type": "jsonb", "required": false, "classification": "personal"}
       }
     },
+    "customer_access": {
+      "table": "customer_accesses", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {"tenant_id": {"type": "uuid", "required": true, "classification": "internal"}, "id": {"type": "uuid", "required": false, "classification": "internal"}, "customer_id": {"type": "uuid", "required": true, "classification": "internal"}, "user_id": {"type": "uuid", "required": true, "classification": "personal"}, "custody": {"type": "boolean", "required": true, "classification": "internal"}, "at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}, "bucket": {"type": "bigint", "required": true, "classification": "internal"}}
+    },
     "customer_relationship": {
       "table": "customer_relationships", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -621,6 +625,7 @@
     {"name": "conversations_tenant_id_legal_entity_id_unit_id_fkey", "from": "conversation", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_assets_tenant_id_legal_entity_id_customer_id_fkey", "from": "customer_asset", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customers_tenant_id_fkey", "from": "customer", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "customer_accesses_tenant_id_customer_id_fkey", "from": "customer_access", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_relationships_tenant_id_customer_id_fkey", "from": "customer_relationship", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_relationships_tenant_id_membership_id_fkey", "from": "customer_relationship", "to": "membership", "columns": ["tenant_id", "membership_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customers_tenant_id_legal_entity_id_fkey", "from": "customer", "to": "legal_entity", "columns": ["tenant_id", "legal_entity_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -699,7 +704,8 @@
     {"kind": "screen", "ref": "web:/seguranca", "fields": [], "functions": ["my_platform_role"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/modulos", "fields": [], "functions": ["tenant_module_status", "set_tenant_module"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/clientes", "fields": ["customer.id", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.tenant_id", "legal_entity.id", "legal_entity.name", "legal_entity.tenant_id", "legal_entity.active"], "functions": []},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]", "fields": ["customer.id", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.tenant_id", "customer.legal_entity_id", "customer_asset.id", "customer_asset.kind", "customer_asset.label", "customer_asset.tenant_id", "customer_asset.customer_id", "consent.id", "consent.purpose", "consent.channel", "consent.granted", "consent.recorded_at", "consent.tenant_id", "consent.customer_id"], "functions": []},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]", "fields": ["customer.id", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.tenant_id", "customer.legal_entity_id", "customer_asset.id", "customer_asset.kind", "customer_asset.label", "customer_asset.tenant_id", "customer_asset.customer_id", "consent.id", "consent.purpose", "consent.channel", "consent.granted", "consent.recorded_at", "consent.tenant_id", "consent.customer_id"], "functions": ["record_customer_view", "customer_access_log"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/guarda", "fields": [], "functions": ["orphan_customers", "carteira_overview", "invitation_directory", "reassign_departed_portfolio", "assign_orphan_customer"]},
     {"kind": "screen", "ref": "web:/plataforma", "fields": [], "functions": ["my_platform_role", "platform_tenants"]},
     {"kind": "screen", "ref": "web:/plataforma/modulos", "fields": [], "functions": ["my_platform_role", "platform_modules", "platform_set_module_lifecycle", "platform_set_module_rollout", "platform_suspend_module"]},
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},

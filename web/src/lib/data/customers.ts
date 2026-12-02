@@ -74,3 +74,55 @@ export async function customer(tenant: string, id: string) {
   if (!one.data) return null;
   return { customer: one.data as CustomerRow, assets: assets.data as Asset[], consents: consents.data as Consent[] };
 }
+
+export type AccessEntry = { at: string; user_id: string; membership_id: string | null; custody: boolean };
+export type Orphan = { customer_id: string; name: string; former_membership_ids: string[] };
+export type Load = { membership_id: string; customers: number };
+
+/**
+ * Registra que a pessoa abriu a ficha. Falha fechada: sem o registro a ficha não abre,
+ * porque a consulta sem rastro é justamente o que o registro existe para impedir.
+ */
+export async function recordView(tenant: string, id: string): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_customer_view", { p_tenant: tenant, p_customer: id });
+  if (error) throw await readFailed("record_customer_view", error, "Não foi possível registrar a consulta.");
+}
+
+/** `null` quando a pessoa não tem a permissão de auditar. */
+export async function accessLog(tenant: string, id: string): Promise<AccessEntry[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("customer_access_log", { p_tenant: tenant, p_customer: id, p_limit: 50 });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("customer_access_log", error, "Não foi possível ler quem consultou.");
+  return data as AccessEntry[];
+}
+
+/** `null` quando a pessoa não tem a guarda dos clientes. */
+export async function custody(
+  tenant: string,
+): Promise<{ orphans: Orphan[]; loads: Load[]; emails: Map<string, string>; active: string[] } | null> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [orphans, loads, directory, members] = await Promise.all([
+    supabase.rpc("orphan_customers", { p_tenant: tenant }),
+    supabase.rpc("carteira_overview", { p_tenant: tenant }),
+    supabase.rpc("invitation_directory", { p_tenant: tenant }),
+    supabase.from("memberships").select("id,user_id").eq("tenant_id", tenant).eq("status", "active").limit(500),
+  ]);
+  if (orphans.error?.code === "42501") return null;
+  const failure = orphans.error ?? members.error ?? (loads.error?.code === "42501" ? null : loads.error);
+  if (failure) throw await readFailed("custody", failure, "Não foi possível ler a guarda dos clientes.");
+  const emails = new Map<string, string>();
+  // o diretório só vem para quem administra acessos; sem ele os nomes viram códigos curtos
+  if (!directory.error) for (const d of directory.data as { member_id: string; member_email: string }[]) emails.set(d.member_id, d.member_email);
+  const active = (members.data as { id: string; user_id: string | null }[]).filter((m) => m.user_id !== null);
+  for (const member of active) if (member.user_id === user.id && user.email) emails.set(member.id, user.email);
+  return {
+    active: active.map((m) => m.id),
+    orphans: orphans.data as Orphan[],
+    loads: ((loads.data ?? []) as Load[]).map((l) => ({ membership_id: l.membership_id, customers: Number(l.customers) })),
+    emails,
+  };
+}

@@ -6,6 +6,8 @@ import {
   readConsent,
   readCustomer,
   readEdit,
+  readHandover,
+  readOneHandover,
   readStatus,
   searchTerm,
 } from "@/lib/customers";
@@ -90,5 +92,30 @@ describe("busca e avisos", () => {
     expect(customerNoticeFor("42501")).toBe("negado");
     expect(customerNoticeFor("23514")).toBe("invalido");
     expect(customerNoticeFor(undefined)).toBe("falha");
+  });
+});
+
+describe("entrega da carteira", () => {
+  const FROM = "44444444-4444-4444-8444-444444444444";
+  const TO = "55555555-5555-4555-8555-555555555555";
+  const base = { tenant: TENANT, from: FROM, to: TO, reason: " saída da dra. " };
+
+  it("lê a entrega em lote e apara o motivo", () => {
+    expect(readHandover(form(base))).toEqual({ tenant: TENANT, from: FROM, to: TO, reason: "saída da dra." });
+  });
+
+  it("recusa sem motivo, de si para si, ids que não são ids e motivo grande demais", () => {
+    expect(readHandover(form({ ...base, reason: "   " }))).toBeNull();
+    expect(readHandover(form({ ...base, to: FROM }))).toBeNull();
+    expect(readHandover(form({ ...base, from: "' or 1=1" }))).toBeNull();
+    expect(readHandover(form({ ...base, reason: "x".repeat(501) }))).toBeNull();
+    expect(readHandover(new FormData())).toBeNull();
+  });
+
+  it("lê a entrega de um cliente e recusa o que não é id ou vem sem motivo", () => {
+    const one = { tenant: TENANT, customer: CUSTOMER, to: TO, reason: "paciente voltou" };
+    expect(readOneHandover(form(one))).toEqual(one);
+    expect(readOneHandover(form({ ...one, reason: "" }))).toBeNull();
+    expect(readOneHandover(form({ ...one, customer: "x" }))).toBeNull();
   });
 });

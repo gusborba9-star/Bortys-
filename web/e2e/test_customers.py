@@ -165,3 +165,108 @@ def test_clinic_mode_registers_without_returning_and_keeps_the_customer_private(
     assert colleague.goto(f"/empresas/{tenant}/clientes/{customer}").status == 404
     colleague.goto(f"/empresas/{tenant}/clientes")
     assert colleague.get_by_text("Nenhum cliente ainda.").is_visible()
+
+
+def clinic(backend, world, newcomer):
+    """Clínica por profissional com a dona, uma médica e um colega sem a guarda."""
+    run = uuid.uuid4().hex[:8]
+    owner_email = newcomer("clinica-g")
+    owner = world["ids"][owner_email]
+    root = f"{40_000_000 + int(run, 16) % 50_000_000:08d}"
+    plat = world["ids"]["plataforma"]
+    tenant = str(backend.sql("select public.platform_provision_tenant(%s, %s, %s, 5, 200, 2, 'company', %s)",
+                             [f"Clínica {run}", f"clinica-{run}", owner, root], user=plat, aal="aal2")[0][0])
+    backend.sql("select public.platform_set_customer_visibility(%s, 'by_professional', 'teste')",
+                [tenant], user=plat, aal="aal2")
+    backend.sql("update public.modules set lifecycle = 'released', rollout = 'general' where key = 'crm'")
+    backend.sql("select public.platform_set_entitlement(%s, 'crm', null, 'preparo do teste')",
+                [tenant], user=plat, aal="aal2")
+    backend.sql("select public.set_tenant_module(%s, 'crm', true)", [tenant], user=owner)
+    people = {}
+    for label in ("medica", "colega"):
+        email = newcomer(label)
+        member = str(backend.sql("select public.invite_member(%s, %s)", [tenant, world["ids"][email]],
+                                 user=owner)[0][0])
+        role = str(backend.sql("select public.save_role(%s, %s, %s, array['customers.read','customers.write'])",
+                               [tenant, "t_" + uuid.uuid4().hex, label.title()], user=owner)[0][0])
+        backend.sql("select public.assign_role(%s, %s, %s)", [tenant, member, role], user=owner)
+        backend.sql("select public.accept_invitation(%s)", [tenant], user=world["ids"][email])
+        people[label] = (email, member)
+    return tenant, owner_email, people
+
+
+def test_custody_hands_over_a_departed_portfolio_and_records_who_looked(open_page, backend, world, newcomer):
+    doctor_page, owner_page, colleague_page = open_page(), open_page(), open_page()
+    tenant, owner_email, people = clinic(backend, world, newcomer)
+    doctor_email, doctor_member = people["medica"]
+    signed_in(doctor_page, world, doctor_email)
+    for name in ("Paciente Um", "Paciente Dois"):
+        doctor_page.goto(f"/empresas/{tenant}/clientes")
+        form = doctor_page.locator("form", has=doctor_page.get_by_role("button", name="Cadastrar"))
+        form.get_by_label("Nome", exact=True).fill(name)
+        press(doctor_page, form.get_by_role("button", name="Cadastrar"))
+        doctor_page.get_by_text(SAVED).wait_for()
+    owner = world["ids"][owner_email]
+    backend.sql("select public.set_membership_status(%s, %s, 'revoked')", [tenant, doctor_member], user=owner)
+    # quem não tem a guarda recebe a mesma resposta de uma página que não existe
+    signed_in(colleague_page, world, people["colega"][0])
+    assert colleague_page.goto(f"/empresas/{tenant}/clientes/guarda").status == 404
+    signed_in(owner_page, world, owner_email)
+    owner_page.goto(f"/empresas/{tenant}/clientes/guarda")
+    assert owner_page.get_by_text("Paciente Um").is_visible() and owner_page.get_by_text("Paciente Dois").is_visible()
+    owner_membership = str(backend.sql(
+        "select id from public.memberships where tenant_id = %s and user_id = %s", [tenant, owner])[0][0])
+    form = owner_page.locator("form", has=owner_page.get_by_role("button", name="Entregar a carteira"))
+    form.locator("select[name=from]").select_option(doctor_member)
+    form.locator("select[name=to]").select_option(owner_membership)
+    form.get_by_label("Motivo").fill("saída da médica")
+    press(owner_page, form.get_by_role("button", name="Entregar a carteira"))
+    owner_page.get_by_text("Clientes entregues.").wait_for()
+    assert owner_page.get_by_text("Nenhum cliente sem profissional.").is_visible()
+    assert backend.sql("select count(*) from public.customer_relationships where tenant_id = %s and membership_id = %s",
+                       [tenant, owner_membership])[0][0] == 2
+    # abrir a ficha deixa o rastro, e quem audita o lê na própria ficha
+    customer = backend.sql("select id from public.customers where tenant_id = %s and name = 'Paciente Um'",
+                           [tenant])[0][0]
+    owner_page.goto(f"/empresas/{tenant}/clientes/{customer}")
+    assert owner_page.get_by_role("heading", name="Quem consultou").is_visible()
+    # a médica abriu a ficha ao cadastrar; a dona, agora responsável, abriu depois
+    seen = backend.sql("select user_id, custody from public.customer_accesses where tenant_id = %s "
+                       "and customer_id = %s order by at", [tenant, customer])
+    assert [str(user) for user, _ in seen] == [str(world["ids"][doctor_email]), str(owner)]
+    assert [custody for _, custody in seen] == [False, False]
+
+
+def test_opening_the_record_leaves_exactly_one_trace_per_window(open_page, backend, world, newcomer):
+    page = open_page()
+    tenant, owner_email, _ = clinic(backend, world, newcomer)
+    signed_in(page, world, owner_email)
+    page.goto(f"/empresas/{tenant}/clientes")
+    form = page.locator("form", has=page.get_by_role("button", name="Cadastrar"))
+    form.get_by_label("Nome", exact=True).fill("Paciente Rastro")
+    press(page, form.get_by_role("button", name="Cadastrar"))
+    page.get_by_text(SAVED).wait_for()
+    for _ in range(3):
+        page.reload()
+        page.get_by_role("heading", name="Paciente Rastro").wait_for()
+    assert backend.sql("select count(*) from public.customer_accesses where tenant_id = %s", [tenant])[0][0] == 1
+
+
+def test_the_record_stays_closed_when_the_view_cannot_be_registered(open_page, backend, world, newcomer):
+    """Sem o registro da consulta a ficha não abre: abrir sem rastro é o que o registro impede."""
+    page = open_page()
+    tenant, owner_email, _ = clinic(backend, world, newcomer)
+    signed_in(page, world, owner_email)
+    page.goto(f"/empresas/{tenant}/clientes")
+    form = page.locator("form", has=page.get_by_role("button", name="Cadastrar"))
+    form.get_by_label("Nome", exact=True).fill("Paciente Fechado")
+    press(page, form.get_by_role("button", name="Cadastrar"))
+    page.get_by_text(SAVED).wait_for()
+    customer = backend.sql("select id from public.customers where tenant_id = %s", [tenant])[0][0]
+    backend.sql("alter table public.customer_accesses add constraint temp_no_trace check (false) not valid")
+    try:
+        response = page.goto(f"/empresas/{tenant}/clientes/{customer}")
+        assert response.status >= 500
+        assert not page.get_by_role("heading", name="Dados do cliente").is_visible()
+    finally:
+        backend.sql("alter table public.customer_accesses drop constraint temp_no_trace")

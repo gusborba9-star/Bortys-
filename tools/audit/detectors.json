@@ -591,5 +591,21 @@
  "carteira: entrega sem a guarda": "test_customer_portfolio.py::test_when_the_professional_leaves_the_customer_stays_with_the_company",
  "carteira: entrega sem motivo": "test_customer_portfolio.py::test_when_the_professional_leaves_the_customer_stays_with_the_company",
  "carteira: entrega a cliente que tem responsável": "test_customer_portfolio.py::test_when_the_professional_leaves_the_customer_stays_with_the_company",
- "carteira: entrega sem registro": "test_customer_portfolio.py::test_when_the_professional_leaves_the_customer_stays_with_the_company"
+ "carteira: entrega sem registro": "test_customer_portfolio.py::test_when_the_professional_leaves_the_customer_stays_with_the_company",
+ "leitura: qualquer um registra consulta": "test_customer_access_log.py::test_only_what_the_person_can_see_can_be_registered_and_only_in_their_name",
+ "leitura: pessoa vem do cliente": "test_customer_access_log.py::test_only_what_the_person_can_see_can_be_registered_and_only_in_their_name",
+ "leitura: consulta repetida vira várias": "test_customer_access_log.py::test_opening_a_record_registers_who_looked_once_per_ten_minutes",
+ "leitura: guarda não é marcada": "test_customer_access_log.py::test_the_custody_holder_who_opens_an_orphan_is_marked_as_custody",
+ "leitura: registro pode ser alterado": "test_customer_access_log.py::test_the_record_is_never_changed_or_erased_and_only_the_auditor_reads_it",
+ "leitura: registro pode ser esvaziado": "test_customer_access_log.py::test_the_record_is_never_changed_or_erased_and_only_the_auditor_reads_it",
+ "leitura: registro lido sem permissão": "test_customer_access_log.py::test_the_record_is_never_changed_or_erased_and_only_the_auditor_reads_it",
+ "guarda: lista de órfãos sem permissão": "test_customer_access_log.py::test_only_the_custody_holder_lists_the_orphans",
+ "guarda em lote: sem permissão": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: sem motivo": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: empresa compartilhada": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: carteira de quem ainda trabalha": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: destino desligado": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: destino não atende clientes": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
+ "guarda em lote: leva também quem tem responsável": "test_customer_access_log.py::test_the_departed_portfolio_moves_at_once_and_only_what_is_orphaned",
+ "guarda em lote: sem auditoria": "test_customer_access_log.py::test_the_departed_portfolio_moves_at_once_and_only_what_is_orphaned"
 }

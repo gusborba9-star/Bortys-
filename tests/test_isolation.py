@@ -114,6 +114,7 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     for t in BUSINESS:
         expected.setdefault(t, {"select", "insert", "update"})
     expected["quote_lines"] = {"select", "insert", "update", "delete"}
+    expected["customer_accesses"] = {"select", "insert"}  # só colunas: a chave do `on conflict` e a pessoa que consulta
     assert got == expected
 
 
@@ -147,7 +148,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_suspend_module", "tenant_module_status", "platform_tenant_modules", "platform_modules",
         "platform_tenants", "platform_queue", "platform_queue_events", "my_preferences",
         "set_my_preferences", "add_customer_professional", "remove_customer_professional",
-        "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility"]}
+        "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility",
+        "record_customer_view", "customer_access_log", "orphan_customers", "reassign_departed_portfolio"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}
