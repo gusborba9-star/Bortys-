@@ -2,7 +2,7 @@ import "server-only";
 
 import { requireUser } from "@/lib/auth/session";
 import { readFailed } from "@/lib/report";
-import { searchTerm } from "@/lib/customers";
+import { searchTerm, type Named } from "@/lib/customers";
 import { createClient } from "@/lib/supabase/server";
 
 export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string };
@@ -103,13 +103,13 @@ export async function accessLog(tenant: string, id: string): Promise<AccessEntry
 export async function custody(
   tenant: string,
 ): Promise<{ orphans: Orphan[]; loads: Load[]; emails: Map<string, string>; active: string[] } | null> {
-  const user = await requireUser();
+  await requireUser();
   const supabase = await createClient();
   const [orphans, loads, directory, members] = await Promise.all([
     supabase.rpc("orphan_customers", { p_tenant: tenant }),
     supabase.rpc("carteira_overview", { p_tenant: tenant }),
     supabase.rpc("invitation_directory", { p_tenant: tenant }),
-    supabase.from("memberships").select("id,user_id").eq("tenant_id", tenant).eq("status", "active").limit(500),
+    supabase.rpc("customer_workers", { p_tenant: tenant }),
   ]);
   if (orphans.error?.code === "42501") return null;
   const failure = orphans.error ?? members.error ?? (loads.error?.code === "42501" ? null : loads.error);
@@ -117,12 +117,55 @@ export async function custody(
   const emails = new Map<string, string>();
   // o diretório só vem para quem administra acessos; sem ele os nomes viram códigos curtos
   if (!directory.error) for (const d of directory.data as { member_id: string; member_email: string }[]) emails.set(d.member_id, d.member_email);
-  const active = (members.data as { id: string; user_id: string | null }[]).filter((m) => m.user_id !== null);
-  for (const member of active) if (member.user_id === user.id && user.email) emails.set(member.id, user.email);
+  const active = (members.data as { membership_id: string }[]).map((w) => w.membership_id);
   return {
-    active: active.map((m) => m.id),
+    active,
     orphans: orphans.data as Orphan[],
     loads: ((loads.data ?? []) as Load[]).map((l) => ({ membership_id: l.membership_id, customers: Number(l.customers) })),
     emails,
   };
+}
+
+/** Nomes de exibição da equipe, quem saiu inclusive. */
+export async function memberNames(tenant: string): Promise<Map<string, Named>> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("member_names", { p_tenant: tenant });
+  if (error) throw await readFailed("member_names", error, "Não foi possível ler os nomes da equipe.");
+  return new Map(
+    (data as { membership_id: string; display_name: string | null; departed: boolean }[]).map((m) => [
+      m.membership_id,
+      { name: m.display_name, departed: m.departed },
+    ]),
+  );
+}
+
+/** Quem responde pelo cliente e quem mais poderia responder (pessoas ativas da empresa). */
+export async function responsibles(tenant: string, id: string): Promise<{ current: string[]; active: string[]; self: string | null } | null> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [rel, workers, me] = await Promise.all([
+    supabase.from("customer_relationships").select("membership_id").eq("tenant_id", tenant).eq("customer_id", id).limit(100),
+    supabase.rpc("customer_workers", { p_tenant: tenant }),
+    supabase.from("memberships").select("id").eq("tenant_id", tenant).eq("user_id", user.id).eq("status", "active").maybeSingle(),
+  ]);
+  const failure = rel.error ?? workers.error ?? me.error;
+  if (failure) throw await readFailed("responsibles", failure, "Não foi possível ler os responsáveis.");
+  const current = (rel.data as { membership_id: string }[]).map((r) => r.membership_id);
+  if (current.length === 0) return null; // empresa que compartilha os clientes não tem responsável por cliente
+  return {
+    current,
+    active: (workers.data as { membership_id: string }[]).map((w) => w.membership_id),
+    self: (me.data as { id: string } | null)?.id ?? null,
+  };
+}
+
+/** O nome de exibição de quem está logado nesta empresa. */
+export async function myName(tenant: string): Promise<string> {
+  const user = await requireUser();
+  const names = await memberNames(tenant);
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("memberships").select("id").eq("tenant_id", tenant).eq("user_id", user.id).eq("status", "active").maybeSingle();
+  if (error) throw await readFailed("memberships", error, "Não foi possível ler o seu acesso.");
+  return (data ? names.get((data as { id: string }).id)?.name : null) ?? "";
 }

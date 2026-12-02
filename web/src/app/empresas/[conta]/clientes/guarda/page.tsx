@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { custody } from "@/lib/data/customers";
+import { custody, memberNames } from "@/lib/data/customers";
 import { customerNotice, personLabel } from "@/lib/customers";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -25,13 +25,13 @@ export default async function CustodyPage({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   if (!account) notFound();
-  const found = await custody(account.id);
+  const [found, names] = await Promise.all([custody(account.id), memberNames(account.id)]);
   // quem não tem a guarda recebe a mesma resposta de uma página que não existe
   if (!found) notFound();
   const { orphans, loads, emails, active } = found;
   const { aviso } = await searchParams;
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
-  const label = (id: string) => personLabel(id, emails);
+  const label = (id: string) => personLabel(id, names, emails, t("saiu"));
   const departed = [...new Set(orphans.flatMap((o) => o.former_membership_ids))];
   const targets = [...new Set([...loads.map((l) => l.membership_id), ...active])].filter((id) => !departed.includes(id));
   const hidden = <input type="hidden" name="tenant" value={account.id} />;

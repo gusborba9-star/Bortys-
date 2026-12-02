@@ -270,3 +270,47 @@ def test_the_record_stays_closed_when_the_view_cannot_be_registered(open_page, b
         assert not page.get_by_role("heading", name="Dados do cliente").is_visible()
     finally:
         backend.sql("alter table public.customer_accesses drop constraint temp_no_trace")
+
+
+def test_responsibles_names_and_the_departed_stay_readable(open_page, backend, world, newcomer):
+    doctor_page, owner_page, colleague_page = open_page(), open_page(), open_page()
+    tenant, owner_email, people = clinic(backend, world, newcomer)
+    (doctor_email, doctor_member), (colleague_email, colleague_member) = people["medica"], people["colega"]
+    # a médica põe o próprio nome e cadastra um paciente
+    signed_in(doctor_page, world, doctor_email)
+    doctor_page.goto(f"/empresas/{tenant}/clientes")
+    box = doctor_page.locator("form", has=doctor_page.get_by_role("button", name="Salvar")).first
+    box.get_by_label("Nome", exact=True).fill("  Dra. Ana  ")
+    press(doctor_page, box.get_by_role("button", name="Salvar"))
+    doctor_page.get_by_text("Nome atualizado.").wait_for()
+    assert backend.sql("select display_name from public.memberships where id = %s", [doctor_member])[0][0] == "Dra. Ana"
+    form = doctor_page.locator("form", has=doctor_page.get_by_role("button", name="Cadastrar"))
+    form.get_by_label("Nome", exact=True).fill("Paciente Dividido")
+    press(doctor_page, form.get_by_role("button", name="Cadastrar"))
+    doctor_page.get_by_text(SAVED).wait_for()
+    customer = backend.sql("select id from public.customers where tenant_id = %s", [tenant])[0][0]
+    # a colega ainda não vê; depois de incluída, vê
+    signed_in(colleague_page, world, colleague_email)
+    assert colleague_page.goto(f"/empresas/{tenant}/clientes/{customer}").status == 404
+    section = doctor_page.locator("section", has=doctor_page.get_by_role("heading", name="Profissionais responsáveis"))
+    section.locator("select[name=membership]").select_option(colleague_member)
+    press(doctor_page, section.get_by_role("button", name="Incluir"))
+    doctor_page.get_by_text(SAVED).wait_for()
+    assert colleague_page.goto(f"/empresas/{tenant}/clientes/{customer}").status == 200
+    assert doctor_page.get_by_text("Dra. Ana").first.is_visible()
+    # com dois responsáveis a médica sai da ficha; o último não pode ser retirado
+    section = doctor_page.locator("section", has=doctor_page.get_by_role("heading", name="Profissionais responsáveis"))
+    press(doctor_page, section.get_by_role("button", name="Sair desta ficha"))
+    assert backend.sql("select count(*) from public.customer_relationships where customer_id = %s", [customer])[0][0] == 1
+    colleague_page.reload()
+    assert colleague_page.get_by_role("button", name="Sair desta ficha").count() == 0
+    assert colleague_page.get_by_role("button", name="Retirar").count() == 0
+    # quem saiu da empresa continua com o nome, marcado, na tela da guarda
+    owner = world["ids"][owner_email]
+    backend.sql("select public.set_membership_status(%s, %s, 'revoked')", [tenant, doctor_member], user=owner)
+    backend.sql("select public.set_membership_status(%s, %s, 'revoked')", [tenant, colleague_member], user=owner)
+    signed_in(owner_page, world, owner_email)
+    owner_page.goto(f"/empresas/{tenant}/clientes/guarda")
+    assert owner_page.get_by_text("Paciente Dividido").is_visible()
+    options = owner_page.locator("select[name=from] option").all_text_contents()
+    assert any("Dra. Ana (saiu)" in text for text in options) or any("(saiu)" in text for text in options)

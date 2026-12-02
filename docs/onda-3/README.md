@@ -1,12 +1,13 @@
 # Onda 3 — Clientes e operação
 
-Estado (2026-12-02): fatias 1 (carteira), 2 (telas de Clientes) e 3 (registro de leitura, entrega em lote, tela da guarda) construídas e testadas.
+Estado (2026-12-02): fatias 1 a 4 construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável).
 
 | Fatia | O quê | Estado |
 |---|---|---|
 | 1 | Carteira por profissional, guarda da empresa, indicadores | banco pronto e testado; telas pendentes |
 | 2 | Telas de Clientes, ativos, consentimento por canal | feita |
-| 3 | Registro de quem consultou, entrega em lote, tela da guarda e indicadores | feita; ver abaixo |
+| 3 | Registro de quem consultou, entrega em lote, tela da guarda e indicadores | feita |
+| 4 | Nome de exibição de quem sai; incluir/retirar responsável pela tela | feita; ver abaixo |
 
 Documento da fatia: [01-carteira-de-clientes.md](01-carteira-de-clientes.md).
 
@@ -20,3 +21,11 @@ Resposta às lacunas 2, 3 e 9 (parcial) do [comparativo de mercado](../COMPARATI
 - **Tela de guarda** (`/empresas/[conta]/clientes/guarda`): carteira por profissional, clientes sem profissional, entrega em lote e individual. Para quem não tem a guarda a página responde 404.
 - Testes: 8 do banco (mais a suíte inteira, 2 partes), 16 proteções na auditoria, 3 de navegador, 4 sabotagens do app, unitários.
 - Ainda não: nome de exibição de quem saiu (lacuna 7; hoje aparece e-mail ou código curto), inclusão de segundo profissional pela tela, filtro por período do registro.
+
+## Fatia 4 — nomes de exibição e segundo responsável (2026-12-02)
+Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equipe (vendedor, cuidador, técnico, médico), sem tipo de profissão.
+- **Nome de exibição** no vínculo da pessoa com a empresa: cada um define o seu; quem administra acessos define o de outros (auditado). Quem sai **continua com o nome** nas carteiras, nos registros de consulta e na guarda, marcado como «saiu». Sem nome, o app mostra o e-mail ou um código curto.
+- **Quem pode receber clientes:** lista só de ids (`customer_workers`) para as listas de escolha, sem expor e-mail nem permissões; antes a pessoa comum não via colegas para incluir.
+- **Ficha:** seção «Profissionais responsáveis» (incluir outro, retirar, sair da ficha). O último responsável não tem botão e o banco recusa se forçado. Lista de clientes: «Seu nome na equipe».
+- Testes: 6 do banco, 10 proteções na auditoria (todas detectadas), 1 de navegador, 3 sabotagens, unitários.
+- Pendente (próximas fatias): rótulo da pessoa por segmento (vendedor, cuidador, técnico) nas telas, importação, duplicados, modo por equipe, compartilhamento com prazo, perfil de contador.

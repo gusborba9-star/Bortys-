@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { accessLog, customer as readCustomer, recordView } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, memberNames, recordView, responsibles } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
@@ -17,7 +17,7 @@ import {
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { addAsset, editCustomer, recordConsent, setCustomerStatus } from "../actions";
+import { addAsset, addResponsible, editCustomer, recordConsent, removeResponsible, setCustomerStatus } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Cliente · Bortys") };
@@ -39,7 +39,12 @@ export default async function CustomerPage({
   // cliente alheio, fora da carteira e inexistente respondem igual
   if (!found) notFound();
   await recordView(account.id, cliente);
-  const log = await accessLog(account.id, cliente);
+  const [log, team, names] = await Promise.all([
+    accessLog(account.id, cliente),
+    responsibles(account.id, cliente),
+    memberNames(account.id),
+  ]);
+  const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
   const { aviso } = await searchParams;
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
@@ -167,6 +172,44 @@ export default async function CustomerPage({
           <button type="submit">{t("Registrar")}</button>
         </form>
       </section>
+      {team ? (
+        <section className="card" aria-label={t("Profissionais responsáveis")}>
+          <h2>{t("Profissionais responsáveis")}</h2>
+          <ul>
+            {team.current.map((id) => (
+              <li key={id}>
+                {who(id)}
+                {team.current.length > 1 ? (
+                  <form action={removeResponsible}>
+                    {hidden}
+                    <input type="hidden" name="membership" value={id} />
+                    <button type="submit">{id === team.self ? t("Sair desta ficha") : t("Retirar")}</button>
+                  </form>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <form action={addResponsible} className="stack">
+            {hidden}
+            <label>
+              {t("Incluir outro responsável")}
+              <select name="membership" required defaultValue="">
+                <option value="" disabled>
+                  {t("Escolha")}
+                </option>
+                {team.active
+                  .filter((id) => !team.current.includes(id))
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      {who(id)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <button type="submit">{t("Incluir")}</button>
+          </form>
+        </section>
+      ) : null}
       {log ? (
         <section className="card" aria-label={t("Quem consultou")}>
           <h2>{t("Quem consultou")}</h2>
@@ -177,7 +220,7 @@ export default async function CustomerPage({
             <ul>
               {log.map((entry, i) => (
                 <li key={`${entry.at}-${i}`}>
-                  {personLabel(entry.membership_id ?? entry.user_id, new Map())}{" "}
+                  {entry.membership_id ? who(entry.membership_id) : `#${entry.user_id.slice(0, 8)}`}{" "}
                   <span className="muted">· {formatDate(t.locale, entry.at)}</span>
                   {entry.custody ? <strong> · {t("pela guarda")}</strong> : null}
                 </li>

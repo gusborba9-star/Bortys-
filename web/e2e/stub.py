@@ -27,7 +27,7 @@ from psycopg import sql
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
 TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
-          "customers", "legal_entities", "customer_assets", "consent_records"}
+          "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
              "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role",
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
@@ -35,7 +35,8 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
              "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event",
              "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
-             "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer"}
+             "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer",
+             "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 

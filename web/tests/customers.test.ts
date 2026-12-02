@@ -7,6 +7,9 @@ import {
   readCustomer,
   readEdit,
   readHandover,
+  readMyName,
+  readResponsible,
+  personLabel,
   readOneHandover,
   readStatus,
   searchTerm,
@@ -117,5 +120,29 @@ describe("entrega da carteira", () => {
     expect(readOneHandover(form(one))).toEqual(one);
     expect(readOneHandover(form({ ...one, reason: "" }))).toBeNull();
     expect(readOneHandover(form({ ...one, customer: "x" }))).toBeNull();
+  });
+});
+
+describe("responsáveis e nomes", () => {
+  const MEMBER = "66666666-6666-4666-8666-666666666666";
+
+  it("lê incluir/retirar responsável e recusa o que não é id", () => {
+    const base = { tenant: TENANT, customer: CUSTOMER, membership: MEMBER };
+    expect(readResponsible(form(base))).toEqual(base);
+    expect(readResponsible(form({ ...base, membership: "x" }))).toBeNull();
+    expect(readResponsible(form({ ...base, customer: "' or 1=1" }))).toBeNull();
+  });
+
+  it("lê o nome de exibição aparado e recusa vazio e grande demais", () => {
+    expect(readMyName(form({ tenant: TENANT, name: "  Dra. Ana " }))).toEqual({ tenant: TENANT, name: "Dra. Ana" });
+    expect(readMyName(form({ tenant: TENANT, name: "   " }))).toBeNull();
+    expect(readMyName(form({ tenant: TENANT, name: "x".repeat(121) }))).toBeNull();
+  });
+
+  it("mostra o nome, senão o e-mail, senão o código; quem saiu vem marcado", () => {
+    const names = new Map([[MEMBER, { name: "Dra. Ana", departed: true }]]);
+    expect(personLabel(MEMBER, names, new Map(), "saiu")).toBe("Dra. Ana (saiu)");
+    expect(personLabel(CUSTOMER, new Map(), new Map([[CUSTOMER, "a@b.co"]]), "saiu")).toBe("a@b.co");
+    expect(personLabel(CUSTOMER, new Map(), new Map(), "saiu")).toBe("#33333333");
   });
 });

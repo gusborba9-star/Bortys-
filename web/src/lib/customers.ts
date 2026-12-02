@@ -118,6 +118,8 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   parado: { text: "O módulo de clientes está desligado: só consulta.", failed: true },
   falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
   entregue: { text: "Clientes entregues.", failed: false },
+  nome: { text: "Nome atualizado.", failed: false },
+  ultimo: { text: "O cliente precisa ter ao menos um profissional responsável.", failed: true },
   nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
 };
 
@@ -149,6 +151,30 @@ export function readOneHandover(form: FormData): OneHandover | null {
   return isUuid(tenant) && isUuid(customer) && isUuid(to) && reason ? { tenant, customer, to, reason } : null;
 }
 
-/** Nome para mostrar de um acesso: o e-mail quando a leitura traz, senão um trecho do código. */
-export const personLabel = (id: string, emails: Map<string, string>): string =>
-  emails.get(id) ?? `#${id.slice(0, 8)}`;
+export type Named = { name: string | null; departed: boolean };
+
+/**
+ * Nome para mostrar de uma pessoa da equipe: o nome de exibição, senão o e-mail, senão um trecho do código.
+ * Quem saiu continua com o nome, marcado, para o histórico seguir legível.
+ */
+export function personLabel(id: string, names: Map<string, Named>, emails: Map<string, string>, left: string): string {
+  const known = names.get(id);
+  const base = known?.name ?? emails.get(id) ?? `#${id.slice(0, 8)}`;
+  return known?.departed ? `${base} (${left})` : base;
+}
+
+export type Responsible = { tenant: string; customer: string; membership: string };
+
+/** Incluir ou retirar um responsável: três ids e nada mais. */
+export function readResponsible(form: FormData): Responsible | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const membership = form.get("membership");
+  return isUuid(tenant) && isUuid(customer) && isUuid(membership) ? { tenant, customer, membership } : null;
+}
+
+export function readMyName(form: FormData): { tenant: string; name: string } | null {
+  const tenant = form.get("tenant");
+  const name = text(form.get("name"), 120);
+  return isUuid(tenant) && name ? { tenant, name } : null;
+}
