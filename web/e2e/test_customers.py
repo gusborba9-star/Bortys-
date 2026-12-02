@@ -71,18 +71,24 @@ def test_assets_and_consent_by_channel(page, backend, world):
     prepare(backend, world)
     signed_in(page, world, "dona-a")
     register(page, world, "Cliente com itens")
+    consent = page.locator("section", has=page.get_by_role("heading", name="Consentimento por canal"))
     page.get_by_label("Nome ou descrição").fill("Rex")
     press(page, page.get_by_role("button", name="Adicionar item"))
     page.get_by_text("Rex").wait_for()
     page.locator("select[name=channel]").select_option("whatsapp")
     page.get_by_label("Resposta do cliente").select_option("false")
     press(page, page.get_by_role("button", name="Registrar"))
-    page.locator("li", has_text="WhatsApp").wait_for()
-    assert "não autorizou" in page.locator("li", has_text="WhatsApp").inner_text()
+    consent.locator("li", has_text="WhatsApp").wait_for()
+    assert "não autorizou" in consent.locator("li", has_text="WhatsApp").inner_text()
     # o histórico se acumula, por canal; nada é sobrescrito
     page.locator("select[name=channel]").select_option("whatsapp")
     press(page, page.get_by_role("button", name="Registrar"))
-    page.wait_for_function("() => [...document.querySelectorAll('li')].filter(l => l.textContent.includes('WhatsApp')).length === 2")
+    consent.locator("li", has_text="WhatsApp").nth(1).wait_for()
+    assert consent.locator("li", has_text="WhatsApp").count() == 2
+    # a linha do tempo reúne cadastro e os dois consentimentos
+    timeline = page.locator("section", has=page.get_by_role("heading", name="Linha do tempo"))
+    assert "Cadastro do cliente" in timeline.inner_text()
+    assert timeline.get_by_text("Consentimento", exact=False).count() == 2
     assert backend.sql("select count(*), count(*) filter (where granted) from public.consent_records "
                        "where tenant_id = %s", [world["accounts"]["a"]["id"]])[0] == (2, 1)
 

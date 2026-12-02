@@ -721,6 +721,7 @@ YM4 = "supabase/migrations/20261202000013_customer_import.sql"
 YM5 = "supabase/migrations/20261202000014_customer_import_fill.sql"
 YM6 = "supabase/migrations/20261202000015_team_term.sql"
 YM7 = "supabase/migrations/20261202000016_team_supervision.sql"
+YM8 = "supabase/migrations/20261202000017_customer_timeline.sql"
 m('importação: e-mail repetido não é visto', YM4, "             case when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "             case when false then 'email'")
 m('importação: e-mail diferencia caixa', YM4, "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(lower(btrim(p)), '') $$;", "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(btrim(p), '') $$;")
 m('importação: telefone com país não casa', YM4, "then right(regexp_replace(p, '\\D', '', 'g'), 11) end $$;", "then regexp_replace(p, '\\D', '', 'g') end $$;")
@@ -767,3 +768,9 @@ m('rótulo da equipe: aceita termo fora da lista na coluna', YM6, "  check (team
 m('supervisão: unidade sem filtro de unidade', YM7, "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = ra.tenant_id and s.unit_id = ra.unit_id", "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = ra.tenant_id")
 m('supervisão: gerente de unidade vê a empresa toda', YM7, "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = r.tenant_id and s.unit_id is null", "join app.explicit_perm_scopes('customers.supervise') s on s.tenant_id = r.tenant_id")
 m('supervisão: proprietária vê tudo por ser proprietária', YM7, "  join public.role_permissions rp on rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code\n  where m.user_id = app.uid() and app.member_active(m.tenant_id)", "  left join public.role_permissions rp on rp.tenant_id = r.tenant_id and rp.role_id = r.id and rp.permission_code = p_code\n  where m.user_id = app.uid() and app.member_active(m.tenant_id) and (rp.permission_code is not null or r.is_owner)")
+m('linha do tempo: lê com o papel do banco', YM8, "language plpgsql stable security invoker set search_path = '' as\n$$\ndeclare v_limit", "language plpgsql stable security definer set search_path = '' as\n$$\ndeclare v_limit")
+m('linha do tempo: sem teto de página', YM8, "least(greatest(coalesce(p_limit, 50), 1), 200)", "greatest(coalesce(p_limit, 50), 1)")
+m('linha do tempo: ignora o cursor', YM8, "  where p_before is null or t.at < p_before\n", "")
+m('linha do tempo: sem os responsáveis', YM8, "    select r.created_at, 'responsible', r.membership_id, null, null, null::bigint, null::uuid\n      from public.customer_relationships r where r.tenant_id = p_tenant and r.customer_id = p_customer\n    union all\n", "")
+m('linha do tempo: mais antigo primeiro', YM8, "  order by t.at desc, t.kind, t.ref_id", "  order by t.at asc, t.kind, t.ref_id")
+m('linha do tempo: sem as conversas', YM8, "    union all\n    select v.created_at, 'conversation', v.id, v.channel, v.status, null::bigint, v.unit_id\n      from public.conversations v where v.tenant_id = p_tenant and v.customer_id = p_customer\n", "")

@@ -5,6 +5,7 @@ import { readFailed } from "@/lib/report";
 import { searchTerm, type Named } from "@/lib/customers";
 import { createClient } from "@/lib/supabase/server";
 import { asTeamTerm, type TeamTerm } from "@/lib/team-term";
+import { PAGE, type TimelineEntry } from "@/lib/timeline";
 
 export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string };
 export type Entity = { id: string; name: string };
@@ -210,4 +211,18 @@ export async function teamTerm(tenant: string): Promise<TeamTerm> {
   const { data, error } = await supabase.from("tenants").select("team_term").eq("id", tenant).maybeSingle();
   if (error) throw await readFailed("team_term", error, "Não foi possível ler as configurações da empresa.");
   return asTeamTerm((data as { team_term?: string } | null)?.team_term);
+}
+
+/** Linha do tempo da ficha: só o que a pessoa pode ler aparece. `before` é o cursor de data. */
+export async function timeline(tenant: string, id: string, before: string | null): Promise<TimelineEntry[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("customer_timeline", {
+    p_tenant: tenant,
+    p_customer: id,
+    p_before: before,
+    p_limit: PAGE,
+  });
+  if (error) throw await readFailed("customer_timeline", error, "Não foi possível ler a linha do tempo.");
+  return (data as TimelineEntry[]).map((row) => ({ ...row, amount_cents: row.amount_cents === null ? null : Number(row.amount_cents) }));
 }
