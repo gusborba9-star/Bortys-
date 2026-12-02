@@ -117,6 +117,8 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   invalido: { text: "Confira os dados informados.", failed: true },
   parado: { text: "O módulo de clientes está desligado: só consulta.", failed: true },
   falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
+  entregue: { text: "Clientes entregues.", failed: false },
+  nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
 };
 
 export const customerNotice = (code: unknown) =>
@@ -124,3 +126,29 @@ export const customerNotice = (code: unknown) =>
 
 export const customerNoticeFor = (code: string | undefined) =>
   code === "42501" ? "negado" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";
+
+export type Handover = { tenant: string; from: string; to: string; reason: string };
+
+/** Entrega em lote: de quem saiu para quem fica, sempre com motivo. */
+export function readHandover(form: FormData): Handover | null {
+  const tenant = form.get("tenant");
+  const from = form.get("from");
+  const to = form.get("to");
+  const reason = text(form.get("reason"), 500);
+  if (!isUuid(tenant) || !isUuid(from) || !isUuid(to) || from === to || !reason) return null;
+  return { tenant, from, to, reason };
+}
+
+export type OneHandover = { tenant: string; customer: string; to: string; reason: string };
+
+export function readOneHandover(form: FormData): OneHandover | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const to = form.get("to");
+  const reason = text(form.get("reason"), 500);
+  return isUuid(tenant) && isUuid(customer) && isUuid(to) && reason ? { tenant, customer, to, reason } : null;
+}
+
+/** Nome para mostrar de um acesso: o e-mail quando a leitura traz, senão um trecho do código. */
+export const personLabel = (id: string, emails: Map<string, string>): string =>
+  emails.get(id) ?? `#${id.slice(0, 8)}`;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { customer as readCustomer } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, recordView } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
@@ -14,6 +14,7 @@ import {
   customerStatusLabel,
   purposeLabel,
 } from "@/lib/customers";
+import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { addAsset, editCustomer, recordConsent, setCustomerStatus } from "../actions";
@@ -37,6 +38,8 @@ export default async function CustomerPage({
   const found = await readCustomer(account.id, cliente);
   // cliente alheio, fora da carteira e inexistente respondem igual
   if (!found) notFound();
+  await recordView(account.id, cliente);
+  const log = await accessLog(account.id, cliente);
   const { customer, assets, consents } = found;
   const { aviso } = await searchParams;
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
@@ -164,6 +167,25 @@ export default async function CustomerPage({
           <button type="submit">{t("Registrar")}</button>
         </form>
       </section>
+      {log ? (
+        <section className="card" aria-label={t("Quem consultou")}>
+          <h2>{t("Quem consultou")}</h2>
+          <p className="muted">{t("Cada consulta fica registrada e não pode ser alterada nem apagada.")}</p>
+          {log.length === 0 ? (
+            <p className="muted">{t("Nenhuma consulta registrada.")}</p>
+          ) : (
+            <ul>
+              {log.map((entry, i) => (
+                <li key={`${entry.at}-${i}`}>
+                  {personLabel(entry.membership_id ?? entry.user_id, new Map())}{" "}
+                  <span className="muted">· {formatDate(t.locale, entry.at)}</span>
+                  {entry.custody ? <strong> · {t("pela guarda")}</strong> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </main>
   );
 }

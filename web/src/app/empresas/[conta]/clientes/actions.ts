@@ -5,7 +5,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/invitations";
-import { customerNoticeFor, readAsset, readConsent, readCustomer, readEdit, readStatus } from "@/lib/customers";
+import {
+  customerNoticeFor,
+  readAsset,
+  readConsent,
+  readCustomer,
+  readEdit,
+  readHandover,
+  readOneHandover,
+  readStatus,
+} from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -127,4 +136,50 @@ export async function recordConsent(form: FormData): Promise<void> {
   });
   if (error) await reportFailure("consent_records_insert", error);
   done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "salvo");
+}
+
+const custodyPage = (tenant: string, notice: string): never => {
+  revalidatePath(list(tenant));
+  revalidatePath(`${list(tenant)}/guarda`);
+  redirect(`${list(tenant)}/guarda?aviso=${notice}`);
+};
+
+export async function handOverPortfolio(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readHandover(form);
+  if (!input) {
+    const tenant = form.get("tenant");
+    if (!isUuid(tenant)) redirect("/");
+    custodyPage(tenant, "invalido");
+    return;
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reassign_departed_portfolio", {
+    p_tenant: input.tenant,
+    p_from: input.from,
+    p_to: input.to,
+    p_reason: input.reason,
+  });
+  if (error) await reportFailure("reassign_departed_portfolio", error);
+  custodyPage(input.tenant, error ? customerNoticeFor(error.code) : Number(data) > 0 ? "entregue" : "nada");
+}
+
+export async function handOverOne(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readOneHandover(form);
+  if (!input) {
+    const tenant = form.get("tenant");
+    if (!isUuid(tenant)) redirect("/");
+    custodyPage(tenant, "invalido");
+    return;
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_orphan_customer", {
+    p_tenant: input.tenant,
+    p_customer: input.customer,
+    p_membership: input.to,
+    p_reason: input.reason,
+  });
+  if (error) await reportFailure("assign_orphan_customer", error);
+  custodyPage(input.tenant, error ? customerNoticeFor(error.code) : "entregue");
 }

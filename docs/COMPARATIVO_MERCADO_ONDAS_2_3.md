@@ -12,8 +12,8 @@ Etapa fixa antes de construir: conferir se o Blueprint entrega menos que os gran
 | # | Lacuna | O que o mercado faz | Estado aqui |
 |---|---|---|---|
 | 1 | Importação de clientes por planilha/sistema anterior | Todos permitem migrar a base com mapeamento e prévia | Previsto no Blueprint (§40 e §42), não construído. **Sem isso a empresa não migra.** |
-| 2 | Reatribuição em lote | Salesforce e HubSpot: troca de dono em massa e por regra | Entrega um cliente por vez |
-| 3 | Registro de quem **leu** o cliente | Sistemas de saúde registram o acesso ao prontuário; o CFM exige que até o acesso por ordem judicial fique registrado | Só a entrega da guarda é auditada. **Prioridade.** |
+| 2 | Reatribuição em lote | Salesforce e HubSpot: troca de dono em massa e por regra | **Feito (fatia 3):** entrega em lote de quem saiu, com motivo e auditoria |
+| 3 | Registro de quem **leu** o cliente | Sistemas de saúde registram o acesso ao prontuário; o CFM exige que até o acesso por ordem judicial fique registrado | **Feito (fatia 3):** registro de leitura inalterável, falha fechada, tela para quem audita |
 | 4 | Só dois modos de visibilidade (compartilhado / por profissional) | Salesforce: hierarquia (chefe vê o time) e equipes; HubSpot: equipes e equipes aninhadas | Falta o modo **por equipe/unidade** (pet shop e assistência com gerente de loja) |
 | 5 | Compartilhamento pontual | Salesforce: compartilhamento manual; clínica: encaminhamento/interconsulta | Só inclui outro responsável pleno, sem prazo nem somente-leitura |
 | 6 | Duplicados e unir cadastros | Padrão em CRM | Previsto, não construído |

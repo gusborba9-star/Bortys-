@@ -34,7 +34,8 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "platform_tenants", "platform_set_module_lifecycle", "platform_set_module_rollout",
              "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
              "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event",
-             "my_preferences", "set_my_preferences"}
+             "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
+             "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 
@@ -359,6 +360,8 @@ class Stub:
         def plain(value):
             if isinstance(value, uuid.UUID):
                 return str(value)
+            if isinstance(value, list):
+                return [plain(item) for item in value]
             return value.isoformat() if isinstance(value, datetime.datetime) else value
 
         names = [d.name for d in cursor.description]

@@ -7,7 +7,7 @@
 
 > **Confronto com o mercado (2026-12-02):** etapa fixa antes de cada construção; primeira rodada em [COMPARATIVO_MERCADO_ONDAS_2_3.md](COMPARATIVO_MERCADO_ONDAS_2_3.md): 9 lacunas, 4 pontos que o Blueprint não previu e 5 decisões de arquitetura para o responsável.
 
-> **Onda 3 (2026-12-02):** fatia 1, carteira de clientes (banco: modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo) e fatia 2, telas de Clientes (lista, busca, cadastro, ficha, itens, consentimento por canal), testadas e na prévia fechada da Vercel (módulo de clientes ligado só na empresa de demonstração). Falta: tela da guarda/indicadores, inclusão de segundo profissional ([índice](onda-3/README.md)).
+> **Onda 3 (2026-12-02):** fatia 1, carteira de clientes (banco: modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo) e fatia 2, telas de Clientes (lista, busca, cadastro, ficha, itens, consentimento por canal), testadas e na prévia fechada da Vercel (módulo de clientes ligado só na empresa de demonstração). Fatia 3 (registro de quem consultou, entrega em lote e tela da guarda) construída e testada. Falta: inclusão de segundo profissional pela tela, nome de exibição de quem saiu, importação, duplicados, modo por equipe, compartilhamento com prazo, perfil de contador ([índice](onda-3/README.md)).
 
 > **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 8 concluídas (a 8, cópia e restauração ensaiadas com cópia própria), prévia de fechamento na Vercel conferida (`previa/onda-2`); Onda 2 concluída, Onda 3 só com o aval do responsável ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
 
