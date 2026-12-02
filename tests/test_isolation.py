@@ -191,6 +191,16 @@ def test_other_company_reads_nothing(db, a, b):
     assert db.run(b["owner"], "select id from public.tenants") == [(uuid.UUID(b["tenant"]),)]
 
 
+def test_messages_need_the_conversation_permission_inside_the_same_company(db, a):
+    # a cada empresa a sua: o isolamento entre empresas não basta, a leitura dentro da empresa também exige a permissão
+    total = db.admin("select count(*) from public.messages where tenant_id = %s", [a["tenant"]])[0][0]
+    assert total > 0
+    blind, _, _ = db.member(a["tenant"], a["owner"], 971, ["customers.read"])
+    reader, _, _ = db.member(a["tenant"], a["owner"], 972, ["conversations.read"])
+    assert db.one(blind, "select count(*) from public.messages where tenant_id = %s", [a["tenant"]]) == 0
+    assert db.one(reader, "select count(*) from public.messages where tenant_id = %s", [a["tenant"]]) == total
+
+
 def test_request_without_identity_sees_nothing_and_writes_nothing(db, a):
     assert db.one(None, "select app.module_enabled(%s, 'crm')", [a["tenant"]]) is False
     for table in BUSINESS:
