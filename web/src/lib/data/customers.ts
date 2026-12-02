@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { readFailed } from "@/lib/report";
 import { searchTerm, type Named } from "@/lib/customers";
 import { createClient } from "@/lib/supabase/server";
+import { asTeamTerm, type TeamTerm } from "@/lib/team-term";
 
 export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string };
 export type Entity = { id: string; name: string };
@@ -200,4 +201,13 @@ export async function importHistory(tenant: string): Promise<ImportRow[] | null>
     ...i,
     created: i.finished_at ? i.rows_total - i.rows_skipped : 0,
   }));
+}
+
+/** Como a empresa chama a equipe (rótulo das telas); qualquer integrante lê. */
+export async function teamTerm(tenant: string): Promise<TeamTerm> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("tenants").select("team_term").eq("id", tenant).maybeSingle();
+  if (error) throw await readFailed("team_term", error, "Não foi possível ler as configurações da empresa.");
+  return asTeamTerm((data as { team_term?: string } | null)?.team_term);
 }

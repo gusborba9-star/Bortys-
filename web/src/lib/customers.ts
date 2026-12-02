@@ -119,7 +119,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
   entregue: { text: "Clientes entregues.", failed: false },
   nome: { text: "Nome atualizado.", failed: false },
-  ultimo: { text: "O cliente precisa ter ao menos um profissional responsável.", failed: true },
+  ultimo: { text: "O cliente precisa ter ao menos um responsável.", failed: true },
   nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
 };
 

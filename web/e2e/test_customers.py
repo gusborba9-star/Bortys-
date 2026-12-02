@@ -422,6 +422,30 @@ def test_import_can_complete_empty_fields_of_existing_customers_and_undo_it(open
         None, "teo@exemplo.test")
 
 
+def test_the_owner_names_the_team_and_the_screens_follow(open_page, backend, world, newcomer):
+    owner_page, colleague_page = open_page(), open_page()
+    tenant, owner_email, people = clinic(backend, world, newcomer)
+    signed_in(owner_page, world, owner_email)
+    owner_page.goto(f"/empresas/{tenant}/clientes/guarda")
+    assert owner_page.get_by_role("heading", name="Carteira por profissional").is_visible()
+    form = owner_page.locator("form", has=owner_page.get_by_role("button", name="Salvar nome"))
+    form.locator("select[name=term]").select_option("seller")
+    press(owner_page, form.get_by_role("button", name="Salvar nome"))
+    owner_page.get_by_role("heading", name="Carteira por vendedor").wait_for()
+    assert owner_page.get_by_role("heading", name="Clientes sem vendedor").is_visible()
+    assert owner_page.get_by_role("heading", name="Carteira por profissional").count() == 0
+    assert backend.sql("select team_term from public.tenants where id = %s", [tenant])[0][0] == "seller"
+    # a ficha também fala do mesmo jeito
+    owner_page.goto(f"/empresas/{tenant}/clientes")
+    register_form = owner_page.locator("form", has=owner_page.get_by_role("button", name="Cadastrar"))
+    register_form.get_by_label("Nome", exact=True).fill("Cliente da Loja")
+    press(owner_page, register_form.get_by_role("button", name="Cadastrar"))
+    owner_page.get_by_text(SAVED).wait_for()
+    customer_id = str(backend.sql("select id from public.customers where tenant_id = %s and name = 'Cliente da Loja'", [tenant])[0][0])
+    owner_page.goto(f"/empresas/{tenant}/clientes/{customer_id}")
+    assert owner_page.get_by_role("heading", name="Vendedores responsáveis").is_visible()
+
+
 def test_only_who_may_import_sees_the_import_screen(open_page, backend, world, newcomer):
     page, colleague = open_page(), open_page()
     prepare(backend, world)

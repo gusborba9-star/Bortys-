@@ -719,6 +719,7 @@ m('nomes: desligado recebe clientes', YM3, "where m.tenant_id = p_tenant and m.s
 
 YM4 = "supabase/migrations/20261202000013_customer_import.sql"
 YM5 = "supabase/migrations/20261202000014_customer_import_fill.sql"
+YM6 = "supabase/migrations/20261202000015_team_term.sql"
 m('importação: e-mail repetido não é visto', YM4, "             case when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "             case when false then 'email'")
 m('importação: e-mail diferencia caixa', YM4, "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(lower(btrim(p)), '') $$;", "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(btrim(p), '') $$;")
 m('importação: telefone com país não casa', YM4, "then right(regexp_replace(p, '\\D', '', 'g'), 11) end $$;", "then regexp_replace(p, '\\D', '', 'g') end $$;")
@@ -757,3 +758,8 @@ m('importação: desfazer apaga campo que a equipe mudou', YM5, "c.import_fills 
 m('importação: desfazer não devolve o telefone', YM5, "    phone = case when c.import_fills -> 'phone' ->> 'import' = p_import::text and c.phone = c.import_fills -> 'phone' ->> 'value' then null else c.phone end,", "    phone = c.phone,")
 m('importação: desfazer não devolve o e-mail', YM5, "    email = case when c.import_fills -> 'email' ->> 'import' = p_import::text and c.email = c.import_fills -> 'email' ->> 'value' then null else c.email end,", "    email = c.email,")
 m('importação: desfazer mexe no completado por outra importação', YM5, "c.import_fills -> 'phone' ->> 'import' = p_import::text and c.phone = c.import_fills -> 'phone' ->> 'value' then null else c.phone end,", "c.import_fills -> 'phone' ->> 'value' = c.phone then null else c.phone end,")
+m('rótulo da equipe: qualquer pessoa troca', YM6, "  if not app.is_owner(p_tenant) then\n    raise exception 'only the owner chooses how the team is called' using errcode = '42501';\n  end if;\n", "")
+m('rótulo da equipe: valor qualquer aceito', YM6, "  if p_term is null or p_term not in ('professional', 'seller', 'caregiver', 'technician', 'attendant') then\n    raise exception 'invalid term' using errcode = '22023';\n  end if;\n", "")
+m('rótulo da equipe: troca sem registro', YM6, "  perform app.audit(p_tenant, 'team_term_changed', 'tenants', p_tenant::text, jsonb_build_object('term', v_old),\n    jsonb_build_object('term', p_term), 'rótulo da equipe');\n", "")
+m('rótulo da equipe: repetir o mesmo valor registra de novo', YM6, "  if v_old = p_term then return; end if;\n", "")
+m('rótulo da equipe: aceita termo fora da lista na coluna', YM6, "  check (team_term in ('professional', 'seller', 'caregiver', 'technician', 'attendant'));", "  check (length(team_term) between 1 and 40);")
