@@ -43,3 +43,4 @@ Antes de analisar, planejar ou alterar código, leia nesta ordem:
 ## Regra para conflitos
 
 Se este arquivo, a governança, o Blueprint, o Roadmap, um ADR ou a matriz parecerem contraditórios, interrompa a alteração dependente, identifique a decisão e os documentos afetados e proponha uma reconciliação. Não escolha silenciosamente o documento mais conveniente.
+- Antes de construir cada etapa, confronte o Blueprint com o que os grandes consolidados praticam (como a empresa recebe o sistema, direciona filiais, entrega acessos e faz a gestão) e registre lacunas e diferenciais: ver [docs/COMPARATIVO_MERCADO_ONDAS_2_3.md](docs/COMPARATIVO_MERCADO_ONDAS_2_3.md). Mudança de arquitetura vai ao responsável.
