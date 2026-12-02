@@ -21,13 +21,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import jwt
 import psycopg
+from psycopg.types.json import Jsonb
 from cryptography.hazmat.primitives.asymmetric import ec
 from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
 TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
-          "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships"}
+          "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships",
+          "customer_imports"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
              "set_membership_status", "save_role", "assign_role", "unassign_role", "my_platform_role",
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
@@ -36,7 +38,8 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event",
              "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
              "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer",
-             "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
+             "customer_match", "start_customer_import", "import_customers", "finish_customer_import",
+             "undo_customer_import", "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 
@@ -337,7 +340,11 @@ class Stub:
             with self.client(claims, request) as conn:
                 returns_set = conn.execute(
                     "select proretset from pg_proc where oid = %s::regproc", [f"public.{function}"]).fetchone()[0]
-                rows = self.rows(conn.execute(statement, list(body.values())))
+                signature = conn.execute(
+                    "select pg_get_function_arguments(%s::regproc)", [f"public.{function}"]).fetchone()[0]
+                as_json = set(re.findall(r"(\w+) jsonb", signature))
+                values = [Jsonb(v) if name in as_json else v for name, v in body.items()]
+                rows = self.rows(conn.execute(statement, values))
         except psycopg.Error as error:
             status = {"42501": 403, "23505": 409}.get(error.sqlstate, 400)
             return self.reply(request, status, {"code": error.sqlstate, "message": error.diag.message_primary})

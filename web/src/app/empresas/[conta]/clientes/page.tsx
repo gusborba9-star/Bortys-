@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { customers, entities, myName } from "@/lib/data/customers";
+import { customers, entities, importHistory, myName } from "@/lib/data/customers";
 import { customerNotice, customerStatusLabel, searchTerm } from "@/lib/customers";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -27,7 +27,12 @@ export default async function CustomersPage({
   if (!account) notFound();
   const { q, aviso } = await searchParams;
   const term = searchTerm(Array.isArray(q) ? q[0] : q);
-  const [{ rows, more }, legal, name] = await Promise.all([customers(account.id, term), entities(account.id), myName(account.id)]);
+  const [{ rows, more }, legal, name, imports] = await Promise.all([
+    customers(account.id, term),
+    entities(account.id),
+    myName(account.id),
+    importHistory(account.id),
+  ]);
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   return (
     <main>
@@ -66,6 +71,11 @@ export default async function CustomersPage({
         </ul>
       )}
       {more ? <p className="muted">{t("Mostrando os primeiros 100. Refine a busca.")}</p> : null}
+      {imports ? (
+        <p>
+          <Link href={`/empresas/${account.id}/clientes/importar`}>{t("Importar planilha")}</Link>
+        </p>
+      ) : null}
       <section className="card" aria-label={t("Novo cliente")}>
         <h2>{t("Novo cliente")}</h2>
         {legal.length === 0 ? (

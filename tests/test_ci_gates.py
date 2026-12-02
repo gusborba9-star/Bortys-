@@ -202,15 +202,16 @@ def test_changing_a_relation_needs_a_new_version_and_plan(change):
 
 def test_a_version_cannot_go_back():
     old = copy.deepcopy(REG)
-    old["entities"]["customer"]["version"] = 2
+    old["entities"]["customer"]["version"] = REG["entities"]["customer"]["version"] + 1
     assert schema_check.compat(old, REG)[2] == ["customer: a versão voltou atrás"]
 
 
 def test_the_plan_of_an_earlier_change_does_not_cover_a_new_one():
     old = copy.deepcopy(REG)
-    old["entities"]["customer"].update(version=2, migration=PLAN)
+    base = REG["entities"]["customer"]["version"]
+    old["entities"]["customer"].update(version=base + 1, migration=PLAN)
     new = copy.deepcopy(old)
-    new["entities"]["customer"]["version"] = 3
+    new["entities"]["customer"]["version"] = base + 2
     new["entities"]["customer"]["fields"].pop("phone")
     assert schema_check.compat(old, new)[2]
     new["entities"]["customer"]["migration"] = {"up": "y.sql", "rollback": "y.down.sql"}

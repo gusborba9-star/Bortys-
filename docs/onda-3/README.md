@@ -1,13 +1,14 @@
 # Onda 3 — Clientes e operação
 
-Estado (2026-12-02): fatias 1 a 4 construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável).
+Estado (2026-12-02): fatias 1 a 5 construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável, importação de clientes).
 
 | Fatia | O quê | Estado |
 |---|---|---|
 | 1 | Carteira por profissional, guarda da empresa, indicadores | banco pronto e testado; telas pendentes |
 | 2 | Telas de Clientes, ativos, consentimento por canal | feita |
 | 3 | Registro de quem consultou, entrega em lote, tela da guarda e indicadores | feita |
-| 4 | Nome de exibição de quem sai; incluir/retirar responsável pela tela | feita; ver abaixo |
+| 4 | Nome de exibição de quem sai; incluir/retirar responsável pela tela | feita |
+| 5 | Importação de clientes por planilha | feita; [documento](05-importacao-de-clientes.md) |
 
 Documento da fatia: [01-carteira-de-clientes.md](01-carteira-de-clientes.md).
 
