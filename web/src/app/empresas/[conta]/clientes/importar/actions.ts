@@ -73,23 +73,25 @@ export async function importChunk(
   importId: string,
   entity: string,
   value: unknown,
-): Promise<Step<{ created: number; skipped: number }>> {
+  fill: unknown = false,
+): Promise<Step<{ created: number; skipped: number; filled: number }>> {
   await requireUser();
   const rows = rowsOf(value, CHUNK);
-  if (!isUuid(tenant) || !isUuid(importId) || !isUuid(entity) || !rows) return { ok: false, reason: "invalido" };
+  if (!isUuid(tenant) || !isUuid(importId) || !isUuid(entity) || !rows || typeof fill !== "boolean") return { ok: false, reason: "invalido" };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("import_customers", {
     p_tenant: tenant,
     p_import: importId,
     p_entity: entity,
     p_rows: rows,
+    p_fill: fill,
   });
   if (error) {
     await reportFailure("import_customers", error);
     return bad(error.code);
   }
-  const [result] = data as { created: number; skipped: number }[];
-  return { ok: true, created: Number(result?.created ?? 0), skipped: Number(result?.skipped ?? 0) };
+  const [result] = data as { created: number; skipped: number; filled: number }[];
+  return { ok: true, created: Number(result?.created ?? 0), skipped: Number(result?.skipped ?? 0), filled: Number(result?.filled ?? 0) };
 }
 
 export async function finishImport(tenant: string, importId: string, skipped: unknown): Promise<Step> {

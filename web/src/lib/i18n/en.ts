@@ -399,6 +399,8 @@ export const EN = {
   "Importações anteriores": "Previous imports",
   "Já existe": "Already exists",
   "Já existem (ficam de fora)": "Already exist (left out)",
+  "Completar telefone e e-mail vazios de quem já existe (nunca troca o que já está preenchido)": "Fill in empty phone and e-mail of existing customers (never replaces what is already filled in)",
+  "{filled} cadastros existentes foram completados.": "{filled} existing customers were completed.",
   "Linha {n}": "Row {n}",
   "Mesmo telefone de outro cliente": "Same phone as another customer",
   "Mesmo telefone de outro cliente (entram do mesmo jeito)": "Same phone as another customer (still imported)",

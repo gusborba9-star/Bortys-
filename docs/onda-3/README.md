@@ -1,6 +1,6 @@
 # Onda 3 — Clientes e operação
 
-Estado (2026-12-02): fatias 1 a 5 construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável, importação de clientes).
+Estado (2026-12-02): fatias 1 a 6 (parcial) construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável, importação de clientes).
 
 | Fatia | O quê | Estado |
 |---|---|---|
@@ -9,6 +9,7 @@ Estado (2026-12-02): fatias 1 a 5 construídas e testadas (carteira, telas, regi
 | 3 | Registro de quem consultou, entrega em lote, tela da guarda e indicadores | feita |
 | 4 | Nome de exibição de quem sai; incluir/retirar responsável pela tela | feita |
 | 5 | Importação de clientes por planilha | feita; [documento](05-importacao-de-clientes.md) |
+| 6 | Importação completa campos vazios de quem já existe; documento de [diferenciais](../DIFERENCIAIS.md) | feita; rótulo por segmento segue |
 
 Documento da fatia: [01-carteira-de-clientes.md](01-carteira-de-clientes.md).
 

@@ -18,8 +18,10 @@ def begin(db, user, tenant, total=10, source="clientes.csv"):
     return db.one(user, "select public.start_customer_import(%s, %s, %s)", [tenant, source, total])
 
 
-def load(db, user, tenant, batch, data):
-    return db.run(user, "select * from public.import_customers(%s, %s, null, %s::jsonb)", [tenant, batch, data])[0]
+def load(db, user, tenant, batch, data, fill=False):
+    created, skipped, filled = db.run(
+        user, "select * from public.import_customers(%s, %s, null, %s::jsonb, %s)", [tenant, batch, data, fill])[0]
+    return (created, skipped) if not fill else (created, skipped, filled)
 
 
 def match(db, user, tenant, data):
@@ -160,7 +162,7 @@ def test_undoing_removes_what_nobody_touched_and_keeps_the_rest(db, shop):
         db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], batch])
     audit = db.run(s["owner"], "select after from public.audit_events where tenant_id = %s "
                                "and action = 'customer_import_undone'", [s["tenant"]])
-    assert len(audit) == 1 and audit[0][0] == {"removed": 2, "kept": 1}
+    assert len(audit) == 1 and audit[0][0] == {"removed": 2, "kept": 1, "restored": 0}
 
 
 def test_who_audits_sees_and_undoes_anothers_import_but_a_plain_importer_does_not(db, shop):
@@ -174,3 +176,116 @@ def test_who_audits_sees_and_undoes_anothers_import_but_a_plain_importer_does_no
     assert count(db, s["importer"], "customer_imports") == 1
     assert count(db, s["owner"], "customer_imports") == 1  # a dona audita
     assert tuple(db.run(s["owner"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], batch])[0]) == (1, 0)
+
+
+def fields(db, user, tenant, name):
+    return db.run(user, "select phone, email from public.customers where tenant_id = %s and name = %s", [tenant, name])[0]
+
+
+def test_fill_completes_only_empty_fields_and_never_overwrites(db, shop):
+    s = shop
+    first = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], first, rows(
+        ("Maria Souza", "", "maria@exemplo.test"), ("Rui Alves", "11 95555-1111", "rui@exemplo.test"),
+        ("Zeca", "11 94444-2222", "")))
+    second = begin(db, s["importer"], s["tenant"])
+    data = rows(("Maria S.", "(11) 91234-5678", "MARIA@exemplo.test"),      # existe pelo e-mail, sem telefone: completa
+                ("Rui Alves", "11 90000-0000", "rui@exemplo.test"),        # já tem tudo: não troca nada
+                ("zeca", "+55 11 94444-2222", "zeca@exemplo.test"),        # mesmo telefone e nome, sem e-mail: completa
+                ("Nova", "11 93333-0000", "nova@exemplo.test"))
+    assert load(db, s["importer"], s["tenant"], second, data, fill=True) == (1, 1, 2)
+    assert fields(db, s["owner"], s["tenant"], "Maria Souza") == ("(11) 91234-5678", "maria@exemplo.test")
+    assert fields(db, s["owner"], s["tenant"], "Rui Alves") == ("11 95555-1111", "rui@exemplo.test")
+    assert fields(db, s["owner"], s["tenant"], "Zeca") == ("11 94444-2222", "zeca@exemplo.test")
+    # o nome do cadastro existente nunca é trocado pelo da planilha
+    assert count(db, s["owner"], "customers", "name = 'Maria S.'") == 0
+    # sem pedir para completar, nada muda (comportamento da fatia 5)
+    third = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], third, rows(("Zeca", "", "outro@exemplo.test")), fill=False)
+    assert count(db, s["owner"], "customers", "name = 'Zeca'") == 2  # sem coincidência, é outro cadastro
+    assert count(db, s["owner"], "customers", "name = 'Zeca' and email = 'zeca@exemplo.test'") == 1
+
+
+def test_fill_needs_the_write_permission_and_stays_inside_the_portfolio(db):
+    tenant, owner, _ = provision(db, "by_professional")
+    importer, _, _ = db.member(tenant, owner, 702001, IMPORT, role_key="importa")
+    other, _, _ = db.member(tenant, owner, 702002, IMPORT, role_key="importa2")
+    reader, _, _ = db.member(tenant, owner, 702003, ["customers.read", "customers.import"], role_key="so_importa")
+    mine = begin(db, importer, tenant)
+    load(db, importer, tenant, mine, rows(("Cliente Dela", "", "dela@exemplo.test")))
+    # outra pessoa não enxerga o cliente de quem importou: a linha vira cadastro novo, sem completar ninguém
+    theirs = begin(db, other, tenant)
+    assert load(db, other, tenant, theirs, rows(("Cliente Dela", "11 91111-2222", "dela@exemplo.test")), fill=True) == (1, 0, 0)
+    assert fields(db, importer, tenant, "Cliente Dela")[0] is None
+    # sem customers.write não completa
+    mine2 = begin(db, reader, tenant)
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        load(db, reader, tenant, mine2, rows(("X", "", "")), fill=True)
+
+
+def test_undo_returns_filled_fields_to_empty_unless_the_team_changed_them(db, shop):
+    s = shop
+    first = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], first, rows(("Ana", "", "ana@exemplo.test"), ("Bia", "", "bia@exemplo.test")))
+    second = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], second, rows(
+        ("Ana", "11 92222-3333", "ana@exemplo.test"), ("Bia", "11 94444-5555", "bia@exemplo.test")), fill=True)[2] == 2
+    # a equipe corrige o telefone da Bia depois da importação
+    db.run(s["owner"], "update public.customers set phone = '11 96666-7777' where tenant_id = %s and name = 'Bia'", [s["tenant"]])
+    db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], second])
+    assert fields(db, s["owner"], s["tenant"], "Ana") == (None, "ana@exemplo.test")
+    assert fields(db, s["owner"], s["tenant"], "Bia")[0] == "11 96666-7777"
+    marks = db.admin("select count(*) from public.customers where tenant_id = %s and import_fills is not null", [s["tenant"]])[0][0]
+    assert marks == 0
+    audit = db.admin("select after from public.audit_events where tenant_id = %s and action = 'customer_import_undone'", [s["tenant"]])
+    assert audit and audit[-1][0]["restored"] == 1
+
+
+def test_undoing_one_import_never_touches_what_another_import_completed(db, shop):
+    s = shop
+    first = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], first, rows(("Leo", "", "")), fill=False)
+    seed = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], seed, rows(("Dani", "", "dani@exemplo.test")))
+    a = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], a, rows(("Dani", "11 92222-3333", "dani@exemplo.test")), fill=True)[2] == 1
+    b = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], b, rows(("Dani", "11 99999-0000", "dani@exemplo.test")), fill=True)  # nada a completar
+    db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], b])
+    assert fields(db, s["owner"], s["tenant"], "Dani") == ("11 92222-3333", "dani@exemplo.test")
+    db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], a])
+    assert fields(db, s["owner"], s["tenant"], "Dani") == (None, "dani@exemplo.test")
+
+
+def test_fill_only_happens_when_asked_and_never_without_write_permission(db, shop):
+    s = shop
+    seed = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], seed, rows(("Jaci", "", "jaci@exemplo.test")))
+    again = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], again, rows(("Jaci", "11 93333-1212", "jaci@exemplo.test")), fill=False) == (0, 1)
+    assert fields(db, s["owner"], s["tenant"], "Jaci")[0] is None
+    reader, _, _ = db.member(s["tenant"], s["owner"], 703001, ["customers.read", "customers.import"], role_key="le_e_importa")
+    batch = begin(db, reader, s["tenant"])
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        load(db, reader, s["tenant"], batch, rows(("Jaci", "11 93333-1212", "jaci@exemplo.test")), fill=True)
+    assert fields(db, s["owner"], s["tenant"], "Jaci")[0] is None
+
+
+def test_undo_restores_the_email_and_leaves_what_another_import_completed(db, shop):
+    s = shop
+    seed = begin(db, s["importer"], s["tenant"])
+    load(db, s["importer"], s["tenant"], seed, rows(("Ivo", "", "ivo@exemplo.test"), ("Kai", "11 95555-9999", "")))
+    a = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], a, rows(("Ivo", "11 94444-1010", "ivo@exemplo.test")), fill=True)[2] == 1
+    # a equipe apaga o e-mail do Ivo; outra importação o completa de novo
+    db.run(s["owner"], "update public.customers set email = null where tenant_id = %s and name = 'Ivo'", [s["tenant"]])
+    b = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], b, rows(("Ivo", "11 94444-1010", "ivo@exemplo.test")), fill=True)[2] == 1
+    db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], b])
+    assert fields(db, s["owner"], s["tenant"], "Ivo") == ("11 94444-1010", None)  # o telefone da primeira segue
+    # e-mail completado também volta ao vazio
+    c = begin(db, s["importer"], s["tenant"])
+    assert load(db, s["importer"], s["tenant"], c, rows(("Kai", "11 95555-9999", "kai@exemplo.test")), fill=True)[2] == 1
+    assert fields(db, s["owner"], s["tenant"], "Kai")[1] == "kai@exemplo.test"
+    db.run(s["importer"], "select * from public.undo_customer_import(%s, %s)", [s["tenant"], c])
+    assert fields(db, s["owner"], s["tenant"], "Kai") == ("11 95555-9999", None)

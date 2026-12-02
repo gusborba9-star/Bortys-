@@ -127,7 +127,7 @@
       }
     },
     "customer": {
-      "table": "customers", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
+      "table": "customers", "owner": "crm", "version": 3, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -137,7 +137,8 @@
         "email": {"type": "text", "required": false, "classification": "personal"},
         "status": {"type": "text", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
-        "import_id": {"type": "uuid", "required": false, "classification": "internal"}
+        "import_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "import_fills": {"type": "jsonb", "required": false, "classification": "personal"}
       }
     },
     "external_link": {

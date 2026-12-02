@@ -385,6 +385,43 @@ def rows_of(backend, world):
     return backend.sql("select name from public.customers where tenant_id = %s", [world["accounts"]["a"]["id"]])
 
 
+def test_import_can_complete_empty_fields_of_existing_customers_and_undo_it(open_page, backend, world):
+    page = open_page()
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    register(page, world, "Teo Completo", email="teo@exemplo.test")
+    tenant = world["accounts"]["a"]["id"]
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Nome,Telefone,E-mail\nTeo C.,11 95555-1111,teo@exemplo.test\n")
+    page.get_by_text("1 linhas lidas.").wait_for()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Já existem (ficam de fora): 1").wait_for()
+    assert page.get_by_role("button", name="Importar 0 clientes").is_disabled()
+    # sem marcar a opção, uma importação com gente nova não completa ninguém
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Nome,Telefone,E-mail\nTeo C.,11 95555-1111,teo@exemplo.test\nPessoa Nova,,\n")
+    page.get_by_text("2 linhas lidas.").wait_for()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 1").wait_for()
+    press(page, page.get_by_role("button", name="Importar 1 clientes"))
+    page.get_by_role("heading", name="Importação concluída").wait_for()
+    assert backend.sql("select phone from public.customers where tenant_id = %s and name = 'Teo Completo'", [tenant])[0][0] is None
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Nome,Telefone,E-mail\nTeo C.,11 95555-1111,teo@exemplo.test\n")
+    page.get_by_text("1 linhas lidas.").wait_for()
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Já existem (ficam de fora): 1").wait_for()
+    page.get_by_label("Completar telefone e e-mail vazios de quem já existe", exact=False).check()
+    press(page, page.get_by_role("button", name="Importar 1 clientes"))
+    page.get_by_text("1 cadastros existentes foram completados.").wait_for()
+    assert backend.sql("select phone, email from public.customers where tenant_id = %s and name = 'Teo Completo'", [tenant])[0] == (
+        "11 95555-1111", "teo@exemplo.test")
+    page.get_by_role("button", name="Desfazer esta importação").click()
+    page.get_by_text("Importação desfeita").wait_for()
+    assert backend.sql("select phone, email from public.customers where tenant_id = %s and name = 'Teo Completo'", [tenant])[0] == (
+        None, "teo@exemplo.test")
+
+
 def test_only_who_may_import_sees_the_import_screen(open_page, backend, world, newcomer):
     page, colleague = open_page(), open_page()
     prepare(backend, world)
