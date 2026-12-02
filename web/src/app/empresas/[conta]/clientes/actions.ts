@@ -12,7 +12,9 @@ import {
   readCustomer,
   readEdit,
   readHandover,
+  readMyName,
   readOneHandover,
+  readResponsible,
   readStatus,
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
@@ -182,4 +184,45 @@ export async function handOverOne(form: FormData): Promise<void> {
   });
   if (error) await reportFailure("assign_orphan_customer", error);
   custodyPage(input.tenant, error ? customerNoticeFor(error.code) : "entregue");
+}
+
+export async function addResponsible(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readResponsible(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_customer_professional", {
+    p_tenant: input.tenant,
+    p_customer: input.customer,
+    p_membership: input.membership,
+  });
+  if (error) await reportFailure("add_customer_professional", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "salvo");
+}
+
+export async function removeResponsible(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readResponsible(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("remove_customer_professional", {
+    p_tenant: input.tenant,
+    p_customer: input.customer,
+    p_membership: input.membership,
+  });
+  if (error) await reportFailure("remove_customer_professional", error);
+  // quem se retira da própria ficha deixa de enxergá-la: volta para a lista
+  if (!error) revalidatePath(list(input.tenant));
+  // o banco recusa deixar o cliente sem responsável: a tela explica em vez de falar em "dado inválido"
+  done(input.tenant, input.customer, error ? (error.code === "23514" ? "ultimo" : customerNoticeFor(error.code)) : "salvo");
+}
+
+export async function setMyName(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readMyName(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_my_display_name", { p_tenant: input.tenant, p_name: input.name });
+  if (error) await reportFailure("set_my_display_name", error);
+  done(input.tenant, null, error ? customerNoticeFor(error.code) : "nome");
 }

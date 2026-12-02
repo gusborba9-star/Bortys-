@@ -607,5 +607,15 @@
  "guarda em lote: destino desligado": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
  "guarda em lote: destino não atende clientes": "test_customer_access_log.py::test_the_bulk_handover_refuses_the_wrong_cases",
  "guarda em lote: leva também quem tem responsável": "test_customer_access_log.py::test_the_departed_portfolio_moves_at_once_and_only_what_is_orphaned",
- "guarda em lote: sem auditoria": "test_customer_access_log.py::test_the_departed_portfolio_moves_at_once_and_only_what_is_orphaned"
+ "guarda em lote: sem auditoria": "test_customer_access_log.py::test_the_departed_portfolio_moves_at_once_and_only_what_is_orphaned",
+ "nomes: qualquer um define o nome de outro": "test_member_names.py::test_each_person_sets_only_their_own_name_and_everyone_in_the_company_reads_it",
+ "nomes: troca de nome sem auditoria": "test_member_names.py::test_the_administrator_names_a_member_and_it_is_audited",
+ "nomes: o próprio nome altera o de todos": "test_member_names.py::test_each_person_sets_only_their_own_name_and_everyone_in_the_company_reads_it",
+ "nomes: nome vazio aceito (próprio)": "test_member_names.py::test_invalid_names_are_refused",
+ "nomes: nome enorme aceito (próprio)": "test_member_names.py::test_invalid_names_are_refused",
+ "nomes: lista de nomes aberta a outra empresa": "test_member_names.py::test_names_do_not_cross_companies",
+ "nomes: quem saiu some da lista": "test_member_names.py::test_a_departed_person_keeps_the_name_and_is_marked",
+ "nomes: quem saiu não é marcado": "test_member_names.py::test_a_departed_person_keeps_the_name_and_is_marked",
+ "nomes: lista de quem recebe clientes aberta": "test_member_names.py::test_the_list_of_who_can_receive_customers_has_only_active_people_who_work_with_customers",
+ "nomes: desligado recebe clientes": "test_member_names.py::test_the_list_of_who_can_receive_customers_has_only_active_people_who_work_with_customers"
 }

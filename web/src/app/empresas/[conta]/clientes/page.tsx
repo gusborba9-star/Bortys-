@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { customers, entities } from "@/lib/data/customers";
+import { customers, entities, myName } from "@/lib/data/customers";
 import { customerNotice, customerStatusLabel, searchTerm } from "@/lib/customers";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { createCustomer } from "./actions";
+import { createCustomer, setMyName } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Clientes · Bortys") };
@@ -27,7 +27,7 @@ export default async function CustomersPage({
   if (!account) notFound();
   const { q, aviso } = await searchParams;
   const term = searchTerm(Array.isArray(q) ? q[0] : q);
-  const [{ rows, more }, legal] = await Promise.all([customers(account.id, term), entities(account.id)]);
+  const [{ rows, more }, legal, name] = await Promise.all([customers(account.id, term), entities(account.id), myName(account.id)]);
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   return (
     <main>
@@ -99,6 +99,18 @@ export default async function CustomersPage({
             <button type="submit">{t("Cadastrar")}</button>
           </form>
         )}
+      </section>
+      <section className="card" aria-label={t("Seu nome na equipe")}>
+        <h2>{t("Seu nome na equipe")}</h2>
+        <p className="muted">{t("É o nome que aparece nas carteiras e nos registros, mesmo depois que você sair.")}</p>
+        <form action={setMyName} className="stack">
+          <input type="hidden" name="tenant" value={account.id} />
+          <label>
+            {t("Nome")}
+            <input name="name" required maxLength={120} defaultValue={name} autoComplete="name" />
+          </label>
+          <button type="submit">{t("Salvar")}</button>
+        </form>
       </section>
     </main>
   );

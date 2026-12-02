@@ -17,7 +17,7 @@ Etapa fixa antes de construir: conferir se o Blueprint entrega menos que os gran
 | 4 | Só dois modos de visibilidade (compartilhado / por profissional) | Salesforce: hierarquia (chefe vê o time) e equipes; HubSpot: equipes e equipes aninhadas | Falta o modo **por equipe/unidade** (pet shop e assistência com gerente de loja) |
 | 5 | Compartilhamento pontual | Salesforce: compartilhamento manual; clínica: encaminhamento/interconsulta | Só inclui outro responsável pleno, sem prazo nem somente-leitura |
 | 6 | Duplicados e unir cadastros | Padrão em CRM | Previsto, não construído |
-| 7 | Nome da pessoa que saiu nos históricos | HubSpot mostra «usuário removido» nos registros que ela tinha | Precisa guardar nome de exibição no vínculo, para o histórico continuar legível |
+| 7 | Nome da pessoa que saiu nos históricos | HubSpot mostra «usuário removido» nos registros que ela tinha | **Feito (fatia 4):** nome de exibição no vínculo; quem saiu fica marcado «saiu» no histórico |
 | 8 | Acesso de suporte com consentimento | «Login como» com autorização e prazo | Ausente; a equipe Bortys só vê agregados |
 | 9 | Ficha única (linha do tempo do cliente) | CRM e sistemas de clínica | Dados existem; falta a visão |
 
