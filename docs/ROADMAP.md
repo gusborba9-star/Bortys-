@@ -5,7 +5,7 @@
 
 > **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 596/596 testes PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46541133521); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
 
-> **Onda 3 (2026-12-01):** fatia 1, carteira de clientes (banco): modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo; testada, 23 proteções auditadas; telas pendentes ([índice](onda-3/README.md)).
+> **Onda 3 (2026-12-02):** fatia 1, carteira de clientes (banco: modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo) e fatia 2, telas de Clientes (lista, busca, cadastro, ficha, itens, consentimento por canal), testadas e na prévia fechada da Vercel (módulo de clientes ligado só na empresa de demonstração). Falta: tela da guarda/indicadores, inclusão de segundo profissional ([índice](onda-3/README.md)).
 
 > **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 8 concluídas (a 8, cópia e restauração ensaiadas com cópia própria), prévia de fechamento na Vercel conferida (`previa/onda-2`); Onda 2 concluída, Onda 3 só com o aval do responsável ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
 
