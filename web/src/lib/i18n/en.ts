@@ -324,4 +324,6 @@ export const EN = {
   "Estoque": "Stock",
   "Financeiro operacional": "Operational finance",
   "Vínculos com sistemas externos": "Links to external systems",
+  "Ver quantos clientes cada profissional tem, sem identificar ninguém": "See how many customers each professional has, without identifying anyone",
+  "Assumir clientes que ficaram sem profissional responsável e entregá-los a outro": "Take over customers left without a responsible professional and hand them to another",
 } as const;
