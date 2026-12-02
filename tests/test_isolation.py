@@ -107,7 +107,7 @@ def test_authenticated_table_privileges_are_exactly_the_expected(db):
     expected = {t: read for t in ["tenants", "units", "memberships", "permissions", "roles", "role_permissions",
                 "role_assignments", "audit_events", "modules", "module_dependencies", "tenant_entitlements",
                 "tenant_modules", "legal_entities", "tenant_limits", "quota_events", "limit_changes",
-                "unit_closures", "post_closure_operations", "quote_cancellations"]}
+                "unit_closures", "post_closure_operations", "quote_cancellations", "customer_relationships"]}
     append = {"select", "insert"}
     for t in ["consent_records", "messages", "stock_items", "stock_movements", "ledger_entries"]:
         expected[t] = append
@@ -126,7 +126,8 @@ def test_function_surface_is_exactly_the_expected(db):
     helpers = {f"app.{n}" for n in ["claims", "uid", "member_active", "has_perm", "has_perm_any", "has_perm_entity",
                                     "is_owner", "module_visible", "module_enabled", "my_tenants",
                                     "perm_tenants", "perm_any_tenants", "perm_units", "perm_entities", "owner_tenants",
-                                    "module_tenants"]}
+                                    "module_tenants", "my_membership", "is_responsible", "shared_tenants", "my_portfolio",
+                                    "my_conversations", "my_quotes"]}
     rpcs = {f"public.{n}" for n in [
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
@@ -145,7 +146,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "accept_invitation_link", "invitation_directory", "my_platform_role", "platform_set_tenant_module",
         "platform_suspend_module", "tenant_module_status", "platform_tenant_modules", "platform_modules",
         "platform_tenants", "platform_queue", "platform_queue_events", "my_preferences",
-        "set_my_preferences"]}
+        "set_my_preferences", "add_customer_professional", "remove_customer_professional",
+        "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}
