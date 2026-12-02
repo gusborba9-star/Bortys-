@@ -1,0 +1,24 @@
+# Diferenciais do Bortys
+
+Registro vivo, atualizado a cada fatia entregue. Serve de matéria-prima para a divulgação (home page, materiais), por isso **só conta como diferencial o que está entregue, testado e marcado «validado»**. Sem preços e sem estratégia comercial (repositório público); comparações finas com nomes de concorrentes ficam no arquivo privado. Fontes e mecânica dos concorrentes: [COMPARATIVO_MERCADO_ONDAS_2_3.md](COMPARATIVO_MERCADO_ONDAS_2_3.md) e [onda-3/05-importacao-de-clientes.md](onda-3/05-importacao-de-clientes.md).
+
+Regra de trabalho: nenhuma fatia fecha sem acrescentar aqui as linhas dela (e sem atualizar o Roadmap).
+
+Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equipe (vendedor, cuidador, técnico, médico, atendente).
+
+| # | Dor do usuário | O que o mercado costuma entregar | O que o Bortys faz | Fatia | Validado |
+|---|---|---|---|---|---|
+| 1 | Cada profissional deve ver só a sua carteira, mas a empresa não pode perder clientes | Dono do registro fixo; abre-se por regra | Empresa escolhe: carteira compartilhada ou por profissional (travada depois que há clientes, para ninguém perder acesso sem perceber) | 1 | sim |
+| 2 | Quando alguém sai, os clientes dele ficam órfãos | Reatribuir **antes** de desativar a pessoa; quem esquece fica com registros de usuário inativo | O cliente de quem saiu passa sozinho para a guarda da empresa, com entrega registrada e motivo | 1, 3 | sim |
+| 3 | Reatribuir um a um é lento | Troca em massa | Entrega em lote de quem saiu, com um registro de auditoria e sem tocar em cliente que já tem outro responsável | 3 | sim |
+| 4 | Saber quem consultou os dados de um cliente | Só sistemas de saúde registram; em CRM costuma ser opcional ou genérico | Registro de leitura que ninguém altera nem apaga (nem administrador do banco); se não consegue registrar, a ficha não abre | 3 | sim |
+| 5 | Histórico mostra «usuário removido» | Nome some quando a pessoa sai | Nome de exibição fica no histórico, marcado «saiu» | 4 | sim |
+| 6 | Cliente atendido por mais de uma pessoa | Campo de dono único ou equipes complexas | Mais de um responsável na ficha; o último não pode ser retirado | 4 | sim |
+| 7 | Consentimento (LGPD) vira campo solto | Campo genérico | Consentimento por canal e finalidade, com histórico que não se apaga | 2 | sim |
+| 8 | Migrar a base de outro sistema exige modelo próprio da ferramenta | Modelo fixo; limites de linhas; confere só parte das linhas | Aceita a planilha como vem, sugere o mapeamento, confere **todas** as linhas antes de gravar e exporta as ignoradas | 5 | sim |
+| 9 | Importar errado e não ter como voltar | Nenhuma ferramenta pesquisada desfaz uma importação inteira | Desfaz a importação inteira; mantém o que já tem movimento | 5 | sim |
+| 10 | Importar de novo cria duplicados | Muitos criam de novo ou nunca atualizam | Não repete cliente já existente (e-mail, telefone, nome) nem repetido no mesmo arquivo | 5 | sim |
+| 11 | Atualizar a base importando de novo apaga o que a equipe corrigiu | Atualizar por cima, ou nunca atualizar | Completa só os campos vazios (telefone, e-mail), nunca troca o que está preenchido, e o desfazer respeita o que a equipe mexeu depois | 6 | sim |
+
+## A preencher (próximas fatias)
+União de cadastros duplicados, rótulo por segmento (vendedor, cuidador, técnico), ficha única do cliente, modo por equipe, compartilhamento com prazo, perfil de contador.

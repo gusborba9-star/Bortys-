@@ -59,7 +59,8 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   const [checked, setChecked] = useState<Checked | null>(null);
   const [busy, setBusy] = useState<Message | null>(null);
   const [error, setError] = useState<Message | null>(null);
-  const [done, setDone] = useState<{ id: string; created: number; skipped: number; undone?: { removed: number; kept: number } } | null>(null);
+  const [fill, setFill] = useState(false);
+  const [done, setDone] = useState<{ id: string; created: number; skipped: number; filled?: number; undone?: { removed: number; kept: number } } | null>(null);
   const pending = useRef<string | null>(null);
 
   const load = (content: string, name: string) => {
@@ -97,6 +98,9 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
 
   const count = (verdict: Verdict) => [...verdicts.values()].filter((v) => v === verdict).length;
   const sendable = rows.filter((r) => ["novo", "so_telefone"].includes(verdicts.get(r.line) ?? ""));
+  // com «completar», quem já existe e traz telefone ou e-mail também vai: o banco só preenche campo vazio
+  const completable = fill ? rows.filter((r) => verdicts.get(r.line) === "ja_existe" && (r.phone || r.email)) : [];
+  const toSend = [...sendable, ...completable].sort((a, b) => a.line - b.line);
 
   async function check() {
     setError(null);
@@ -121,7 +125,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   }
 
   async function run() {
-    if (!entity || sendable.length === 0 || !table) return;
+    if (!entity || toSend.length === 0 || !table) return;
     setError(null);
     const started = await startImport(tenant, source || "Planilha", rows.length);
     if (!started.ok) {
@@ -130,22 +134,24 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
     }
     pending.current = started.id;
     let created = 0;
-    for (let i = 0; i < sendable.length; i += CHUNK) {
+    let filled = 0;
+    for (let i = 0; i < toSend.length; i += CHUNK) {
       setBusy("Importando… {done} de {total}");
-      const part = sendable.slice(i, i + CHUNK).map(({ name, phone, email }) => ({ name, phone, email }));
-      const answer = await importChunk(tenant, started.id, entity, part);
+      const part = toSend.slice(i, i + CHUNK).map(({ name, phone, email }) => ({ name, phone, email }));
+      const answer = await importChunk(tenant, started.id, entity, part, fill);
       if (!answer.ok) {
         setBusy(null);
         setError("A importação parou no meio. O que já entrou pode ser desfeito abaixo.");
-        setDone({ id: started.id, created, skipped: rows.length - created });
+        setDone({ id: started.id, created, skipped: rows.length - created, filled });
         return;
       }
       created += answer.created;
+      filled += answer.filled;
     }
     const skipped = rows.length - created;
     await finishImport(tenant, started.id, skipped);
     setBusy(null);
-    setDone({ id: started.id, created, skipped });
+    setDone({ id: started.id, created, skipped, filled });
   }
 
   async function undo() {
@@ -303,16 +309,20 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
               {t("Baixar as linhas que ficam de fora, com o motivo")}
             </button>
           ) : null}
+          <label>
+            <input type="checkbox" checked={fill} onChange={(e) => setFill(e.target.checked)} />{" "}
+            {t("Completar telefone e e-mail vazios de quem já existe (nunca troca o que já está preenchido)")}
+          </label>
           {!checked ? <p className="muted">{t("Confira as linhas antes de importar: assim nenhum cadastro repetido entra.")}</p> : null}
-          <button type="button" disabled={busy !== null || !checked || !entity || sendable.length === 0 || done !== null} onClick={run}>
-            {t("Importar {count} clientes", { count: sendable.length })}
+          <button type="button" disabled={busy !== null || !checked || !entity || toSend.length === 0 || done !== null} onClick={run}>
+            {t("Importar {count} clientes", { count: toSend.length })}
           </button>
         </section>
       ) : null}
 
       {busy ? (
         <p role="status" aria-live="polite">
-          {t(busy, { done: "…", total: sendable.length })}
+          {t(busy, { done: "…", total: toSend.length })}
         </p>
       ) : null}
 
@@ -326,6 +336,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
             <>
               <h2>{t("Importação concluída")}</h2>
               <p>{t("{created} clientes cadastrados; {skipped} linhas ficaram de fora.", { created: done.created, skipped: done.skipped })}</p>
+              {done.filled ? <p>{t("{filled} cadastros existentes foram completados.", { filled: done.filled })}</p> : null}
               <button type="button" disabled={busy !== null} onClick={undo}>
                 {t("Desfazer esta importação")}
               </button>

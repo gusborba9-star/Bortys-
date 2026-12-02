@@ -23,8 +23,17 @@ Lacuna 1 do [comparativo de mercado](../COMPARATIVO_MERCADO_ONDAS_2_3.md): «sem
 
 ## Decisões que tomei (e por quê)
 - **CSV e texto colado, sem .xlsx:** ler .xlsx exigiria biblioteca de terceiros com histórico de vulnerabilidades; «salvar como CSV» ou copiar e colar cobre o caso sem esse risco. Se o uso mostrar que faz falta, decide-se com dependência auditada.
-- **Não atualiza quem já existe nesta fatia:** primeiro não duplicar. A atualização e a união de cadastros entram na fatia de duplicados.
+- **Atualizar quem já existe, sem sobrescrever (fatia 6):** ver a seção abaixo. União de cadastros duplicados já existentes segue como próxima etapa.
 - **Fora da fatia:** itens atendidos (animais, equipamentos) e consentimento na planilha, responsável por linha e agendamento. Consentimento nunca é presumido na importação.
 
 ## Testes
 Banco: 8 testes, 29 proteções na auditoria (todas detectadas). App: 13 unitários do leitor, 2 de navegador (importar, conferir, repetir, desfazer; quem não pode importar), 6 sabotagens.
+
+## Fatia 6 — completar cadastros que já existem (2026-12-02)
+Mercado: ou só cadastra e recusa quem já existe (Aegro), ou atualiza por cima do que a equipe digitou. Nenhum dos dois protege o que alguém corrigiu à mão.
+- **Opção «Completar telefone e e-mail vazios de quem já existe»**, desligada por padrão. Quando a linha é a mesma pessoa (mesmo e-mail, ou mesmo telefone com o mesmo nome), o banco preenche **só o campo vazio**. Nunca troca valor preenchido, nunca muda o nome.
+- Exige também `customers.write` e só alcança quem o importador enxerga (em empresa por profissional, cliente da carteira de outro não é tocado nem descoberto).
+- **Desfazer devolve ao vazio** o que a importação completou, mas só se o valor continua o mesmo: se a equipe corrigiu depois, o valor da equipe fica. A importação desfeita registra na auditoria quantos campos foram devolvidos (`restored`).
+- Cada campo completado guarda a importação e o valor em `customers.import_fills`; a marca sai quando a importação é desfeita.
+- Testes: 4 novos do banco, 9 proteções novas na auditoria, 1 de navegador, 2 sabotagens do app.
+- Fica para depois: união de cadastros duplicados já existentes (revisão lado a lado) e atualização de outros campos.
