@@ -352,10 +352,14 @@ def test_import_a_spreadsheet_checks_every_row_and_can_be_undone(open_page, back
     assert backend.sql("select count(*) from public.customers where name = 'Maria Souza'")[0][0] == 0  # nada gravado antes de confirmar
     press(page, page.get_by_role("button", name="Importar 2 clientes"))
     page.get_by_role("heading", name="Importação concluída").wait_for()
-    names = sorted(r[0] for r in rows_of(backend, world))
-    assert names == ["João Lima", "Maria Souza", "Rui Antigo"]
-    assert backend.sql("select rows_total, rows_skipped from public.customer_imports where tenant_id = %s",
-                       [world["accounts"]["a"]["id"]])[0] == (6, 4)
+    tenant = world["accounts"]["a"]["id"]
+    imported = sorted(r[0] for r in backend.sql(
+        "select name from public.customers where tenant_id = %s and import_id is not null", [tenant]))
+    assert imported == ["João Lima", "Maria Souza"]
+    assert [r[0] for r in rows_of(backend, world)].count("Rui Antigo") == 1
+    assert "Rui" not in [r[0] for r in rows_of(backend, world)]  # o Rui da planilha já existia
+    assert backend.sql("select rows_total, rows_skipped from public.customer_imports where tenant_id = %s "
+                       "order by at limit 1", [tenant])[0] == (6, 4)
     # a mesma planilha de novo: ninguém novo entra
     page.goto(path(world, "a", "importar"))
     upload(page, CSV)
