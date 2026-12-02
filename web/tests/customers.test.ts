@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import {
+  customerNotice,
+  customerNoticeFor,
+  readAsset,
+  readConsent,
+  readCustomer,
+  readEdit,
+  readStatus,
+  searchTerm,
+} from "@/lib/customers";
+
+const TENANT = "11111111-1111-4111-8111-111111111111";
+const ENTITY = "22222222-2222-4222-8222-222222222222";
+const CUSTOMER = "33333333-3333-4333-8333-333333333333";
+
+const form = (values: Record<string, string>) => {
+  const data = new FormData();
+  for (const [name, value] of Object.entries(values)) data.set(name, value);
+  return data;
+};
+
+describe("cliente", () => {
+  const base = { tenant: TENANT, entity: ENTITY, name: " Maria ", phone: "", email: "" };
+
+  it("lê o cadastro e apara os espaços", () => {
+    expect(readCustomer(form(base))).toEqual({ tenant: TENANT, entity: ENTITY, name: "Maria", phone: null, email: null });
+  });
+
+  it("recusa nome vazio, e-mail sem arroba, tamanhos acima do limite e ids que não são ids", () => {
+    expect(readCustomer(form({ ...base, name: "   " }))).toBeNull();
+    expect(readCustomer(form({ ...base, email: "sem-arroba" }))).toBeNull();
+    expect(readCustomer(form({ ...base, name: "x".repeat(201) }))).toBeNull();
+    expect(readCustomer(form({ ...base, phone: "1".repeat(41) }))).toBeNull();
+    expect(readCustomer(form({ ...base, email: `${"a".repeat(250)}@b.co` }))).toBeNull();
+    expect(readCustomer(form({ ...base, tenant: "x" }))).toBeNull();
+    expect(readCustomer(form({ ...base, entity: "' or 1=1" }))).toBeNull();
+    expect(readCustomer(new FormData())).toBeNull();
+  });
+
+  it("a edição não aceita trocar a empresa legal", () => {
+    expect(readEdit(form({ tenant: TENANT, customer: CUSTOMER, name: "Ana", phone: "", email: "" }))).toEqual({
+      tenant: TENANT,
+      id: CUSTOMER,
+      name: "Ana",
+      phone: null,
+      email: null,
+    });
+    expect(readEdit(form({ tenant: TENANT, customer: "x", name: "Ana", phone: "", email: "" }))).toBeNull();
+  });
+
+  it("a situação só muda entre ativo e inativo", () => {
+    expect(readStatus(form({ tenant: TENANT, customer: CUSTOMER, status: "inactive" }))?.status).toBe("inactive");
+    expect(readStatus(form({ tenant: TENANT, customer: CUSTOMER, status: "closed" }))).toBeNull();
+  });
+});
+
+describe("itens e consentimento", () => {
+  it("item só de tipo conhecido", () => {
+    expect(readAsset(form({ tenant: TENANT, customer: CUSTOMER, kind: "animal", label: "Rex" }))?.kind).toBe("animal");
+    expect(readAsset(form({ tenant: TENANT, customer: CUSTOMER, kind: "outro", label: "Rex" }))).toBeNull();
+    expect(readAsset(form({ tenant: TENANT, customer: CUSTOMER, kind: "animal", label: " " }))).toBeNull();
+  });
+
+  it("consentimento vale por canal e finalidade, e não existe «todos»", () => {
+    const ok = { tenant: TENANT, customer: CUSTOMER, purpose: "marketing", channel: "sms", granted: "true" };
+    expect(readConsent(form(ok))).toMatchObject({ channel: "sms", granted: true });
+    expect(readConsent(form({ ...ok, channel: "all" }))).toBeNull();
+    expect(readConsent(form({ ...ok, channel: "not_applicable" }))).toBeNull();
+    expect(readConsent(form({ ...ok, granted: "talvez" }))).toBeNull();
+    expect(readConsent(form({ ...ok, purpose: "outra" }))).toBeNull();
+  });
+});
+
+describe("busca e avisos", () => {
+  it("o termo de busca perde o que montaria filtro", () => {
+    expect(searchTerm("a%,name.eq.x")).toBe("a  name.eq.x");
+    expect(searchTerm("x);drop")).toBe("x  drop");
+    expect(searchTerm("é João")).toBe("é João");
+    expect(searchTerm("a".repeat(100))).toHaveLength(60);
+    expect(searchTerm(undefined)).toBe("");
+    expect(searchTerm(["x"])).toBe("");
+  });
+
+  it("só os códigos conhecidos viram aviso", () => {
+    expect(customerNotice("salvo")?.failed).toBe(false);
+    expect(customerNotice("negado")?.failed).toBe(true);
+    expect(customerNotice("__proto__")).toBeNull();
+    expect(customerNotice(undefined)).toBeNull();
+    expect(customerNoticeFor("42501")).toBe("negado");
+    expect(customerNoticeFor("23514")).toBe("invalido");
+    expect(customerNoticeFor(undefined)).toBe("falha");
+  });
+});

@@ -1,0 +1,130 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
+import { isUuid } from "@/lib/invitations";
+import { customerNoticeFor, readAsset, readConsent, readCustomer, readEdit, readStatus } from "@/lib/customers";
+import { reportFailure } from "@/lib/report";
+import { createClient } from "@/lib/supabase/server";
+
+const list = (tenant: string) => `/empresas/${tenant}/clientes`;
+const page = (tenant: string, id: string) => `${list(tenant)}/${id}`;
+
+/** Depois de gravar, a lista e a ficha se leem de novo: o redirecionamento para o mesmo endereço não basta. */
+const done = (tenant: string, id: string | null, notice: string): never => {
+  revalidatePath(list(tenant));
+  if (id) revalidatePath(page(tenant, id));
+  redirect(`${id ? page(tenant, id) : list(tenant)}?aviso=${notice}`);
+};
+
+/** Dado que não passa na leitura volta para a tela com o aviso, sem chegar ao banco. */
+function invalid(form: FormData): never {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  if (!isUuid(tenant)) redirect("/");
+  redirect(`${isUuid(customer) ? page(tenant, customer) : list(tenant)}?aviso=invalido`);
+}
+
+/** Sem `select` depois do insert: nas empresas por profissional o cliente só aparece depois do gatilho. */
+export async function createCustomer(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readCustomer(form);
+  if (!input) invalid(form);
+  const id = randomUUID();
+  const supabase = await createClient();
+  const { error } = await supabase.from("customers").insert({
+    tenant_id: input.tenant,
+    id,
+    legal_entity_id: input.entity,
+    name: input.name,
+    phone: input.phone,
+    email: input.email,
+  });
+  if (error) await reportFailure("customers_insert", error);
+  if (error) done(input.tenant, null, customerNoticeFor(error.code));
+  done(input.tenant, id, "salvo");
+}
+
+export async function editCustomer(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readEdit(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customers")
+    .update({ name: input.name, phone: input.phone, email: input.email })
+    .eq("tenant_id", input.tenant)
+    .eq("id", input.id)
+    .select("id");
+  if (error) await reportFailure("customers_update", error);
+  const code = error ? customerNoticeFor(error.code) : data?.length ? "salvo" : "negado";
+  done(input.tenant, input.id, code);
+}
+
+export async function setCustomerStatus(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readStatus(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customers")
+    .update({ status: input.status })
+    .eq("tenant_id", input.tenant)
+    .eq("id", input.id)
+    .select("id");
+  if (error) await reportFailure("customers_status", error);
+  const code = error ? customerNoticeFor(error.code) : data?.length ? "salvo" : "negado";
+  done(input.tenant, input.id, code);
+}
+
+async function entityOf(tenant: string, customer: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("customers")
+    .select("legal_entity_id")
+    .eq("tenant_id", tenant)
+    .eq("id", customer)
+    .maybeSingle();
+  return (data as { legal_entity_id: string } | null)?.legal_entity_id ?? null;
+}
+
+export async function addAsset(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readAsset(form);
+  if (!input) invalid(form);
+  const entity = await entityOf(input.tenant, input.customer);
+  if (!entity) done(input.tenant, input.customer, "negado");
+  const supabase = await createClient();
+  const { error } = await supabase.from("customer_assets").insert({
+    tenant_id: input.tenant,
+    legal_entity_id: entity,
+    customer_id: input.customer,
+    kind: input.kind,
+    label: input.label,
+  });
+  if (error) await reportFailure("customer_assets_insert", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "salvo");
+}
+
+export async function recordConsent(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readConsent(form);
+  if (!input) invalid(form);
+  const entity = await entityOf(input.tenant, input.customer);
+  if (!entity) done(input.tenant, input.customer, "negado");
+  const supabase = await createClient();
+  const { error } = await supabase.from("consent_records").insert({
+    tenant_id: input.tenant,
+    legal_entity_id: entity,
+    customer_id: input.customer,
+    purpose: input.purpose,
+    channel: input.channel,
+    version: "1",
+    granted: input.granted,
+    origin: "registrado_pela_equipe",
+  });
+  if (error) await reportFailure("consent_records_insert", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "salvo");
+}

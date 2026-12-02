@@ -1,0 +1,126 @@
+/** Regras de leitura dos formulários de clientes. Quem decide o que pode é o banco. */
+import type { Message } from "./i18n/translate";
+import { isUuid } from "./invitations";
+
+export const CUSTOMER_STATUS = ["active", "inactive"] as const;
+export const ASSET_KINDS = ["animal", "equipment", "vehicle", "other"] as const;
+export const CHANNELS = ["email", "whatsapp", "sms", "phone", "push", "portal", "in_person"] as const;
+export const PURPOSES = ["service_updates", "marketing"] as const;
+
+const pick = (table: Record<string, Message>, key: string, fallback: Message): Message =>
+  Object.hasOwn(table, key) ? table[key]! : fallback;
+
+export const assetKindLabel = (kind: string): Message =>
+  pick({
+    animal: "Animal",
+    equipment: "Equipamento",
+    vehicle: "Veículo",
+    other: "Outro item",
+  }, kind, "Outro item");
+
+export const channelLabel = (channel: string): Message =>
+  pick({
+    email: "E-mail",
+    whatsapp: "WhatsApp",
+    sms: "SMS",
+    phone: "Telefone",
+    push: "Notificação no app",
+    portal: "Portal do cliente",
+    in_person: "Pessoalmente",
+  }, channel, "Outro canal");
+
+export const purposeLabel = (purpose: string): Message =>
+  pick({
+    service_updates: "Avisos sobre o atendimento",
+    marketing: "Ofertas e novidades",
+  }, purpose, "Outra finalidade");
+
+export const customerStatusLabel = (status: string): Message =>
+  pick({ active: "Ativo", inactive: "Inativo", closed: "Encerrado" }, status, "Situação desconhecida");
+
+const text = (value: unknown, max: number): string | null =>
+  typeof value === "string" && value.trim().length <= max ? value.trim() : null;
+
+/** Tira o que quebraria o filtro de busca da API de dados. */
+export const searchTerm = (value: unknown): string =>
+  typeof value === "string" ? value.replace(/[^\p{L}\p{N}@.+\- ]/gu, " ").trim().slice(0, 60) : "";
+
+export type CustomerInput = { tenant: string; entity: string; name: string; phone: string | null; email: string | null };
+
+export function readCustomer(form: FormData): CustomerInput | null {
+  const tenant = form.get("tenant");
+  const entity = form.get("entity");
+  const name = text(form.get("name"), 200);
+  const phone = text(form.get("phone"), 40);
+  const email = text(form.get("email"), 254);
+  if (!isUuid(tenant) || !isUuid(entity) || !name || phone === null || email === null) return null;
+  if (email !== "" && !/^[^\s@]+@[^\s@]+$/.test(email)) return null;
+  return { tenant, entity, name, phone: phone || null, email: email || null };
+}
+
+export type CustomerEdit = { tenant: string; id: string; name: string; phone: string | null; email: string | null };
+
+export function readEdit(form: FormData): CustomerEdit | null {
+  const id = form.get("customer");
+  const base = readCustomer(withEntity(form));
+  if (!base || !isUuid(id)) return null;
+  return { tenant: base.tenant, id, name: base.name, phone: base.phone, email: base.email };
+}
+
+/** A edição não troca a empresa legal; o campo só existe para reaproveitar a leitura. */
+function withEntity(form: FormData): FormData {
+  const copy = new FormData();
+  for (const [key, value] of form.entries()) copy.set(key, value);
+  copy.set("entity", "00000000-0000-4000-8000-000000000000");
+  return copy;
+}
+
+export function readStatus(form: FormData): { tenant: string; id: string; status: "active" | "inactive" } | null {
+  const tenant = form.get("tenant");
+  const id = form.get("customer");
+  const status = CUSTOMER_STATUS.find((allowed) => allowed === form.get("status"));
+  return isUuid(tenant) && isUuid(id) && status ? { tenant, id, status } : null;
+}
+
+export type AssetInput = { tenant: string; customer: string; kind: (typeof ASSET_KINDS)[number]; label: string };
+
+export function readAsset(form: FormData): AssetInput | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const kind = ASSET_KINDS.find((allowed) => allowed === form.get("kind"));
+  const label = text(form.get("label"), 200);
+  return isUuid(tenant) && isUuid(customer) && kind && label ? { tenant, customer, kind, label } : null;
+}
+
+export type ConsentInput = {
+  tenant: string;
+  customer: string;
+  purpose: (typeof PURPOSES)[number];
+  channel: (typeof CHANNELS)[number];
+  granted: boolean;
+};
+
+export function readConsent(form: FormData): ConsentInput | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const purpose = PURPOSES.find((allowed) => allowed === form.get("purpose"));
+  const channel = CHANNELS.find((allowed) => allowed === form.get("channel"));
+  const granted = form.get("granted");
+  if (!isUuid(tenant) || !isUuid(customer) || !purpose || !channel) return null;
+  if (granted !== "true" && granted !== "false") return null;
+  return { tenant, customer, purpose, channel, granted: granted === "true" };
+}
+
+const NOTICES: Record<string, { text: Message; failed: boolean }> = {
+  salvo: { text: "Salvo.", failed: false },
+  negado: { text: "Seu acesso não permite esta alteração.", failed: true },
+  invalido: { text: "Confira os dados informados.", failed: true },
+  parado: { text: "O módulo de clientes está desligado: só consulta.", failed: true },
+  falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
+};
+
+export const customerNotice = (code: unknown) =>
+  typeof code === "string" && Object.hasOwn(NOTICES, code) ? NOTICES[code]! : null;
+
+export const customerNoticeFor = (code: string | undefined) =>
+  code === "42501" ? "negado" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";

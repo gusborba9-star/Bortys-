@@ -18,6 +18,14 @@ ROOT = WEB.parent
 
 # (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
 SABOTAGES = [
+    ("clientes: cadastro pede a linha de volta", "src/app/empresas/[conta]/clientes/actions.ts",
+     "    name: input.name,\n    phone: input.phone,\n    email: input.email,\n  });",
+     "    name: input.name,\n    phone: input.phone,\n    email: input.email,\n  }).select(\"id\");", "clinic_mode_registers"),
+    ("clientes: ficha de cliente inexistente não dá 404", "src/app/empresas/[conta]/clientes/[cliente]/page.tsx",
+     "  if (!found) notFound();", "  if (!found) return <main />;", "hostile_input_and_other"),
+    ("clientes: dado inválido some sem aviso", "src/app/empresas/[conta]/clientes/actions.ts",
+     "  redirect(`${isUuid(customer) ? page(tenant, customer) : list(tenant)}?aviso=invalido`);", "  redirect(\"/\");",
+     "hostile_input_and_other"),
     ("acessos: gestor vê comandos sobre o proprietário", "src/app/empresas/[conta]/acessos/page.tsx",
      "{person.owner && !person.self && !access.viewerOwns ? (", "{false ? (", "manager_is_not_offered"),
     ("início: sem aviso para quem não tem o que abrir", "src/app/page.tsx",
