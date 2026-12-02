@@ -423,6 +423,7 @@ export const EN = {
   "Só muda o nome nas telas; permissões e regras continuam as mesmas.": "Only the name on screen changes; permissions and rules stay the same.",
   "Salvar nome": "Save name",
   "O cliente precisa ter ao menos um responsável.": "A customer must keep at least one responsible person.",
+  "Ver os clientes da equipe da própria unidade (ou da empresa, se atribuído à empresa), sem ser responsável": "See the customers of the team in your own unit (or in the whole company, if granted company-wide) without being responsible for them",
   "Já existem (ficam de fora)": "Already exist (left out)",
   "Completar telefone e e-mail vazios de quem já existe (nunca troca o que já está preenchido)": "Fill in empty phone and e-mail of existing customers (never replaces what is already filled in)",
   "{filled} cadastros existentes foram completados.": "{filled} existing customers were completed.",
