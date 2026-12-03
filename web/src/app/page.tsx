@@ -85,6 +85,11 @@ export default async function HomePage() {
                 {t("Clientes")}
               </Link>
             </p>
+            <p>
+              <Link href={`/empresas/${account.id}/acompanhamento`} prefetch={false}>
+                {t("Acompanhamento")}
+              </Link>
+            </p>
             {!managed[index] && !modules[index] ? (
               <p className="muted">{t("Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.")}</p>
             ) : null}

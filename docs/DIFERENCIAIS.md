@@ -27,6 +27,10 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 17 | Quem atende várias empresas abre uma de cada vez | Troca de empresa a cada consulta | «Minhas empresas»: financeiro das empresas atendidas lado a lado, por moeda e período, mostrando só o que o acesso de cada uma permite | 10 | sim |
 | 18 | Mostrar um cliente a alguém de fora vira link público ou PDF por e-mail, sem prazo e sem rastro | Link que qualquer um com o endereço abre; sem vencimento; sem saber quem abriu | Compartilhamento com uma pessoa (pelo e-mail da conta), só as seções escolhidas, nunca contato nem conversas, vence em até 30 dias, revogável na hora, com registro de cada abertura | 11 | sim |
 | 19 | Dar acesso a quem compartilha mais do que ele próprio pode ver | Compartilhamento herda o que a ferramenta mostrar | Quem compartilha só entrega o que ele mesmo lê na empresa inteira (e, em clínica, só clientes da própria carteira) | 11 | sim |
+| 20 | O retorno do cliente depende de alguém lembrar; o lembrete solto não tem dono nem prazo | Lembrete avulso na agenda, sem ligação com o atendimento | Modelos de acompanhamento que viram tarefas com responsável e prazo na ficha do cliente, e fila de trabalho do dia por pessoa | 12 | sim |
+| 21 | Ninguém sabe se o acompanhamento funciona | Sem medir; ou métricas genéricas de marketing | Indicadores de continuidade com definição à vista (no prazo, atrasadas, dispensadas, retornos), por modelo, sem identificar pessoa | 12 | sim |
+| 22 | Em clínica, a fila de um profissional não pode mostrar paciente de outro | Fila única da empresa | A fila e a passagem de tarefa respeitam a carteira: só quem enxerga o cliente vê e recebe a tarefa | 12 | sim |
+| 23 | Alerta de acompanhamento vira diagnóstico sem querer | Alertas «inteligentes» sem limite claro | Alertas só como fato de agenda (vencido, sem resposta) e desfecho de lista fechada; nada clínico | 12 | sim |
 
 ## A preencher (próximas fatias)
 União de cadastros duplicados.
