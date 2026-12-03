@@ -14,12 +14,23 @@ import {
   customerStatusLabel,
   purposeLabel,
 } from "@/lib/customers";
+import { customerShares } from "@/lib/data/shares";
+import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
 import { kindLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { addAsset, addResponsible, editCustomer, recordConsent, removeResponsible, setCustomerStatus } from "../actions";
+import {
+  addAsset,
+  addResponsible,
+  editCustomer,
+  recordConsent,
+  removeResponsible,
+  revokeShare,
+  setCustomerStatus,
+  shareCustomer,
+} from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Cliente · Bortys") };
@@ -42,12 +53,13 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events] = await Promise.all([
+  const [log, team, names, term, events, shares] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
     teamTerm(account.id),
     timeline(account.id, cliente, before),
+    customerShares(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -207,6 +219,69 @@ export default async function CustomerPage({
           </p>
         ) : null}
       </section>
+      {shares === null ? null : (
+        <section className="card" aria-label={t("Compartilhar com alguém de fora")}>
+          <h2>{t("Compartilhar com alguém de fora")}</h2>
+          <p className="muted">
+            {t("A pessoa entra com o e-mail dela e só lê o nome do cliente e as seções escolhidas, até o prazo. Nunca vê contato, conversas nem consentimentos.")}
+          </p>
+          <form action={shareCustomer} className="stack">
+            {hidden}
+            <label>
+              {t("E-mail da pessoa")}
+              <input name="email" type="email" autoComplete="off" autoCapitalize="none" maxLength={254} required />
+            </label>
+            <fieldset>
+              <legend>{t("O que ela pode ler")}</legend>
+              {SHARE_SECTIONS.map((section) => (
+                <label key={section}>
+                  <input type="checkbox" name="sections" value={section} /> {t(SECTION_LABEL[section])}
+                </label>
+              ))}
+            </fieldset>
+            <label>
+              {t("Vale por")}
+              <select name="days" defaultValue="7">
+                {SHARE_DAYS.map((days) => (
+                  <option key={days} value={days}>
+                    {days === 1 ? t("1 dia") : t("{count} dias", { count: days })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit">{t("Compartilhar")}</button>
+          </form>
+          {shares.length === 0 ? (
+            <p className="muted">{t("Esta ficha ainda não foi compartilhada.")}</p>
+          ) : (
+            <ul>
+              {shares.map((share) => {
+                const active = share.active;
+                return (
+                  <li key={share.id}>
+                    {share.email}{" "}
+                    <span className="muted">
+                      · {share.sections.map((section) => { const label = sectionLabel(section); return label ? t(label) : section; }).join(", ") || t("só o nome")}
+                      {" · "}
+                      {share.revoked_at ? t("revogado") : active ? t("vale até {date}", { date: formatDate(t.locale, share.expires_at) }) : t("vencido")}
+                      {" · "}
+                      {t("{count} aberturas", { count: share.views })}
+                      {share.last_view ? ` · ${t("última em {date}", { date: formatDate(t.locale, share.last_view) })}` : ""}
+                    </span>
+                    {active ? (
+                      <form action={revokeShare}>
+                        {hidden}
+                        <input type="hidden" name="share" value={share.id} />
+                        <button type="submit">{t("Revogar")}</button>
+                      </form>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
       {team ? (
         <section className="card" aria-label={t(TEAM_WORDS[term].responsibles)}>
           <h2>{t(TEAM_WORDS[term].responsibles)}</h2>

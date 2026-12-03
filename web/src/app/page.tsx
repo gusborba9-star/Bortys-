@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { advisorCompanies } from "@/lib/data/advisor";
+import { sharedWithMe } from "@/lib/data/shares";
 import { companyModules } from "@/lib/data/modules";
 import { platformRole } from "@/lib/data/security";
 import { canManageAccess } from "@/lib/data/team";
@@ -18,6 +19,7 @@ export default async function HomePage() {
     Promise.all(accounts.map(async (account) => (await companyModules(account.id)) !== null)),
   ]);
   // quem lê o financeiro de mais de uma empresa ganha a visão lado a lado
+  const sharedCount = (await sharedWithMe()).length;
   const advisor = new Set((await advisorCompanies(30)).map((row) => row.tenant)).size > 1;
   return (
     <main>
@@ -43,6 +45,13 @@ export default async function HomePage() {
           </Link>
         </p>
       )}
+      {sharedCount > 0 ? (
+        <p className="card">
+          <Link href="/compartilhados" prefetch={false}>
+            {t("Compartilhados comigo")}
+          </Link>
+        </p>
+      ) : null}
       {advisor ? (
         <p className="card">
           <Link href="/minhas-empresas" prefetch={false}>

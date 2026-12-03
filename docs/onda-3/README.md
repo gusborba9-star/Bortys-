@@ -12,6 +12,7 @@ Estado (2026-12-02): fatias 1 a 9 construídas e testadas (carteira, telas, regi
 | 6 | Importação completa campos vazios de quem já existe; documento de [diferenciais](../DIFERENCIAIS.md) | feita |
 | 9 | Ficha única: linha do tempo do cliente | feita; [documento](09-ficha-unica.md) |
 | 10 | Perfil de contador e consultor externo (convite, prazo de acesso, visão de várias empresas) | feita; [documento](10-perfil-de-contador.md) |
+| 11 | Compartilhamento pontual da ficha com alguém de fora (só leitura, com prazo) | feita; [documento](11-compartilhamento-pontual.md) |
 | 8 | Gerente enxerga a carteira da equipe da própria unidade (permissão de supervisão) | feita; [documento](08-supervisao-por-unidade.md) |
 | 7 | A empresa escolhe como chama a equipe (profissional, vendedor, cuidador, técnico, atendente) | feita; [documento](07-rotulo-da-equipe.md) |
 

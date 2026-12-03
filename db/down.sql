@@ -1,7 +1,7 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
-  public.customer_imports, public.customer_accesses, public.customer_relationships, public.external_links, public.consent_records, public.messages, public.conversations,
+  public.customer_share_views, public.customer_shares, public.customer_imports, public.customer_accesses, public.customer_relationships, public.external_links, public.consent_records, public.messages, public.conversations,
   public.post_closure_operations, public.quote_cancellations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,
   public.work_orders, public.bookings, public.resources, public.quote_lines, public.quotes,
   public.service_requests, public.catalog_items, public.customer_assets, public.customers,
@@ -34,7 +34,7 @@ begin
         'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
         'platform_modules', 'platform_tenants', 'platform_tenant_modules', 'platform_queue',
         'platform_queue_events', 'my_preferences', 'set_my_preferences', 'add_customer_professional',
-        'remove_customer_professional', 'assign_orphan_customer', 'carteira_overview', 'record_customer_view', 'customer_access_log', 'orphan_customers', 'reassign_departed_portfolio', 'set_my_display_name', 'set_member_display_name', 'member_names', 'customer_match', 'start_customer_import', 'import_customers', 'finish_customer_import', 'undo_customer_import', 'set_team_term', 'customer_timeline', 'invite_accountant', 'access_deadlines', 'set_access_deadline', 'advisor_companies', 'customer_workers',
+        'remove_customer_professional', 'assign_orphan_customer', 'carteira_overview', 'record_customer_view', 'customer_access_log', 'orphan_customers', 'reassign_departed_portfolio', 'set_my_display_name', 'set_member_display_name', 'member_names', 'customer_match', 'start_customer_import', 'import_customers', 'finish_customer_import', 'undo_customer_import', 'set_team_term', 'customer_timeline', 'invite_accountant', 'access_deadlines', 'set_access_deadline', 'advisor_companies', 'create_customer_share', 'revoke_customer_share', 'customer_share_list', 'my_customer_shares', 'shared_customer_timeline', 'customer_workers',
         'platform_set_customer_visibility')
   loop
     execute format('drop function %s', f.sig);
