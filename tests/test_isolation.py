@@ -158,7 +158,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "save_care_template", "set_care_template_active", "care_templates", "start_care_plan", "add_care_task",
         "finish_care_task", "reassign_care_task", "cancel_care_plan", "my_followup_queue", "customer_followups", "followup_metrics",
         "merge_candidates", "merge_customers", "unmerge_customer", "customer_merged_records",
-        "create_customer_link", "revoke_customer_link", "customer_links", "customer_reports", "accept_customer_link",
+        "create_customer_link", "create_counter_link", "preview_customer_link", "my_channel_accesses", "my_channel_shares", "revoke_customer_link", "customer_links", "customer_reports", "accept_customer_link",
         "my_channel_companies", "send_channel_report", "my_channel_reports", "my_channel_consents", "set_my_consent",
         "my_channel_events", "unlink_channel"]}
     assert callable_by("authenticated") == helpers | rpcs

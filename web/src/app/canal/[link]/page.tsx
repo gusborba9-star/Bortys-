@@ -45,11 +45,16 @@ export default async function ChannelHome({
       </p>
       <h1>{company.company}</h1>
       <p className="muted">{company.customer_name}</p>
+      {company.professional ? <p className="muted">{t("Atendimento com {name}.", { name: company.professional })}</p> : null}
       {notice ? <p role="status">{t(notice)}</p> : null}
+      <p role="note" className="card">
+        <strong>{t("Este canal não serve para urgência ou emergência.")}</strong>{" "}
+        {t("Em caso grave, procure agora um pronto-socorro ou ligue 192 (SAMU).")}
+      </p>
       <section className="card" aria-label={t("Falar com a empresa")}>
         <h2>{t("Falar com a empresa")}</h2>
         <p className="muted">
-          {t("Não use este espaço para urgência nem para enviar exames ou documentos. Em caso de urgência, procure atendimento imediato.")}
+          {t("Seus dados e mensagens neste canal são usados só para o seu atendimento, agendamentos e acompanhamento. Não envie exames nem documentos por aqui.")}
         </p>
         <form action={sendReport} className="stack">
           <input type="hidden" name="link" value={link} />
@@ -90,7 +95,9 @@ export default async function ChannelHome({
       </section>
       <section className="card" aria-label={t("O que a empresa pode fazer")}>
         <h2>{t("O que a empresa pode fazer")}</h2>
-        <p className="muted">{t("Você muda quando quiser. Cada mudança fica registrada com data.")}</p>
+        <p className="muted">
+          {t("O acompanhamento do seu atendimento (lembretes, retorno, check-in) não depende de permissão. Isto é só o que é extra: você muda quando quiser e cada mudança fica registrada.")}
+        </p>
         <ul>
           {CONSENT_PURPOSES.map((purpose) => {
             const row = data.consents.find((item) => item.consent_purpose === purpose);
@@ -109,6 +116,35 @@ export default async function ChannelHome({
             );
           })}
         </ul>
+      </section>
+      <section className="card" aria-label={t("Quem consultou minha ficha")}>
+        <h2>{t("Quem consultou minha ficha")}</h2>
+        {data.accesses.length === 0 ? (
+          <p className="muted">{t("Ninguém da empresa abriu sua ficha ainda.")}</p>
+        ) : (
+          <ul>
+            {data.accesses.map((row, index) => (
+              <li key={index}>
+                {row.access_by} <span className="muted">· {formatDate(t.locale, row.access_at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="card" aria-label={t("Compartilhamentos ativos")}>
+        <h2>{t("Compartilhamentos ativos")}</h2>
+        {data.shares.length === 0 ? (
+          <p className="muted">{t("A empresa não está compartilhando seu histórico com ninguém agora.")}</p>
+        ) : (
+          <ul>
+            {data.shares.map((row, index) => (
+              <li key={index}>
+                {row.share_email}{" "}
+                <span className="muted">· {t("até {date}", { date: formatDate(t.locale, row.share_expires) })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section className="card" aria-label={t("Histórico do vínculo")}>
         <h2>{t("Histórico do vínculo")}</h2>

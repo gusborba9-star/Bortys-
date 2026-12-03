@@ -430,7 +430,8 @@ export default async function CustomerPage({
                 <ul>
                   {links.map((row) => (
                     <li key={row.link_id}>
-                      {row.link_email}{" "}
+                      {row.link_mode === "counter" ? t("QR do atendimento") : row.link_email}
+                      {row.link_account ? <> ({row.link_account})</> : null}{" "}
                       <span className="muted">
                         ·{" "}
                         {row.link_status === "pending"

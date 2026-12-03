@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readConsentToggle, readLinkRequest, readLinkRevoke, readReport, REPORT_MAX } from "../src/lib/channel";
+import { readConsentToggle, readCounterRequest, readLinkRequest, readLinkRevoke, readReport, REPORT_MAX } from "../src/lib/channel";
 
 const T = "11111111-1111-4111-8111-111111111111";
 const C = "22222222-2222-4222-8222-222222222222";
@@ -20,6 +20,11 @@ describe("canal do cliente", () => {
     expect(readLinkRequest(form({ tenant: T, customer: C, email: "", days: "7" }))).toBeNull();
     expect(readLinkRequest(form({ tenant: T, customer: C, email: "a".repeat(255), days: "7" }))).toBeNull();
   });
+  it("convite de balcão: só prazos da lista e ids válidos", () => {
+    expect(readCounterRequest(form({ tenant: T, customer: C, minutes: "120" }))).toEqual({ tenant: T, customer: C, minutes: 120 });
+    for (const minutes of ["0", "5", "1441", "abc", ""]) expect(readCounterRequest(form({ tenant: T, customer: C, minutes }))).toBeNull();
+    expect(readCounterRequest(form({ tenant: "x", customer: C, minutes: "60" }))).toBeNull();
+  });
   it("revogar exige os três ids", () => {
     expect(readLinkRevoke(form({ tenant: T, customer: C, link: L }))?.link).toBe(L);
     expect(readLinkRevoke(form({ tenant: T, customer: C, link: "../" }))).toBeNull();
@@ -30,6 +35,10 @@ describe("canal do cliente", () => {
     expect(readReport(form({ link: L, kind: "report", body: "   " }))).toBeNull();
     expect(readReport(form({ link: L, kind: "report", body: "x".repeat(REPORT_MAX + 1) }))).toBeNull();
     expect(readReport(form({ link: L, kind: "report", body: "x".repeat(REPORT_MAX) }))).not.toBeNull();
+  });
+  it("o acompanhamento do atendimento não é uma finalidade de consentimento", () => {
+    expect(readConsentToggle(form({ link: L, purpose: "service_updates", granted: "yes" }))).toBeNull();
+    expect(readConsentToggle(form({ link: L, purpose: "survey", granted: "no" }))?.purpose).toBe("survey");
   });
   it("consentimento: só as finalidades conhecidas e sim ou não", () => {
     expect(readConsentToggle(form({ link: L, purpose: "marketing", granted: "yes" }))).toEqual({ link: L, purpose: "marketing", granted: true });

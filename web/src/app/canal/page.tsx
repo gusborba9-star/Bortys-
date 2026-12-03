@@ -4,7 +4,7 @@ import { currentUser } from "@/lib/auth/session";
 import { myChannelCompanies } from "@/lib/data/channel";
 import { formatDate } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { AcceptLink } from "./accept";
+import { AcceptLink, KeepToken } from "./accept";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Meu canal · Bortys") };
@@ -16,6 +16,7 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
   if (!user) {
     return (
       <main>
+        <KeepToken />
         <h1>{t("Meu canal com a empresa")}</h1>
         <div className="card stack">
           <p>{t("Para criar o vínculo, entre com o e-mail que recebeu o convite.")}</p>
@@ -44,7 +45,8 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
         <section key={company.link_id} className="card" aria-label={company.company}>
           <h2>{company.company}</h2>
           <p className="muted">
-            {company.customer_name} · {t("desde {date}", { date: formatDate(t.locale, company.since) })}
+            {company.customer_name}
+            {company.professional ? ` · ${company.professional}` : ""} · {t("desde {date}", { date: formatDate(t.locale, company.since) })}
           </p>
           <p>
             <Link href={`/canal/${company.link_id}`} prefetch={false}>

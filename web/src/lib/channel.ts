@@ -6,7 +6,9 @@ export const REPORT_KINDS = ["question", "report", "request"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export const REPORT_MAX = 1000;
 export const LINK_DAYS = [1, 7, 14, 30] as const;
-export const CONSENT_PURPOSES = ["service_updates", "marketing"] as const;
+export const COUNTER_MINUTES = [15, 60, 120, 480, 1440] as const;
+/** O acompanhamento do atendimento não depende de consentimento; só o que é extra. */
+export const CONSENT_PURPOSES = ["marketing", "survey"] as const;
 
 export const KIND_LABEL: Record<ReportKind, Message> = {
   question: "Pergunta",
@@ -17,8 +19,8 @@ export const kindLabel = (kind: string): Message =>
   Object.hasOwn(KIND_LABEL, kind) ? KIND_LABEL[kind as ReportKind] : "Relato";
 
 export const PURPOSE_LABEL: Record<(typeof CONSENT_PURPOSES)[number], Message> = {
-  service_updates: "Avisos sobre o meu atendimento",
   marketing: "Novidades e ofertas",
+  survey: "Pesquisa de satisfação opcional",
 };
 export const purposeLabel = (purpose: string): Message | null =>
   Object.hasOwn(PURPOSE_LABEL, purpose) ? PURPOSE_LABEL[purpose as keyof typeof PURPOSE_LABEL] : null;
@@ -41,6 +43,15 @@ export function readLinkRequest(form: FormData): { tenant: string; customer: str
   if (typeof email !== "string" || email.trim() === "" || email.length > 254) return null;
   if (!LINK_DAYS.some((allowed) => allowed === days)) return null;
   return { tenant, customer, email: email.trim().toLowerCase(), days };
+}
+
+export function readCounterRequest(form: FormData): { tenant: string; customer: string; minutes: number } | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const minutes = Number(form.get("minutes"));
+  if (!isUuid(tenant) || !isUuid(customer)) return null;
+  if (!COUNTER_MINUTES.some((allowed) => allowed === minutes)) return null;
+  return { tenant, customer, minutes };
 }
 
 export function readLinkRevoke(form: FormData): { tenant: string; customer: string; link: string } | null {
