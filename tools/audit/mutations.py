@@ -535,6 +535,7 @@ m('cnpj: decisão visível à conta bloqueada', N, "  perform app.audit(null, 's
 m('cnpj: decisão sem auditoria', N, "  perform app.audit(null, 'set_block_exception', 'block_exceptions', v_id::text, null,\n    jsonb_build_object('tenant_id', p_tenant, 'other_tenant_id', p_other_tenant, 'exempt', p_exempt),\n    p_reason);\n", '')
 
 I = "supabase/migrations/20261201000004_invitations.sql"
+I2 = "supabase/migrations/20261202000018_accountant_profile.sql"  # versão atual de accept_invitation_link
 m('convite: e-mail não conferido', I, "    and i.email = app.email()\n", "")
 m('convite: e-mail da sessão sensível a maiúsculas', I, "$$ select nullif(lower(app.claims() ->> 'email'), '') $$;", "$$ select nullif(app.claims() ->> 'email', '') $$;")
 m('convite: e-mail informado sem normalizar', I, "  v_email text := lower(btrim(coalesce(p_email, '')));", "  v_email text := coalesce(p_email, '');")
@@ -559,13 +560,13 @@ m('convite: validade sem limite', I, "  if p_days is null or p_days < 1 or p_day
 m('convite: pendente repetido', I, "    raise exception 'invitation already pending: revoke it first' using errcode = '23505';\n", "    null;\n")
 m('convite: criar sem trava', I, "begin\n  perform app.lock_tenant(p_tenant);\n  perform app.require_perm(p_tenant, 'access.manage');\n  if not exists (select 1 from public.roles r where", "begin\n  perform app.require_perm(p_tenant, 'access.manage');\n  if not exists (select 1 from public.roles r where")
 m('convite: prévia sem identidade', I, "begin\n  perform app.require_uid();\n  return query", "begin\n  return query")
-m('convite: aceite sem identidade', I, "  v_uid uuid := app.require_uid();", "  v_uid uuid := app.uid();")
-m('convite: aceite sem trava', I, "    perform 1 from public.tenants where id = v.tenant_id for no key update;\n", "")
-m('convite: aceite sem conferir de novo', I, "    -- de novo, já com a trava: pode ter sido cancelado ou aceito no meio\n    select * into v from app.usable_invitation(p_token);\n", "")
-m('convite: muda quem já tem acesso', I, "    if v_old.status not in ('invited', 'revoked') then", "    if false then")
-m('convite: vaga em dobro ao voltar', I, "    update public.memberships set status = 'revoked' where tenant_id = v.tenant_id and id = v.membership_id;\n", "")
-m('convite: papéis antigos voltam', I, "      delete from public.role_assignments where tenant_id = v.tenant_id and membership_id = v_target;\n", "      null;\n")
-m('convite: papéis ficam no pendente encerrado', I, "    delete from public.role_assignments where tenant_id = v.tenant_id and membership_id = v.membership_id;\n", "")
+m('convite: aceite sem identidade', I2, "  v_uid uuid := app.require_uid();", "  v_uid uuid := app.uid();")
+m('convite: aceite sem trava', I2, "    perform 1 from public.tenants where id = v.tenant_id for no key update;\n", "")
+m('convite: aceite sem conferir de novo', I2, "    perform 1 from public.tenants where id = v.tenant_id for no key update;\n    select * into v from app.usable_invitation(p_token);\n  end if;", "    perform 1 from public.tenants where id = v.tenant_id for no key update;\n  end if;")
+m('convite: muda quem já tem acesso', I2, "    if v_old.status not in ('invited', 'revoked') then", "    if false then")
+m('convite: vaga em dobro ao voltar', I2, "    update public.memberships set status = 'revoked' where tenant_id = v.tenant_id and id = v.membership_id;\n", "")
+m('convite: papéis antigos voltam', I2, "      delete from public.role_assignments where tenant_id = v.tenant_id and membership_id = v_target;\n", "      null;\n")
+m('convite: papéis ficam no pendente encerrado', I2, "    delete from public.role_assignments where tenant_id = v.tenant_id and membership_id = v.membership_id;\n", "")
 m('convite: lista de e-mails aberta', I, "  perform app.require_perm(p_tenant, 'access.manage');\n  return query\n  select distinct on", "  return query\n  select distinct on")
 m('convite: identificador ausente aceito', I, "  if p_user is null then raise exception 'user required' using errcode = '22023'; end if;\n", "")
 m('convite: vínculo ativo sem pessoa', I, "  check (user_id is not null or status in ('invited', 'revoked'));", "  check (true);")
