@@ -49,5 +49,9 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 37 | Lembrete de retorno trava quando o paciente retira o consentimento | Consentimento geral para tudo | Acompanhamento do atendimento fica fora do consentimento; só novidades e pesquisa opcional dependem dele |
 | 38 | QR de convite vazado entra na ficha errada | Link permanente ou código fixo | Uso único, vida curta, confirmação de identidade antes do vínculo e a empresa vê a conta que entrou e a encerra na hora |
 
+| 39 | Paciente que chega sem convite vira cadastro duplicado ou cai numa caixa sem dono | Formulário público ou digitação na recepção | QR fixo da recepção, da unidade ou do profissional; o pedido cai numa lista com dono e a equipe aprova antes de qualquer acesso |
+| 40 | Cadastro duplicado ao receber paciente novo | Cada canal cria um registro novo | Na aprovação o banco sugere quem já se parece (e-mail, telefone, nome), só entre os cadastros que quem aprova pode ver |
+| 41 | QR impresso que continua valendo para sempre | Link público sem controle | Encerrar o QR corta na hora; unidade encerrada, módulo desligado ou empresa suspensa também fecham; tetos contra abuso |
+
 ## A preencher (próximas ondas)
-Canal do cliente (resta: check-in respondido pelo paciente, lembretes automáticos, QR fixo do balcão com aprovação, site público, indicadores de resposta), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
+Canal do cliente (resta: check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

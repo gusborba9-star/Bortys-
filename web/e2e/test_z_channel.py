@@ -131,3 +131,45 @@ def test_counter_qr_links_the_patient_after_confirming_the_name(open_page, backe
     third.get_by_text("Esse convite não vale").wait_for()
     for page in (owner, client, third):
         assert page.problems == []
+
+
+def test_front_desk_qr_request_is_approved_by_the_team(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("recepcao")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal")
+    owner.get_by_label("Nome do QR (ex.: Recepção)").fill(f"Recepção {marker}")
+    press(owner, owner.get_by_role("button", name="Criar QR"))
+    owner.get_by_text("QR criado.").wait_for()
+    owner.get_by_role("img", name=f"QR Code de Recepção {marker}").wait_for()
+    code, = backend.sql("select code from public.channel_entries where label = %s", [f"Recepção {marker}"])[0]
+
+    signed_in(client, world, email)
+    client.goto(f"/canal/entrada#{code}")
+    client.get_by_role("button", name="Continuar").click()
+    client.get_by_label("Seu nome").fill(f"Visitante {marker}")
+    press(client, client.get_by_role("button", name="Enviar pedido"))
+    client.get_by_text("Pedido enviado.").wait_for()
+    # sem aprovação não há acesso à ficha nem vínculo
+    pending, = backend.sql("select count(*) from public.channel_requests where name = %s and status = 'pending'", [f"Visitante {marker}"])[0]
+    assert pending == 1
+
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal")
+    item = owner.get_by_role("listitem").filter(has_text=f"Visitante {marker}")
+    press(owner, item.get_by_role("button", name="Aprovar"))
+    owner.get_by_text("Vínculo criado.").wait_for()
+    client.goto("/canal")
+    client.get_by_role("link", name="Abrir meu canal").first.wait_for()
+    for page in (owner, client):
+        assert page.problems == []
+
+
+def test_front_desk_qr_with_an_unknown_code_answers_the_same(open_page, backend, world, newcomer):
+    page = open_page()
+    signed_in(page, world, newcomer("sem-qr"))
+    page.goto(f"/canal/entrada#{'0' * 32}")
+    page.get_by_role("button", name="Continuar").click()
+    page.get_by_text("Esse QR não vale mais").wait_for()
+    assert page.problems == []

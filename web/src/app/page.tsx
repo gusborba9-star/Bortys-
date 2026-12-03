@@ -99,6 +99,11 @@ export default async function HomePage() {
                 {t("Acompanhamento")}
               </Link>
             </p>
+            <p>
+              <Link href={`/empresas/${account.id}/canal`} prefetch={false}>
+                {t("Canal do cliente")}
+              </Link>
+            </p>
             {!managed[index] && !modules[index] ? (
               <p className="muted">{t("Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.")}</p>
             ) : null}

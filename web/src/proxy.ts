@@ -8,7 +8,7 @@ import { contentSecurityPolicy } from "@/lib/security/headers";
 /** Caminhos abertos a quem não entrou. Tudo o mais é fechado por padrão. */
 const PUBLIC_PATHS = new Set(["/login"]);
 /** Abertos a quem não entrou só para leitura: nenhum envio sem sessão passa daqui. */
-const PUBLIC_READ_PATHS = new Set(["/convite", "/canal"]);
+const PUBLIC_READ_PATHS = new Set(["/convite", "/canal", "/canal/entrada"]);
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export async function proxy(request: NextRequest) {

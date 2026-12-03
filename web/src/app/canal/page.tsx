@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentUser } from "@/lib/auth/session";
-import { myChannelCompanies } from "@/lib/data/channel";
+import { myChannelCompanies, myRequests } from "@/lib/data/channel";
 import { formatDate } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { AcceptLink, KeepToken } from "./accept";
+import { cancelRequest } from "./entrada/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Meu canal · Bortys") };
@@ -29,7 +30,7 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
       </main>
     );
   }
-  const companies = await myChannelCompanies();
+  const [companies, requests] = await Promise.all([myChannelCompanies(), myRequests()]);
   const { aviso } = await searchParams;
   return (
     <main>
@@ -55,6 +56,22 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
           </p>
         </section>
       ))}
+      {requests.length > 0 ? (
+        <section className="card" aria-label={t("Pedidos em análise")}>
+          <h2>{t("Pedidos em análise")}</h2>
+          <ul>
+            {requests.map((request) => (
+              <li key={request.request_id}>
+                {request.company} · <span className="muted">{formatDate(t.locale, request.request_at)}</span>
+                <form action={cancelRequest}>
+                  <input type="hidden" name="request" value={request.request_id} />
+                  <button type="submit">{t("Cancelar pedido")}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <h2>{t("Tenho um convite")}</h2>
       <AcceptLink />
     </main>
