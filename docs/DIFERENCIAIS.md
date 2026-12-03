@@ -22,6 +22,9 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 12 | O sistema fala «usuário» ou «profissional» para todo negócio | Vocabulário único, ou renomeação campo a campo pelo administrador | A proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) e as telas passam a falar assim; só rótulo, sem mudar permissão, e cada troca fica registrada | 7 | sim |
 | 13 | Gerente precisa ver a carteira da equipe, mas o dono não deve ver tudo por ser dono, e ninguém sabe quem olhou | Hierarquia por cargo, dono vê tudo, sem rastro de quem consultou | Supervisão como permissão por unidade (ou empresa), a proprietária não herda, só enxerga (não edita) e cada consulta fica no registro de leitura | 8 | sim |
 | 14 | Para entender um cliente é preciso abrir várias telas, e o histórico some quando o acesso é parcial | Timeline só do que o CRM guarda, ou histórico de atendimento sem conversas e orçamentos | Uma linha do tempo única (cadastro, responsáveis, consentimentos, pedidos, orçamentos, agendamentos, ordens, conversas) que mostra só o que o acesso de quem olha permite, paginada e rápida | 9 | sim |
+| 15 | O contador atende várias empresas e precisa de acesso que não seja o do dono | Licença por escritório ou perfil de uma empresa por vez; papel do contador costuma ver mais do que precisa | Convite de contador em um passo, com papel só de leitura do financeiro (sem clientes, conversas nem auditoria) | 10 | sim |
+| 16 | Acesso dado a contador ou consultor fica aberto para sempre | Sem prazo; alguém precisa lembrar de tirar | Acesso com prazo que vence sozinho (e que a empresa estende, encurta ou tira, com registro); vale para qualquer pessoa da equipe | 10 | sim |
+| 17 | Quem atende várias empresas abre uma de cada vez | Troca de empresa a cada consulta | «Minhas empresas»: financeiro das empresas atendidas lado a lado, por moeda e período, mostrando só o que o acesso de cada uma permite | 10 | sim |
 
 ## A preencher (próximas fatias)
-União de cadastros duplicados, compartilhamento com prazo, perfil de contador.
+União de cadastros duplicados e compartilhamento pontual com prazo.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
+import { advisorCompanies } from "@/lib/data/advisor";
 import { companyModules } from "@/lib/data/modules";
 import { platformRole } from "@/lib/data/security";
 import { canManageAccess } from "@/lib/data/team";
@@ -16,6 +17,8 @@ export default async function HomePage() {
     Promise.all(accounts.map((account) => canManageAccess(account.id))),
     Promise.all(accounts.map(async (account) => (await companyModules(account.id)) !== null)),
   ]);
+  // quem lê o financeiro de mais de uma empresa ganha a visão lado a lado
+  const advisor = new Set((await advisorCompanies(30)).map((row) => row.tenant)).size > 1;
   return (
     <main>
       <header>
@@ -40,6 +43,13 @@ export default async function HomePage() {
           </Link>
         </p>
       )}
+      {advisor ? (
+        <p className="card">
+          <Link href="/minhas-empresas" prefetch={false}>
+            {t("Minhas empresas: financeiro lado a lado")}
+          </Link>
+        </p>
+      ) : null}
       {accounts.length === 0 ? (
         <p className="card">{t("Você ainda não tem acesso ativo a nenhuma conta. Peça um convite ao responsável.")}</p>
       ) : (

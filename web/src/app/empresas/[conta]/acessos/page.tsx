@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { team, type Person } from "@/lib/data/team";
-import { formatDate, isUuid, notice } from "@/lib/invitations";
+import { ACCESS_DAYS, formatDate, isUuid, notice } from "@/lib/invitations";
 import { memberStatusLabel } from "@/lib/labels";
-import { changeAccess, giveRole, takeRole } from "./actions";
-import { InviteForm } from "./invite-form";
+import { changeAccess, changeDeadline, giveRole, takeRole } from "./actions";
+import { AccountantForm, InviteForm } from "./invite-form";
 import { roleName } from "@/lib/roles";
 import { getT } from "@/lib/preferences.server";
 import type { T } from "@/lib/i18n/translate";
@@ -60,6 +60,32 @@ async function Controls({ tenant, person }: { tenant: string; person: Person }) 
 }
 
 type Option = { id: string; name: string };
+
+/** Prazo de acesso de quem já entrou: dar, trocar ou tirar. */
+async function Deadline({ tenant, person }: { tenant: string; person: Person }) {
+  const t = await getT();
+  return (
+    <details>
+      <summary className="neutral">{t("Prazo de acesso")}</summary>
+      <form action={changeDeadline} className="stack">
+        <input type="hidden" name="tenant" value={tenant} />
+        <input type="hidden" name="member" value={person.id} />
+        <label>
+          {t("Acesso vale por")}
+          <select name="acesso" defaultValue="">
+            <option value="">{t("Sem prazo")}</option>
+            {ACCESS_DAYS.map((days) => (
+              <option key={days} value={days}>
+                {t("{count} dias", { count: days })}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit">{t("Salvar prazo")}</button>
+      </form>
+    </details>
+  );
+}
 
 /** `null` vale em todas as unidades; nome vazio é uma unidade que esta pessoa não enxerga. */
 const unitName = (t: T, unit: string | null) => (unit === null ? t("todas as unidades") : unit || t("uma unidade"));
@@ -157,6 +183,10 @@ export default async function AccessPage({
             <h2>{t("Convidar pessoa")}</h2>
             <InviteForm tenant={account.id} roles={access.roles} units={openUnits} />
           </section>
+          <section className="card" aria-label={t("Convidar contador ou consultor")}>
+            <h2>{t("Convidar contador ou consultor")}</h2>
+            <AccountantForm tenant={account.id} />
+          </section>
           <h2>{t("Pessoas")}</h2>
           {access.truncated ? <p className="error">{t("A lista é longa e aparece incompleta.")}</p> : null}
           {access.people.map((person) => {
@@ -168,6 +198,9 @@ export default async function AccessPage({
                   {t(memberStatusLabel(person.status))}
                   {person.status === "invited" && person.expires
                     ? ` · ${t("vale até {date}", { date: formatDate(t.locale, person.expires) })}`
+                    : ""}
+                  {person.status === "active" && person.until
+                    ? ` · ${t("acesso até {date}", { date: formatDate(t.locale, person.until) })}`
                     : ""}
                 </p>
                 <ul>
@@ -183,6 +216,9 @@ export default async function AccessPage({
                   <>
                     {person.self || person.status === "invited" ? null : (
                       <Roles tenant={account.id} person={person} roles={access.roles} units={openUnits} />
+                    )}
+                    {person.self || person.status !== "active" || person.owner ? null : (
+                      <Deadline tenant={account.id} person={person} />
                     )}
                     <Controls tenant={account.id} person={person} />
                   </>

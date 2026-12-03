@@ -79,3 +79,30 @@ describe("mensagens", () => {
     expect(safeNextPath("/convite")).toBe("/convite");
   });
 });
+
+describe("convite de contador e prazo de acesso", () => {
+  const f = (data: Record<string, string>) => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(data)) form.set(k, v);
+    return form;
+  };
+  const T = "11111111-1111-4111-8111-111111111111";
+  const M = "22222222-2222-4222-8222-222222222222";
+
+  it("aceita só os prazos da lista (vazio = sem prazo)", async () => {
+    const { readAccountantInvite, readDeadline } = await import("../src/lib/invitations");
+    expect(readAccountantInvite(f({ tenant: T, email: " Ana@Exemplo.test ", days: "7", acesso: "" }))).toEqual({
+      tenant: T, email: "ana@exemplo.test", days: 7, accessDays: null });
+    expect(readAccountantInvite(f({ tenant: T, email: "a@b.c", days: "7", acesso: "90" }))?.accessDays).toBe(90);
+    for (const acesso of ["0", "1", "366", "-30", "abc", "30.5", "1e2"]) {
+      expect(readAccountantInvite(f({ tenant: T, email: "a@b.c", days: "7", acesso }))).toBeNull();
+    }
+    expect(readAccountantInvite(f({ tenant: T, email: "", days: "7", acesso: "" }))).toBeNull();
+    expect(readAccountantInvite(f({ tenant: "x", email: "a@b.c", days: "7", acesso: "" }))).toBeNull();
+    expect(readAccountantInvite(f({ tenant: T, email: "a@b.c", days: "99", acesso: "" }))).toBeNull();
+    expect(readDeadline(f({ tenant: T, member: M, acesso: "" }))).toEqual({ tenant: T, member: M, days: null });
+    expect(readDeadline(f({ tenant: T, member: M, acesso: "180" }))?.days).toBe(180);
+    expect(readDeadline(f({ tenant: T, member: "x", acesso: "30" }))).toBeNull();
+    expect(readDeadline(f({ tenant: T, member: M, acesso: "31" }))).toBeNull();
+  });
+});

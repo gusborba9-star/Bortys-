@@ -74,3 +74,33 @@ export const answerError = (code: string | undefined): Message => {
 };
 
 export const formatDate = (locale: Locale, iso: string) => formatDateTime(locale, iso, "short");
+
+/** Prazos de acesso que a empresa pode dar a contador e consultor (dias contados a partir do aceite). */
+export const ACCESS_DAYS = [30, 90, 180, 365] as const;
+
+export type AccountantRequest = { tenant: string; email: string; days: number; accessDays: number | null };
+
+/** `acesso` vazio = sem prazo. Qualquer outro valor fora da lista é recusado. */
+export function readAccountantInvite(form: FormData): AccountantRequest | null {
+  const tenant = form.get("tenant");
+  const email = form.get("email");
+  const days = Number(form.get("days"));
+  const raw = form.get("acesso");
+  const accessDays = raw === "" || raw === null ? null : Number(raw);
+  if (!isUuid(tenant)) return null;
+  if (typeof email !== "string" || email.trim() === "" || email.length > 254) return null;
+  if (!VALIDITY_DAYS.some((allowed) => allowed === days)) return null;
+  if (accessDays !== null && !ACCESS_DAYS.some((allowed) => allowed === accessDays)) return null;
+  return { tenant, email: email.trim().toLowerCase(), days, accessDays };
+}
+
+/** Prazo de um vínculo que já existe: vazio tira o prazo. */
+export function readDeadline(form: FormData): { tenant: string; member: string; days: number | null } | null {
+  const tenant = form.get("tenant");
+  const member = form.get("member");
+  const raw = form.get("acesso");
+  const days = raw === "" || raw === null ? null : Number(raw);
+  if (!isUuid(tenant) || !isUuid(member)) return null;
+  if (days !== null && !ACCESS_DAYS.some((allowed) => allowed === days)) return null;
+  return { tenant, member, days };
+}

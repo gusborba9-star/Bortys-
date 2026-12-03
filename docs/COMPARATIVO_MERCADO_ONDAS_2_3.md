@@ -30,7 +30,7 @@ Etapa fixa antes de construir: conferir se o Blueprint entrega menos que os gran
 ## 4. Decisões que mudam a arquitetura (para o responsável)
 - **A.** Criar o terceiro modo de visibilidade, por equipe/unidade (lacuna 4).
 - **B.** Compartilhamento pontual com prazo e somente-leitura (lacuna 5).
-- **C.** Perfil de escritório contábil / consultor externo (§3.1).
+- **C.** Perfil de escritório contábil / consultor externo (§3.1) — **feita na fatia 10** ([documento](onda-3/10-perfil-de-contador.md)).
 - **D.** Posicionamento sobre prontuário certificado (§3.3), com o advogado.
 - **E.** Tipos de assento (§3.2): decisão comercial.
 
