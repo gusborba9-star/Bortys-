@@ -1,6 +1,6 @@
 # Onda 3 — Clientes e operação
 
-Estado (2026-12-02): fatias 1 a 9 construídas e testadas (carteira, telas, registro de leitura e guarda em lote, nomes de exibição e segundo responsável, importação de clientes).
+Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas e testadas; ver o [fechamento](14-fechamento.md).
 
 | Fatia | O quê | Estado |
 |---|---|---|
@@ -14,6 +14,8 @@ Estado (2026-12-02): fatias 1 a 9 construídas e testadas (carteira, telas, regi
 | 10 | Perfil de contador e consultor externo (convite, prazo de acesso, visão de várias empresas) | feita; [documento](10-perfil-de-contador.md) |
 | 11 | Compartilhamento pontual da ficha com alguém de fora (só leitura, com prazo) | feita; [documento](11-compartilhamento-pontual.md) |
 | 12 | Acompanhamento depois do atendimento (modelos, tarefas com prazo, fila por pessoa, desfecho, indicadores) | feita; [documento](12-acompanhamento.md) |
+| 13 | União de cadastros duplicados (por vínculo, reversível, respeitando a carteira) | feita; [documento](13-unir-duplicados.md) |
+| 14 | Fechamento da Onda 3: registro de funcionalidades, revisão contra concorrentes e pendências | feito; [documento](14-fechamento.md) |
 | 8 | Gerente enxerga a carteira da equipe da própria unidade (permissão de supervisão) | feita; [documento](08-supervisao-por-unidade.md) |
 | 7 | A empresa escolhe como chama a equipe (profissional, vendedor, cuidador, técnico, atendente) | feita; [documento](07-rotulo-da-equipe.md) |
 

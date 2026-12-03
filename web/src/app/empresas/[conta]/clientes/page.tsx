@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { customers, entities, importHistory, myName } from "@/lib/data/customers";
+import { customers, entities, importHistory, mergeCandidates, myName } from "@/lib/data/customers";
 import { customerNotice, customerStatusLabel, searchTerm } from "@/lib/customers";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -27,11 +27,12 @@ export default async function CustomersPage({
   if (!account) notFound();
   const { q, aviso } = await searchParams;
   const term = searchTerm(Array.isArray(q) ? q[0] : q);
-  const [{ rows, more }, legal, name, imports] = await Promise.all([
+  const [{ rows, more }, legal, name, imports, pairs] = await Promise.all([
     customers(account.id, term),
     entities(account.id),
     myName(account.id),
     importHistory(account.id),
+    mergeCandidates(account.id),
   ]);
   const message = customerNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   return (
@@ -44,6 +45,11 @@ export default async function CustomersPage({
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>
           {t(message.text)}
+        </p>
+      ) : null}
+      {pairs && pairs.length > 0 ? (
+        <p className="card">
+          <Link href={`/empresas/${account.id}/clientes/duplicados`}>{t("Possíveis duplicados: {count}", { count: pairs.length })}</Link>
         </p>
       ) : null}
       <form method="get" className="stack" role="search">

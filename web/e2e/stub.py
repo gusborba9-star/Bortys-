@@ -39,7 +39,7 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
              "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer",
              "customer_match", "start_customer_import", "import_customers", "finish_customer_import",
-             "undo_customer_import", "set_team_term", "customer_timeline", "invite_accountant", "access_deadlines", "set_access_deadline", "advisor_companies", "create_customer_share", "revoke_customer_share", "customer_share_list", "my_customer_shares", "shared_customer_timeline", "save_care_template", "set_care_template_active", "care_templates", "start_care_plan", "add_care_task", "finish_care_task", "reassign_care_task", "cancel_care_plan", "my_followup_queue", "customer_followups", "followup_metrics", "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
+             "undo_customer_import", "set_team_term", "customer_timeline", "invite_accountant", "access_deadlines", "set_access_deadline", "advisor_companies", "create_customer_share", "revoke_customer_share", "customer_share_list", "my_customer_shares", "shared_customer_timeline", "save_care_template", "set_care_template_active", "care_templates", "start_care_plan", "add_care_task", "finish_care_task", "reassign_care_task", "cancel_care_plan", "my_followup_queue", "customer_followups", "followup_metrics", "merge_candidates", "merge_customers", "unmerge_customer", "customer_merged_records", "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 
@@ -276,6 +276,8 @@ class Stub:
                 comparison = "=" if operator == "eq" else "<>"
                 where.append(sql.SQL("{}::text " + comparison + " %s").format(sql.Identifier(column)))
                 params.append(operand)
+            elif operator == "is" and operand == "null":
+                where.append(sql.SQL("{} is null").format(sql.Identifier(column)))
             elif operator == "ilike":
                 where.append(sql.SQL("{}::text ilike %s").format(sql.Identifier(column)))
                 params.append(operand.replace("*", "%"))

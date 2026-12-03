@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { accessLog, customer as readCustomer, memberNames, recordView, responsibles, teamTerm, timeline } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, memberNames, mergedRecords, recordView, responsibles, teamTerm, timeline } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
@@ -32,6 +32,7 @@ import {
   revokeShare,
   setCustomerStatus,
   shareCustomer,
+  unmergeCustomer,
 } from "../actions";
 import { addTask, cancelPlan, finishTask, startPlan } from "../../acompanhamento/actions";
 
@@ -56,7 +57,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -65,6 +66,7 @@ export default async function CustomerPage({
     customerShares(account.id, cliente),
     customerFollowups(account.id, cliente),
     careTemplates(account.id),
+    mergedRecords(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -82,6 +84,31 @@ export default async function CustomerPage({
         <Link href={`/empresas/${account.id}/clientes`}>{t("Voltar aos clientes")}</Link>
       </p>
       <h1>{customer.name}</h1>
+      {customer.merged_into ? (
+        <div className="card" role="status">
+          {t("Este cadastro foi unido a outro e está guardado.")}{" "}
+          <Link href={`/empresas/${account.id}/clientes/${customer.merged_into}`}>{t("Abrir o cadastro que permanece")}</Link>
+          <form action={unmergeCustomer}>
+            <input type="hidden" name="tenant" value={account.id} />
+            <input type="hidden" name="duplicate" value={customer.id} />
+            <input type="hidden" name="back" value={customer.merged_into} />
+            <button type="submit">{t("Desfazer a união")}</button>
+          </form>
+        </div>
+      ) : null}
+      {unidos.length > 0 ? (
+        <section className="card" aria-label={t("Cadastros unidos")}>
+          <h2>{t("Cadastros unidos")}</h2>
+          <ul>
+            {unidos.map((record) => (
+              <li key={record.id}>
+                <Link href={`/empresas/${account.id}/clientes/${record.id}`}>{record.name}</Link>{" "}
+                <span className="muted">· {formatDate(t.locale, record.merged_at)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <p className="muted">{t(customerStatusLabel(customer.status))}</p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>

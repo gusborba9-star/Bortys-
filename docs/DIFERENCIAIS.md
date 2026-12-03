@@ -32,5 +32,9 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 22 | Em clínica, a fila de um profissional não pode mostrar paciente de outro | Fila única da empresa | A fila e a passagem de tarefa respeitam a carteira: só quem enxerga o cliente vê e recebe a tarefa | 12 | sim |
 | 23 | Alerta de acompanhamento vira diagnóstico sem querer | Alertas «inteligentes» sem limite claro | Alertas só como fato de agenda (vencido, sem resposta) e desfecho de lista fechada; nada clínico | 12 | sim |
 
-## A preencher (próximas fatias)
-União de cadastros duplicados.
+| 24 | Unir dois cadastros apaga ou mistura o histórico, sem volta | O CRM reescreve o histórico no cadastro que fica e não desfaz | União por vínculo: o repetido fica guardado inteiro, a ficha de quem permanece mostra o histórico dos dois e dá para desfazer a qualquer momento | 13 | sim |
+| 25 | Unir pacientes por engano é um incidente | Qualquer pessoa com acesso edita e une | Só une quem enxerga os dois cadastros (carteira), na mesma empresa legal e com permissão própria; as colunas da união só mudam pelas funções de união | 13 | sim |
+| 26 | A planilha traz de volta o cliente já unido | Importação cria de novo | A importação ignora cadastros unidos e nunca completa nem recria o repetido | 13 | sim |
+
+## A preencher (próximas ondas)
+Canal do cliente (check-in, lembrete e relato do paciente), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md).
