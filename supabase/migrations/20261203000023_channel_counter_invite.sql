@@ -1,5 +1,10 @@
 -- Onda 4, fatia C2: convite de balcão, carteira do paciente e transparência (resposta do advogado, 2026-12-03).
 --
+-- Obs.: o convite de balcão guarda o e-mail reservado `balcao@invalid` (domínio .invalid nunca existe e o convite por
+--    e-mail não aceita um endereço assim), para a coluna seguir obrigatória e o contrato do registro compatível.
+-- risco: remove e recria duas funções do canal (customer_links e my_channel_companies) para acrescentar colunas à resposta;
+--    só o app novo as chama e o módulo está desligado para todas as empresas; adiciona colunas com padrão e restrições
+--    novas em customer_links (nenhuma linha existente as viola).
 -- 1. Convite de balcão: o profissional, com o paciente à frente, gera um QR Code/link de uso único e validade
 --    curta (5 min a 24 h), sem digitar e-mail. O paciente lê, entra (ou cria a conta), confere "Você é Maria S.?"
 --    e fica vinculado àquela empresa e àquele profissional. A empresa vê com qual conta o vínculo foi feito e
@@ -11,11 +16,10 @@
 --    dado pessoal do profissional) e com quem a empresa compartilhou o histórico (e-mail parcialmente oculto).
 -- 4. A carteira do paciente mostra, por empresa, o profissional que o vinculou.
 
-alter table public.customer_links alter column email drop not null;
 alter table public.customer_links add column mode text not null default 'email';
 alter table public.customer_links add column linked_email text;
 alter table public.customer_links add constraint customer_links_mode check (mode in ('email', 'counter'));
-alter table public.customer_links add constraint customer_links_mode_email check ((mode = 'email') = (email is not null));
+alter table public.customer_links add constraint customer_links_mode_email check (mode = 'email' or email = 'balcao@invalid');
 alter table public.customer_links add constraint customer_links_linked_email_len
   check (linked_email is null or length(linked_email) between 3 and 254);
 update public.customer_links set linked_email = email where user_id is not null;
@@ -50,7 +54,7 @@ begin
   end if;
   v_exp := now() + make_interval(mins => p_minutes);
   insert into public.customer_links (tenant_id, customer_id, mode, email, token_hash, expires_at, created_by, created_member)
-  values (p_tenant, p_customer, 'counter', null, app.invitation_hash(v_token), v_exp, app.uid(), v_member)
+  values (p_tenant, p_customer, 'counter', 'balcao@invalid', app.invitation_hash(v_token), v_exp, app.uid(), v_member)
   returning id into v_id;
   perform app.audit(p_tenant, 'customer_link_created', 'customer_links', v_id::text, null,
     jsonb_build_object('customer', p_customer, 'mode', 'counter'), 'convite de balcão para o canal do cliente');
@@ -133,7 +137,8 @@ begin
     raise exception 'unknown customer' using errcode = '22023';
   end if;
   return query
-  select l.id, l.email, case when l.status = 'pending' and l.expires_at <= now() then 'expired' else l.status end,
+  select l.id, case when l.mode = 'counter' then null else l.email end,
+         case when l.status = 'pending' and l.expires_at <= now() then 'expired' else l.status end,
          l.expires_at, l.accepted_at, l.ended_at, l.mode, l.linked_email
   from public.customer_links l
   where l.tenant_id = p_tenant and l.customer_id = p_customer

@@ -301,6 +301,8 @@ def test_counter_link_links_any_account_once_and_shows_professional(db, case):
     # uso único
     db.fails("22023", uid(761100), "select public.accept_customer_link(%s)", [token], email="outro@exemplo.com")
     db.fails("22023", uid(761100), "select * from public.preview_customer_link(%s)", [token], email="outro@exemplo.com")
+    # o e-mail reservado do balcão não se cria pelo convite por e-mail
+    db.fails("22023", c["boss"], "select * from public.create_customer_link(%s, %s, 'balcao@invalid')", [c["tenant"], c["customer"]])
 
 
 def test_counter_link_expiry_limits_and_uniform_failure(db, case):
