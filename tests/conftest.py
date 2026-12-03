@@ -250,7 +250,7 @@ def install(db):
 def seed(db):
     db.admin("insert into public.platform_staff (user_id, role) values (%s, 'owner'), (%s, 'support')",
              [PLATFORM, SUPPORT])
-    for module in MODULE_ORDER:
+    for module in MODULE_ORDER + ["channel"]:  # o canal é liberado, mas cada empresa liga o seu
         release(db, module)
     return {"A": seed_company(db, "a", OWNER_A), "B": seed_company(db, "b", OWNER_B)}
 

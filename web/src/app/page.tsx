@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { advisorCompanies } from "@/lib/data/advisor";
+import { myChannelCompanies } from "@/lib/data/channel";
 import { sharedWithMe } from "@/lib/data/shares";
 import { companyModules } from "@/lib/data/modules";
 import { platformRole } from "@/lib/data/security";
@@ -20,6 +21,7 @@ export default async function HomePage() {
   ]);
   // quem lê o financeiro de mais de uma empresa ganha a visão lado a lado
   const sharedCount = (await sharedWithMe()).length;
+  const channelCount = (await myChannelCompanies()).length;
   const advisor = new Set((await advisorCompanies(30)).map((row) => row.tenant)).size > 1;
   return (
     <main>
@@ -49,6 +51,13 @@ export default async function HomePage() {
         <p className="card">
           <Link href="/compartilhados" prefetch={false}>
             {t("Compartilhados comigo")}
+          </Link>
+        </p>
+      ) : null}
+      {channelCount > 0 ? (
+        <p className="card">
+          <Link href="/canal" prefetch={false}>
+            {t("Meu canal com a empresa")}
           </Link>
         </p>
       ) : null}
