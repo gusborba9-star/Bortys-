@@ -290,7 +290,7 @@ def test_identifiers_from_another_company_change_nothing(open_page, backend, wor
         region.get_by_text("Mudar papéis", exact=True).click()
         swap = "(element, value) => element.value = value"
         if field == "member":
-            region.locator("form:has(select) input[name=member]").evaluate(swap, foreign)
+            region.locator("form:has(select[name=role]) input[name=member]").evaluate(swap, foreign)
             region.get_by_label("Papel a dar").select_option(label="Leitor")
         elif field == "role":
             region.locator("select[name=role] option").nth(1).evaluate(swap, foreign)

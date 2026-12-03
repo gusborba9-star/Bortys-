@@ -267,7 +267,7 @@ def test_each_access_page_lists_only_its_company(open_page, backend, world, role
     assert other[:8] not in page.content()
     rows = backend.sql("""select count(*) from public.memberships where tenant_id = %s and status <> 'revoked'""",
                        [world["accounts"]["a"]["id"]])[0][0]
-    assert page.locator("main section.card").count() == rows + 1  # mais o formulário de convite
+    assert page.locator("main section.card").count() == rows + 2  # mais os formulários de convite e de convite de contador
 
 
 # ───────── o que não pode ─────────

@@ -3,7 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { CHANGEABLE, INVITE_INVALID, inviteError, isUuid, noticeFor, readInvite } from "@/lib/invitations";
+import {
+  CHANGEABLE,
+  INVITE_INVALID,
+  inviteError,
+  isUuid,
+  noticeFor,
+  readAccountantInvite,
+  readDeadline,
+  readInvite,
+} from "@/lib/invitations";
 import { readAssignment } from "@/lib/roles";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -74,4 +83,41 @@ export async function takeRole(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("unassign_role", { p_tenant: tenant, p_assignment: assignment });
   if (error) await reportFailure("unassign_role", error);
   redirect(`/empresas/${tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
+}
+
+export async function inviteAccountant(_previous: InviteState, form: FormData): Promise<InviteState> {
+  await requireUser();
+  const request = readAccountantInvite(form);
+  if (!request) return { error: INVITE_INVALID, created: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("invite_accountant", {
+    p_tenant: request.tenant,
+    p_email: request.email,
+    p_days: request.days,
+    p_access_days: request.accessDays,
+  });
+  const row = (data as { invitation_token: string; invitation_expires_at: string }[] | null)?.[0];
+  if (error || !row) {
+    await reportFailure("invite_accountant", error ?? {});
+    return { error: inviteError(error?.code), created: null };
+  }
+  revalidatePath(`/empresas/${request.tenant}/acessos`);
+  return {
+    error: "",
+    created: { email: request.email, token: row.invitation_token, expires: row.invitation_expires_at },
+  };
+}
+
+export async function changeDeadline(form: FormData): Promise<void> {
+  await requireUser();
+  const request = readDeadline(form);
+  if (!request) redirect("/");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_access_deadline", {
+    p_tenant: request.tenant,
+    p_member: request.member,
+    p_days: request.days,
+  });
+  if (error) await reportFailure("set_access_deadline", error);
+  redirect(`/empresas/${request.tenant}/acessos?aviso=${error ? noticeFor(error.code) : "feito"}`);
 }

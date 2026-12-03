@@ -13,6 +13,8 @@ export type Person = {
   status: string;
   /** validade do convite ainda não aceito */
   expires: string | null;
+  /** quando o acesso vence (nulo = sem prazo) */
+  until: string | null;
   /** `role` nulo e `unit` vazia são nomes que não vieram na leitura */
   grants: { id: string; role: string | null; unit: string | null }[];
 };
@@ -51,6 +53,9 @@ export async function team(tenant: string, units: { id: string; name: string }[]
   const invited = await directory(tenant);
   if (invited === null) return null;
   const supabase = await createClient();
+  const deadlines = await supabase.rpc("access_deadlines", { p_tenant: tenant });
+  if (deadlines.error) throw await readFailed("access_deadlines", deadlines.error, "Não foi possível ler os acessos.");
+  const untilBy = new Map((deadlines.data as { member_id: string; access_until: string }[]).map((d) => [d.member_id, d.access_until]));
   const [members, assignments, roles] = await Promise.all([
     supabase.from("memberships").select("id,user_id,status").eq("tenant_id", tenant).neq("status", "revoked")
       .order("created_at").limit(LIMIT),
@@ -85,6 +90,7 @@ export async function team(tenant: string, units: { id: string; name: string }[]
         owner: holdsOwner(member.id),
         status: member.status,
         expires: entry?.expires ?? null,
+        until: untilBy.get(member.id) ?? null,
         grants: granted
           .filter((grant) => grant.membership_id === member.id)
           .map((grant) => ({

@@ -152,7 +152,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility",
         "record_customer_view", "customer_access_log", "orphan_customers", "reassign_departed_portfolio",
         "set_my_display_name", "set_member_display_name", "member_names", "customer_workers", "customer_match", "start_customer_import",
-        "import_customers", "finish_customer_import", "undo_customer_import", "set_team_term", "customer_timeline"]}
+        "import_customers", "finish_customer_import", "undo_customer_import", "set_team_term", "customer_timeline",
+        "invite_accountant", "access_deadlines", "set_access_deadline", "advisor_companies"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}
