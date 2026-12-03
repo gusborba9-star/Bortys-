@@ -121,6 +121,9 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   nome: { text: "Nome atualizado.", failed: false },
   ultimo: { text: "O cliente precisa ter ao menos um responsável.", failed: true },
   nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
+  compartilhado: { text: "Compartilhamento criado.", failed: false },
+  revogado: { text: "Compartilhamento revogado.", failed: false },
+  limite: { text: "Esta ficha já tem 20 compartilhamentos ativos. Revogue algum antes.", failed: true },
 };
 
 export const customerNotice = (code: unknown) =>

@@ -25,6 +25,8 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 15 | O contador atende várias empresas e precisa de acesso que não seja o do dono | Licença por escritório ou perfil de uma empresa por vez; papel do contador costuma ver mais do que precisa | Convite de contador em um passo, com papel só de leitura do financeiro (sem clientes, conversas nem auditoria) | 10 | sim |
 | 16 | Acesso dado a contador ou consultor fica aberto para sempre | Sem prazo; alguém precisa lembrar de tirar | Acesso com prazo que vence sozinho (e que a empresa estende, encurta ou tira, com registro); vale para qualquer pessoa da equipe | 10 | sim |
 | 17 | Quem atende várias empresas abre uma de cada vez | Troca de empresa a cada consulta | «Minhas empresas»: financeiro das empresas atendidas lado a lado, por moeda e período, mostrando só o que o acesso de cada uma permite | 10 | sim |
+| 18 | Mostrar um cliente a alguém de fora vira link público ou PDF por e-mail, sem prazo e sem rastro | Link que qualquer um com o endereço abre; sem vencimento; sem saber quem abriu | Compartilhamento com uma pessoa (pelo e-mail da conta), só as seções escolhidas, nunca contato nem conversas, vence em até 30 dias, revogável na hora, com registro de cada abertura | 11 | sim |
+| 19 | Dar acesso a quem compartilha mais do que ele próprio pode ver | Compartilhamento herda o que a ferramenta mostrar | Quem compartilha só entrega o que ele mesmo lê na empresa inteira (e, em clínica, só clientes da própria carteira) | 11 | sim |
 
 ## A preencher (próximas fatias)
-União de cadastros duplicados e compartilhamento pontual com prazo.
+União de cadastros duplicados.
