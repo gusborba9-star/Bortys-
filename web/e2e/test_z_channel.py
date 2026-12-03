@@ -1,0 +1,94 @@
+"""Canal do cliente, de ponta a ponta: convite preso ao e-mail, mensagem que vira tarefa, consentimento e saída.
+
+O nome do arquivo o põe por último: ele deixa clientes e tarefas na empresa de teste, e outros testes contam os cadastros."""
+import uuid
+
+from test_access import home, newcomer, open_page  # noqa: F401
+from test_app import signed_in
+from test_customers import path, prepare, press, register
+from test_team_panels import entitle
+
+
+def enable_channel(backend, world):
+    prepare(backend, world)
+    backend.sql("update public.modules set lifecycle = 'released', rollout = 'general' where key = 'channel'")
+    entitle(backend, world, "a", {"key": "channel"})
+    backend.sql("select public.set_tenant_module(%s, 'channel', true)", [world["accounts"]["a"]["id"]],
+                user=world["ids"]["dona-a"])
+
+
+def test_invite_link_report_task_consent_and_leave(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("cliente")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    register(owner, world, f"Paciente {marker}", "11 98888-7777", f"paciente{marker}@exemplo.test")
+    customer, = backend.sql("select id from public.customers where name = %s", [f"Paciente {marker}"])[0]
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("E-mail do cliente").fill(email)
+    press(owner, section.get_by_role("button", name="Criar convite do canal"))
+    link = owner.get_by_label("Link do convite").input_value()
+    assert "/canal#" in link
+
+    signed_in(client, world, email)
+    client.goto(link)
+    client.get_by_role("button", name="Criar vínculo").click()
+    client.get_by_text("Vínculo criado.").wait_for()
+    client.get_by_role("status").get_by_role("link", name="Abrir meu canal").click()
+    client.wait_for_url("**/canal/*")
+    channel_url = client.url.split("?")[0]
+    client.get_by_label("Mensagem").fill(f"Estou melhor {marker}")
+    press(client, client.get_by_role("button", name="Enviar à empresa"))
+    client.get_by_text("Mensagem enviada.").wait_for()
+    assert f"Estou melhor {marker}" in client.locator("main").inner_text()
+    # a ficha de verdade continua fechada para o cliente
+    assert client.goto(path(world, "a", str(customer))).status == 404
+
+    owner.goto(path(world, "a", str(customer)))
+    text = owner.get_by_role("region", name="Canal do cliente").inner_text()
+    assert f"Estou melhor {marker}" in text and "retorno até" in text and "ativo desde" in text
+    queue, = backend.sql("select count(*) from public.care_tasks where customer_id = %s and status = 'open'", [customer])[0]
+    assert queue == 1
+
+    client.goto(channel_url)
+    client.get_by_role("button", name="Permitir").first.click()
+    client.get_by_text("Permissão salva.").wait_for()
+    assert "permitido" in client.get_by_role("region", name="O que a empresa pode fazer").inner_text()
+    press(client, client.get_by_role("button", name="Encerrar meu vínculo com esta empresa"))
+    client.get_by_text("Vínculo encerrado.").wait_for()
+    assert "Meu canal com a empresa" not in home(client)
+    for page in (owner, client):
+        assert page.problems == []
+
+
+def test_someone_else_cannot_use_the_invitation(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    intended, other = newcomer("certo"), newcomer("errado")
+    owner, stranger = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    register(owner, world, f"Cliente {marker}", "", "")
+    customer, = backend.sql("select id from public.customers where name = %s", [f"Cliente {marker}"])[0]
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("E-mail do cliente").fill(intended)
+    press(owner, section.get_by_role("button", name="Criar convite do canal"))
+    link = owner.get_by_label("Link do convite").input_value()
+    signed_in(stranger, world, other)
+    stranger.goto(link)
+    stranger.get_by_role("button", name="Criar vínculo").click()
+    stranger.get_by_text("Esse convite não vale").wait_for()
+    assert "Vínculo criado." not in stranger.content()
+    # vínculo que não existe e vínculo de outro respondem igual
+    assert stranger.goto(f"/canal/{uuid.uuid4()}").status == 404
+    assert stranger.problems == []
+
+
+def test_a_person_without_the_permission_does_not_see_the_channel_section(open_page, backend, world):
+    enable_channel(backend, world)
+    page = open_page()
+    signed_in(page, world, "suspensa")
+    assert page.goto(path(world, "a")).status in (200, 404)
+    assert "Canal do cliente" not in page.content()

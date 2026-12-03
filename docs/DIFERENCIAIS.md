@@ -36,5 +36,12 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 25 | Unir pacientes por engano é um incidente | Qualquer pessoa com acesso edita e une | Só une quem enxerga os dois cadastros (carteira), na mesma empresa legal e com permissão própria; as colunas da união só mudam pelas funções de união | 13 | sim |
 | 26 | A planilha traz de volta o cliente já unido | Importação cria de novo | A importação ignora cadastros unidos e nunca completa nem recria o repetido | 13 | sim |
 
+| 27 | O cliente fala com a empresa por um canal que não sabe quem é ele | Portal com conta nova por empresa, ou formulário que cai numa caixa de e-mail | Convite de uso único preso ao e-mail validado do cliente; a mesma conta vale para todas as empresas que o convidarem; link inválido responde sempre igual |
+| 28 | A mensagem do cliente se perde numa caixa sem dono | E-mail ou chat sem responsável, prazo nem ligação com a ficha | Cada mensagem vira tarefa de retorno ligada à ficha, com responsável e prazo, na fila do acompanhamento e respeitando a carteira |
+| 29 | O cliente não sabe se foi lido nem o que a empresa guardou | Sem retorno ao cliente | O cliente vê o que enviou, se foi recebida ou atendida, o histórico do vínculo e nunca vê anotação interna |
+| 30 | Consentimento escondido num termo único e difícil de retirar | Aceite geral no cadastro | Permissão por finalidade (atendimento e novidades separadas), com data, que o próprio cliente liga e desliga quando quiser |
+| 31 | Sair da empresa exige pedir a ela | Pedido por e-mail ou atendente | O cliente encerra o vínculo sozinho, na tela, e a empresa também pode; os dois lados ficam registrados |
+| 32 | Canal de paciente vira prontuário ou diagnóstico sem querer | Chat livre com anexos e triagem automática | Texto curto operacional, sem anexo nem classificação; aviso de urgência na tela; tudo desligado até haver parecer jurídico |
+
 ## A preencher (próximas ondas)
-Canal do cliente (check-in, lembrete e relato do paciente), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md).
+Canal do cliente (resta: check-in respondido pelo paciente, lembretes com consentimento, QR Code e site público, indicadores de resposta), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

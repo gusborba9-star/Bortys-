@@ -17,6 +17,9 @@ import {
 import { careTemplates, customerFollowups } from "@/lib/data/followups";
 import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
+import { customerLinks, customerReports } from "@/lib/data/channel";
+import { kindLabel as reportKindLabel } from "@/lib/channel";
+import { ChannelForm } from "./channel-form";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
 import { kindLabel as eventLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
@@ -29,6 +32,7 @@ import {
   editCustomer,
   recordConsent,
   removeResponsible,
+  revokeChannelLink,
   revokeShare,
   setCustomerStatus,
   shareCustomer,
@@ -57,7 +61,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels, unidos] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos, links, reports] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -67,6 +71,8 @@ export default async function CustomerPage({
     customerFollowups(account.id, cliente),
     careTemplates(account.id),
     mergedRecords(account.id, cliente),
+    customerLinks(account.id, cliente),
+    customerReports(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -408,6 +414,69 @@ export default async function CustomerPage({
                 );
               })}
             </ul>
+          )}
+        </section>
+      )}
+      {links === null && reports === null ? null : (
+        <section className="card" aria-label={t("Canal do cliente")}>
+          <h2>{t("Canal do cliente")}</h2>
+          <p className="muted">
+            {t("O cliente entra com o e-mail dele, vê só o que ele mesmo enviou e decide o que a empresa pode fazer. Cada mensagem dele vira uma tarefa de retorno com responsável e prazo, nunca uma caixa de e-mail sem dono.")}
+          </p>
+          {links === null ? null : (
+            <>
+              <ChannelForm tenant={account.id} customer={cliente} />
+              {links.length === 0 ? null : (
+                <ul>
+                  {links.map((row) => (
+                    <li key={row.link_id}>
+                      {row.link_email}{" "}
+                      <span className="muted">
+                        ·{" "}
+                        {row.link_status === "pending"
+                          ? t("aguardando o cliente, vale até {date}", { date: formatDate(t.locale, row.link_expires_at) })
+                          : row.link_status === "active"
+                            ? t("ativo desde {date}", { date: formatDate(t.locale, row.link_accepted_at ?? row.link_expires_at) })
+                            : row.link_status === "expired"
+                              ? t("vencido")
+                              : row.link_status === "unlinked"
+                                ? t("encerrado pelo cliente")
+                                : t("revogado")}
+                      </span>
+                      {row.link_status === "pending" || row.link_status === "active" ? (
+                        <form action={revokeChannelLink}>
+                          {hidden}
+                          <input type="hidden" name="link" value={row.link_id} />
+                          <button type="submit">{t("Encerrar vínculo")}</button>
+                        </form>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+          {reports === null ? null : reports.length === 0 ? (
+            <p className="muted">{t("Nenhuma mensagem do cliente ainda.")}</p>
+          ) : (
+            <>
+              <h3>{t("Mensagens do cliente")}</h3>
+              <ul>
+                {reports.map((row) => (
+                  <li key={row.report_id}>
+                    <strong>{t(reportKindLabel(row.report_kind))}</strong> <span className="muted">· {formatDate(t.locale, row.report_at)}</span>
+                    <p>{row.report_body}</p>
+                    <span className="muted">
+                      {row.task_status === "open"
+                        ? t("retorno até {date}{who}", { date: row.task_due ?? "", who: row.task_assignee ? ` · ${who(row.task_assignee)}` : "" })
+                        : row.task_status
+                          ? t("tratada")
+                          : t("sem tarefa de retorno")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
         </section>
       )}

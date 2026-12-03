@@ -21,6 +21,7 @@ import {
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
+import { readLinkRevoke } from "@/lib/channel";
 import { readRevoke, readShare } from "@/lib/shares";
 import { readTeamTerm } from "@/lib/team-term";
 
@@ -264,6 +265,16 @@ export async function revokeShare(form: FormData): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("revoke_customer_share", { p_tenant: input.tenant, p_share: input.share });
   if (error) await reportFailure("revoke_customer_share", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "revogado");
+}
+
+export async function revokeChannelLink(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readLinkRevoke(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_customer_link", { p_tenant: input.tenant, p_link: input.link });
+  if (error) await reportFailure("revoke_customer_link", error);
   done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "revogado");
 }
 
