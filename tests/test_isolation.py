@@ -154,7 +154,9 @@ def test_function_surface_is_exactly_the_expected(db):
         "set_my_display_name", "set_member_display_name", "member_names", "customer_workers", "customer_match", "start_customer_import",
         "import_customers", "finish_customer_import", "undo_customer_import", "set_team_term", "customer_timeline",
         "invite_accountant", "access_deadlines", "set_access_deadline", "advisor_companies",
-        "create_customer_share", "revoke_customer_share", "customer_share_list", "my_customer_shares", "shared_customer_timeline"]}
+        "create_customer_share", "revoke_customer_share", "customer_share_list", "my_customer_shares", "shared_customer_timeline",
+        "save_care_template", "set_care_template_active", "care_templates", "start_care_plan", "add_care_task",
+        "finish_care_task", "reassign_care_task", "cancel_care_plan", "my_followup_queue", "customer_followups", "followup_metrics"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

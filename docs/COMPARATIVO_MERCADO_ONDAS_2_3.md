@@ -20,6 +20,7 @@ Etapa fixa antes de construir: conferir se o Blueprint entrega menos que os gran
 | 7 | Nome da pessoa que saiu nos históricos | HubSpot mostra «usuário removido» nos registros que ela tinha | **Feito (fatia 4):** nome de exibição no vínculo; quem saiu fica marcado «saiu» no histórico |
 | 8 | Acesso de suporte com consentimento | «Login como» com autorização e prazo | Ausente; a equipe Bortys só vê agregados |
 | 9 | Ficha única (linha do tempo do cliente) | CRM e sistemas de clínica | **Feito (fatia 9):** linha do tempo única que respeita carteira, permissão e unidade ([detalhe](onda-3/09-ficha-unica.md)) |
+| 10 | Acompanhamento depois do atendimento | CRM: tarefas e sequências genéricas; clínica: lembrete de retorno solto | **Feito (fatia 12):** modelos que viram tarefas com dono e prazo, fila por pessoa respeitando a carteira, desfecho de lista fechada e indicadores de continuidade ([detalhe](onda-3/12-acompanhamento.md)); falta o lado do paciente (check-in respondido por ele), que depende do canal do cliente |
 
 ## 3. O que o Blueprint não previu (e pode ser problema ou diferencial)
 1. **Contador e consultor externo.** Conta Azul tem programa e licenças para escritórios contábeis que acessam várias empresas; Aegro, Cora e QuickBooks têm «perfil contador». O Blueprint não cita contador. Nosso modelo (uma identidade, vários vínculos) já permite; falta o perfil restrito e uma visão do escritório com suas empresas clientes. No Brasil o contador decide a ferramenta de muita micro e pequena empresa: **diferencial de distribuição**.

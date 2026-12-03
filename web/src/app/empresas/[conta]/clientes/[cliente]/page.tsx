@@ -14,10 +14,12 @@ import {
   customerStatusLabel,
   purposeLabel,
 } from "@/lib/customers";
+import { careTemplates, customerFollowups } from "@/lib/data/followups";
+import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
-import { kindLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
+import { kindLabel as eventLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -31,6 +33,7 @@ import {
   setCustomerStatus,
   shareCustomer,
 } from "../actions";
+import { addTask, cancelPlan, finishTask, startPlan } from "../../acompanhamento/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Cliente · Bortys") };
@@ -53,13 +56,15 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
     teamTerm(account.id),
     timeline(account.id, cliente, before),
     customerShares(account.id, cliente),
+    customerFollowups(account.id, cliente),
+    careTemplates(account.id),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -197,7 +202,7 @@ export default async function CustomerPage({
         ) : (
           <ol>
             {events.map((event) => {
-              const label = kindLabel(event.kind);
+              const label = eventLabel(event.kind);
               const status = event.status ? statusLabel(event.status) : null;
               const detail = event.kind === "responsible" ? who(event.ref_id) : event.kind === "quote" ? null : event.detail;
               return (
@@ -219,6 +224,103 @@ export default async function CustomerPage({
           </p>
         ) : null}
       </section>
+      {followups === null ? null : (
+        <section className="card" aria-label={t("Acompanhamento")}>
+          <h2>{t("Acompanhamento")}</h2>
+          <form action={startPlan} className="stack">
+            {hidden}
+            <label>
+              {t("Iniciar um plano")}
+              <select name="template" defaultValue="">
+                <option value="" disabled>
+                  {t("Escolha o modelo")}
+                </option>
+                {(careModels ?? []).filter((model) => model.active).map((model) => (
+                  <option key={model.id} value={model.id}>
+                    {model.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Começa em")}
+              <input name="start" type="date" />
+            </label>
+            <button type="submit">{t("Iniciar plano")}</button>
+          </form>
+          <form action={addTask} className="stack">
+            {hidden}
+            <label>
+              {t("Lembrete avulso")}
+              <input name="title" maxLength={120} autoComplete="off" required />
+            </label>
+            <label>
+              {t("Tipo")}
+              <select name="kind" defaultValue="contact">
+                {KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {t(KIND_LABEL[kind])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Para o dia")}
+              <input name="due" type="date" required />
+            </label>
+            <button type="submit">{t("Anotar lembrete")}</button>
+          </form>
+          {followups.length === 0 ? (
+            <p className="muted">{t("Nenhum acompanhamento neste cliente ainda.")}</p>
+          ) : (
+            <ul>
+              {followups.map((task) => {
+                const kind = kindLabel(task.kind);
+                const outcome = outcomeLabel(task.outcome);
+                return (
+                  <li key={task.task_id}>
+                    {task.due_on} · {task.title}{" "}
+                    <span className="muted">
+                      {kind ? `· ${t(kind)}` : ""}
+                      {task.plan_title ? ` · ${task.plan_title}` : ""}
+                      {task.status === "done" && outcome ? ` · ${t(outcome)}` : ""}
+                      {task.status === "skipped" ? ` · ${t("dispensada")}` : ""}
+                      {task.note ? ` · ${task.note}` : ""}
+                    </span>
+                    {task.status === "open" ? (
+                      <form action={finishTask} className="stack">
+                        {hidden}
+                        <input type="hidden" name="task" value={task.task_id} />
+                        <select name="outcome" defaultValue="reached" aria-label={t("Como foi")}>
+                          {OUTCOMES.map((value) => (
+                            <option key={value} value={value}>
+                              {t(OUTCOME_LABEL[value])}
+                            </option>
+                          ))}
+                        </select>
+                        <input name="note" maxLength={500} autoComplete="off" aria-label={t("Observação")} />
+                        <button type="submit" name="status" value="done">
+                          {t("Concluir")}
+                        </button>
+                        <button type="submit" name="status" value="skipped">
+                          {t("Dispensar")}
+                        </button>
+                      </form>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {[...new Map(followups.filter((task) => task.plan_status === "active" && task.plan_id).map((task) => [task.plan_id!, task.plan_title])).entries()].map(([plan, title]) => (
+            <form action={cancelPlan} key={plan}>
+              {hidden}
+              <input type="hidden" name="plan" value={plan} />
+              <button type="submit">{t("Cancelar plano «{title}»", { title: title ?? "" })}</button>
+            </form>
+          ))}
+        </section>
+      )}
       {shares === null ? null : (
         <section className="card" aria-label={t("Compartilhar com alguém de fora")}>
           <h2>{t("Compartilhar com alguém de fora")}</h2>

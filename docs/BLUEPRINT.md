@@ -674,6 +674,8 @@ Uma UBS ou instituição pública poderá organizar participantes vinculados a p
 
 A equipe poderá visualizar pendências operacionais, ausências, pedidos de contato e necessidade de retorno, avaliar o contexto e decidir a intervenção adequada. A Bortys não substitui prontuário oficial, protocolos do SUS, sistemas nacionais, regulação, decisão clínica ou responsabilidade profissional.
 
+**Trilha futura — módulo clínico (decisão do produto, 2026-12-03):** em clínicas, quando o paciente relata algo no acompanhamento, o profissional abre o prontuário do paciente pela Bortys e ele mesmo registra a conduta e prescreve. A IA nunca prescreve nem classifica clinicamente. Só começa depois de parecer jurídico e regulatório (CFM, SBIS-CFM, assinatura ICP-Brasil, Lei 13.787/2018, LGPD), com permissão própria, acesso ao prontuário registrado em auditoria e guarda definida. A base operacional (tarefa, desfecho, plano de acompanhamento) já existe na fatia 12.
+
 ### Requisitos adicionais antes de qualquer implantação pública ou de saúde
 - análise jurídica, regulatória, de contratação pública e de proteção de dados;
 - definição formal de controlador, operador, suboperadores e responsabilidades;

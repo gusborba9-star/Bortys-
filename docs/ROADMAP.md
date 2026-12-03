@@ -498,16 +498,18 @@ A entrada no mercado prioriza pequenas e médias empresas. O roadmap deve favore
 **Objetivo:** permitir que organizações e profissionais mantenham acompanhamento após atendimento, compra, serviço ou participação em programa.
 
 Entregas:
-- [ ] planos/ciclos de acompanhamento configuráveis;
-- [ ] check-ins e formulários;
-- [ ] tarefas, lembretes e retornos;
+- [x] planos/ciclos de acompanhamento configuráveis (modelos com passos e prazos; fatia 12);
+- [ ] check-ins e formulários — a tarefa de verificação para a equipe existe (fatia 12); o formulário respondido pelo paciente depende do canal do cliente;
+- [x] tarefas, lembretes e retornos (tarefas com responsável e prazo, lembrete avulso e passos de retorno; fatia 12);
 - [ ] registro de ausências, solicitações e pedidos de contato;
 - [ ] alertas operacionais configuráveis;
-- [ ] filas de trabalho e atribuição de responsáveis;
-- [ ] histórico de intervenções e desfechos;
-- [ ] indicadores de continuidade, resposta e abandono;
+- [x] filas de trabalho e atribuição de responsáveis (fila por pessoa, passagem de tarefa, respeitando a carteira; fatia 12);
+- [x] histórico de intervenções e desfechos (desfecho de lista fechada na ficha; fatia 12);
+- [ ] indicadores de continuidade, resposta e abandono — continuidade e retorno entregues (fatia 12); resposta do paciente e abandono dependem do canal do cliente;
 - [ ] regras de comunicação operacional separadas de marketing;
-- [ ] controles para que alertas não sejam apresentados como diagnóstico ou decisão clínica.
+- [x] controles para que alertas não sejam apresentados como diagnóstico ou decisão clínica (só fatos de agenda e desfecho de lista fechada; fatia 12).
+
+**Trilha clínica (futura, após parecer jurídico):** do relato do paciente, o profissional abre o prontuário e prescreve pela Bortys (ver Blueprint §23); IA nunca prescreve. Ainda não iniciada.
 
 **Gate:** pilotos demonstram melhoria mensurável em continuidade, tempo de resposta ou redução de retrabalho, sem aumento inaceitável de carga para as equipes.
 

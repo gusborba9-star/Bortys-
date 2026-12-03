@@ -124,6 +124,10 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   compartilhado: { text: "Compartilhamento criado.", failed: false },
   revogado: { text: "Compartilhamento revogado.", failed: false },
   limite: { text: "Esta ficha já tem 20 compartilhamentos ativos. Revogue algum antes.", failed: true },
+  iniciado: { text: "Plano de acompanhamento iniciado.", failed: false },
+  registrado: { text: "Tarefa registrada.", failed: false },
+  cancelado: { text: "Plano cancelado.", failed: false },
+  limite_plano: { text: "Limite atingido: conclua ou cancele planos e tarefas abertos antes.", failed: true },
 };
 
 export const customerNotice = (code: unknown) =>
