@@ -39,7 +39,7 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
              "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer",
              "customer_match", "start_customer_import", "import_customers", "finish_customer_import",
-             "undo_customer_import", "set_team_term", "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
+             "undo_customer_import", "set_team_term", "customer_timeline", "member_names", "customer_workers", "set_my_display_name", "add_customer_professional", "remove_customer_professional"}
 NAME = re.compile(r"^[a-z_]+$")
 MAX_ROWS = 1000
 

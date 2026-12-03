@@ -21,6 +21,7 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 11 | Atualizar a base importando de novo apaga o que a equipe corrigiu | Atualizar por cima, ou nunca atualizar | Completa só os campos vazios (telefone, e-mail), nunca troca o que está preenchido, e o desfazer respeita o que a equipe mexeu depois | 6 | sim |
 | 12 | O sistema fala «usuário» ou «profissional» para todo negócio | Vocabulário único, ou renomeação campo a campo pelo administrador | A proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) e as telas passam a falar assim; só rótulo, sem mudar permissão, e cada troca fica registrada | 7 | sim |
 | 13 | Gerente precisa ver a carteira da equipe, mas o dono não deve ver tudo por ser dono, e ninguém sabe quem olhou | Hierarquia por cargo, dono vê tudo, sem rastro de quem consultou | Supervisão como permissão por unidade (ou empresa), a proprietária não herda, só enxerga (não edita) e cada consulta fica no registro de leitura | 8 | sim |
+| 14 | Para entender um cliente é preciso abrir várias telas, e o histórico some quando o acesso é parcial | Timeline só do que o CRM guarda, ou histórico de atendimento sem conversas e orçamentos | Uma linha do tempo única (cadastro, responsáveis, consentimentos, pedidos, orçamentos, agendamentos, ordens, conversas) que mostra só o que o acesso de quem olha permite, paginada e rápida | 9 | sim |
 
 ## A preencher (próximas fatias)
-União de cadastros duplicados, ficha única do cliente, compartilhamento com prazo, perfil de contador.
+União de cadastros duplicados, compartilhamento com prazo, perfil de contador.

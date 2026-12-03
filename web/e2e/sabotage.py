@@ -64,6 +64,8 @@ SABOTAGES = [
      "<h2>{t(TEAM_WORDS[term].responsibles)}</h2>", "<h2>{t(TEAM_WORDS.professional.responsibles)}</h2>", "names_the_team"),
     ("rótulo da equipe: valor fora da lista aceito pelo formulário", "src/lib/team-term.ts",
      "TEAM_TERMS.find((allowed) => allowed === form.get(\"term\"))", "form.get(\"term\")", "unit"),
+    ("linha do tempo: cursor aceita qualquer texto", "src/lib/timeline.ts",
+     "return Number.isNaN(time) ? null : new Date(time).toISOString();", "return Number.isNaN(time) ? raw : new Date(time).toISOString();", "unit"),
     ("acessos: gestor vê comandos sobre o proprietário", "src/app/empresas/[conta]/acessos/page.tsx",
      "{person.owner && !person.self && !access.viewerOwns ? (", "{false ? (", "manager_is_not_offered"),
     ("início: sem aviso para quem não tem o que abrir", "src/app/page.tsx",

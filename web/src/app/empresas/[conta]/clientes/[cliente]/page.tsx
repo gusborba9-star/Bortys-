@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { accessLog, customer as readCustomer, memberNames, recordView, responsibles, teamTerm } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, memberNames, recordView, responsibles, teamTerm, timeline } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
@@ -15,6 +15,7 @@ import {
   purposeLabel,
 } from "@/lib/customers";
 import { TEAM_WORDS } from "@/lib/team-term";
+import { kindLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -29,7 +30,7 @@ export default async function CustomerPage({
   searchParams,
 }: {
   params: Promise<{ conta: string; cliente: string }>;
-  searchParams: Promise<{ aviso?: string | string[] }>;
+  searchParams: Promise<{ aviso?: string | string[]; antes?: string | string[] }>;
 }) {
   await requireUser();
   const { conta, cliente } = await params;
@@ -40,11 +41,13 @@ export default async function CustomerPage({
   // cliente alheio, fora da carteira e inexistente respondem igual
   if (!found) notFound();
   await recordView(account.id, cliente);
-  const [log, team, names, term] = await Promise.all([
+  const before = readBefore((await searchParams).antes);
+  const [log, team, names, term, events] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
     teamTerm(account.id),
+    timeline(account.id, cliente, before),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -173,6 +176,36 @@ export default async function CustomerPage({
           </label>
           <button type="submit">{t("Registrar")}</button>
         </form>
+      </section>
+      <section className="card" aria-label={t("Linha do tempo")}>
+        <h2>{t("Linha do tempo")}</h2>
+        <p className="muted">{t("Tudo sobre este cliente em ordem, só com o que o seu acesso permite ver.")}</p>
+        {events.length === 0 ? (
+          <p className="muted">{t("Nada mais antigo.")}</p>
+        ) : (
+          <ol>
+            {events.map((event) => {
+              const label = kindLabel(event.kind);
+              const status = event.status ? statusLabel(event.status) : null;
+              const detail = event.kind === "responsible" ? who(event.ref_id) : event.kind === "quote" ? null : event.detail;
+              return (
+                <li key={`${event.kind}-${event.ref_id}-${event.at}`}>
+                  <span className="muted">{formatDate(t.locale, event.at)}</span> <strong>{label ? t(label) : event.kind}</strong>
+                  {detail ? <> · {detail}</> : null}
+                  {event.status ? <span className="muted"> · {status ? t(status) : event.status}</span> : null}
+                  {event.amount_cents !== null ? <> · {money(t.locale, event.amount_cents, event.detail)}</> : null}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {events.length === PAGE ? (
+          <p>
+            <Link href={`/empresas/${account.id}/clientes/${cliente}?antes=${encodeURIComponent(events[events.length - 1]!.at)}`}>
+              {t("Ver mais antigos")}
+            </Link>
+          </p>
+        ) : null}
       </section>
       {team ? (
         <section className="card" aria-label={t(TEAM_WORDS[term].responsibles)}>
