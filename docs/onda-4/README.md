@@ -3,3 +3,4 @@
 | Fatia | O quê | Estado |
 |---|---|---|
 | C1 | Canal do cliente: vínculo por e-mail, mensagem que vira tarefa, consentimento por finalidade, encerramento | feita; [documento](01-canal-do-cliente.md) |
+| C2 | Convite de balcão (QR Code), carteira do paciente, consentimento só para o extra, histórico de acessos e compartilhamentos ativos | feita; [documento](02-convite-de-balcao-e-transparencia.md), [parecer](03-parecer-juridico-integracao.md) |

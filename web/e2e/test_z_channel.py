@@ -35,6 +35,8 @@ def test_invite_link_report_task_consent_and_leave(open_page, backend, world, ne
     signed_in(client, world, email)
     client.goto(link)
     client.get_by_role("button", name="Criar vínculo").click()
+    client.get_by_text("Você é Paciente").wait_for()
+    client.get_by_role("button", name="Sim, sou eu: vincular").click()
     client.get_by_text("Vínculo criado.").wait_for()
     client.get_by_role("status").get_by_role("link", name="Abrir meu canal").click()
     client.wait_for_url("**/canal/*")
@@ -92,3 +94,40 @@ def test_a_person_without_the_permission_does_not_see_the_channel_section(open_p
     signed_in(page, world, "suspensa")
     assert page.goto(path(world, "a")).status in (200, 404)
     assert "Canal do cliente" not in page.content()
+
+
+def test_counter_qr_links_the_patient_after_confirming_the_name(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("balcao")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    register(owner, world, f"Paciente {marker}", "", "")
+    customer, = backend.sql("select id from public.customers where name = %s", [f"Paciente {marker}"])[0]
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    press(owner, section.get_by_role("button", name="Gerar QR Code do atendimento"))
+    owner.get_by_role("img", name="QR Code do convite").wait_for()
+    link = owner.get_by_label("Link do QR").input_value()
+    assert "/canal#" in link
+    signed_in(client, world, email)
+    client.goto(link)
+    client.get_by_role("button", name="Criar vínculo").click()
+    client.get_by_text(f"Você é Paciente").wait_for()
+    client.get_by_role("button", name="Sim, sou eu: vincular").click()
+    client.get_by_text("Vínculo criado.").wait_for()
+    client.get_by_role("status").get_by_role("link", name="Abrir meu canal").click()
+    client.wait_for_url("**/canal/*")
+    body = client.locator("main").inner_text()
+    assert "não serve para urgência" in body and "Quem consultou minha ficha" in body and "Compartilhamentos ativos" in body
+    owner.goto(path(world, "a", str(customer)))
+    text = owner.get_by_role("region", name="Canal do cliente").inner_text()
+    assert "QR do atendimento" in text and email in text and "ativo desde" in text
+    # o QR vale uma vez: o mesmo link não vincula outra pessoa
+    other, third = newcomer("curioso"), open_page()
+    signed_in(third, world, other)
+    third.goto(link)
+    third.get_by_role("button", name="Criar vínculo").click()
+    third.get_by_text("Esse convite não vale").wait_for()
+    for page in (owner, client, third):
+        assert page.problems == []

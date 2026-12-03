@@ -3,12 +3,24 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
+import { previewLink } from "@/lib/data/channel";
 import { readConsentToggle, readLinkId, readLinkToken, readReport } from "@/lib/channel";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { LinkAnswer } from "./state";
 
-/** Aceitar o vínculo. O banco confere o código e o e-mail da sessão; qualquer falha responde igual. */
+/** Primeiro passo: mostrar a quem o convite se refere. Nada é gravado; falha responde igual a qualquer outra. */
+export async function previewChannelLink(_previous: LinkAnswer, form: FormData): Promise<LinkAnswer> {
+  await requireUser();
+  const token = readLinkToken(form);
+  const refused: LinkAnswer = { stage: "ask", error: "Esse convite não vale: confira o link e o e-mail com que você entrou." };
+  if (!token) return refused;
+  const preview = await previewLink(token);
+  if (!preview) return refused;
+  return { stage: "confirm", error: "", token, company: preview.company, label: preview.customer_label, professional: preview.professional };
+}
+
+/** Segundo passo: aceitar o vínculo. O banco confere o código e o e-mail da sessão; qualquer falha responde igual. */
 export async function acceptChannelLink(_previous: LinkAnswer, form: FormData): Promise<LinkAnswer> {
   await requireUser();
   const token = readLinkToken(form);
@@ -59,4 +71,9 @@ export async function leaveChannel(form: FormData): Promise<void> {
   if (error) await reportFailure("unlink_channel", error);
   revalidatePath("/canal");
   redirect(error ? `/canal/${link}?aviso=falha` : "/canal?aviso=encerrado");
+}
+
+/** Um só caminho para os dois passos: o campo `step` diz qual; sem ele, é o primeiro. */
+export async function stepChannelLink(previous: LinkAnswer, form: FormData): Promise<LinkAnswer> {
+  return form.get("step") === "accept" ? acceptChannelLink(previous, form) : previewChannelLink(previous, form);
 }

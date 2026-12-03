@@ -6,11 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 
 export type LinkRow = {
   link_id: string;
-  link_email: string;
+  link_email: string | null;
   link_status: string;
   link_expires_at: string;
   link_accepted_at: string | null;
   link_ended_at: string | null;
+  link_mode: string;
+  link_account: string | null;
 };
 
 /** Vínculos desta ficha. `null` para quem não gere o canal. */
@@ -44,7 +46,7 @@ export async function customerReports(tenant: string, customer: string): Promise
   return data as ClientReport[];
 }
 
-export type Company = { link_id: string; company: string; customer_name: string; since: string };
+export type Company = { link_id: string; company: string; customer_name: string; since: string; professional: string | null };
 
 export async function myChannelCompanies(): Promise<Company[]> {
   await requireUser();
@@ -57,19 +59,37 @@ export async function myChannelCompanies(): Promise<Company[]> {
 export type MyReport = { report_id: string; report_kind: string; report_body: string; report_at: string; report_state: string };
 export type MyConsent = { consent_purpose: string; consent_granted: boolean; consent_at: string | null };
 export type MyEvent = { event_kind: string; event_detail: string | null; event_at: string };
+export type MyAccess = { access_at: string; access_by: string };
+export type MyShare = { share_email: string; share_sections: string[]; share_at: string; share_expires: string };
 
-/** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
-export async function myChannel(link: string): Promise<{ reports: MyReport[]; consents: MyConsent[]; events: MyEvent[] } | null> {
+export type LinkPreview = { company: string; customer_label: string; link_mode: string; professional: string | null };
+
+/** O que o convite diz, para a pessoa conferir antes de aceitar. Qualquer falha responde `null`. */
+export async function previewLink(token: string): Promise<LinkPreview | null> {
   await requireUser();
   const supabase = await createClient();
-  const [reports, consents, events] = await Promise.all([
+  const { data, error } = await supabase.rpc("preview_customer_link", { p_token: token });
+  if (error) {
+    if (error.code !== "22023") await readFailed("preview_customer_link", error, "Não foi possível ler o convite.");
+    return null;
+  }
+  return (data as LinkPreview[])[0] ?? null;
+}
+
+/** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
+export async function myChannel(link: string): Promise<{ reports: MyReport[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[] } | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const [reports, consents, events, accesses, shares] = await Promise.all([
     supabase.rpc("my_channel_reports", { p_link: link }),
     supabase.rpc("my_channel_consents", { p_link: link }),
     supabase.rpc("my_channel_events", { p_link: link }),
+    supabase.rpc("my_channel_accesses", { p_link: link }),
+    supabase.rpc("my_channel_shares", { p_link: link }),
   ]);
-  for (const [name, answer] of [["my_channel_reports", reports], ["my_channel_consents", consents], ["my_channel_events", events]] as const) {
+  for (const [name, answer] of [["my_channel_reports", reports], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares]] as const) {
     if (answer.error?.code === "22023") return null;
     if (answer.error) throw await readFailed(name, answer.error, "Não foi possível ler o canal do cliente.");
   }
-  return { reports: reports.data as MyReport[], consents: consents.data as MyConsent[], events: events.data as MyEvent[] };
+  return { reports: reports.data as MyReport[], consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[] };
 }
