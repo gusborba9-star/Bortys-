@@ -227,3 +227,31 @@ def test_entry_of_a_unit_stops_when_the_unit_is_not_active(db, case):
     db.admin("update public.units set state = 'closing', closing_deadline = now() + interval '1 day' where id = %s", [unit])
     db.fails("22023", c["client"], "select * from public.preview_channel_entry(%s)", [code], email="u@exemplo.com")
     db.fails("22023", c["client"], "select public.request_channel_link(%s, 'Nome', null)", [code], email="u@exemplo.com")
+
+
+def test_entry_refuses_a_professional_who_left_and_a_closing_unit(db, case):
+    c = case
+    db.admin("update public.memberships set status = 'suspended' where id = %s", [c["boss_m"]])
+    db.fails("22023", c["owner"], "select * from public.create_channel_entry(%s, 'A', null, %s)", [c["tenant"], c["boss_m"]])
+    unit = str(db.admin("select id from public.units where tenant_id = %s limit 1", [c["tenant"]])[0][0])
+    db.admin("update public.units set state = 'closing', closing_deadline = now() + interval '1 day' where id = %s", [unit])
+    db.fails("22023", c["owner"], "select * from public.create_channel_entry(%s, 'A', %s, null)", [c["tenant"], unit])
+
+
+def test_approval_refuses_a_merged_customer(db, case):
+    c = case
+    eid, code = entry(db, c)
+    other = str(uuid.uuid4())
+    db.run(c["pro"], "insert into public.customers (tenant_id, id, name) values (%s, %s, 'Outra Pessoa')", [c["tenant"], other])
+    db.admin("update public.customers set merged_into = %s, merged_at = now() where id = %s", [other, c["customer"]])
+    rid = ask(db, c["client"], "m@exemplo.com", code, name="Maria Cliente")
+    db.fails("22023", c["boss"], "select public.approve_channel_request(%s, %s, %s)", [c["tenant"], rid, c["customer"]])
+
+
+def test_suggestions_are_capped_at_five(db, case):
+    c = case
+    eid, code = entry(db, c)
+    for i in range(7):
+        db.run(c["pro"], "insert into public.customers (tenant_id, id, name) values (%s, %s, 'Joana Souza')", [c["tenant"], str(uuid.uuid4())])
+    rid = ask(db, c["client"], "j@exemplo.com", code, name="Joana Souza")
+    assert len(db.run(c["boss"], "select * from public.channel_request_matches(%s, %s)", [c["tenant"], rid])) == 5
