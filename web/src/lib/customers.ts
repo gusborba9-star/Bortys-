@@ -124,6 +124,8 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   compartilhado: { text: "Compartilhamento criado.", failed: false },
   revogado: { text: "Compartilhamento revogado.", failed: false },
   limite: { text: "Esta ficha já tem 20 compartilhamentos ativos. Revogue algum antes.", failed: true },
+  unido: { text: "Cadastros unidos. O histórico dos dois aparece na ficha.", failed: false },
+  desunido: { text: "União desfeita.", failed: false },
   iniciado: { text: "Plano de acompanhamento iniciado.", failed: false },
   registrado: { text: "Tarefa registrada.", failed: false },
   cancelado: { text: "Plano cancelado.", failed: false },
@@ -178,6 +180,25 @@ export function readResponsible(form: FormData): Responsible | null {
   const customer = form.get("customer");
   const membership = form.get("membership");
   return isUuid(tenant) && isUuid(customer) && isUuid(membership) ? { tenant, customer, membership } : null;
+}
+
+export type MergeInput = { tenant: string; survivor: string; duplicate: string };
+
+/** Unir dois cadastros: três ids; o banco confere permissão, carteira e empresa legal. */
+export function readMerge(form: FormData): MergeInput | null {
+  const tenant = form.get("tenant");
+  const survivor = form.get("survivor");
+  const duplicate = form.get("duplicate");
+  return isUuid(tenant) && isUuid(survivor) && isUuid(duplicate) && survivor !== duplicate ? { tenant, survivor, duplicate } : null;
+}
+
+export function readUnmerge(form: FormData): { tenant: string; duplicate: string; back: string | null } | null {
+  const tenant = form.get("tenant");
+  const duplicate = form.get("duplicate");
+  const back = form.get("back");
+  if (!isUuid(tenant) || !isUuid(duplicate)) return null;
+  if (back !== null && back !== "" && !isUuid(back)) return null;
+  return { tenant, duplicate, back: isUuid(back) ? back : null };
 }
 
 export function readMyName(form: FormData): { tenant: string; name: string } | null {

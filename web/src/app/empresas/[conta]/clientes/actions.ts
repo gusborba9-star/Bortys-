@@ -12,6 +12,8 @@ import {
   readCustomer,
   readEdit,
   readHandover,
+  readMerge,
+  readUnmerge,
   readMyName,
   readOneHandover,
   readResponsible,
@@ -263,4 +265,32 @@ export async function revokeShare(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("revoke_customer_share", { p_tenant: input.tenant, p_share: input.share });
   if (error) await reportFailure("revoke_customer_share", error);
   done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "revogado");
+}
+
+export async function mergeCustomers(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readMerge(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("merge_customers", {
+    p_tenant: input.tenant,
+    p_survivor: input.survivor,
+    p_duplicate: input.duplicate,
+    p_reason: null,
+  });
+  if (error) await reportFailure("merge_customers", error);
+  revalidatePath(`${list(input.tenant)}/duplicados`);
+  if (error) redirect(`${list(input.tenant)}/duplicados?aviso=${customerNoticeFor(error.code)}`);
+  done(input.tenant, input.survivor, "unido");
+}
+
+export async function unmergeCustomer(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readUnmerge(form);
+  if (!input) redirect("/");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("unmerge_customer", { p_tenant: input.tenant, p_duplicate: input.duplicate });
+  if (error) await reportFailure("unmerge_customer", error);
+  if (input.back) revalidatePath(page(input.tenant, input.back));
+  done(input.tenant, input.duplicate, error ? customerNoticeFor(error.code) : "desunido");
 }

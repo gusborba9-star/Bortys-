@@ -7,7 +7,7 @@
 
 > **Confronto com o mercado (2026-12-02):** etapa fixa antes de cada construção; primeira rodada em [COMPARATIVO_MERCADO_ONDAS_2_3.md](COMPARATIVO_MERCADO_ONDAS_2_3.md): 9 lacunas, 4 pontos que o Blueprint não previu e 5 decisões de arquitetura para o responsável.
 
-> **Onda 3 (2026-12-02):** fatia 1, carteira de clientes (banco: modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo) e fatia 2, telas de Clientes (lista, busca, cadastro, ficha, itens, consentimento por canal), testadas e na prévia fechada da Vercel (módulo de clientes ligado só na empresa de demonstração). Fatia 3 (registro de quem consultou, entrega em lote e tela da guarda) construída e testada. Fatia 4 (nome de exibição de quem sai, segundo responsável pela tela) construída e testada. Fatia 5 (importação de clientes por planilha, com conferência de todas as linhas e desfazer) construída e testada. Fatia 6: importação completa só os campos vazios de quem já existe (e o desfazer devolve só o que ela completou) e o registro de [diferenciais](DIFERENCIAIS.md) passa a ser atualizado a cada fatia. Fatia 7: a proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) nas telas de carteira, guarda e ficha. Fatia 8: supervisão por unidade (o gerente vê a carteira da equipe; a proprietária não herda; só leitura; com registro). Fatia 9: ficha única do cliente (linha do tempo que respeita carteira, permissão e unidade). Fatia 10: perfil de contador e consultor externo (convite em um passo com papel só de leitura do financeiro, acesso com prazo que vence sozinho e «Minhas empresas» com o financeiro de todas as empresas atendidas). Fatia 11: compartilhamento pontual da ficha com alguém de fora (por e-mail da conta, só as seções escolhidas, vence sozinho, revogável, com registro de aberturas). Falta: união de duplicados ([índice](onda-3/README.md)).
+> **Onda 3 (2026-12-02):** fatia 1, carteira de clientes (banco: modo por empresa, guarda quando o profissional sai, indicadores sem conteúdo) e fatia 2, telas de Clientes (lista, busca, cadastro, ficha, itens, consentimento por canal), testadas e na prévia fechada da Vercel (módulo de clientes ligado só na empresa de demonstração). Fatia 3 (registro de quem consultou, entrega em lote e tela da guarda) construída e testada. Fatia 4 (nome de exibição de quem sai, segundo responsável pela tela) construída e testada. Fatia 5 (importação de clientes por planilha, com conferência de todas as linhas e desfazer) construída e testada. Fatia 6: importação completa só os campos vazios de quem já existe (e o desfazer devolve só o que ela completou) e o registro de [diferenciais](DIFERENCIAIS.md) passa a ser atualizado a cada fatia. Fatia 7: a proprietária escolhe como a equipe é chamada (profissional, vendedor, cuidador, técnico, atendente) nas telas de carteira, guarda e ficha. Fatia 8: supervisão por unidade (o gerente vê a carteira da equipe; a proprietária não herda; só leitura; com registro). Fatia 9: ficha única do cliente (linha do tempo que respeita carteira, permissão e unidade). Fatia 10: perfil de contador e consultor externo (convite em um passo com papel só de leitura do financeiro, acesso com prazo que vence sozinho e «Minhas empresas» com o financeiro de todas as empresas atendidas). Fatia 11: compartilhamento pontual da ficha com alguém de fora (por e-mail da conta, só as seções escolhidas, vence sozinho, revogável, com registro de aberturas). Fatia 12: acompanhamento depois do atendimento (modelos, tarefas com prazo, fila por pessoa respeitando a carteira, desfecho e indicadores de continuidade). Fatia 13: união de cadastros duplicados, por vínculo e reversível. **Trilha de clientes fechada em 2026-12-03** ([fechamento](onda-3/14-fechamento.md)); o gate da Onda 3 inteira do plano de referência não é afirmado aqui. Adiantadas como trilhas futuras: lado do paciente e módulo clínico (§15-A) ([índice](onda-3/README.md)).
 
 > **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 8 concluídas (a 8, cópia e restauração ensaiadas com cópia própria), prévia de fechamento na Vercel conferida (`previa/onda-2`); Onda 2 concluída, Onda 3 só com o aval do responsável ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
 
@@ -512,6 +512,25 @@ Entregas:
 **Trilha clínica (futura, após parecer jurídico):** do relato do paciente, o profissional abre o prontuário e prescreve pela Bortys (ver Blueprint §23); IA nunca prescreve. Ainda não iniciada.
 
 **Gate:** pilotos demonstram melhoria mensurável em continuidade, tempo de resposta ou redução de retrabalho, sem aumento inaceitável de carga para as equipes.
+
+## 15-A. Trilhas adiantadas em 2026-12-03 (decisão do produto): lado do paciente e módulo clínico
+**Prioridade:** P1, depois do Customer Channel (§19, etapa 1) e do parecer jurídico/regulatório; ambas dependem da fatia 12 (acompanhamento da equipe), já entregue.
+
+**Lado do paciente (canal do cliente):**
+- [ ] check-in e formulário de acompanhamento respondidos pelo próprio paciente, ligados à tarefa de verificação da equipe;
+- [ ] relato do paciente que cria, na fila da equipe, uma tarefa de retorno com prioridade operacional (nunca classificação clínica);
+- [ ] lembretes automáticos ao paciente (retorno, ausência) com consentimento por canal e separação de comunicação operacional e marketing;
+- [ ] indicadores de resposta e abandono (completa o item de indicadores do §15);
+- [ ] pedidos de contato e de remarcação feitos pelo paciente.
+
+**Módulo clínico (somente clínicas, após parecer jurídico):**
+- [ ] a partir do relato do paciente, o profissional abre o prontuário do paciente pela Bortys;
+- [ ] o profissional registra a conduta e prescreve (nova medida, plano, receita) ele mesmo; a IA nunca prescreve nem classifica;
+- [ ] acesso ao prontuário com permissão própria, registro de leitura inalterável e guarda definida;
+- [ ] assinatura e requisitos regulatórios (CFM, SBIS-CFM, ICP-Brasil, Lei 13.787/2018, LGPD) cumpridos antes de qualquer uso real;
+- [ ] nova prescrição gera, quando cabível, novo plano de acompanhamento.
+
+**Gate:** parecer jurídico e regulatório aprovado; piloto em clínica com controles de acesso demonstrados. Nada disto está construído; o que existe é a base operacional da fatia 12.
 
 ## 16. Trilha futura — setor público e saúde institucional
 **Prioridade:** descoberta P2; pilotos somente após gates de segurança, produto e conformidade  

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { asTeamTerm, type TeamTerm } from "@/lib/team-term";
 import { PAGE, type TimelineEntry } from "@/lib/timeline";
 
-export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string };
+export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string; merged_into?: string | null };
 export type Entity = { id: string; name: string };
 export type Asset = { id: string; kind: string; label: string };
 export type Consent = {
@@ -25,7 +25,7 @@ export async function customers(tenant: string, query: unknown): Promise<{ rows:
   await requireUser();
   const supabase = await createClient();
   const term = searchTerm(query);
-  const base = () => supabase.from("customers").select("id,name,phone,email,status").eq("tenant_id", tenant);
+  const base = () => supabase.from("customers").select("id,name,phone,email,status").eq("tenant_id", tenant).is("merged_into", null);
   // um filtro por coluna, sem montar texto de filtro: o termo só entra como valor
   const searches = term
     ? [
@@ -61,7 +61,7 @@ export async function customer(tenant: string, id: string) {
   await requireUser();
   const supabase = await createClient();
   const [one, assets, consents] = await Promise.all([
-    supabase.from("customers").select("id,name,phone,email,status").eq("tenant_id", tenant).eq("id", id).maybeSingle(),
+    supabase.from("customers").select("id,name,phone,email,status,merged_into").eq("tenant_id", tenant).eq("id", id).maybeSingle(),
     supabase.from("customer_assets").select("id,kind,label").eq("tenant_id", tenant).eq("customer_id", id).order("label").limit(200),
     supabase
       .from("consent_records")
@@ -225,4 +225,26 @@ export async function timeline(tenant: string, id: string, before: string | null
   });
   if (error) throw await readFailed("customer_timeline", error, "Não foi possível ler a linha do tempo.");
   return (data as TimelineEntry[]).map((row) => ({ ...row, amount_cents: row.amount_cents === null ? null : Number(row.amount_cents) }));
+}
+
+export type Candidate = { a_id: string; a_name: string; b_id: string; b_name: string; reason: string };
+
+/** Pares prováveis de duplicados. `null` para quem não pode unir cadastros. */
+export async function mergeCandidates(tenant: string): Promise<Candidate[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("merge_candidates", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("merge_candidates", error, "Não foi possível procurar duplicados.");
+  return data as Candidate[];
+}
+
+export type MergedRecord = { id: string; name: string; merged_at: string };
+
+export async function mergedRecords(tenant: string, customerId: string): Promise<MergedRecord[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("customer_merged_records", { p_tenant: tenant, p_customer: customerId });
+  if (error) throw await readFailed("customer_merged_records", error, "Não foi possível ler os cadastros unidos.");
+  return data as MergedRecord[];
 }
