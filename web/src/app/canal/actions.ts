@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { previewLink } from "@/lib/data/channel";
 import { readConsentToggle, readLinkId, readLinkToken, readReport } from "@/lib/channel";
+import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import type { LinkAnswer } from "./state";
@@ -60,6 +61,15 @@ export async function setConsent(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("set_my_consent", { p_link: input.link, p_purpose: input.purpose, p_granted: input.granted });
   if (error) await reportFailure("set_my_consent", error);
   back(input.link, error ? "falha" : "salvo");
+}
+
+/** O cliente abriu a conversa: as respostas passam a constar como lidas. Chamado pela tela, sem redirecionar. */
+export async function markChannelRead(link: string): Promise<void> {
+  await requireUser();
+  if (!isUuid(link)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_channel_read", { p_link: link });
+  if (error && error.code !== "22023") await reportFailure("mark_channel_read", error);
 }
 
 export async function leaveChannel(form: FormData): Promise<void> {

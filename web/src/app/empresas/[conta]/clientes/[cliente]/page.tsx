@@ -17,7 +17,7 @@ import {
 import { careTemplates, customerFollowups } from "@/lib/data/followups";
 import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
-import { customerLinks, customerReports } from "@/lib/data/channel";
+import { channelThread, customerLinks } from "@/lib/data/channel";
 import { kindLabel as reportKindLabel } from "@/lib/channel";
 import { ChannelForm } from "./channel-form";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
@@ -33,6 +33,7 @@ import {
   recordConsent,
   removeResponsible,
   revokeChannelLink,
+  replyChannel,
   revokeShare,
   setCustomerStatus,
   shareCustomer,
@@ -61,7 +62,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels, unidos, links, reports] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -72,7 +73,7 @@ export default async function CustomerPage({
     careTemplates(account.id),
     mergedRecords(account.id, cliente),
     customerLinks(account.id, cliente),
-    customerReports(account.id, cliente),
+    channelThread(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -417,7 +418,7 @@ export default async function CustomerPage({
           )}
         </section>
       )}
-      {links === null && reports === null ? null : (
+      {links === null && thread === null ? null : (
         <section className="card" aria-label={t("Canal do cliente")}>
           <h2>{t("Canal do cliente")}</h2>
           <p className="muted">
@@ -457,27 +458,59 @@ export default async function CustomerPage({
               )}
             </>
           )}
-          {reports === null ? null : reports.length === 0 ? (
+          {thread === null ? null : thread.length === 0 ? (
             <p className="muted">{t("Nenhuma mensagem do cliente ainda.")}</p>
           ) : (
             <>
-              <h3>{t("Mensagens do cliente")}</h3>
+              <h3>{t("Conversa com o cliente")}</h3>
               <ul>
-                {reports.map((row) => (
-                  <li key={row.report_id}>
-                    <strong>{t(reportKindLabel(row.report_kind))}</strong> <span className="muted">· {formatDate(t.locale, row.report_at)}</span>
-                    <p>{row.report_body}</p>
-                    <span className="muted">
-                      {row.task_status === "open"
-                        ? t("retorno até {date}{who}", { date: row.task_due ?? "", who: row.task_assignee ? ` · ${who(row.task_assignee)}` : "" })
-                        : row.task_status
-                          ? t("tratada")
-                          : t("sem tarefa de retorno")}
-                    </span>
+                {thread.map((row) => (
+                  <li key={row.msg_id}>
+                    {row.msg_direction === "out" ? (
+                      <>
+                        <strong>{t("Resposta da equipe")}</strong>{" "}
+                        <span className="muted">
+                          · {row.msg_author ? `${who(row.msg_author)} · ` : ""}
+                          {formatDate(t.locale, row.msg_at)} ·{" "}
+                          {row.msg_read_at ? t("lida pelo cliente em {date}", { date: formatDate(t.locale, row.msg_read_at) }) : t("ainda não lida")}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>{t(reportKindLabel(row.msg_kind))}</strong> <span className="muted">· {formatDate(t.locale, row.msg_at)}</span>
+                      </>
+                    )}
+                    <p>{row.msg_body}</p>
+                    {row.msg_direction === "in" ? (
+                      <span className="muted">
+                        {row.task_status === "open"
+                          ? t("retorno até {date}{who}", { date: row.task_due ?? "", who: row.task_assignee ? ` · ${who(row.task_assignee)}` : "" })
+                          : row.task_status
+                            ? t("tratada")
+                            : t("sem tarefa de retorno")}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
             </>
+          )}
+          {thread === null || !links?.some((row) => row.link_status === "active") ? null : (
+            <form action={replyChannel} className="stack">
+              {hidden}
+              <input type="hidden" name="link" value={links.find((row) => row.link_status === "active")!.link_id} />
+              <label>
+                {t("Responder ao cliente")}
+                <textarea name="body" rows={3} maxLength={1000} required />
+              </label>
+              <label>
+                <input type="checkbox" name="keep" value="yes" /> {t("Manter a tarefa de retorno aberta")}
+              </label>
+              <p className="muted">
+                {t("Resposta operacional: horário, orientação de atendimento, pedido de retorno. Nada de diagnóstico ou receita por aqui.")}
+              </p>
+              <button type="submit">{t("Enviar resposta")}</button>
+            </form>
           )}
         </section>
       )}

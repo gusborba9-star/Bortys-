@@ -173,3 +173,55 @@ def test_front_desk_qr_with_an_unknown_code_answers_the_same(open_page, backend,
     page.get_by_role("button", name="Continuar").click()
     page.get_by_text("Esse QR não vale mais").wait_for()
     assert page.problems == []
+
+
+def test_team_reply_closes_the_task_and_the_patient_reads_it(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("conversa")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    register(owner, world, f"Paciente {marker}", "", "")
+    customer, = backend.sql("select id from public.customers where name = %s", [f"Paciente {marker}"])[0]
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("E-mail do cliente").fill(email)
+    press(owner, section.get_by_role("button", name="Criar convite do canal"))
+    link = owner.get_by_label("Link do convite").input_value()
+    signed_in(client, world, email)
+    client.goto(link)
+    client.get_by_role("button", name="Criar vínculo").click()
+    client.get_by_role("button", name="Sim, sou eu: vincular").click()
+    client.get_by_text("Vínculo criado.").wait_for()
+    client.get_by_role("status").get_by_role("link", name="Abrir meu canal").click()
+    client.wait_for_url("**/canal/*")
+    channel_url = client.url.split("?")[0]
+    client.get_by_label("Mensagem").fill(f"Posso ir amanhã {marker}?")
+    press(client, client.get_by_role("button", name="Enviar à empresa"))
+    client.get_by_text("Mensagem enviada.").wait_for()
+
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("Responder ao cliente").fill(f"Pode sim {marker}")
+    press(owner, section.get_by_role("button", name="Enviar resposta"))
+    owner.get_by_text("Resposta enviada ao cliente.").wait_for()
+    text = owner.get_by_role("region", name="Canal do cliente").inner_text()
+    assert f"Pode sim {marker}" in text and "ainda não lida" in text
+    queue, = backend.sql("select count(*) from public.care_tasks where customer_id = %s and status = 'open'", [customer])[0]
+    assert queue == 0
+
+    client.goto("/canal")
+    assert "nova" in client.locator("main").inner_text()
+    client.goto(channel_url)
+    thread = client.get_by_role("region", name="Conversa com a empresa")
+    assert f"Pode sim {marker}" in thread.inner_text()
+    for _ in range(20):
+        read, = backend.sql("select count(*) from public.channel_replies where customer_id = %s and read_at is not null", [customer])[0]
+        if read:
+            break
+        client.wait_for_timeout(250)
+    assert read == 1
+    owner.goto(path(world, "a", str(customer)))
+    assert "lida pelo cliente" in owner.get_by_role("region", name="Canal do cliente").inner_text()
+    for page in (owner, client):
+        assert page.problems == []

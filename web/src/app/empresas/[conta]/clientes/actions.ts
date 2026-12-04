@@ -21,7 +21,7 @@ import {
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
-import { readLinkRevoke } from "@/lib/channel";
+import { readLinkRevoke, readReply } from "@/lib/channel";
 import { readRevoke, readShare } from "@/lib/shares";
 import { readTeamTerm } from "@/lib/team-term";
 
@@ -276,6 +276,16 @@ export async function revokeChannelLink(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("revoke_customer_link", { p_tenant: input.tenant, p_link: input.link });
   if (error) await reportFailure("revoke_customer_link", error);
   done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "revogado");
+}
+
+export async function replyChannel(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readReply(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reply_channel", { p_tenant: input.tenant, p_link: input.link, p_body: input.body, p_close: input.close });
+  if (error) await reportFailure("reply_channel", error);
+  done(input.tenant, input.customer, error ? (error.code === "53400" ? "limite" : customerNoticeFor(error.code)) : "respondido");
 }
 
 export async function mergeCustomers(form: FormData): Promise<void> {

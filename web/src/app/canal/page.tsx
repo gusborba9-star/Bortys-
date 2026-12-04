@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { currentUser } from "@/lib/auth/session";
-import { myChannelCompanies, myRequests } from "@/lib/data/channel";
+import { myChannelCompanies, myRequests, myUnread } from "@/lib/data/channel";
 import { formatDate } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { AcceptLink, KeepToken } from "./accept";
@@ -30,7 +30,7 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
       </main>
     );
   }
-  const [companies, requests] = await Promise.all([myChannelCompanies(), myRequests()]);
+  const [companies, requests, unread] = await Promise.all([myChannelCompanies(), myRequests(), myUnread()]);
   const { aviso } = await searchParams;
   return (
     <main>
@@ -53,6 +53,7 @@ export default async function ChannelPage({ searchParams }: { searchParams: Prom
             <Link href={`/canal/${company.link_id}`} prefetch={false}>
               {t("Abrir meu canal")}
             </Link>
+            {unread.get(company.link_id) ? <strong> · {t("{count} resposta(s) nova(s)", { count: unread.get(company.link_id) ?? 0 })}</strong> : null}
           </p>
         </section>
       ))}

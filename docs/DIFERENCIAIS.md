@@ -53,5 +53,10 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 40 | Cadastro duplicado ao receber paciente novo | Cada canal cria um registro novo | Na aprovação o banco sugere quem já se parece (e-mail, telefone, nome), só entre os cadastros que quem aprova pode ver |
 | 41 | QR impresso que continua valendo para sempre | Link público sem controle | Encerrar o QR corta na hora; unidade encerrada, módulo desligado ou empresa suspensa também fecham; tetos contra abuso |
 
+| 42 | Conversa partida: o portal recebe e a clínica responde por fora | Mensagem no portal, resposta por WhatsApp/telefone | A equipe responde dentro do canal e o paciente vê a conversa inteira, em ordem, com o nome de quem respondeu |
+| 43 | Pendência que continua aberta depois de respondida | Tarefa baixada à mão | A resposta baixa sozinha a tarefa de retorno (ou a mantém aberta, por escolha) |
+| 44 | Fila duplicada: cada mensagem do paciente abre uma pendência | Um chamado por mensagem | Uma conversa, uma tarefa: mensagem nova entra na tarefa aberta |
+| 45 | Ninguém sabe se o paciente viu a resposta | Sem confirmação de leitura | «Lida pelo cliente» na ficha e contador de respostas novas na carteira do paciente |
+
 ## A preencher (próximas ondas)
 Canal do cliente (resta: check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
