@@ -299,7 +299,7 @@ def test_deadline_queue_hold_and_guidance_confirmation(open_page, backend, world
     # a equipe manda uma orientação; o paciente confirma e a equipe vê a confirmação
     owner.goto(path(world, "a", str(customer)))
     section = owner.get_by_role("region", name="Canal do cliente")
-    section.get_by_label("Tipo", exact=True).select_option("guidance")
+    section.locator('select[name="kind"]').select_option("guidance")
     section.get_by_label("Responder ao cliente").fill(f"Tome com água {marker}")
     press(owner, section.get_by_role("button", name="Enviar resposta"))
     owner.get_by_text("Resposta enviada ao cliente.").wait_for()
