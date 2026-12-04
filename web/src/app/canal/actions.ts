@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { previewLink } from "@/lib/data/channel";
-import { readConsentToggle, readGuidanceConfirm, readLinkId, readLinkToken, readReport } from "@/lib/channel";
+import { readConsentToggle, readCheckinAnswer, readGuidanceConfirm, readLinkId, readLinkToken, readReport } from "@/lib/channel";
 import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -62,6 +62,17 @@ export async function confirmGuidance(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("confirm_channel_guidance", { p_link: input.link, p_reply: input.reply });
   if (error && error.code !== "22023") await reportFailure("confirm_channel_guidance", error);
   back(input.link, error ? (error.code === "22023" ? "invalido" : "falha") : "confirmado");
+}
+
+export async function answerCheckin(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readCheckinAnswer(form);
+  const link = readLinkId(form);
+  if (!input) return redirect(link ? `/canal/${link}?aviso=invalido` : "/canal");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("answer_channel_checkin", { p_link: input.link, p_checkin: input.checkin, p_answer: input.answer, p_note: input.note });
+  if (error && error.code !== "22023") await reportFailure("answer_channel_checkin", error);
+  back(input.link, error ? (error.code === "22023" ? "invalido" : error.code === "53400" ? "limite" : "falha") : "respondido");
 }
 
 export async function setConsent(form: FormData): Promise<void> {

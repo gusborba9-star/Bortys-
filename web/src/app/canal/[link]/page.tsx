@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
+import { CHECKIN_ANSWERS, checkinAnswerLabel, checkinPurposeLabel, CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
 import { myChannel, myChannelCompanies } from "@/lib/data/channel";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { confirmGuidance, leaveChannel, sendReport, setConsent } from "../actions";
+import { answerCheckin, confirmGuidance, leaveChannel, sendReport, setConsent } from "../actions";
 import { MarkRead } from "./mark-read";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const NOTICE = {
   enviado: "Mensagem enviada. A empresa já recebeu.",
   confirmado: "Obrigado. A empresa viu que você entendeu.",
+  respondido: "Obrigado. A empresa recebeu sua resposta.",
   salvo: "Permissão salva.",
   invalido: "Confira o texto: ele precisa ter de 1 a 1000 caracteres.",
   limite: "Você enviou muitas mensagens hoje. Tente de novo amanhã.",
@@ -99,6 +100,45 @@ export default async function ChannelHome({
           <button type="submit">{t("Enviar à empresa")}</button>
         </form>
       </section>
+      {data.checkins.length === 0 ? null : (
+        <section className="card" aria-label={t("Perguntas da empresa")}>
+          <h2>{t("Perguntas da empresa")}</h2>
+          <ul>
+            {data.checkins.map((row) => {
+              const purpose = checkinPurposeLabel(row.ck_purpose);
+              const answers = row.ck_purpose === "presence" ? CHECKIN_ANSWERS.presence : CHECKIN_ANSWERS.checkin;
+              return (
+                <li key={row.ck_id}>
+                  <strong>{purpose ? t(purpose) : row.ck_purpose}</strong>{" "}
+                  <span className="muted">· {formatDate(t.locale, row.ck_asked_at)}</span>
+                  {row.ck_note ? <p>{row.ck_note}</p> : null}
+                  <form action={answerCheckin} className="stack">
+                    <input type="hidden" name="link" value={link} />
+                    <input type="hidden" name="checkin" value={row.ck_id} />
+                    <input type="hidden" name="purpose" value={row.ck_purpose} />
+                    <label>
+                      {t("Sua resposta")}
+                      <select name="answer" defaultValue={answers[0]}>
+                        {answers.map((answer) => (
+                          <option key={answer} value={answer}>
+                            {t(checkinAnswerLabel(answer) ?? "Está tudo certo")}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t("Quer acrescentar algo? (opcional)")}
+                      <textarea name="note" rows={2} maxLength={500} />
+                    </label>
+                    <p className="muted">{t("Se for urgente, use o aviso de urgência da empresa ou procure atendimento: esta pergunta não é um canal de emergência.")}</p>
+                    <button type="submit">{t("Responder")}</button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <section className="card" aria-label={t("Conversa com a empresa")}>
         <h2>{t("Conversa com a empresa")}</h2>
         <MarkRead link={link} unread={data.thread.some((row) => row.msg_direction === "out" && row.msg_read_at === null)} />

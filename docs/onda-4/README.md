@@ -7,5 +7,5 @@
 | C3 | QR fixo da recepção com aprovação da equipe | construída e testada; [documento](04-qr-fixo-da-recepcao.md) |
 | C4 | Conversa em duas vias com histórico único, resposta que baixa a tarefa e leitura pelo paciente | construída e testada; [documento](05-conversa-em-duas-vias.md) |
 | C5 | Fila com prazo e escalonamento, pausa justificada, transferência, silenciar sem esconder o atrasado, orientação com confirmação | construída e testada; [documento](07-fila-e-prazo.md), [plano](06-plano-ampliado-saude-e-campo.md) |
-| C6 | Sentinela de continuidade e check-in respondido | planejada |
+| C6 | Sentinela de continuidade e check-in respondido | construída e testada; [documento](08-sentinela-e-checkin.md), [plano](06-plano-ampliado-saude-e-campo.md) |
 | C7 | Indicadores de resposta e abandono; vínculo em camadas | planejada |

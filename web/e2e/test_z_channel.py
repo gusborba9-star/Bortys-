@@ -256,7 +256,7 @@ def test_deadline_queue_hold_and_guidance_confirmation(open_page, backend, world
     owner.get_by_label("Prazo da primeira resposta").select_option("8")
     owner.get_by_label("Horário de atendimento (opcional)").fill(f"Seg a sex {marker}")
     owner.get_by_label("Aviso de urgência da empresa (opcional)").fill(f"Emergência: ligue 192 {marker}")
-    press(owner, owner.get_by_role("button", name="Salvar"))
+    press(owner, owner.get_by_role("button", name="Salvar", exact=True))
     owner.get_by_text("Prazo e avisos do canal salvos.").wait_for()
     customer, channel_url = link_patient(owner, client, backend, world, email, marker)
 
@@ -299,7 +299,7 @@ def test_deadline_queue_hold_and_guidance_confirmation(open_page, backend, world
     # a equipe manda uma orientação; o paciente confirma e a equipe vê a confirmação
     owner.goto(path(world, "a", str(customer)))
     section = owner.get_by_role("region", name="Canal do cliente")
-    section.get_by_label("Tipo").select_option("guidance")
+    section.locator('select[name="kind"]').select_option("guidance")
     section.get_by_label("Responder ao cliente").fill(f"Tome com água {marker}")
     press(owner, section.get_by_role("button", name="Enviar resposta"))
     owner.get_by_text("Resposta enviada ao cliente.").wait_for()
@@ -335,3 +335,80 @@ def test_queue_and_policy_are_closed_to_people_without_the_permission(open_page,
     signed_in(member, world, email)
     assert member.goto(f"/empresas/{account}/canal/fila").status == 404
     assert member.goto(f"/empresas/{account}/canal").status == 404
+    assert member.goto(f"/empresas/{account}/canal/sentinela").status == 404
+
+
+def test_sentinel_signal_checkin_answer_and_decision(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    account = world["accounts"]["a"]["id"]
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("sentinela")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    customer, channel_url = link_patient(owner, client, backend, world, email, marker)
+    # a empresa ajusta as regras
+    owner.goto(f"/empresas/{account}/canal")
+    owner.get_by_label("Dias sem retorno para avisar").select_option("30")
+    owner.get_by_label("Dias de espera por uma resposta").select_option("1")
+    press(owner, owner.get_by_role("button", name="Salvar regras"))
+    owner.get_by_text("Regras da sentinela salvas.").wait_for()
+    # cliente em dia: sem sinal
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 0
+    # some há 100 dias: aparece o sinal com a regra explicada
+    backend.sql("alter table public.customers disable trigger a_immutable")
+    backend.sql("update public.customers set created_at = now() - interval '100 days' where id = %s", [customer])
+    backend.sql("alter table public.customers enable trigger a_immutable")
+    backend.sql("update public.customer_reports set created_at = now() - interval '100 days' where customer_id = %s", [customer])
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    item = owner.locator("li.card", has_text=f"Paciente {marker}")
+    assert "Sem retorno" in item.inner_text() and "parado há" in item.inner_text()
+    assert "Não há tarefa aberta nem atividade" in item.inner_text()
+    # a equipe manda um check-in; o paciente responde que precisa de ajuda e isso entra na fila do canal
+    item.get_by_label("Pergunta curta (opcional)").fill(f"Tudo bem por aí? {marker}")
+    press(owner, item.get_by_role("button", name="Enviar check-in"))
+    owner.get_by_text("Check-in enviado.").wait_for()
+    client.goto(channel_url)
+    questions = client.get_by_role("region", name="Perguntas da empresa")
+    assert f"Tudo bem por aí? {marker}" in questions.inner_text()
+    questions.get_by_label("Sua resposta").select_option("help")
+    questions.get_by_label("Quer acrescentar algo? (opcional)").fill(f"Estou com dúvida {marker}")
+    press(client, questions.get_by_role("button", name="Responder"))
+    client.get_by_text("A empresa recebeu sua resposta.").wait_for()
+    assert client.get_by_role("region", name="Perguntas da empresa").count() == 0
+    owner.goto(f"/empresas/{account}/canal/fila")
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 1
+    owner.goto(path(world, "a", str(customer)))
+    assert "Preciso falar com a equipe" in owner.get_by_role("region", name="Canal do cliente").inner_text()
+    # a atividade do paciente encerra o sinal de retorno
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 0
+    for page in (owner, client):
+        assert page.problems == []
+
+
+def test_sentinel_decision_postpones_and_the_page_is_closed_to_outsiders(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    account = world["accounts"]["a"]["id"]
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("sentdec")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    customer, _ = link_patient(owner, client, backend, world, email, marker)
+    backend.sql("alter table public.customers disable trigger a_immutable")
+    backend.sql("update public.customers set created_at = now() - interval '200 days' where id = %s", [customer])
+    backend.sql("alter table public.customers enable trigger a_immutable")
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    item = owner.locator("li.card", has_text=f"Paciente {marker}")
+    item.get_by_label("O que você decidiu").select_option("not_needed")
+    press(owner, item.get_by_role("button", name="Registrar decisão"))
+    owner.get_by_text("Decisão registrada.").wait_for()
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 0
+    # quando o adiamento vence sem solução, o aviso volta
+    backend.sql("update public.sentinel_decisions set decided_at = now() - interval '100 days', until_at = now() - interval '10 days'")
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 1
+    outsider = open_page()
+    signed_in(outsider, world, "dono-b")
+    assert outsider.goto(f"/empresas/{account}/canal/sentinela").status == 404
+    assert owner.problems == []

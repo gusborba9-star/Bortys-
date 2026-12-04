@@ -130,6 +130,8 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   registrado: { text: "Tarefa registrada.", failed: false },
   cancelado: { text: "Plano cancelado.", failed: false },
   respondido: { text: "Resposta enviada ao cliente.", failed: false },
+  checkin: { text: "Check-in enviado. A pessoa responde pelo canal.", failed: false },
+  jaaberto: { text: "Já existe um check-in aberto desse tipo para esta pessoa.", failed: true },
   limite_plano: { text: "Limite atingido: conclua ou cancele planos e tarefas abertos antes.", failed: true },
 };
 

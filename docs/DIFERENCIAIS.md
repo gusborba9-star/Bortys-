@@ -64,6 +64,11 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 50 | Conversa presa a quem saiu ou está sobrecarregado | Reatribuição sem registro | Transferência com motivo codificado, só para quem pode receber pela carteira, pelo responsável ou pela gestão, com registro |
 | 51 | Orientação sem prova de que foi entendida | Mensagem «lida» | A orientação pede confirmação do paciente; a equipe vê entendimento confirmado ou aguardando |
 | 52 | Tudo é «mensagem» | Um único tipo | Resposta, orientação e confirmação separadas, sempre operacionais, nunca diagnóstico ou receita |
+| 53 | O paciente some e ninguém percebe | Agenda mostra só o que está marcado | Sentinela de continuidade: avisa o que deixou de acontecer (sem retorno, contato sem resposta, plano concluído sem revisão, check-in parado), calculada na leitura |
+| 54 | Alerta sem explicação | «Paciente inativo» | Cada sinal traz a regra que o gerou e há quanto tempo está parado; a empresa define os limites |
+| 55 | Alerta ignorado ou apagado | Dispensar e esquecer | Decisão registrada que só adia por prazo fixo (7, 30 ou 90 dias); se nada mudar, o sinal volta; ninguém silencia por antecipação |
+| 56 | Pergunta ao paciente sem retorno | Mensagem solta | Check-in curto com resposta por escolha; baixa a tarefa de origem e, se o paciente pede ajuda, entra na fila do canal com prazo |
+| 57 | Visita sem confirmação | Ligação no dia | Gancho de confirmação de presença (estarei lá / não poderei) que fecha ou reagenda a tarefa; base da fatia de campo |
 
 ## A preencher (próximas ondas)
-Canal do cliente (resta: Sentinela de continuidade, check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
+Canal do cliente (resta: lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

@@ -17,8 +17,8 @@ import {
 import { careTemplates, customerFollowups } from "@/lib/data/followups";
 import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
-import { channelThread, customerLinks } from "@/lib/data/channel";
-import { kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
+import { channelThread, customerCheckins, customerLinks } from "@/lib/data/channel";
+import { CHECKIN_PURPOSE_LABEL, CHECKIN_PURPOSES, checkinAnswerLabel, checkinPurposeLabel, kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
 import { ChannelForm } from "./channel-form";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
@@ -35,6 +35,7 @@ import {
   revokeChannelLink,
   replyChannel,
   revokeShare,
+  sendCheckin,
   setCustomerStatus,
   shareCustomer,
   unmergeCustomer,
@@ -62,7 +63,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread, checkins] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -74,6 +75,7 @@ export default async function CustomerPage({
     mergedRecords(account.id, cliente),
     customerLinks(account.id, cliente),
     channelThread(account.id, cliente),
+    customerCheckins(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -527,6 +529,57 @@ export default async function CustomerPage({
               </p>
               <button type="submit">{t("Enviar resposta")}</button>
             </form>
+          )}
+          {checkins === null ? null : (
+            <>
+              <h3>{t("Check-ins")}</h3>
+              {checkins.length === 0 ? (
+                <p className="muted">{t("Nenhum check-in enviado.")}</p>
+              ) : (
+                <ul>
+                  {checkins.map((row) => {
+                    const purpose = checkinPurposeLabel(row.ck_purpose);
+                    const answer = checkinAnswerLabel(row.ck_answer);
+                    return (
+                      <li key={row.ck_id}>
+                        <strong>{purpose ? t(purpose) : row.ck_purpose}</strong>{" "}
+                        <span className="muted">
+                          · {formatDate(t.locale, row.ck_asked_at)} ·{" "}
+                          {row.ck_answered_at
+                            ? `${answer ? t(answer) : ""} · ${t("respondido em {date}", { date: formatDate(t.locale, row.ck_answered_at) })}`
+                            : row.ck_expired
+                              ? t("sem resposta no prazo de 14 dias")
+                              : t("aguardando resposta")}
+                        </span>
+                        {row.ck_note ? <p>{row.ck_note}</p> : null}
+                        {row.ck_answer_note ? <p>{row.ck_answer_note}</p> : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {links?.some((row) => row.link_status === "active") ? (
+                <form action={sendCheckin} className="stack">
+                  {hidden}
+                  <input type="hidden" name="link" value={links.find((row) => row.link_status === "active")!.link_id} />
+                  <label>
+                    {t("Tipo")}
+                    <select name="purpose" defaultValue="checkin">
+                      {CHECKIN_PURPOSES.map((purpose) => (
+                        <option key={purpose} value={purpose}>
+                          {t(CHECKIN_PURPOSE_LABEL[purpose])}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Pergunta curta (opcional)")}
+                    <input name="note" maxLength={200} />
+                  </label>
+                  <button type="submit">{t("Enviar check-in")}</button>
+                </form>
+              ) : null}
+            </>
           )}
         </section>
       )}
