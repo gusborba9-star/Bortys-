@@ -316,3 +316,36 @@ def test_a_merged_customer_cannot_receive_a_closure(db, case):
     db.admin("insert into public.customers (tenant_id, id, name) values (%s, %s, 'Principal')", [c["tenant"], other])
     db.admin("update public.customers set merged_into = %s, merged_at = now() where id = %s", [other, c["customer"]])
     db.fails("22023", c["boss"], "select public.announce_care_closure(%s, %s, 'care_completed', 0, null)", [c["tenant"], lid])
+
+
+def test_rate_guard_limits_creation_per_person_per_minute(db, case):
+    c = case
+    lid = started(db, c)
+    before = db.admin("select coalesce(sum(hits), 0) from app.rate_hits")[0][0]
+    for _ in range(20):
+        cl = announce(db, c, lid, "care_completed", 0)
+        db.run(c["boss"], "select public.cancel_care_closure(%s, %s)", [c["tenant"], cl])
+    db.fails("53400", c["boss"], "select public.announce_care_closure(%s, %s, 'care_completed', 0, null)", [c["tenant"], lid])
+    assert db.admin("select sum(hits) from app.rate_hits")[0][0] - before == 20   # a 21ª foi recusada e desfeita
+    # outra pessoa não é afetada pelo limite da primeira
+    db.run(c["owner"], "select public.announce_care_closure(%s, %s, 'care_completed', 0, null)", [c["tenant"], lid])
+    # a janela seguinte volta a aceitar
+    db.admin("update app.rate_hits set window_start = window_start - interval '2 minutes'")
+    db.run(c["owner"], "select public.cancel_care_closure(%s, %s)", [c["tenant"], db.admin("select id from public.care_closures where status = 'announced'")[0][0]])
+    db.run(c["boss"], "select public.announce_care_closure(%s, %s, 'care_completed', 0, null)", [c["tenant"], lid])
+    # a contagem fica no balde da tabela e janelas antigas da própria pessoa são limpas na próxima escrita
+    assert db.admin("select count(*) from app.rate_hits where bucket = 'care_closures'")[0][0] >= 1
+    db.admin("update app.rate_hits set window_start = window_start - interval '3 hours' where bucket = 'care_closures'")
+    db.run(c["boss"], "select public.cancel_care_closure(%s, %s)", [c["tenant"], db.admin("select id from public.care_closures where status = 'announced' limit 1")[0][0]])
+    announce(db, c, lid, "care_completed", 0)
+    assert db.admin("select count(*) from app.rate_hits where bucket = 'care_closures' and actor = %s and window_start < now() - interval '1 hour'", [c["boss"]])[0][0] == 0
+
+
+def test_rate_table_is_closed_to_clients_and_admin_writes_are_not_counted(db, case):
+    c = case
+    started(db, c)
+    for role in ("anon", "authenticated", "public"):
+        assert db.admin("select count(*) from information_schema.role_table_grants where table_schema = 'app' and table_name = 'rate_hits' and grantee = %s", [role])[0][0] == 0
+    before = db.admin("select coalesce(sum(hits), 0) from app.rate_hits")[0][0]
+    db.admin("update public.customers set name = name where id = %s", [c["customer"]])
+    assert db.admin("select coalesce(sum(hits), 0) from app.rate_hits")[0][0] == before
