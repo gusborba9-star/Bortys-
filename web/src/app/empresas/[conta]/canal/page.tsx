@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { channelNotice } from "@/lib/channel";
+import { channelNotice, POLICY_HOURS } from "@/lib/channel";
 import { myAccounts } from "@/lib/data/access";
-import { channelEntries, channelRequests, requestMatches } from "@/lib/data/channel";
+import { channelEntries, channelPolicy, channelRequests, requestMatches } from "@/lib/data/channel";
 import { memberNames } from "@/lib/data/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { createEntry, decideRequest, revokeEntry } from "./actions";
+import { createEntry, decideRequest, revokeEntry, savePolicy } from "./actions";
 import { EntryQr } from "./entry-qr";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,8 +27,8 @@ export default async function ChannelHubPage({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   if (!account) notFound();
-  const [entries, requests, names] = await Promise.all([channelEntries(account.id), channelRequests(account.id), memberNames(account.id)]);
-  if (entries === null || requests === null) notFound();
+  const [entries, requests, names, policy] = await Promise.all([channelEntries(account.id), channelRequests(account.id), memberNames(account.id), channelPolicy(account.id)]);
+  if (entries === null || requests === null || policy === null) notFound();
   const matches = await Promise.all(requests.map((r) => requestMatches(account.id, r.request_id)));
   const { aviso } = await searchParams;
   const message = channelNotice(Array.isArray(aviso) ? aviso[0] : aviso);
@@ -42,6 +42,38 @@ export default async function ChannelHubPage({
       <h1>{t("Canal do cliente")}</h1>
       <p className="muted">{account.name}</p>
       {message ? <p role={message.failed ? "alert" : "status"}>{t(message.text)}</p> : null}
+      <p>
+        <Link href={`/empresas/${account.id}/canal/fila`}>{t("Ver a fila de conversas")}</Link>
+      </p>
+
+      <section className="card" aria-label={t("Prazo e avisos do canal")}>
+        <h2>{t("Prazo e avisos do canal")}</h2>
+        <p className="muted">
+          {t("O cliente vê este prazo e estes avisos na conversa. O prazo conta da mensagem dele até a primeira resposta da equipe.")}
+        </p>
+        <form action={savePolicy} className="stack">
+          {hidden}
+          <label>
+            {t("Prazo da primeira resposta")}
+            <select name="hours" defaultValue={String(policy.first_response_hours)}>
+              {POLICY_HOURS.map((hours) => (
+                <option key={hours} value={hours}>
+                  {t("{hours} h", { hours })}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Horário de atendimento (opcional)")}
+            <input name="hours_text" maxLength={200} defaultValue={policy.hours_text ?? ""} />
+          </label>
+          <label>
+            {t("Aviso de urgência da empresa (opcional)")}
+            <textarea name="urgency" rows={2} maxLength={300} defaultValue={policy.urgency_notice ?? ""} />
+          </label>
+          <button type="submit">{t("Salvar")}</button>
+        </form>
+      </section>
 
       <section className="card" aria-label={t("Pedidos de vínculo")}>
         <h2>{t("Pedidos de vínculo")}</h2>

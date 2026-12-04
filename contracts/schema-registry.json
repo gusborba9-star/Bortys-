@@ -177,7 +177,7 @@
       }
     },
     "channel_reply": {
-      "table": "channel_replies", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "table": "channel_replies", "owner": "channel", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": 1, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -186,6 +186,39 @@
         "author_member": {"type": "uuid", "required": 1, "classification": "internal"},
         "body": {"type": "text", "required": 1, "classification": "sensitive"},
         "read_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "kind": {"type": "text", "required": false, "classification": "internal"},
+        "confirmed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "channel_policy": {
+      "table": "channel_policies", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": 1, "classification": "internal"},
+        "first_response_hours": {"type": "smallint", "required": false, "classification": "internal"},
+        "hours_text": {"type": "text", "required": false, "classification": "internal"},
+        "urgency_notice": {"type": "text", "required": false, "classification": "internal"},
+        "updated_by": {"type": "uuid", "required": false, "classification": "internal"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "channel_hold": {
+      "table": "channel_holds", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": 1, "classification": "internal"},
+        "link_id": {"type": "uuid", "required": 1, "classification": "internal"},
+        "until_at": {"type": "timestamp with time zone", "required": 1, "classification": "internal"},
+        "reason": {"type": "text", "required": 1, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": 1, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "channel_mute": {
+      "table": "channel_mutes", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": 1, "classification": "internal"},
+        "link_id": {"type": "uuid", "required": 1, "classification": "internal"},
+        "member_id": {"type": "uuid", "required": 1, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
@@ -747,6 +780,11 @@
     {"name": "channel_replies_tenant_id_link_id_fkey", "from": "channel_reply", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "channel_replies_tenant_id_customer_id_fkey", "from": "channel_reply", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "channel_replies_tenant_id_author_member_fkey", "from": "channel_reply", "to": "membership", "columns": ["tenant_id", "author_member"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "channel_policies_tenant_id_fkey", "from": "channel_policy", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "one_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "channel_holds_tenant_id_link_id_fkey", "from": "channel_hold", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "channel_holds_tenant_id_created_by_fkey", "from": "channel_hold", "to": "membership", "columns": ["tenant_id", "created_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "channel_mutes_tenant_id_link_id_fkey", "from": "channel_mute", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "channel_mutes_tenant_id_member_id_fkey", "from": "channel_mute", "to": "membership", "columns": ["tenant_id", "member_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_reports_tenant_id_link_id_fkey", "from": "customer_report", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_reports_tenant_id_customer_id_fkey", "from": "customer_report", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_reports_tenant_id_task_id_fkey", "from": "customer_report", "to": "care_task", "columns": ["tenant_id", "task_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -843,8 +881,9 @@
     {"kind": "screen", "ref": "web:/compartilhados", "fields": [], "functions": ["my_customer_shares"]},
     {"kind": "screen", "ref": "web:/canal", "fields": [], "functions": ["my_channel_companies", "my_channel_unread", "my_channel_requests", "cancel_channel_request", "accept_customer_link", "preview_customer_link"]},
     {"kind": "screen", "ref": "web:/canal/entrada", "fields": [], "functions": ["preview_channel_entry", "request_channel_link"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/canal", "fields": [], "functions": ["create_channel_entry", "channel_entries", "revoke_channel_entry", "channel_requests", "channel_request_matches", "approve_channel_request", "reject_channel_request", "member_names"]},
-    {"kind": "screen", "ref": "web:/canal/[link]", "fields": [], "functions": ["my_channel_companies", "my_channel_thread", "mark_channel_read", "my_channel_consents", "my_channel_events", "my_channel_accesses", "my_channel_shares", "send_channel_report", "set_my_consent", "unlink_channel"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/canal", "fields": [], "functions": ["create_channel_entry", "channel_entries", "revoke_channel_entry", "channel_requests", "channel_request_matches", "approve_channel_request", "reject_channel_request", "member_names", "channel_policy", "set_channel_policy"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/canal/fila", "fields": [], "functions": ["channel_queue", "channel_policy", "set_channel_mute", "hold_channel", "transfer_channel", "member_names"]},
+    {"kind": "screen", "ref": "web:/canal/[link]", "fields": [], "functions": ["my_channel_companies", "my_channel_thread", "mark_channel_read", "my_channel_consents", "my_channel_events", "my_channel_accesses", "my_channel_shares", "my_channel_sla", "confirm_channel_guidance", "send_channel_report", "set_my_consent", "unlink_channel"]},
     {"kind": "screen", "ref": "web:/compartilhados/[share]", "fields": [], "functions": ["shared_customer_timeline"]},
     {"kind": "screen", "ref": "web:/minhas-empresas", "fields": [], "functions": ["advisor_companies"]},
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},

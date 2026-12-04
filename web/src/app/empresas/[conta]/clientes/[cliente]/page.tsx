@@ -18,7 +18,7 @@ import { careTemplates, customerFollowups } from "@/lib/data/followups";
 import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
 import { channelThread, customerLinks } from "@/lib/data/channel";
-import { kindLabel as reportKindLabel } from "@/lib/channel";
+import { kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
 import { ChannelForm } from "./channel-form";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
@@ -463,16 +463,22 @@ export default async function CustomerPage({
           ) : (
             <>
               <h3>{t("Conversa com o cliente")}</h3>
+              <p className="muted">
+                <Link href={`/empresas/${account.id}/canal/fila`}>{t("Ver a fila de conversas")}</Link>
+              </p>
               <ul>
                 {thread.map((row) => (
                   <li key={row.msg_id}>
                     {row.msg_direction === "out" ? (
                       <>
-                        <strong>{t("Resposta da equipe")}</strong>{" "}
+                        <strong>{t(replyKindLabel(row.msg_kind))}</strong>{" "}
                         <span className="muted">
                           · {row.msg_author ? `${who(row.msg_author)} · ` : ""}
                           {formatDate(t.locale, row.msg_at)} ·{" "}
                           {row.msg_read_at ? t("lida pelo cliente em {date}", { date: formatDate(t.locale, row.msg_read_at) }) : t("ainda não lida")}
+                          {row.msg_kind === "guidance"
+                            ? ` · ${row.msg_confirmed_at ? t("entendimento confirmado em {date}", { date: formatDate(t.locale, row.msg_confirmed_at) }) : t("aguardando confirmação do cliente")}`
+                            : ""}
                         </span>
                       </>
                     ) : (
@@ -499,6 +505,16 @@ export default async function CustomerPage({
             <form action={replyChannel} className="stack">
               {hidden}
               <input type="hidden" name="link" value={links.find((row) => row.link_status === "active")!.link_id} />
+              <label>
+                {t("Tipo")}
+                <select name="kind" defaultValue="answer">
+                  {REPLY_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {t(replyKindLabel(kind))}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label>
                 {t("Responder ao cliente")}
                 <textarea name="body" rows={3} maxLength={1000} required />

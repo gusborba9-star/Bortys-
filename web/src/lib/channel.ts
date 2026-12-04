@@ -18,6 +18,48 @@ export const KIND_LABEL: Record<ReportKind, Message> = {
 export const kindLabel = (kind: string): Message =>
   Object.hasOwn(KIND_LABEL, kind) ? KIND_LABEL[kind as ReportKind] : "Relato";
 
+export const REPLY_KINDS = ["answer", "guidance", "confirmation"] as const;
+export type ReplyKind = (typeof REPLY_KINDS)[number];
+export const REPLY_KIND_LABEL: Record<ReplyKind, Message> = {
+  answer: "Resposta da equipe",
+  guidance: "Orientação da equipe",
+  confirmation: "Confirmação da equipe",
+};
+export const replyKindLabel = (kind: string): Message =>
+  Object.hasOwn(REPLY_KIND_LABEL, kind) ? REPLY_KIND_LABEL[kind as ReplyKind] : "Resposta da equipe";
+
+export const HOLD_REASONS = ["awaiting_patient", "awaiting_exam", "awaiting_team", "other"] as const;
+export const HOLD_REASON_LABEL: Record<(typeof HOLD_REASONS)[number], Message> = {
+  awaiting_patient: "Aguardando o paciente",
+  awaiting_exam: "Aguardando exame ou documento",
+  awaiting_team: "Aguardando outra pessoa da equipe",
+  other: "Outro motivo",
+};
+export const holdReasonLabel = (reason: string | null): Message | null =>
+  reason !== null && Object.hasOwn(HOLD_REASON_LABEL, reason) ? HOLD_REASON_LABEL[reason as keyof typeof HOLD_REASON_LABEL] : null;
+export const HOLD_DAYS = [1, 2, 3, 5, 7] as const;
+
+export const TRANSFER_REASONS = ["absence", "specialty", "workload", "request", "other"] as const;
+export const TRANSFER_REASON_LABEL: Record<(typeof TRANSFER_REASONS)[number], Message> = {
+  absence: "Ausência de quem atendia",
+  specialty: "Outra especialidade",
+  workload: "Carga de trabalho",
+  request: "Pedido do cliente",
+  other: "Outro motivo",
+};
+
+/** Situação do prazo da primeira resposta, como a equipe vê. */
+export const LEVEL_LABEL: Record<string, Message> = {
+  ok: "No prazo",
+  due_soon: "Vence em breve",
+  overdue: "Atrasada",
+  escalated: "Muito atrasada",
+  paused: "Prazo pausado",
+};
+export const levelLabel = (level: string): Message => (Object.hasOwn(LEVEL_LABEL, level) ? LEVEL_LABEL[level]! : "No prazo");
+
+export const POLICY_HOURS = [1, 2, 4, 8, 12, 24, 48, 72, 120, 168] as const;
+
 export const PURPOSE_LABEL: Record<(typeof CONSENT_PURPOSES)[number], Message> = {
   marketing: "Novidades e ofertas",
   survey: "Pesquisa de satisfação opcional",
@@ -70,16 +112,18 @@ export function readReport(form: FormData): { link: string; kind: ReportKind; bo
   return text === "" || text.length > REPORT_MAX ? null : { link, kind, body: text };
 }
 
-export function readReply(form: FormData): { tenant: string; customer: string; link: string; body: string; close: boolean } | null {
+export function readReply(form: FormData): { tenant: string; customer: string; link: string; body: string; close: boolean; kind: ReplyKind } | null {
   const tenant = form.get("tenant");
   const customer = form.get("customer");
   const link = form.get("link");
   const body = form.get("body");
   const keep = form.get("keep");
-  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(link) || typeof body !== "string") return null;
+  const rawKind = form.get("kind");
+  const kind = rawKind === null ? "answer" : REPLY_KINDS.find((allowed) => allowed === rawKind);
+  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(link) || typeof body !== "string" || !kind) return null;
   if (keep !== null && keep !== "yes") return null;
   const text = body.trim();
-  return text === "" || text.length > REPORT_MAX ? null : { tenant, customer, link, body: text, close: keep === null };
+  return text === "" || text.length > REPORT_MAX ? null : { tenant, customer, link, body: text, close: keep === null, kind };
 }
 
 export function readConsentToggle(form: FormData): { link: string; purpose: string; granted: boolean } | null {
@@ -149,7 +193,62 @@ export const readRequestId = (form: FormData): string | null => {
   return isUuid(request) ? request : null;
 };
 
+export function readPolicy(form: FormData): { tenant: string; hours: number; hoursText: string | null; urgency: string | null } | null {
+  const tenant = form.get("tenant");
+  const hours = Number(form.get("hours"));
+  const hoursText = form.get("hours_text");
+  const urgency = form.get("urgency");
+  if (!isUuid(tenant) || !POLICY_HOURS.some((allowed) => allowed === hours)) return null;
+  const clean = (value: FormDataEntryValue | null, max: number): string | null | undefined => {
+    if (value === null) return null;
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    return trimmed === "" ? null : trimmed.length <= max ? trimmed : undefined;
+  };
+  const a = clean(hoursText, 200);
+  const b = clean(urgency, 300);
+  return a === undefined || b === undefined ? null : { tenant, hours, hoursText: a, urgency: b };
+}
+
+export function readMute(form: FormData): { tenant: string; link: string; muted: boolean } | null {
+  const tenant = form.get("tenant");
+  const link = form.get("link");
+  const muted = form.get("muted");
+  return isUuid(tenant) && isUuid(link) && (muted === "yes" || muted === "no") ? { tenant, link, muted: muted === "yes" } : null;
+}
+
+export function readHold(form: FormData): { tenant: string; link: string; reason: string | null; days: number } | null {
+  const tenant = form.get("tenant");
+  const link = form.get("link");
+  const rawDays = form.get("days");
+  const days = typeof rawDays === "string" && /^\d$/.test(rawDays) ? Number(rawDays) : NaN;
+  if (!isUuid(tenant) || !isUuid(link)) return null;
+  if (days === 0) return { tenant, link, reason: null, days: 0 };
+  const reason = HOLD_REASONS.find((allowed) => allowed === form.get("reason"));
+  return reason && HOLD_DAYS.some((allowed) => allowed === days) ? { tenant, link, reason, days } : null;
+}
+
+export function readTransfer(form: FormData): { tenant: string; link: string; to: string; reason: string } | null {
+  const tenant = form.get("tenant");
+  const link = form.get("link");
+  const to = form.get("to");
+  const reason = TRANSFER_REASONS.find((allowed) => allowed === form.get("reason"));
+  return isUuid(tenant) && isUuid(link) && isUuid(to) && reason ? { tenant, link, to, reason } : null;
+}
+
+export function readGuidanceConfirm(form: FormData): { link: string; reply: string } | null {
+  const link = form.get("link");
+  const reply = form.get("reply");
+  return isUuid(link) && isUuid(reply) ? { link, reply } : null;
+}
+
 export const CHANNEL_NOTICE = {
+  politica: { text: "Prazo e avisos do canal salvos.", failed: false },
+  pausado: { text: "Prazo pausado. Ele volta a contar quando a pausa vencer ou você retomar.", failed: false },
+  retomado: { text: "Prazo retomado.", failed: false },
+  transferido: { text: "Conversa passada para outra pessoa.", failed: false },
+  silenciado: { text: "Conversa silenciada só para você. Se atrasar, o aviso volta.", failed: false },
+  reativado: { text: "Aviso reativado.", failed: false },
   criado: { text: "QR criado.", failed: false },
   encerrado: { text: "QR encerrado: quem ler já não consegue pedir vínculo.", failed: false },
   aprovado: { text: "Vínculo criado. A pessoa já fala com a empresa pelo canal.", failed: false },

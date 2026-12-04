@@ -225,3 +225,113 @@ def test_team_reply_closes_the_task_and_the_patient_reads_it(open_page, backend,
     assert "lida pelo cliente" in owner.get_by_role("region", name="Canal do cliente").inner_text()
     for page in (owner, client):
         assert page.problems == []
+
+
+def link_patient(owner, client, backend, world, email, marker):
+    register(owner, world, f"Paciente {marker}", "", "")
+    customer, = backend.sql("select id from public.customers where name = %s", [f"Paciente {marker}"])[0]
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("E-mail do cliente").fill(email)
+    press(owner, section.get_by_role("button", name="Criar convite do canal"))
+    link = owner.get_by_label("Link do convite").input_value()
+    signed_in(client, world, email)
+    client.goto(link)
+    client.get_by_role("button", name="Criar vínculo").click()
+    client.get_by_role("button", name="Sim, sou eu: vincular").click()
+    client.get_by_text("Vínculo criado.").wait_for()
+    client.get_by_role("status").get_by_role("link", name="Abrir meu canal").click()
+    client.wait_for_url("**/canal/*")
+    return customer, client.url.split("?")[0]
+
+
+def test_deadline_queue_hold_and_guidance_confirmation(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("prazo")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    # a empresa define o prazo e os avisos
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal")
+    owner.get_by_label("Prazo da primeira resposta").select_option("8")
+    owner.get_by_label("Horário de atendimento (opcional)").fill(f"Seg a sex {marker}")
+    owner.get_by_label("Aviso de urgência da empresa (opcional)").fill(f"Emergência: ligue 192 {marker}")
+    press(owner, owner.get_by_role("button", name="Salvar"))
+    owner.get_by_text("Prazo e avisos do canal salvos.").wait_for()
+    customer, channel_url = link_patient(owner, client, backend, world, email, marker)
+
+    # o paciente vê o aviso, o horário e o prazo
+    text = client.locator("main").inner_text()
+    assert f"Emergência: ligue 192 {marker}" in text and f"Seg a sex {marker}" in text and "até 8 h" in text
+    client.get_by_label("Mensagem").fill(f"Preciso de ajuda {marker}")
+    press(client, client.get_by_role("button", name="Enviar à empresa"))
+    client.get_by_text("Mensagem enviada.").wait_for()
+    assert "A empresa responde até" in client.get_by_role("region", name="Prazo de resposta").inner_text()
+
+    # a equipe vê a conversa na fila, ordenada pelo prazo
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal/fila")
+    item = owner.locator("li.card", has_text=f"Paciente {marker}")
+    assert "No prazo" in item.inner_text() and "1 mensagem(ns) sem resposta" in item.inner_text()
+    # silenciar só cala o aviso; a conversa continua na fila
+    press(owner, item.get_by_role("button", name="Silenciar para mim"))
+    owner.get_by_text("Conversa silenciada só para você.").wait_for()
+    item = owner.locator("li.card", has_text=f"Paciente {marker}")
+    assert "silenciada para você" in item.inner_text()
+    # pausar o prazo exige motivo; o paciente não vê o motivo interno
+    item.get_by_label("Pausar o prazo: motivo").select_option("awaiting_exam")
+    press(owner, item.get_by_role("button", name="Pausar"))
+    owner.get_by_text("Prazo pausado.").wait_for()
+    item = owner.locator("li.card", has_text=f"Paciente {marker}")
+    assert "Prazo pausado" in item.inner_text() and "Aguardando exame ou documento" in item.inner_text()
+    client.goto(channel_url)
+    sla_text = client.get_by_role("region", name="Prazo de resposta").inner_text()
+    assert "acompanhando a sua mensagem" in sla_text and "exame" not in sla_text.lower()
+    press(owner, item.get_by_role("button", name="Retomar o prazo"))
+    owner.get_by_text("Prazo retomado.").wait_for()
+
+    # atrasar: o aviso volta mesmo silenciado, e o paciente vê que passou do prazo
+    backend.sql("update public.customer_reports set created_at = now() - interval '9 hours' where customer_id = %s", [customer])
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal/fila")
+    assert "Atrasada" in owner.locator("li.card", has_text=f"Paciente {marker}").inner_text()
+    client.goto(channel_url)
+    assert "passando do prazo" in client.get_by_role("region", name="Prazo de resposta").inner_text()
+
+    # a equipe manda uma orientação; o paciente confirma e a equipe vê a confirmação
+    owner.goto(path(world, "a", str(customer)))
+    section = owner.get_by_role("region", name="Canal do cliente")
+    section.get_by_label("Tipo").select_option("guidance")
+    section.get_by_label("Responder ao cliente").fill(f"Tome com água {marker}")
+    press(owner, section.get_by_role("button", name="Enviar resposta"))
+    owner.get_by_text("Resposta enviada ao cliente.").wait_for()
+    assert "aguardando confirmação do cliente" in owner.get_by_role("region", name="Canal do cliente").inner_text()
+    client.goto(channel_url)
+    thread = client.get_by_role("region", name="Conversa com a empresa")
+    assert f"Tome com água {marker}" in thread.inner_text()
+    press(client, thread.get_by_role("button", name="Entendi a orientação"))
+    client.get_by_text("Obrigado.").wait_for()
+    assert "Você confirmou em" in client.get_by_role("region", name="Conversa com a empresa").inner_text()
+    owner.goto(path(world, "a", str(customer)))
+    assert "entendimento confirmado" in owner.get_by_role("region", name="Canal do cliente").inner_text()
+    owner.goto(f"/empresas/{world['accounts']['a']['id']}/canal/fila")
+    assert owner.locator("li.card", has_text=f"Paciente {marker}").count() == 0
+    for page in (owner, client):
+        assert page.problems == []
+
+
+def test_queue_and_policy_are_closed_to_people_without_the_permission(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    account = world["accounts"]["a"]["id"]
+    # uma pessoa de fora da empresa não vê nada
+    outsider = open_page()
+    signed_in(outsider, world, "dono-b")
+    assert outsider.goto(f"/empresas/{account}/canal/fila").status == 404
+    assert outsider.goto(f"/empresas/{account}/canal").status == 404
+    # e quem é da empresa, mas sem permissão de acompanhar ou de gerir o canal, também não
+    email = newcomer("semperm")
+    user = world["ids"][email]
+    backend.sql("select public.invite_member(%s, %s)", [account, user], user=world["ids"]["dona-a"])
+    backend.sql("select public.accept_invitation(%s)", [account], user=user)
+    member = open_page()
+    signed_in(member, world, email)
+    assert member.goto(f"/empresas/{account}/canal/fila").status == 404
+    assert member.goto(f"/empresas/{account}/canal").status == 404

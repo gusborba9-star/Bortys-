@@ -57,6 +57,13 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 43 | Pendência que continua aberta depois de respondida | Tarefa baixada à mão | A resposta baixa sozinha a tarefa de retorno (ou a mantém aberta, por escolha) |
 | 44 | Fila duplicada: cada mensagem do paciente abre uma pendência | Um chamado por mensagem | Uma conversa, uma tarefa: mensagem nova entra na tarefa aberta |
 | 45 | Ninguém sabe se o paciente viu a resposta | Sem confirmação de leitura | «Lida pelo cliente» na ficha e contador de respostas novas na carteira do paciente |
+| 46 | O paciente nunca sabe em quanto tempo será respondido | Portal sem prazo; resposta quando dá | A empresa fixa o prazo da primeira resposta; o paciente vê o prazo, o horário e o aviso de urgência da empresa, e vê quando passou |
+| 47 | Caixa de mensagens sem ordem nem atraso visível | Lista por data | Fila pelo prazo: no prazo, vence em breve, atrasada, muito atrasada; calculada na leitura, sem rotina que possa parar |
+| 48 | «Adiar» esconde o atraso | Tarefa adiada sem motivo | Pausa com motivo codificado, teto de 7 dias, vence sozinha e termina ao responder; o paciente vê «em acompanhamento», nunca o motivo interno |
+| 49 | Silenciar a conversa esconde o que está atrasado | Silenciar e esquecer | Silenciar cala só o aviso de quem silenciou; atrasada volta a avisar |
+| 50 | Conversa presa a quem saiu ou está sobrecarregado | Reatribuição sem registro | Transferência com motivo codificado, só para quem pode receber pela carteira, pelo responsável ou pela gestão, com registro |
+| 51 | Orientação sem prova de que foi entendida | Mensagem «lida» | A orientação pede confirmação do paciente; a equipe vê entendimento confirmado ou aguardando |
+| 52 | Tudo é «mensagem» | Um único tipo | Resposta, orientação e confirmação separadas, sempre operacionais, nunca diagnóstico ou receita |
 
 ## A preencher (próximas ondas)
-Canal do cliente (resta: fila com SLA visível ao paciente, Sentinela de continuidade, check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
+Canal do cliente (resta: Sentinela de continuidade, check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

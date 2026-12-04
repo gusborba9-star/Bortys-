@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
+import { CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
 import { myChannel, myChannelCompanies } from "@/lib/data/channel";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { leaveChannel, sendReport, setConsent } from "../actions";
+import { confirmGuidance, leaveChannel, sendReport, setConsent } from "../actions";
 import { MarkRead } from "./mark-read";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const NOTICE = {
   enviado: "Mensagem enviada. A empresa já recebeu.",
+  confirmado: "Obrigado. A empresa viu que você entendeu.",
   salvo: "Permissão salva.",
   invalido: "Confira o texto: ele precisa ter de 1 a 1000 caracteres.",
   limite: "Você enviou muitas mensagens hoje. Tente de novo amanhã.",
@@ -52,6 +53,28 @@ export default async function ChannelHome({
         <strong>{t("Este canal não serve para urgência ou emergência.")}</strong>{" "}
         {t("Em caso grave, procure agora um pronto-socorro ou ligue 192 (SAMU).")}
       </p>
+      {data.sla?.sla_urgency ? (
+        <p role="note" className="card">
+          {data.sla.sla_urgency}
+        </p>
+      ) : null}
+      <section className="card" aria-label={t("Prazo de resposta")}>
+        <h2>{t("Prazo de resposta")}</h2>
+        {data.sla ? (
+          <>
+            <p>
+              {data.sla.sla_state === "none"
+                ? t("A empresa responde a primeira mensagem em até {hours} h.", { hours: String(data.sla.sla_hours) })
+                : data.sla.sla_state === "paused"
+                  ? t("A empresa está acompanhando a sua mensagem e informará quando houver novidade.")
+                  : data.sla.sla_state === "late"
+                    ? t("A resposta está passando do prazo de {hours} h. A empresa já vê a sua mensagem na fila.", { hours: String(data.sla.sla_hours) })
+                    : t("A empresa responde até {date}.", { date: formatDate(t.locale, data.sla.sla_deadline ?? "") })}
+            </p>
+            {data.sla.sla_hours_text ? <p className="muted">{data.sla.sla_hours_text}</p> : null}
+          </>
+        ) : null}
+      </section>
       <section className="card" aria-label={t("Falar com a empresa")}>
         <h2>{t("Falar com a empresa")}</h2>
         <p className="muted">
@@ -88,7 +111,9 @@ export default async function ChannelHome({
                 {row.msg_direction === "out" ? (
                   <>
                     <strong>{row.msg_author ?? t("Equipe")}</strong>{" "}
-                    <span className="muted">· {formatDate(t.locale, row.msg_at)}</span>
+                    <span className="muted">
+                      · {t(replyKindLabel(row.msg_kind))} · {formatDate(t.locale, row.msg_at)}
+                    </span>
                   </>
                 ) : (
                   <>
@@ -99,6 +124,17 @@ export default async function ChannelHome({
                   </>
                 )}
                 <p>{row.msg_body}</p>
+                {row.msg_direction === "out" && row.msg_kind === "guidance" ? (
+                  row.msg_confirmed_at ? (
+                    <span className="muted">{t("Você confirmou em {date}", { date: formatDate(t.locale, row.msg_confirmed_at) })}</span>
+                  ) : (
+                    <form action={confirmGuidance}>
+                      <input type="hidden" name="link" value={link} />
+                      <input type="hidden" name="reply" value={row.msg_id} />
+                      <button type="submit">{t("Entendi a orientação")}</button>
+                    </form>
+                  )
+                ) : null}
               </li>
             ))}
           </ul>
