@@ -15,6 +15,8 @@ def enable_channel(backend, world):
     entitle(backend, world, "a", {"key": "channel"})
     backend.sql("select public.set_tenant_module(%s, 'channel', true)", [world["accounts"]["a"]["id"]],
                 user=world["ids"]["dona-a"])
+    # empresa de saúde: o canal funciona sem consentimento (a tela de consentimento das outras vem na etapa web da J1)
+    backend.sql("update public.tenants set care_sector = 'health' where id = %s", [world["accounts"]["a"]["id"]])
 
 
 def test_invite_link_report_task_consent_and_leave(open_page, backend, world, newcomer):

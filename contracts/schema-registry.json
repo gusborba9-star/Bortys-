@@ -716,7 +716,7 @@
       }
     },
     "tenant": {
-      "table": "tenants", "owner": "platform", "version": 3, "sourceOfTruth": "bortys",
+      "table": "tenants", "owner": "platform", "version": 4, "sourceOfTruth": "bortys",
       "fields": {
         "id": {"type": "uuid", "required": false, "classification": "internal"},
         "name": {"type": "text", "required": true, "classification": "internal"},
@@ -727,7 +727,8 @@
         "currency": {"type": "text", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "customer_visibility": {"type": "text", "required": false, "classification": "internal"},
-        "team_term": {"type": "text", "required": false, "classification": "internal"}
+        "team_term": {"type": "text", "required": false, "classification": "internal"},
+        "care_sector": {"type": "text", "required": false, "classification": "internal"}
       }
     },
     "unit_closure": {
