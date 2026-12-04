@@ -25,6 +25,8 @@ def provision(db, mode):
         db.platform("select public.platform_set_entitlement(%s, %s, null, 'teste')", [tenant, module])
         db.run(owner, "select public.set_tenant_module(%s, %s, true)", [tenant, module])
     unit = str(db.one(owner, NEW_UNIT, [tenant, "Consultório", None, cnpj(root, "0001")]))
+    # as empresas de teste são da área da saúde (base: tutela da saúde); o padrão `other` é testado à parte
+    db.admin("update public.tenants set care_sector = 'health' where id = %s", [tenant])
     return tenant, owner, unit
 
 
