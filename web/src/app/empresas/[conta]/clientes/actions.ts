@@ -283,7 +283,7 @@ export async function replyChannel(form: FormData): Promise<void> {
   const input = readReply(form);
   if (!input) invalid(form);
   const supabase = await createClient();
-  const { error } = await supabase.rpc("reply_channel", { p_tenant: input.tenant, p_link: input.link, p_body: input.body, p_close: input.close });
+  const { error } = await supabase.rpc("reply_channel", { p_tenant: input.tenant, p_link: input.link, p_body: input.body, p_close: input.close, p_kind: input.kind });
   if (error) await reportFailure("reply_channel", error);
   done(input.tenant, input.customer, error ? (error.code === "53400" ? "limite" : customerNoticeFor(error.code)) : "respondido");
 }

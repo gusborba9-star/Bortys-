@@ -36,6 +36,7 @@ export type ThreadMessage = {
   task_status: string | null;
   task_due: string | null;
   task_assignee: string | null;
+  msg_confirmed_at: string | null;
 };
 
 /** A conversa inteira desta ficha, da mais antiga à mais nova. `null` para quem não trabalha com acompanhamento. */
@@ -67,6 +68,16 @@ export type MyMessage = {
   msg_author: string | null;
   msg_read_at: string | null;
   msg_state: string | null;
+  msg_confirmed_at: string | null;
+};
+export type MySla = {
+  sla_waiting: boolean;
+  sla_since: string | null;
+  sla_deadline: string | null;
+  sla_state: "none" | "within" | "late" | "paused";
+  sla_hours: number;
+  sla_hours_text: string | null;
+  sla_urgency: string | null;
 };
 export type MyConsent = { consent_purpose: string; consent_granted: boolean; consent_at: string | null };
 export type MyEvent = { event_kind: string; event_detail: string | null; event_at: string };
@@ -88,21 +99,59 @@ export async function previewLink(token: string): Promise<LinkPreview | null> {
 }
 
 /** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
-export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[] } | null> {
+export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[]; sla: MySla | null } | null> {
   await requireUser();
   const supabase = await createClient();
-  const [thread, consents, events, accesses, shares] = await Promise.all([
+  const [thread, consents, events, accesses, shares, sla] = await Promise.all([
     supabase.rpc("my_channel_thread", { p_link: link }),
     supabase.rpc("my_channel_consents", { p_link: link }),
     supabase.rpc("my_channel_events", { p_link: link }),
     supabase.rpc("my_channel_accesses", { p_link: link }),
     supabase.rpc("my_channel_shares", { p_link: link }),
+    supabase.rpc("my_channel_sla", { p_link: link }),
   ]);
-  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares]] as const) {
+  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares], ["my_channel_sla", sla]] as const) {
     if (answer.error?.code === "22023") return null;
     if (answer.error) throw await readFailed(name, answer.error, "Não foi possível ler o canal do cliente.");
   }
-  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[] };
+  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[], sla: (sla.data as MySla[])[0] ?? null };
+}
+
+export type Policy = { first_response_hours: number; hours_text: string | null; urgency_notice: string | null };
+
+/** Prazo e avisos do canal. `null` para quem não trabalha com o canal. */
+export async function channelPolicy(tenant: string): Promise<Policy | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_policy", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_policy", error, "Não foi possível ler o canal.");
+  return (data as Policy[])[0] ?? null;
+}
+
+export type QueueRow = {
+  q_link: string;
+  q_customer: string;
+  q_customer_name: string;
+  q_since: string;
+  q_deadline: string;
+  q_level: string;
+  q_assignee: string | null;
+  q_waiting: number;
+  q_notify: boolean;
+  q_muted: boolean;
+  q_hold_until: string | null;
+  q_hold_reason: string | null;
+};
+
+/** Conversas esperando resposta, pelo prazo. `null` para quem não trabalha com acompanhamento. */
+export async function channelQueue(tenant: string): Promise<QueueRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_queue", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_queue", error, "Não foi possível ler a fila do canal.");
+  return data as QueueRow[];
 }
 
 export type Entry = {

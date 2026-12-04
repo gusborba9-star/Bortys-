@@ -64,11 +64,21 @@ describe("resposta da equipe", () => {
   const L = "44444444-4444-4444-8444-444444444444";
   it("exige identificadores, texto de 1 a 1000 e o marcador de manter a tarefa", async () => {
     const { readReply } = await import("../src/lib/channel");
-    expect(readReply(form({ tenant: T, customer: U, link: L, body: " Pode vir " }))).toEqual({ tenant: T, customer: U, link: L, body: "Pode vir", close: true });
+    expect(readReply(form({ tenant: T, customer: U, link: L, body: " Pode vir " }))).toEqual({ tenant: T, customer: U, link: L, body: "Pode vir", close: true, kind: "answer" });
     expect(readReply(form({ tenant: T, customer: U, link: L, body: "ok", keep: "yes" }))?.close).toBe(false);
     expect(readReply(form({ tenant: T, customer: U, link: L, body: "ok", keep: "talvez" }))).toBeNull();
     expect(readReply(form({ tenant: T, customer: U, link: L, body: "  " }))).toBeNull();
     expect(readReply(form({ tenant: T, customer: U, link: L, body: "x".repeat(1001) }))).toBeNull();
     expect(readReply(form({ tenant: T, customer: U, link: "x", body: "ok" }))).toBeNull();
+  });
+
+  it("aceita só os três tipos de mensagem da equipe", async () => {
+    const { readReply } = await import("../src/lib/channel");
+    for (const kind of ["answer", "guidance", "confirmation"]) {
+      expect(readReply(form({ tenant: T, customer: U, link: L, body: "ok", kind }))?.kind).toBe(kind);
+    }
+    for (const kind of ["diagnosis", "prescription", "", "ANSWER"]) {
+      expect(readReply(form({ tenant: T, customer: U, link: L, body: "ok", kind }))).toBeNull();
+    }
   });
 });
