@@ -254,6 +254,28 @@
         "decided_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
+    "data_request": {
+      "table": "data_requests", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "link_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "kind": {"type": "text", "required": true, "classification": "internal"},
+        "source": {"type": "text", "required": true, "classification": "internal"},
+        "note": {"type": "text", "required": false, "classification": "sensitive"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "due_at": {"type": "timestamp with time zone", "required": true, "classification": "internal"},
+        "reiterated_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "reiterations": {"type": "integer", "required": false, "classification": "internal"},
+        "resolved_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "resolved_by": {"type": "uuid", "required": false, "classification": "internal"},
+        "resolution": {"type": "text", "required": false, "classification": "internal"},
+        "resolution_note": {"type": "text", "required": false, "classification": "sensitive"}
+      }
+    },
     "care_closure": {
       "table": "care_closures", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -290,7 +312,7 @@
       }
     },
     "customer": {
-      "table": "customers", "owner": "crm", "version": 4, "sourceOfTruth": "bortys",
+      "table": "customers", "owner": "crm", "version": 5, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -304,7 +326,10 @@
         "merged_into": {"type": "uuid", "required": false, "classification": "internal"},
         "merged_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "merged_by": {"type": "uuid", "required": false, "classification": "personal"},
-        "import_fills": {"type": "jsonb", "required": false, "classification": "personal"}
+        "import_fills": {"type": "jsonb", "required": false, "classification": "personal"},
+        "erased_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "erasure_request": {"type": "uuid", "required": false, "classification": "internal"},
+        "retain_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
     "external_link": {
@@ -716,7 +741,7 @@
       }
     },
     "tenant": {
-      "table": "tenants", "owner": "platform", "version": 4, "sourceOfTruth": "bortys",
+      "table": "tenants", "owner": "platform", "version": 5, "sourceOfTruth": "bortys",
       "fields": {
         "id": {"type": "uuid", "required": false, "classification": "internal"},
         "name": {"type": "text", "required": true, "classification": "internal"},
@@ -728,7 +753,8 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "customer_visibility": {"type": "text", "required": false, "classification": "internal"},
         "team_term": {"type": "text", "required": false, "classification": "internal"},
-        "care_sector": {"type": "text", "required": false, "classification": "internal"}
+        "care_sector": {"type": "text", "required": false, "classification": "internal"},
+        "privacy_contact": {"type": "text", "required": false, "classification": "personal"}
       }
     },
     "unit_closure": {
@@ -842,6 +868,9 @@
     {"name": "channel_checkins_tenant_id_asked_by_fkey", "from": "channel_checkin", "to": "membership", "columns": ["tenant_id", "asked_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "sentinel_decisions_tenant_id_customer_id_fkey", "from": "sentinel_decision", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "sentinel_decisions_tenant_id_decided_by_fkey", "from": "sentinel_decision", "to": "membership", "columns": ["tenant_id", "decided_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "data_requests_tenant_id_customer_id_fkey", "from": "data_request", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "data_requests_tenant_id_link_id_fkey", "from": "data_request", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "data_requests_tenant_id_resolved_by_fkey", "from": "data_request", "to": "membership", "columns": ["tenant_id", "resolved_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "care_closures_tenant_id_link_id_fkey", "from": "care_closure", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "care_closures_tenant_id_customer_id_fkey", "from": "care_closure", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "care_closures_tenant_id_announced_by_fkey", "from": "care_closure", "to": "membership", "columns": ["tenant_id", "announced_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
