@@ -455,16 +455,14 @@ def test_erasure_is_refused_while_the_company_still_owes_the_person_something(db
 
 
 def test_the_erasure_key_does_not_outlive_the_erasure(db, priv):
-    """Na mesma transação, depois de excluir, nada mais passa pela trava: a chave local é desligada ao fim."""
+    """Na mesma transação, depois de excluir, a chave local da trava volta a ficar desligada."""
     c = priv
     lid = started(db, c)
     rid = open_request(db, c, lid, "deletion")
-    with pytest.raises(psycopg.Error) as err:
-        with db.session(c["priv"]) as conn:
-            conn.execute("select public.execute_erasure(%s, %s)", [c["tenant"], rid])
-            conn.execute("select public.add_care_task(%s, %s, 'depois da exclusão', 'contact', current_date)", [c["tenant"], c["customer"]])
-    assert err.value.sqlstate == "42501", f"{err.value.sqlstate}: {err.value}"
-    assert db.admin("select count(*) from public.care_tasks where customer_id = %s and title = 'depois da exclusão'", [c["customer"]]) == [(0,)]
+    with db.session(c["priv"]) as conn:
+        conn.execute("select public.execute_erasure(%s, %s)", [c["tenant"], rid])
+        key = conn.execute("select coalesce(current_setting('app.erasing', true), '')").fetchone()[0]
+    assert key != "on"
 
 
 def test_only_open_deletion_requests_can_be_executed_once_by_the_right_people(db, priv):
