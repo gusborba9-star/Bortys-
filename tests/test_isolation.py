@@ -163,7 +163,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "my_channel_events", "unlink_channel",
         "create_channel_entry", "channel_entries", "revoke_channel_entry", "preview_channel_entry", "request_channel_link",
         "my_channel_requests", "cancel_channel_request", "channel_requests", "channel_request_matches", "approve_channel_request",
-        "reject_channel_request"]}
+        "reject_channel_request", "reply_channel", "channel_thread", "my_channel_thread", "mark_channel_read", "my_channel_unread"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event"]}

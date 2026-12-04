@@ -25,25 +25,27 @@ export async function customerLinks(tenant: string, customer: string): Promise<L
   return data as LinkRow[];
 }
 
-export type ClientReport = {
-  report_id: string;
-  report_kind: string;
-  report_body: string;
-  report_at: string;
-  task_id: string | null;
+export type ThreadMessage = {
+  msg_id: string;
+  msg_direction: "in" | "out";
+  msg_kind: string;
+  msg_body: string;
+  msg_at: string;
+  msg_author: string | null;
+  msg_read_at: string | null;
   task_status: string | null;
   task_due: string | null;
   task_assignee: string | null;
 };
 
-/** Relatos do cliente nesta ficha. `null` para quem não trabalha com acompanhamento. */
-export async function customerReports(tenant: string, customer: string): Promise<ClientReport[] | null> {
+/** A conversa inteira desta ficha, da mais antiga à mais nova. `null` para quem não trabalha com acompanhamento. */
+export async function channelThread(tenant: string, customer: string): Promise<ThreadMessage[] | null> {
   await requireUser();
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("customer_reports", { p_tenant: tenant, p_customer: customer });
+  const { data, error } = await supabase.rpc("channel_thread", { p_tenant: tenant, p_customer: customer });
   if (error?.code === "42501") return null;
-  if (error) throw await readFailed("customer_reports", error, "Não foi possível ler o canal do cliente.");
-  return data as ClientReport[];
+  if (error) throw await readFailed("channel_thread", error, "Não foi possível ler o canal do cliente.");
+  return (data as ThreadMessage[]).toReversed();
 }
 
 export type Company = { link_id: string; company: string; customer_name: string; since: string; professional: string | null };
@@ -56,7 +58,16 @@ export async function myChannelCompanies(): Promise<Company[]> {
   return data as Company[];
 }
 
-export type MyReport = { report_id: string; report_kind: string; report_body: string; report_at: string; report_state: string };
+export type MyMessage = {
+  msg_id: string;
+  msg_direction: "in" | "out";
+  msg_kind: string;
+  msg_body: string;
+  msg_at: string;
+  msg_author: string | null;
+  msg_read_at: string | null;
+  msg_state: string | null;
+};
 export type MyConsent = { consent_purpose: string; consent_granted: boolean; consent_at: string | null };
 export type MyEvent = { event_kind: string; event_detail: string | null; event_at: string };
 export type MyAccess = { access_at: string; access_by: string };
@@ -77,21 +88,21 @@ export async function previewLink(token: string): Promise<LinkPreview | null> {
 }
 
 /** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
-export async function myChannel(link: string): Promise<{ reports: MyReport[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[] } | null> {
+export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[] } | null> {
   await requireUser();
   const supabase = await createClient();
-  const [reports, consents, events, accesses, shares] = await Promise.all([
-    supabase.rpc("my_channel_reports", { p_link: link }),
+  const [thread, consents, events, accesses, shares] = await Promise.all([
+    supabase.rpc("my_channel_thread", { p_link: link }),
     supabase.rpc("my_channel_consents", { p_link: link }),
     supabase.rpc("my_channel_events", { p_link: link }),
     supabase.rpc("my_channel_accesses", { p_link: link }),
     supabase.rpc("my_channel_shares", { p_link: link }),
   ]);
-  for (const [name, answer] of [["my_channel_reports", reports], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares]] as const) {
+  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares]] as const) {
     if (answer.error?.code === "22023") return null;
     if (answer.error) throw await readFailed(name, answer.error, "Não foi possível ler o canal do cliente.");
   }
-  return { reports: reports.data as MyReport[], consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[] };
+  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[] };
 }
 
 export type Entry = {
@@ -156,4 +167,13 @@ export async function myRequests(): Promise<MyRequest[]> {
   const { data, error } = await supabase.rpc("my_channel_requests");
   if (error) throw await readFailed("my_channel_requests", error, "Não foi possível ler o canal.");
   return data as MyRequest[];
+}
+
+/** Respostas da empresa que o cliente ainda não leu, por vínculo. */
+export async function myUnread(): Promise<Map<string, number>> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_channel_unread");
+  if (error) throw await readFailed("my_channel_unread", error, "Não foi possível ler o canal do cliente.");
+  return new Map((data as { link_id: string; unread: number | string }[]).map((row) => [row.link_id, Number(row.unread)]));
 }

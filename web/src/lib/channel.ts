@@ -70,6 +70,18 @@ export function readReport(form: FormData): { link: string; kind: ReportKind; bo
   return text === "" || text.length > REPORT_MAX ? null : { link, kind, body: text };
 }
 
+export function readReply(form: FormData): { tenant: string; customer: string; link: string; body: string; close: boolean } | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const link = form.get("link");
+  const body = form.get("body");
+  const keep = form.get("keep");
+  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(link) || typeof body !== "string") return null;
+  if (keep !== null && keep !== "yes") return null;
+  const text = body.trim();
+  return text === "" || text.length > REPORT_MAX ? null : { tenant, customer, link, body: text, close: keep === null };
+}
+
 export function readConsentToggle(form: FormData): { link: string; purpose: string; granted: boolean } | null {
   const link = form.get("link");
   const purpose = CONSENT_PURPOSES.find((allowed) => allowed === form.get("purpose"));

@@ -7,6 +7,7 @@ import { myChannel, myChannelCompanies } from "@/lib/data/channel";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { leaveChannel, sendReport, setConsent } from "../actions";
+import { MarkRead } from "./mark-read";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Meu canal · Bortys") };
@@ -75,19 +76,29 @@ export default async function ChannelHome({
           <button type="submit">{t("Enviar à empresa")}</button>
         </form>
       </section>
-      <section className="card" aria-label={t("Minhas mensagens")}>
-        <h2>{t("Minhas mensagens")}</h2>
-        {data.reports.length === 0 ? (
+      <section className="card" aria-label={t("Conversa com a empresa")}>
+        <h2>{t("Conversa com a empresa")}</h2>
+        <MarkRead link={link} unread={data.thread.some((row) => row.msg_direction === "out" && row.msg_read_at === null)} />
+        {data.thread.length === 0 ? (
           <p className="muted">{t("Você ainda não enviou nada.")}</p>
         ) : (
           <ul>
-            {data.reports.map((row) => (
-              <li key={row.report_id}>
-                <strong>{t(kindLabel(row.report_kind))}</strong>{" "}
-                <span className="muted">
-                  · {formatDate(t.locale, row.report_at)} · {row.report_state === "handled" ? t("atendida pela empresa") : t("recebida")}
-                </span>
-                <p>{row.report_body}</p>
+            {data.thread.map((row) => (
+              <li key={row.msg_id}>
+                {row.msg_direction === "out" ? (
+                  <>
+                    <strong>{row.msg_author ?? t("Equipe")}</strong>{" "}
+                    <span className="muted">· {formatDate(t.locale, row.msg_at)}</span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{t("Você")} · {t(kindLabel(row.msg_kind))}</strong>{" "}
+                    <span className="muted">
+                      · {formatDate(t.locale, row.msg_at)} · {row.msg_state === "handled" ? t("atendida pela empresa") : t("recebida")}
+                    </span>
+                  </>
+                )}
+                <p>{row.msg_body}</p>
               </li>
             ))}
           </ul>

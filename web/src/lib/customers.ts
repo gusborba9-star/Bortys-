@@ -129,6 +129,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   iniciado: { text: "Plano de acompanhamento iniciado.", failed: false },
   registrado: { text: "Tarefa registrada.", failed: false },
   cancelado: { text: "Plano cancelado.", failed: false },
+  respondido: { text: "Resposta enviada ao cliente.", failed: false },
   limite_plano: { text: "Limite atingido: conclua ou cancele planos e tarefas abertos antes.", failed: true },
 };
 
