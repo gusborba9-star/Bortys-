@@ -292,8 +292,9 @@ def test_export_gives_the_holders_own_content_and_nothing_of_the_team(db, priv):
     say(db, c, lid, "Estou melhor depois da consulta", "report")
     reply(db, c, lid, "Que bom, até a próxima")
     checkin(db, c, lid)
-    db.admin("update public.customers set phone = '11999990000', email = 'maria@exemplo.com' where id = %s", [c["customer"]])
+    db.admin("update public.customers set phone = '11999990000', email = 'maria@exemplo.com', birth_date = date '1990-02-03' where id = %s", [c["customer"]])
     v = db.one(c["priv"], "select public.customer_data_export(%s, %s)", [c["tenant"], c["customer"]])
+    assert v["customer"]["birth_date"] == "1990-02-03"
     assert v["customer"]["name"] == "Maria Cliente" and v["customer"]["phone"] == "11999990000" and v["customer"]["email"] == "maria@exemplo.com"
     assert [x["body"] for x in v["reports"]] == ["Estou melhor depois da consulta"]
     assert [x["body"] for x in v["replies"]] == ["Que bom, até a próxima"]
@@ -515,3 +516,36 @@ def test_an_erased_customer_leaves_the_queue_and_the_sentinel(db, priv):
     erase(db, c, open_request(db, c, lid, "deletion"))
     assert queue(db, c) == []
     assert [r for r in sentinel(db, c) if str(r[0]) == c["customer"]] == []
+
+
+def test_a_minor_in_health_is_kept_twenty_years_from_the_eighteenth_birthday(db, priv):
+    c = priv
+    db.admin("update public.customers set birth_date = (now() - interval '10 years')::date where id = %s", [c["customer"]])
+    lid = started(db, c)
+    until = erase(db, c, open_request(db, c, lid, "deletion"))
+    years = float(db.admin("select extract(epoch from (%s::timestamptz - now())) / 31557600", [until])[0][0])
+    assert 27.5 <= years <= 28.5  # 8 anos até os 18 + 20 anos de guarda
+
+
+def test_the_adult_rule_does_not_shorten_nor_apply_outside_health(db, priv):
+    c = priv
+    db.admin("update public.customers set birth_date = (now() - interval '10 years')::date where id = %s", [c["customer"]])
+    db.admin("update public.tenants set care_sector = 'other' where id = %s", [c["tenant"]])
+    lid = started(db, c)
+    until = erase(db, c, open_request(db, c, lid, "deletion"))
+    years = float(db.admin("select extract(epoch from (%s::timestamptz - now())) / 31557600", [until])[0][0])
+    assert 4.5 <= years <= 5.5
+
+
+def test_an_adult_is_not_pushed_later_by_the_birth_date(db, priv):
+    c = priv
+    db.admin("update public.customers set birth_date = date '1980-05-05' where id = %s", [c["customer"]])
+    lid = started(db, c)
+    until = erase(db, c, open_request(db, c, lid, "deletion"))
+    years = float(db.admin("select extract(epoch from (%s::timestamptz - now())) / 31557600", [until])[0][0])
+    assert 19.5 <= years <= 20.5
+
+
+def test_birth_date_is_range_checked(db, priv):
+    c = priv
+    db.admin_fails("23514", "update public.customers set birth_date = date '1800-01-01' where id = %s", [c["customer"]])

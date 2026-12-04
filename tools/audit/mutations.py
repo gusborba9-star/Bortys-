@@ -1199,3 +1199,7 @@ m('titular: contato do encarregado não aparece', YM22, "r.reiterations, t.priva
 m('contato: definir sem permissão', YM22, "  perform app.require_perm(p_tenant, 'company.legal');\n  select privacy_contact into v_old", "  select privacy_contact into v_old")
 m('contato: e-mail livre', YM22, "  if v_email is not null and (length(v_email) > 254 or v_email !~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') then", "  if false then")
 m('contato: mudança sem registro', YM22, "'company_privacy_contact_set'", "'company_noop'")
+m('exclusão: maioridade ignorada na guarda do menor', YM22, "    v_base := greatest(v_base, (c.birth_date + interval '18 years')::timestamptz);", "    v_base := v_base;")
+m('exclusão: maioridade vale fora da saúde', YM22, "  if v_sector = 'health' and c.birth_date is not null then", "  if c.birth_date is not null then")
+m('exclusão: nascimento encurta a guarda', YM22, "    v_base := greatest(v_base, (c.birth_date + interval '18 years')::timestamptz);", "    v_base := (c.birth_date + interval '18 years')::timestamptz;")
+m('titulares: cópia sem a data de nascimento', YM22, "'email', c.email, 'birth_date', c.birth_date, 'status'", "'email', c.email, 'status'")

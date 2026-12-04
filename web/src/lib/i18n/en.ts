@@ -643,6 +643,7 @@ export const EN = {
   "Registrar": "Record",
   "Convidar clientes para o canal, revogar vínculos e acompanhar os relatos recebidos": "Invite customers to the channel, revoke links and follow the reports received",
   "Definir o tipo da empresa (saúde ou outra área) e consultar as regras de retenção": "Set the company type (health or another field) and view the retention rules",
+  "Atender pedidos dos titulares: registrar, responder, exportar dados e executar exclusões": "Handle data subject requests: register, answer, export data and carry out erasures",
   "Canal do cliente: vínculo, relatos e consentimentos": "Customer channel: link, reports and consents",
   "Pergunta": "Question",
   "Relato": "Report",

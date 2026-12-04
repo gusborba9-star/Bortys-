@@ -9,7 +9,7 @@
 -- até quando fica guardado calculada pela tabela de retenção. O paciente acompanha o pedido sem precisar de vínculo
 -- ativo, vê a resposta da empresa e, vencido o prazo, tem um status neutro, o contato do encarregado e o botão de reiterar.
 --
--- risco: duas colunas novas em tenants/customers e uma tabela nova sem acesso direto do cliente; nenhuma linha existente é alterada.
+-- risco: colunas novas em tenants/customers (data de nascimento, contato do encarregado, campos da exclusão) e uma tabela nova sem acesso direto do cliente; nenhuma linha existente é alterada.
 -- risco: gatilho BEFORE em todas as tabelas com customer_id (só lê e recusa escrita em cadastro com exclusão atendida; a função de exclusão liga uma chave local à transação).
 
 insert into public.permissions (code, description) values
@@ -20,9 +20,11 @@ alter table public.tenants add constraint tenants_privacy_contact_check
   check (privacy_contact is null or (length(privacy_contact) <= 254 and privacy_contact ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'));
 
 alter table public.customers
+  add column birth_date date,
   add column erased_at timestamptz,
   add column erasure_request uuid,
   add column retain_until timestamptz,
+  add constraint customers_birth_date_range check (birth_date is null or birth_date >= date '1900-01-01'),
   add constraint customers_erasure_complete check ((erased_at is null) = (retain_until is null) and (erased_at is null) = (erasure_request is null));
 
 -- Só a função de exclusão mexe nas colunas da exclusão: nem quem edita clientes consegue.
@@ -74,7 +76,8 @@ create table public.data_requests (
   constraint data_requests_resolution_note_len check (resolution_note is null or length(btrim(resolution_note)) between 1 and 500),
   constraint data_requests_due check (due_at = created_at + interval '15 days'),
   constraint data_requests_channel_link check ((source = 'channel') = (link_id is not null)),
-  constraint data_requests_reiterations check (reiterations between 0 and 50 and (reiterations = 0) = (reiterated_at is null)),
+  constraint data_requests_reiterations_range check (reiterations between 0 and 50),
+  constraint data_requests_reiterations check ((reiterations = 0) = (reiterated_at is null)),
   constraint data_requests_resolved_matches check ((status = 'open') = (resolved_at is null) and (status = 'open') = (resolved_by is null)),
   constraint data_requests_resolution_check check (
     (status = 'open' and resolution is null)
@@ -294,7 +297,7 @@ begin
     raise exception 'unknown customer' using errcode = '22023';
   end if;
   select jsonb_build_object(
-    'customer', (select jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email, 'status', c.status, 'created_at', c.created_at)
+    'customer', (select jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email, 'birth_date', c.birth_date, 'status', c.status, 'created_at', c.created_at)
                  from public.customers c where c.tenant_id = p_tenant and c.id = p_customer),
     'assets', coalesce((select jsonb_agg(jsonb_build_object('kind', a.kind, 'label', a.label, 'attributes', a.attributes) order by a.label, a.id)
                         from public.customer_assets a where a.tenant_id = p_tenant and a.customer_id = p_customer), '[]'::jsonb),
@@ -354,6 +357,10 @@ begin
            coalesce((select max(z.asked_at) from public.channel_checkins z where z.tenant_id = p_tenant and z.customer_id = c.id), c.created_at),
            coalesce((select max(t.created_at) from public.care_tasks t where t.tenant_id = p_tenant and t.customer_id = c.id), c.created_at))
     into v_base;
+  -- paciente menor na saúde: a guarda clínica conta dos 18 anos, se isso for mais tarde que o último registro
+  if v_sector = 'health' and c.birth_date is not null then
+    v_base := greatest(v_base, (c.birth_date + interval '18 years')::timestamptz);
+  end if;
   v_until := v_base + make_interval(years => v_years);
 
   perform pg_catalog.set_config('app.erasing', 'on', true);

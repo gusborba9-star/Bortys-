@@ -327,6 +327,7 @@
         "merged_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "merged_by": {"type": "uuid", "required": false, "classification": "personal"},
         "import_fills": {"type": "jsonb", "required": false, "classification": "personal"},
+        "birth_date": {"type": "date", "required": false, "classification": "personal"},
         "erased_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "erasure_request": {"type": "uuid", "required": false, "classification": "internal"},
         "retain_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
