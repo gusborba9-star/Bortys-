@@ -225,6 +225,8 @@ def main():
     choice.add_argument("--all", action="store_true")
     choice.add_argument("--affected", metavar="BASE")
     choice.add_argument("--only", nargs="+")
+    parser.add_argument("--first", nargs="+", metavar="TESTE.py",
+                        help="com --only: testes que rodam antes da suíte inteira (sabotagem nova); acelera a primeira detecção")
     parser.add_argument("--shard", default="1/1")
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 2)
     parser.add_argument("--update-detectors", action="store_true",
@@ -262,6 +264,8 @@ def main():
         base = git("merge-base", args.affected, "HEAD").strip()
         first = sorted(p.split("/")[1] for p in git("diff", "--name-only", base).split()
                        if re.fullmatch(r"tests/test_\w+\.py", p) and (ROOT / p).exists())
+    if args.first:
+        first = sorted({pathlib.Path(f).name for f in args.first if (ROOT / "tests" / pathlib.Path(f).name).exists()})
     started, results = time.time(), []
     checked = known(names)
     baseline(checked)
