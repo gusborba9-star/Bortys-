@@ -73,6 +73,10 @@ export const EVENT_LABEL: Record<string, Message> = {
   consent: "Permissão alterada",
   unlinked: "Vínculo encerrado por você",
   revoked: "Vínculo encerrado pela empresa",
+  reply: "A empresa respondeu",
+  confirm: "Você confirmou uma orientação",
+  checkin: "A empresa enviou um check-in",
+  answer: "Você respondeu a um check-in",
 };
 export const eventLabel = (kind: string): Message => (Object.hasOwn(EVENT_LABEL, kind) ? EVENT_LABEL[kind]! : "Vínculo criado");
 
@@ -242,6 +246,102 @@ export function readGuidanceConfirm(form: FormData): { link: string; reply: stri
   return isUuid(link) && isUuid(reply) ? { link, reply } : null;
 }
 
+export const SENTINEL_RULES = ["checkin_unanswered", "contact_failed", "plan_review", "no_return"] as const;
+export const SENTINEL_RULE_LABEL: Record<(typeof SENTINEL_RULES)[number], Message> = {
+  checkin_unanswered: "Check-in sem resposta",
+  contact_failed: "Contato sem resposta",
+  plan_review: "Plano concluído sem revisão",
+  no_return: "Sem retorno",
+};
+export const SENTINEL_RULE_WHY: Record<(typeof SENTINEL_RULES)[number], Message> = {
+  checkin_unanswered: "Você enviou um check-in e a pessoa não respondeu no prazo da empresa.",
+  contact_failed: "A última tentativa de contato não foi atendida e nada aconteceu depois.",
+  plan_review: "O plano de acompanhamento terminou há tempo e não há próximo passo marcado.",
+  no_return: "Não há tarefa aberta nem atividade da pessoa há mais que o limite da empresa.",
+};
+export const sentinelRuleLabel = (rule: string): Message | null =>
+  SENTINEL_RULES.find((allowed) => allowed === rule) ? SENTINEL_RULE_LABEL[rule as (typeof SENTINEL_RULES)[number]] : null;
+export const sentinelRuleWhy = (rule: string): Message | null =>
+  SENTINEL_RULES.find((allowed) => allowed === rule) ? SENTINEL_RULE_WHY[rule as (typeof SENTINEL_RULES)[number]] : null;
+
+export const SENTINEL_OUTCOMES = ["contacted", "scheduled", "not_needed", "task"] as const;
+export const SENTINEL_OUTCOME_LABEL: Record<(typeof SENTINEL_OUTCOMES)[number], Message> = {
+  contacted: "Já entrei em contato (adia 30 dias)",
+  scheduled: "Já está agendado (adia 30 dias)",
+  not_needed: "Não precisa agora (adia 90 dias)",
+  task: "Criar tarefa para mim (adia 7 dias)",
+};
+export const SENTINEL_RETURN_DAYS = [30, 60, 90, 120, 180, 365, 730] as const;
+export const CHECKIN_WAIT_DAYS = [1, 2, 3, 5, 7, 14, 30] as const;
+
+export function readSentinelResolve(form: FormData): { tenant: string; customer: string; rule: string; outcome: string } | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const rule = SENTINEL_RULES.find((allowed) => allowed === form.get("rule"));
+  const outcome = SENTINEL_OUTCOMES.find((allowed) => allowed === form.get("outcome"));
+  return isUuid(tenant) && isUuid(customer) && rule && outcome ? { tenant, customer, rule, outcome } : null;
+}
+
+export function readSentinelPolicy(form: FormData): { tenant: string; returnDays: number; waitDays: number } | null {
+  const tenant = form.get("tenant");
+  const returnDays = Number(form.get("return_days"));
+  const waitDays = Number(form.get("wait_days"));
+  if (!isUuid(tenant)) return null;
+  if (!SENTINEL_RETURN_DAYS.some((allowed) => allowed === returnDays) || !CHECKIN_WAIT_DAYS.some((allowed) => allowed === waitDays)) return null;
+  return { tenant, returnDays, waitDays };
+}
+
+export const CHECKIN_PURPOSES = ["checkin", "presence"] as const;
+export const CHECKIN_PURPOSE_LABEL: Record<(typeof CHECKIN_PURPOSES)[number], Message> = {
+  checkin: "Como você está? (check-in)",
+  presence: "Confirmação de presença",
+};
+export const checkinPurposeLabel = (purpose: string): Message | null =>
+  CHECKIN_PURPOSES.find((allowed) => allowed === purpose) ? CHECKIN_PURPOSE_LABEL[purpose as (typeof CHECKIN_PURPOSES)[number]] : null;
+
+export const CHECKIN_ANSWERS = {
+  checkin: ["ok", "help", "later"],
+  presence: ["yes", "no"],
+} as const;
+export const CHECKIN_ANSWER_LABEL: Record<string, Message> = {
+  ok: "Está tudo certo",
+  help: "Preciso falar com a equipe",
+  later: "Respondo depois",
+  yes: "Estarei lá",
+  no: "Não poderei",
+};
+export const checkinAnswerLabel = (answer: string | null): Message | null =>
+  answer !== null && Object.hasOwn(CHECKIN_ANSWER_LABEL, answer) ? CHECKIN_ANSWER_LABEL[answer]! : null;
+
+export function readCheckinSend(form: FormData): { tenant: string; link: string; purpose: string; note: string | null; task: string | null } | null {
+  const tenant = form.get("tenant");
+  const link = form.get("link");
+  const purpose = CHECKIN_PURPOSES.find((allowed) => allowed === form.get("purpose"));
+  const rawNote = form.get("note");
+  const rawTask = form.get("task");
+  const task = rawTask === null || rawTask === "" ? null : isUuid(rawTask) ? rawTask : undefined;
+  if (!isUuid(tenant) || !isUuid(link) || !purpose || task === undefined) return null;
+  if (rawNote !== null && typeof rawNote !== "string") return null;
+  const note = (rawNote ?? "").trim();
+  if (note.length > 200) return null;
+  return { tenant, link, purpose, note: note === "" ? null : note, task };
+}
+
+export function readCheckinAnswer(form: FormData): { link: string; checkin: string; answer: string; note: string | null } | null {
+  const link = form.get("link");
+  const checkin = form.get("checkin");
+  const answer = form.get("answer");
+  const purpose = form.get("purpose");
+  const rawNote = form.get("note");
+  if (!isUuid(link) || !isUuid(checkin) || typeof answer !== "string") return null;
+  const purposeKey = CHECKIN_PURPOSES.find((allowed) => allowed === purpose);
+  if (!purposeKey || !(CHECKIN_ANSWERS[purposeKey] as readonly string[]).includes(answer)) return null;
+  if (rawNote !== null && typeof rawNote !== "string") return null;
+  const note = (rawNote ?? "").trim();
+  if (note.length > 500) return null;
+  return { link, checkin, answer, note: note === "" ? null : note };
+}
+
 export const CHANNEL_NOTICE = {
   politica: { text: "Prazo e avisos do canal salvos.", failed: false },
   pausado: { text: "Prazo pausado. Ele volta a contar quando a pausa vencer ou você retomar.", failed: false },
@@ -249,6 +349,11 @@ export const CHANNEL_NOTICE = {
   transferido: { text: "Conversa passada para outra pessoa.", failed: false },
   silenciado: { text: "Conversa silenciada só para você. Se atrasar, o aviso volta.", failed: false },
   reativado: { text: "Aviso reativado.", failed: false },
+  sentinela: { text: "Regras da sentinela salvas.", failed: false },
+  decidido: { text: "Decisão registrada. O aviso volta se o prazo do adiamento vencer sem solução.", failed: false },
+  tarefa: { text: "Tarefa criada para você e aviso adiado por 7 dias.", failed: false },
+  checkin: { text: "Check-in enviado. A pessoa responde pelo canal.", failed: false },
+  jaaberto: { text: "Já existe um check-in aberto desse tipo para esta pessoa.", failed: true },
   criado: { text: "QR criado.", failed: false },
   encerrado: { text: "QR encerrado: quem ler já não consegue pedir vínculo.", failed: false },
   aprovado: { text: "Vínculo criado. A pessoa já fala com a empresa pelo canal.", failed: false },

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { readEntryCreate, readEntryRevoke, readPolicy, readRequestDecision } from "@/lib/channel";
+import { readEntryCreate, readEntryRevoke, readPolicy, readRequestDecision, readSentinelPolicy } from "@/lib/channel";
 import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -78,4 +78,17 @@ export async function savePolicy(form: FormData): Promise<void> {
   });
   if (error) await reportFailure("set_channel_policy", error);
   back(input.tenant, error ? noticeFor(error.code, "falha") : "politica");
+}
+
+export async function saveSentinelPolicy(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readSentinelPolicy(form);
+  if (!input) {
+    const tenant = form.get("tenant");
+    return redirect(isUuid(tenant) ? `${hub(tenant)}?aviso=invalido` : "/");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_sentinel_policy", { p_tenant: input.tenant, p_return_days: input.returnDays, p_wait_days: input.waitDays });
+  if (error) await reportFailure("set_sentinel_policy", error);
+  back(input.tenant, error ? noticeFor(error.code, "falha") : "sentinela");
 }

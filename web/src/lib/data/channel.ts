@@ -99,23 +99,71 @@ export async function previewLink(token: string): Promise<LinkPreview | null> {
 }
 
 /** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
-export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[]; sla: MySla | null } | null> {
+export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[]; sla: MySla | null; checkins: MyCheckin[] } | null> {
   await requireUser();
   const supabase = await createClient();
-  const [thread, consents, events, accesses, shares, sla] = await Promise.all([
+  const [thread, consents, events, accesses, shares, sla, checkins] = await Promise.all([
     supabase.rpc("my_channel_thread", { p_link: link }),
     supabase.rpc("my_channel_consents", { p_link: link }),
     supabase.rpc("my_channel_events", { p_link: link }),
     supabase.rpc("my_channel_accesses", { p_link: link }),
     supabase.rpc("my_channel_shares", { p_link: link }),
     supabase.rpc("my_channel_sla", { p_link: link }),
+    supabase.rpc("my_channel_checkins", { p_link: link }),
   ]);
-  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares], ["my_channel_sla", sla]] as const) {
+  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares], ["my_channel_sla", sla], ["my_channel_checkins", checkins]] as const) {
     if (answer.error?.code === "22023") return null;
     if (answer.error) throw await readFailed(name, answer.error, "Não foi possível ler o canal do cliente.");
   }
-  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[], sla: (sla.data as MySla[])[0] ?? null };
+  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[], sla: (sla.data as MySla[])[0] ?? null, checkins: checkins.data as MyCheckin[] };
 }
+
+export type SentinelRow = { s_customer: string; s_customer_name: string; s_rule: string; s_since: string; s_days: number; s_link: string | null };
+
+/** Sinais de continuidade da carteira que a pessoa enxerga. `null` para quem não trabalha com acompanhamento. */
+export async function channelSentinel(tenant: string): Promise<SentinelRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_sentinel", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_sentinel", error, "Não foi possível ler a sentinela.");
+  return data as SentinelRow[];
+}
+
+export type SentinelPolicy = { return_days: number; checkin_wait_days: number };
+
+export async function sentinelPolicy(tenant: string): Promise<SentinelPolicy | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("sentinel_policy", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("sentinel_policy", error, "Não foi possível ler a sentinela.");
+  return (data as SentinelPolicy[])[0] ?? null;
+}
+
+export type CheckinRow = {
+  ck_id: string;
+  ck_link: string;
+  ck_purpose: string;
+  ck_note: string | null;
+  ck_asked_at: string;
+  ck_answer: string | null;
+  ck_answer_note: string | null;
+  ck_answered_at: string | null;
+  ck_expired: boolean;
+};
+
+/** Check-ins desta ficha. `null` para quem não trabalha com acompanhamento. */
+export async function customerCheckins(tenant: string, customer: string): Promise<CheckinRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_checkins", { p_tenant: tenant, p_customer: customer });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_checkins", error, "Não foi possível ler os check-ins.");
+  return data as CheckinRow[];
+}
+
+export type MyCheckin = { ck_id: string; ck_purpose: string; ck_note: string | null; ck_asked_at: string };
 
 export type Policy = { first_response_hours: number; hours_text: string | null; urgency_notice: string | null };
 

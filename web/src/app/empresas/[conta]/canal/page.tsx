@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { channelNotice, POLICY_HOURS } from "@/lib/channel";
+import { channelNotice, CHECKIN_WAIT_DAYS, POLICY_HOURS, SENTINEL_RETURN_DAYS } from "@/lib/channel";
 import { myAccounts } from "@/lib/data/access";
-import { channelEntries, channelPolicy, channelRequests, requestMatches } from "@/lib/data/channel";
+import { channelEntries, channelPolicy, channelRequests, requestMatches, sentinelPolicy } from "@/lib/data/channel";
 import { memberNames } from "@/lib/data/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { createEntry, decideRequest, revokeEntry, savePolicy } from "./actions";
+import { createEntry, decideRequest, revokeEntry, saveSentinelPolicy, savePolicy } from "./actions";
 import { EntryQr } from "./entry-qr";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,8 +27,8 @@ export default async function ChannelHubPage({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   if (!account) notFound();
-  const [entries, requests, names, policy] = await Promise.all([channelEntries(account.id), channelRequests(account.id), memberNames(account.id), channelPolicy(account.id)]);
-  if (entries === null || requests === null || policy === null) notFound();
+  const [entries, requests, names, policy, sentinel] = await Promise.all([channelEntries(account.id), channelRequests(account.id), memberNames(account.id), channelPolicy(account.id), sentinelPolicy(account.id)]);
+  if (entries === null || requests === null || policy === null || sentinel === null) notFound();
   const matches = await Promise.all(requests.map((r) => requestMatches(account.id, r.request_id)));
   const { aviso } = await searchParams;
   const message = channelNotice(Array.isArray(aviso) ? aviso[0] : aviso);
@@ -72,6 +72,41 @@ export default async function ChannelHubPage({
             <textarea name="urgency" rows={2} maxLength={300} defaultValue={policy.urgency_notice ?? ""} />
           </label>
           <button type="submit">{t("Salvar")}</button>
+        </form>
+      </section>
+
+      <p>
+        <Link href={`/empresas/${account.id}/canal/sentinela`}>{t("Ver a sentinela de continuidade")}</Link>
+      </p>
+
+      <section className="card" aria-label={t("Regras da sentinela")}>
+        <h2>{t("Regras da sentinela")}</h2>
+        <p className="muted">
+          {t("A sentinela avisa a equipe quando o cuidado deixa de continuar: contato sem resposta, check-in parado, plano concluído sem revisão e paciente sem retorno. São sinais de continuidade, nunca avaliação clínica.")}
+        </p>
+        <form action={saveSentinelPolicy} className="stack">
+          {hidden}
+          <label>
+            {t("Dias sem retorno para avisar")}
+            <select name="return_days" defaultValue={String(sentinel.return_days)}>
+              {SENTINEL_RETURN_DAYS.map((days) => (
+                <option key={days} value={days}>
+                  {days}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Dias de espera por uma resposta")}
+            <select name="wait_days" defaultValue={String(sentinel.checkin_wait_days)}>
+              {CHECKIN_WAIT_DAYS.map((days) => (
+                <option key={days} value={days}>
+                  {days}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">{t("Salvar regras")}</button>
         </form>
       </section>
 
