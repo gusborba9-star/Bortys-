@@ -1091,3 +1091,11 @@ m('capacidade: aberta a quem não gere o canal', YM19, "perform app.require_chan
 m('capacidade: conta tarefa já feita', YM19, "t.tenant_id = p_tenant and t.status = 'open' and app.can_see_customer", "t.tenant_id = p_tenant and app.can_see_customer")
 m('capacidade: conta tarefa de cliente que não enxerga', YM19, "t.status = 'open' and app.can_see_customer(p_tenant, t.customer_id)\n  group by", "t.status = 'open'\n  group by")
 m('capacidade: atrasada conta a de hoje', YM19, "t.due_on < current_date", "t.due_on <= current_date")
+
+YM20 = "supabase/migrations/20261204000029_rate_guard.sql"
+m('limite: a 20ª criação já é recusada', YM20, "if v_hits > v_limit then", "if v_hits >= v_limit then")
+m('limite: escrita sem pessoa também conta', YM20, "  if v_actor is null then\n    return new;\n  end if;\n", "")
+m('limite: contagem compartilhada entre pessoas', YM20, "values (v_actor, tg_table_name, v_window, 1)", "values ('00000000-0000-0000-0000-000000000001', tg_table_name, v_window, 1)")
+m('limite: balde único para todas as tabelas', YM20, "values (v_actor, tg_table_name, v_window, 1)", "values (v_actor, 'todas', v_window, 1)")
+m('limite: janelas antigas não são limpas', YM20, "  delete from app.rate_hits d\n  where d.actor = v_actor and d.bucket = tg_table_name and d.window_start < now() - interval '1 hour';\n", "")
+m('limite: contagem aberta ao cliente', YM20, "revoke all on app.rate_hits from public, anon, authenticated;", "grant select on app.rate_hits to authenticated;")
