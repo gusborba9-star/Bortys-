@@ -93,3 +93,67 @@ export async function myChannel(link: string): Promise<{ reports: MyReport[]; co
   }
   return { reports: reports.data as MyReport[], consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[] };
 }
+
+export type Entry = {
+  entry_id: string;
+  entry_label: string;
+  entry_code: string;
+  entry_active: boolean;
+  entry_unit: string | null;
+  entry_professional: string | null;
+  entry_at: string;
+  entry_pending: number;
+};
+export type EntryRequest = { request_id: string; request_name: string; request_phone: string | null; request_email: string; request_entry: string; request_at: string };
+export type RequestMatch = { customer_id: string; customer_name: string; match_by: string };
+export type MyRequest = { request_id: string; company: string; request_status: string; request_at: string };
+
+/** QR fixos da empresa. `null` para quem não gere o canal. */
+export async function channelEntries(tenant: string): Promise<Entry[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_entries", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_entries", error, "Não foi possível ler o canal.");
+  return (data as (Omit<Entry, "entry_pending"> & { entry_pending: number | string })[]).map((row) => ({ ...row, entry_pending: Number(row.entry_pending) }));
+}
+
+export async function channelRequests(tenant: string): Promise<EntryRequest[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_requests", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_requests", error, "Não foi possível ler o canal.");
+  return data as EntryRequest[];
+}
+
+export async function requestMatches(tenant: string, request: string): Promise<RequestMatch[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_request_matches", { p_tenant: tenant, p_request: request });
+  if (error?.code === "22023") return [];
+  if (error) throw await readFailed("channel_request_matches", error, "Não foi possível ler o canal.");
+  return data as RequestMatch[];
+}
+
+export type EntryPreview = { company: string; entry_label: string; professional: string | null };
+
+/** O que o QR diz, para a pessoa conferir antes de pedir. Qualquer falha responde `null`. */
+export async function previewEntry(code: string): Promise<EntryPreview | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("preview_channel_entry", { p_code: code });
+  if (error) {
+    if (error.code !== "22023") await readFailed("preview_channel_entry", error, "Não foi possível ler o QR.");
+    return null;
+  }
+  return (data as EntryPreview[])[0] ?? null;
+}
+
+export async function myRequests(): Promise<MyRequest[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("my_channel_requests");
+  if (error) throw await readFailed("my_channel_requests", error, "Não foi possível ler o canal.");
+  return data as MyRequest[];
+}

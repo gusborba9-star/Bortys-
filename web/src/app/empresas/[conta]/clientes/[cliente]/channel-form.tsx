@@ -7,7 +7,7 @@ import type { Message } from "@/lib/i18n/translate";
 import { formatDate } from "@/lib/invitations";
 import { createChannelLink, createCounterLink } from "./channel-actions";
 import { INITIAL_CHANNEL_LINK_STATE, INITIAL_COUNTER_LINK_STATE } from "./channel-state";
-import { QrCode } from "./qr-code";
+import { QrCode } from "@/components/qr-code";
 
 const never = () => () => {};
 

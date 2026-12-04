@@ -84,3 +84,69 @@ export const readLinkId = (form: FormData): string | null => {
 };
 
 export const readLinkToken = (form: FormData): string | null => tokenFrom(form.get("token"));
+
+const ENTRY_CODE = /[0-9a-f]{32}/;
+/** Código do QR fixo: 32 letras e números; aceita o link inteiro colado. */
+export const entryCodeFrom = (value: unknown): string | null =>
+  typeof value === "string" && value.length <= 2048 ? (ENTRY_CODE.exec(value.trim().toLowerCase())?.[0] ?? null) : null;
+
+const text = (value: FormDataEntryValue | null, max: number): string | null => {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length >= 1 && trimmed.length <= max ? trimmed : null;
+};
+const optionalUuid = (value: FormDataEntryValue | null): string | null | undefined =>
+  value === null || value === "" ? null : isUuid(value) ? value : undefined;
+
+export function readEntryCreate(form: FormData): { tenant: string; label: string; unit: string | null; member: string | null } | null {
+  const tenant = form.get("tenant");
+  const label = text(form.get("label"), 80);
+  const unit = optionalUuid(form.get("unit"));
+  const member = optionalUuid(form.get("member"));
+  if (!isUuid(tenant) || !label || unit === undefined || member === undefined) return null;
+  return { tenant, label, unit, member };
+}
+
+export function readEntryRevoke(form: FormData): { tenant: string; entry: string } | null {
+  const tenant = form.get("tenant");
+  const entry = form.get("entry");
+  return isUuid(tenant) && isUuid(entry) ? { tenant, entry } : null;
+}
+
+export function readRequestDecision(form: FormData): { tenant: string; request: string; customer: string | null; approve: boolean } | null {
+  const tenant = form.get("tenant");
+  const request = form.get("request");
+  const decision = form.get("decision");
+  const customer = optionalUuid(form.get("customer"));
+  if (!isUuid(tenant) || !isUuid(request) || customer === undefined) return null;
+  if (decision !== "approve" && decision !== "reject") return null;
+  return { tenant, request, customer: decision === "approve" ? customer : null, approve: decision === "approve" };
+}
+
+export function readEntryRequest(form: FormData): { code: string; name: string; phone: string | null } | null {
+  const code = entryCodeFrom(form.get("code"));
+  const name = text(form.get("name"), 120);
+  const rawPhone = form.get("phone");
+  const phone = typeof rawPhone === "string" && rawPhone.trim() !== "" ? rawPhone.trim() : null;
+  if (!code || !name || (phone !== null && phone.length > 40)) return null;
+  return { code, name, phone };
+}
+
+export const readRequestId = (form: FormData): string | null => {
+  const request = form.get("request");
+  return isUuid(request) ? request : null;
+};
+
+export const CHANNEL_NOTICE = {
+  criado: { text: "QR criado.", failed: false },
+  encerrado: { text: "QR encerrado: quem ler já não consegue pedir vínculo.", failed: false },
+  aprovado: { text: "Vínculo criado. A pessoa já fala com a empresa pelo canal.", failed: false },
+  recusado: { text: "Pedido recusado.", failed: false },
+  invalido: { text: "Confira os dados e tente de novo.", failed: true },
+  negado: { text: "Você não tem permissão para isso.", failed: true },
+  limite: { text: "Limite atingido. Encerre algum antes de criar outro.", failed: true },
+  escolha: { text: "Esta conta tem mais de uma empresa legal: escolha um cadastro existente ou use um QR de unidade.", failed: true },
+  falha: { text: "Não foi possível concluir. Tente de novo.", failed: true },
+} as const satisfies Record<string, { text: Message; failed: boolean }>;
+export const channelNotice = (code: unknown) =>
+  typeof code === "string" && Object.hasOwn(CHANNEL_NOTICE, code) ? CHANNEL_NOTICE[code as keyof typeof CHANNEL_NOTICE] : null;
