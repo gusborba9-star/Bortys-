@@ -445,7 +445,26 @@ def test_erasure_is_refused_while_the_company_still_owes_the_person_something(db
     assert db.admin("select erased_at is null from public.customers where id = %s", [c["customer"]]) == [(True,)]
     assert db.admin("select status from public.customer_links where id = %s", [lid]) == [("active",)]
     db.admin("update public.service_requests set status = 'cancelled' where customer_id = %s", [c["customer"]])
+    # ordem de serviço em andamento também segura a exclusão
+    db.admin("insert into public.work_orders (tenant_id, unit_id, legal_entity_id, customer_id) values (%s, %s, %s, %s)",
+             [c["tenant"], unit, entity, c["customer"]])
+    db.fails("22023", c["priv"], "select public.execute_erasure(%s, %s)", [c["tenant"], rid])
+    assert db.admin("select erased_at is null from public.customers where id = %s", [c["customer"]]) == [(True,)]
+    db.admin("update public.work_orders set status = 'cancelled' where customer_id = %s", [c["customer"]])
     erase(db, c, rid)
+
+
+def test_the_erasure_key_does_not_outlive_the_erasure(db, priv):
+    """Na mesma transação, depois de excluir, nada mais passa pela trava: a chave local é desligada ao fim."""
+    c = priv
+    lid = started(db, c)
+    rid = open_request(db, c, lid, "deletion")
+    with pytest.raises(psycopg.Error) as err:
+        with db.session(c["priv"]) as conn:
+            conn.execute("select public.execute_erasure(%s, %s)", [c["tenant"], rid])
+            conn.execute("select public.add_care_task(%s, %s, 'depois da exclusão', 'contact', current_date)", [c["tenant"], c["customer"]])
+    assert err.value.sqlstate == "42501", f"{err.value.sqlstate}: {err.value}"
+    assert db.admin("select count(*) from public.care_tasks where customer_id = %s and title = 'depois da exclusão'", [c["customer"]]) == [(0,)]
 
 
 def test_only_open_deletion_requests_can_be_executed_once_by_the_right_people(db, priv):
