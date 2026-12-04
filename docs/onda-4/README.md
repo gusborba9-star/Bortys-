@@ -9,3 +9,4 @@
 | C5 | Fila com prazo e escalonamento, pausa justificada, transferência, silenciar sem esconder o atrasado, orientação com confirmação | construída e testada; [documento](07-fila-e-prazo.md), [plano](06-plano-ampliado-saude-e-campo.md) |
 | C6 | Sentinela de continuidade e check-in respondido | construída e testada; [documento](08-sentinela-e-checkin.md), [plano](06-plano-ampliado-saude-e-campo.md) |
 | C7 | Indicadores de resposta e abandono; vínculo em camadas | construída e testada; [documento](09-indicadores-e-encerramento.md) |
+| J1 | Retenção por classe de dado, pedido de exclusão, dependentes e registro de incidente (decisões do advogado) | decidida; a construir; [documento](11-decisoes-juridicas-retencao-e-dependentes.md) |
