@@ -30,6 +30,6 @@ Os sistemas de clínica e de acompanhamento avisam o que está marcado, não o q
 - Tabelas novas sem acesso direto do cliente; texto livre com limite no banco.
 
 ## Teste
-- Banco: 23 testes novos (`tests/test_channel_sentinel.py`) — regras, prioridades, janela por empresa, atividade que encerra o sinal, decisão com prazo fixo, sinal inventado, carteira, isolamento entre empresas, módulo desligado, fluxo do check-in, limites, validade, outro paciente, vínculo encerrado, eventos do paciente.
+- Banco: 26 testes novos (`tests/test_channel_sentinel.py`) — regras, prioridades, janela por empresa, atividade que encerra o sinal, decisão com prazo fixo, sinal inventado, carteira, isolamento entre empresas, módulo desligado, fluxo do check-in, limites, validade, outro paciente, vínculo encerrado, eventos do paciente.
 - Telas: 7 testes de unidade novos, 2 ponta a ponta (sinal → check-in → pedido de ajuda na fila → sinal some; decisão adia e volta; página fechada a quem não acompanha), 9 sabotagens detectadas.
-- Auditoria de proteções: 33 mutações na migração (YM18).
+- Auditoria de proteções: 32 mutações na migração (YM18); a auditoria apontou 9 lacunas nos testes de primeira versão (carteira do check-in, atividade, cliente inativo ou unido, plano ativo), todas fechadas, e um mutante equivalente (defesa em profundidade) registrado.
