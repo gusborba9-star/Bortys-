@@ -17,8 +17,8 @@ import {
 import { careTemplates, customerFollowups } from "@/lib/data/followups";
 import { OUTCOMES, OUTCOME_LABEL, KINDS, KIND_LABEL, kindLabel, outcomeLabel } from "@/lib/followups";
 import { customerShares } from "@/lib/data/shares";
-import { channelThread, customerCheckins, customerLinks } from "@/lib/data/channel";
-import { CHECKIN_PURPOSE_LABEL, CHECKIN_PURPOSES, checkinAnswerLabel, checkinPurposeLabel, kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
+import { channelThread, customerCheckins, customerClosures, customerLinks } from "@/lib/data/channel";
+import { CHECKIN_PURPOSE_LABEL, CLOSURE_DAYS, CLOSURE_REASON_LABEL, CLOSURE_REASONS, closureReasonLabel, CHECKIN_PURPOSES, checkinAnswerLabel, checkinPurposeLabel, kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
 import { ChannelForm } from "./channel-form";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
@@ -33,6 +33,9 @@ import {
   recordConsent,
   removeResponsible,
   revokeChannelLink,
+  announceClosure,
+  cancelClosure,
+  completeClosure,
   replyChannel,
   revokeShare,
   sendCheckin,
@@ -63,7 +66,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread, checkins] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread, checkins, closures] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -76,6 +79,7 @@ export default async function CustomerPage({
     customerLinks(account.id, cliente),
     channelThread(account.id, cliente),
     customerCheckins(account.id, cliente),
+    customerClosures(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -577,6 +581,84 @@ export default async function CustomerPage({
                     <input name="note" maxLength={200} />
                   </label>
                   <button type="submit">{t("Enviar check-in")}</button>
+                </form>
+              ) : null}
+            </>
+          )}
+          {closures === null ? null : (
+            <>
+              <h3>{t("Encerrar o vínculo")}</h3>
+              <p className="muted">
+                {t("Encerrar tem aviso e caminho para continuar o cuidado: decisão da empresa pede pelo menos 30 dias e um plano de continuidade que a pessoa lê no canal.")}
+              </p>
+              {closures.length === 0 ? null : (
+                <ul>
+                  {closures.map((row) => {
+                    const reason = closureReasonLabel(row.cl_reason);
+                    return (
+                      <li key={row.cl_id}>
+                        <strong>{reason ? t(reason) : row.cl_reason}</strong>{" "}
+                        <span className="muted">
+                          ·{" "}
+                          {row.cl_status === "announced"
+                            ? row.cl_due
+                              ? t("aviso terminou em {date}", { date: formatDate(t.locale, row.cl_notice_until) })
+                              : t("aviso até {date}", { date: formatDate(t.locale, row.cl_notice_until) })
+                            : row.cl_status === "completed"
+                              ? t("concluído em {date}", { date: formatDate(t.locale, row.cl_ended_at ?? row.cl_notice_until) })
+                              : t("cancelado")}
+                        </span>
+                        {row.cl_continuity ? <p>{row.cl_continuity}</p> : null}
+                        {row.cl_status === "announced" && row.cl_can_close ? (
+                          <>
+                            {row.cl_due ? (
+                              <form action={completeClosure}>
+                                {hidden}
+                                <input type="hidden" name="closure" value={row.cl_id} />
+                                <button type="submit">{t("Concluir o encerramento")}</button>
+                              </form>
+                            ) : null}
+                            <form action={cancelClosure}>
+                              {hidden}
+                              <input type="hidden" name="closure" value={row.cl_id} />
+                              <button type="submit">{t("Cancelar o encerramento")}</button>
+                            </form>
+                          </>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {links?.some((row) => row.link_status === "active") && !closures.some((row) => row.cl_status === "announced") ? (
+                <form action={announceClosure} className="stack">
+                  {hidden}
+                  <input type="hidden" name="link" value={links.find((row) => row.link_status === "active")!.link_id} />
+                  <label>
+                    {t("Motivo")}
+                    <select name="reason" defaultValue="care_completed">
+                      {CLOSURE_REASONS.map((reason) => (
+                        <option key={reason} value={reason}>
+                          {t(CLOSURE_REASON_LABEL[reason])}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Dias de aviso")}
+                    <select name="days" defaultValue="30">
+                      {CLOSURE_DAYS.map((days) => (
+                        <option key={days} value={days}>
+                          {days}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    {t("Como a pessoa continua o cuidado")}
+                    <textarea name="continuity" rows={2} maxLength={300} />
+                  </label>
+                  <button type="submit">{t("Anunciar encerramento")}</button>
                 </form>
               ) : null}
             </>

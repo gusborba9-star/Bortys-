@@ -412,3 +412,61 @@ def test_sentinel_decision_postpones_and_the_page_is_closed_to_outsiders(open_pa
     signed_in(outsider, world, "dono-b")
     assert outsider.goto(f"/empresas/{account}/canal/sentinela").status == 404
     assert owner.problems == []
+
+
+def test_closure_notice_reaches_the_patient_and_completes_only_after_the_date(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    account = world["accounts"]["a"]["id"]
+    marker = uuid.uuid4().hex[:6]
+    email = newcomer("encerra")
+    owner, client = open_page(), open_page()
+    signed_in(owner, world, "dona-a")
+    customer, channel_url = link_patient(owner, client, backend, world, email, marker)
+    owner.goto(path(world, "a", str(customer)))
+    owner.get_by_label("Motivo").select_option("company_closing")
+    owner.get_by_label("Dias de aviso").select_option("30")
+    owner.get_by_label("Como a pessoa continua o cuidado").fill(f"Procure a unidade central {marker}")
+    press(owner, owner.get_by_role("button", name="Anunciar encerramento"))
+    owner.get_by_text("Encerramento anunciado.").wait_for()
+    # o paciente lê o aviso e o caminho para continuar
+    client.goto(channel_url)
+    notice = client.get_by_role("status", name="Aviso de encerramento")
+    assert f"Procure a unidade central {marker}" in notice.inner_text()
+    # antes da data não dá para concluir
+    owner.goto(path(world, "a", str(customer)))
+    assert owner.get_by_role("button", name="Concluir o encerramento").count() == 0
+    # aviso vencido: aparece na sentinela e agora conclui
+    backend.sql("update public.care_closures set announced_at = now() - interval '40 days', notice_until = now() - interval '10 days'")
+    owner.goto(f"/empresas/{account}/canal/sentinela")
+    assert f"Paciente {marker}" in owner.get_by_role("region", name="Encerramentos com aviso vencido").inner_text()
+    owner.goto(path(world, "a", str(customer)))
+    press(owner, owner.get_by_role("button", name="Concluir o encerramento"))
+    owner.get_by_text("Vínculo encerrado.").wait_for()
+    assert backend.sql("select status from public.care_closures")[0][0] == "completed"
+    for page in (owner, client):
+        assert page.problems == []
+
+
+def test_indicators_page_shows_the_window_and_is_closed_to_outsiders(open_page, backend, world, newcomer):
+    enable_channel(backend, world)
+    account = world["accounts"]["a"]["id"]
+    owner = open_page()
+    signed_in(owner, world, "dona-a")
+    owner.goto(f"/empresas/{account}/canal/indicadores")
+    assert "Mensagens recebidas" in owner.inner_text("main")
+    owner.goto(f"/empresas/{account}/canal/indicadores?dias=7")
+    assert "7 dias" in owner.inner_text("main")
+    owner.goto(f"/empresas/{account}/canal/indicadores?dias=9999")
+    assert "30 dias" in owner.inner_text("main")
+    outsider = open_page()
+    signed_in(outsider, world, "dono-b")
+    assert outsider.goto(f"/empresas/{account}/canal/indicadores").status == 404
+    # quem é da empresa mas não acompanha nem gere o canal também não vê os números
+    email = newcomer("semperm2")
+    user = world["ids"][email]
+    backend.sql("select public.invite_member(%s, %s)", [account, user], user=world["ids"]["dona-a"])
+    backend.sql("select public.accept_invitation(%s)", [account], user=user)
+    member = open_page()
+    signed_in(member, world, email)
+    assert member.goto(f"/empresas/{account}/canal/indicadores").status == 404
+    assert owner.problems == []

@@ -99,10 +99,10 @@ export async function previewLink(token: string): Promise<LinkPreview | null> {
 }
 
 /** Tudo da área do cliente num vínculo. Vínculo que não é dele ou foi encerrado responde `null`. */
-export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[]; sla: MySla | null; checkins: MyCheckin[] } | null> {
+export async function myChannel(link: string): Promise<{ thread: MyMessage[]; consents: MyConsent[]; events: MyEvent[]; accesses: MyAccess[]; shares: MyShare[]; sla: MySla | null; checkins: MyCheckin[]; closure: MyClosure | null } | null> {
   await requireUser();
   const supabase = await createClient();
-  const [thread, consents, events, accesses, shares, sla, checkins] = await Promise.all([
+  const [thread, consents, events, accesses, shares, sla, checkins, closure] = await Promise.all([
     supabase.rpc("my_channel_thread", { p_link: link }),
     supabase.rpc("my_channel_consents", { p_link: link }),
     supabase.rpc("my_channel_events", { p_link: link }),
@@ -110,12 +110,13 @@ export async function myChannel(link: string): Promise<{ thread: MyMessage[]; co
     supabase.rpc("my_channel_shares", { p_link: link }),
     supabase.rpc("my_channel_sla", { p_link: link }),
     supabase.rpc("my_channel_checkins", { p_link: link }),
+    supabase.rpc("my_channel_closure", { p_link: link }),
   ]);
-  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares], ["my_channel_sla", sla], ["my_channel_checkins", checkins]] as const) {
+  for (const [name, answer] of [["my_channel_thread", thread], ["my_channel_consents", consents], ["my_channel_events", events], ["my_channel_accesses", accesses], ["my_channel_shares", shares], ["my_channel_sla", sla], ["my_channel_checkins", checkins], ["my_channel_closure", closure]] as const) {
     if (answer.error?.code === "22023") return null;
     if (answer.error) throw await readFailed(name, answer.error, "Não foi possível ler o canal do cliente.");
   }
-  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[], sla: (sla.data as MySla[])[0] ?? null, checkins: checkins.data as MyCheckin[] };
+  return { thread: (thread.data as MyMessage[]).toReversed(), consents: consents.data as MyConsent[], events: events.data as MyEvent[], accesses: accesses.data as MyAccess[], shares: shares.data as MyShare[], sla: (sla.data as MySla[])[0] ?? null, checkins: checkins.data as MyCheckin[], closure: (closure.data as MyClosure[])[0] ?? null };
 }
 
 export type SentinelRow = { s_customer: string; s_customer_name: string; s_rule: string; s_since: string; s_days: number; s_link: string | null };
@@ -162,6 +163,66 @@ export async function customerCheckins(tenant: string, customer: string): Promis
   if (error) throw await readFailed("channel_checkins", error, "Não foi possível ler os check-ins.");
   return data as CheckinRow[];
 }
+
+export type ClosureRow = {
+  cl_id: string;
+  cl_link: string;
+  cl_reason: string;
+  cl_continuity: string | null;
+  cl_announced_at: string;
+  cl_notice_until: string;
+  cl_status: string;
+  cl_ended_at: string | null;
+  cl_due: boolean;
+  cl_can_close: boolean;
+};
+
+/** Encerramentos desta ficha. `null` para quem não trabalha com acompanhamento. */
+export async function customerClosures(tenant: string, customer: string): Promise<ClosureRow[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("customer_closures", { p_tenant: tenant, p_customer: customer });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("customer_closures", error, "Não foi possível ler os encerramentos.");
+  return data as ClosureRow[];
+}
+
+export type DueClosure = { cl_id: string; cl_customer: string; cl_customer_name: string; cl_reason: string; cl_notice_until: string; cl_link: string };
+
+export async function dueClosures(tenant: string): Promise<DueClosure[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("due_care_closures", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("due_care_closures", error, "Não foi possível ler os encerramentos.");
+  return data as DueClosure[];
+}
+
+export type Indicator = { ind_key: string; ind_value: number | string };
+
+/** Indicadores da carteira que a pessoa enxerga. `null` para quem não trabalha com acompanhamento. */
+export async function channelIndicators(tenant: string, days: number): Promise<Map<string, number> | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_indicators", { p_tenant: tenant, p_days: days });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_indicators", error, "Não foi possível ler os indicadores.");
+  return new Map((data as Indicator[]).map((row) => [row.ind_key, Number(row.ind_value)]));
+}
+
+export type Capacity = { cap_member: string; cap_open: number; cap_overdue: number; cap_waiting: number };
+
+/** Carga por pessoa. `null` para quem não gere o canal. */
+export async function channelCapacity(tenant: string): Promise<Capacity[] | null> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("channel_capacity", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) throw await readFailed("channel_capacity", error, "Não foi possível ler a carga da equipe.");
+  return data as Capacity[];
+}
+
+export type MyClosure = { cl_reason: string; cl_continuity: string | null; cl_announced_at: string; cl_notice_until: string };
 
 export type MyCheckin = { ck_id: string; ck_purpose: string; ck_note: string | null; ck_asked_at: string };
 
