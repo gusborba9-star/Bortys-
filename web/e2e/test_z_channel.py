@@ -256,7 +256,7 @@ def test_deadline_queue_hold_and_guidance_confirmation(open_page, backend, world
     owner.get_by_label("Prazo da primeira resposta").select_option("8")
     owner.get_by_label("Horário de atendimento (opcional)").fill(f"Seg a sex {marker}")
     owner.get_by_label("Aviso de urgência da empresa (opcional)").fill(f"Emergência: ligue 192 {marker}")
-    press(owner, owner.get_by_role("button", name="Salvar"))
+    press(owner, owner.get_by_role("button", name="Salvar", exact=True))
     owner.get_by_text("Prazo e avisos do canal salvos.").wait_for()
     customer, channel_url = link_patient(owner, client, backend, world, email, marker)
 
