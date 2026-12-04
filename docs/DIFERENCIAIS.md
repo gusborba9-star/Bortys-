@@ -59,4 +59,4 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 45 | Ninguém sabe se o paciente viu a resposta | Sem confirmação de leitura | «Lida pelo cliente» na ficha e contador de respostas novas na carteira do paciente |
 
 ## A preencher (próximas ondas)
-Canal do cliente (resta: check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
+Canal do cliente (resta: fila com SLA visível ao paciente, Sentinela de continuidade, check-in respondido pelo paciente, lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

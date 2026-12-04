@@ -6,3 +6,6 @@
 | C2 | Convite de balcão (QR Code), carteira do paciente, consentimento só para o extra, histórico de acessos e compartilhamentos ativos | feita; [documento](02-convite-de-balcao-e-transparencia.md), [parecer](03-parecer-juridico-integracao.md) |
 | C3 | QR fixo da recepção com aprovação da equipe | construída e testada; [documento](04-qr-fixo-da-recepcao.md) |
 | C4 | Conversa em duas vias com histórico único, resposta que baixa a tarefa e leitura pelo paciente | construída e testada; [documento](05-conversa-em-duas-vias.md) |
+| C5 | Fila com SLA, tipos de mensagem, silenciar sem esconder o crítico | planejada; [plano](06-plano-ampliado-saude-e-campo.md) |
+| C6 | Sentinela de continuidade e check-in respondido | planejada |
+| C7 | Indicadores de resposta e abandono; vínculo em camadas | planejada |
