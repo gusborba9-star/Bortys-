@@ -69,6 +69,9 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 55 | Alerta ignorado ou apagado | Dispensar e esquecer | Decisão registrada que só adia por prazo fixo (7, 30 ou 90 dias); se nada mudar, o sinal volta; ninguém silencia por antecipação |
 | 56 | Pergunta ao paciente sem retorno | Mensagem solta | Check-in curto com resposta por escolha; baixa a tarefa de origem e, se o paciente pede ajuda, entra na fila do canal com prazo |
 | 57 | Visita sem confirmação | Ligação no dia | Gancho de confirmação de presença (estarei lá / não poderei) que fecha ou reagenda a tarefa; base da fatia de campo |
+| 58 | Atraso é sensação | Relatório de produtividade por atendente | Indicadores do canal sobre a carteira que cada pessoa enxerga (prazo cumprido, tempo mediano, atrasadas, check-ins, sinais) em janelas de 7, 30 e 90 dias, sem ranking de pessoas |
+| 59 | Carga de trabalho vira cobrança | Placar de atendentes | Carga por pessoa só para a gestão, como distribuição de tarefas abertas e atrasadas; nenhum colega vê o número do outro |
+| 60 | Acompanhamento termina em silêncio | Acesso apagado ou conversa abandonada | Encerramento com aviso: motivo, data e como continuar o cuidado ficam visíveis ao paciente; decisão da empresa exige 30 dias e plano de continuidade, e só conclui depois da data |
 
 ## A preencher (próximas ondas)
-Canal do cliente (resta: lembretes automáticos, site público, indicadores de resposta e abandono, vínculo com transferência; depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
+Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

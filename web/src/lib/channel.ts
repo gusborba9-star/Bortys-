@@ -77,6 +77,7 @@ export const EVENT_LABEL: Record<string, Message> = {
   confirm: "Você confirmou uma orientação",
   checkin: "A empresa enviou um check-in",
   answer: "Você respondeu a um check-in",
+  closure: "A empresa anunciou o encerramento do vínculo",
 };
 export const eventLabel = (kind: string): Message => (Object.hasOwn(EVENT_LABEL, kind) ? EVENT_LABEL[kind]! : "Vínculo criado");
 
@@ -342,6 +343,70 @@ export function readCheckinAnswer(form: FormData): { link: string; checkin: stri
   return { link, checkin, answer, note: note === "" ? null : note };
 }
 
+export const CLOSURE_REASONS = ["care_completed", "patient_request", "moved_away", "company_closing", "team_change"] as const;
+export const CLOSURE_REASON_LABEL: Record<(typeof CLOSURE_REASONS)[number], Message> = {
+  care_completed: "Cuidado concluído (alta)",
+  patient_request: "A pedido da pessoa",
+  moved_away: "A pessoa mudou de região",
+  company_closing: "A empresa encerra o atendimento",
+  team_change: "Mudança na equipe",
+};
+export const closureReasonLabel = (reason: string): Message | null =>
+  CLOSURE_REASONS.find((allowed) => allowed === reason) ? CLOSURE_REASON_LABEL[reason as (typeof CLOSURE_REASONS)[number]] : null;
+/** Decisões da empresa pedem aviso de pelo menos 30 dias e o caminho para a pessoa continuar o cuidado. */
+export const COMPANY_CLOSURE_REASONS = ["moved_away", "company_closing", "team_change"] as const;
+export const CLOSURE_DAYS = [0, 7, 15, 30, 45, 60, 90] as const;
+export const CLOSURE_MIN_COMPANY_DAYS = 30;
+
+export function readClosureAnnounce(form: FormData): { tenant: string; link: string; customer: string; reason: string; days: number; continuity: string | null } | null {
+  const tenant = form.get("tenant");
+  const link = form.get("link");
+  const customer = form.get("customer");
+  const reason = CLOSURE_REASONS.find((allowed) => allowed === form.get("reason"));
+  const days = Number(form.get("days"));
+  const rawContinuity = form.get("continuity");
+  if (!isUuid(tenant) || !isUuid(link) || !isUuid(customer) || !reason) return null;
+  if (!CLOSURE_DAYS.some((allowed) => allowed === days)) return null;
+  if (rawContinuity !== null && typeof rawContinuity !== "string") return null;
+  const continuity = (rawContinuity ?? "").trim();
+  if (continuity.length > 300) return null;
+  const company = COMPANY_CLOSURE_REASONS.some((allowed) => allowed === reason);
+  if (company && (days < CLOSURE_MIN_COMPANY_DAYS || continuity === "")) return null;
+  return { tenant, link, customer, reason, days, continuity: continuity === "" ? null : continuity };
+}
+
+export function readClosureAction(form: FormData): { tenant: string; customer: string; closure: string } | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const closure = form.get("closure");
+  return isUuid(tenant) && isUuid(customer) && isUuid(closure) ? { tenant, customer, closure } : null;
+}
+
+export const INDICATOR_WINDOWS = [7, 30, 90] as const;
+export const readWindow = (value: string | string[] | undefined): (typeof INDICATOR_WINDOWS)[number] => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return INDICATOR_WINDOWS.find((allowed) => String(allowed) === raw) ?? 30;
+};
+export const INDICATOR_LABEL: Record<string, Message> = {
+  received: "Mensagens recebidas",
+  answered: "Conversas respondidas",
+  in_time: "Respondidas no prazo",
+  median_hours: "Tempo mediano até a resposta (h)",
+  p90_hours: "9 em cada 10 respondidas em até (h)",
+  waiting: "Esperando resposta agora",
+  overdue: "Atrasadas agora",
+  escalated: "Muito atrasadas agora",
+  checkins_sent: "Check-ins enviados",
+  checkins_answered: "Check-ins respondidos",
+  sig_checkin_unanswered: "Sinais: check-in sem resposta",
+  sig_contact_failed: "Sinais: contato sem resposta",
+  sig_plan_review: "Sinais: plano concluído sem revisão",
+  sig_no_return: "Sinais: sem retorno",
+  closures_announced: "Encerramentos anunciados",
+  closures_due: "Encerramentos com aviso vencido",
+};
+export const INDICATOR_ORDER = Object.keys(INDICATOR_LABEL);
+
 export const CHANNEL_NOTICE = {
   politica: { text: "Prazo e avisos do canal salvos.", failed: false },
   pausado: { text: "Prazo pausado. Ele volta a contar quando a pausa vencer ou você retomar.", failed: false },
@@ -350,6 +415,10 @@ export const CHANNEL_NOTICE = {
   silenciado: { text: "Conversa silenciada só para você. Se atrasar, o aviso volta.", failed: false },
   reativado: { text: "Aviso reativado.", failed: false },
   sentinela: { text: "Regras da sentinela salvas.", failed: false },
+  anunciado: { text: "Encerramento anunciado. A pessoa já vê o aviso e o caminho para continuar o cuidado.", failed: false },
+  cancelado: { text: "Encerramento cancelado.", failed: false },
+  concluido: { text: "Vínculo encerrado. A conversa fica no histórico da empresa.", failed: false },
+  aviso: { text: "O aviso ainda não terminou: aguarde a data para concluir.", failed: true },
   decidido: { text: "Decisão registrada. O aviso volta se o prazo do adiamento vencer sem solução.", failed: false },
   tarefa: { text: "Tarefa criada para você e aviso adiado por 7 dias.", failed: false },
   checkin: { text: "Check-in enviado. A pessoa responde pelo canal.", failed: false },

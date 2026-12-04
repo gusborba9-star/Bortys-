@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { CHECKIN_ANSWERS, checkinAnswerLabel, checkinPurposeLabel, CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
+import { CHECKIN_ANSWERS, checkinAnswerLabel, checkinPurposeLabel, closureReasonLabel, CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
 import { myChannel, myChannelCompanies } from "@/lib/data/channel";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
@@ -100,6 +100,24 @@ export default async function ChannelHome({
           <button type="submit">{t("Enviar à empresa")}</button>
         </form>
       </section>
+      {data.closure === null ? null : (
+        <section className="card" role="status" aria-label={t("Aviso de encerramento")}>
+          <h2>{t("Aviso de encerramento")}</h2>
+          <p>
+            {(() => {
+              const reason = closureReasonLabel(data.closure.cl_reason);
+              return reason ? t(reason) : "";
+            })()}{" "}
+            · {t("o vínculo com a empresa termina em {date}", { date: formatDate(t.locale, data.closure.cl_notice_until) })}
+          </p>
+          {data.closure.cl_continuity ? (
+            <p>
+              <strong>{t("Como continuar o cuidado")}:</strong> {data.closure.cl_continuity}
+            </p>
+          ) : null}
+          <p className="muted">{t("Até lá você continua falando com a empresa por aqui.")}</p>
+        </section>
+      )}
       {data.checkins.length === 0 ? null : (
         <section className="card" aria-label={t("Perguntas da empresa")}>
           <h2>{t("Perguntas da empresa")}</h2>

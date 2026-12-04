@@ -131,6 +131,10 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   cancelado: { text: "Plano cancelado.", failed: false },
   respondido: { text: "Resposta enviada ao cliente.", failed: false },
   checkin: { text: "Check-in enviado. A pessoa responde pelo canal.", failed: false },
+  anunciado: { text: "Encerramento anunciado. A pessoa já vê o aviso e o caminho para continuar o cuidado.", failed: false },
+  encerramento_cancelado: { text: "Encerramento cancelado.", failed: false },
+  concluido: { text: "Vínculo encerrado. A conversa fica no histórico da empresa.", failed: false },
+  aviso: { text: "O aviso ainda não terminou: aguarde a data para concluir.", failed: true },
   jaaberto: { text: "Já existe um check-in aberto desse tipo para esta pessoa.", failed: true },
   limite_plano: { text: "Limite atingido: conclua ou cancele planos e tarefas abertos antes.", failed: true },
 };

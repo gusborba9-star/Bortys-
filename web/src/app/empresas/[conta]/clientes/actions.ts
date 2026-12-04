@@ -21,7 +21,7 @@ import {
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
-import { readCheckinSend, readLinkRevoke, readReply } from "@/lib/channel";
+import { readCheckinSend, readClosureAction, readClosureAnnounce, readLinkRevoke, readReply } from "@/lib/channel";
 import { readRevoke, readShare } from "@/lib/shares";
 import { readTeamTerm } from "@/lib/team-term";
 
@@ -303,6 +303,42 @@ export async function sendCheckin(form: FormData): Promise<void> {
   });
   if (error) await reportFailure("send_channel_checkin", error);
   done(input.tenant, customer, error ? (error.code === "22023" ? "jaaberto" : error.code === "53400" ? "limite" : customerNoticeFor(error.code)) : "checkin");
+}
+
+export async function announceClosure(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readClosureAnnounce(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("announce_care_closure", {
+    p_tenant: input.tenant,
+    p_link: input.link,
+    p_reason: input.reason,
+    p_days: input.days,
+    p_continuity: input.continuity,
+  });
+  if (error) await reportFailure("announce_care_closure", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "anunciado");
+}
+
+export async function cancelClosure(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readClosureAction(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_care_closure", { p_tenant: input.tenant, p_closure: input.closure });
+  if (error) await reportFailure("cancel_care_closure", error);
+  done(input.tenant, input.customer, error ? customerNoticeFor(error.code) : "encerramento_cancelado");
+}
+
+export async function completeClosure(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readClosureAction(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("complete_care_closure", { p_tenant: input.tenant, p_closure: input.closure });
+  if (error) await reportFailure("complete_care_closure", error);
+  done(input.tenant, input.customer, error ? (error.message.includes("notice period") ? "aviso" : customerNoticeFor(error.code)) : "concluido");
 }
 
 export async function mergeCustomers(form: FormData): Promise<void> {

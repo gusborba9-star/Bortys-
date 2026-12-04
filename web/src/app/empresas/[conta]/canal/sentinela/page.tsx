@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { channelNotice, SENTINEL_OUTCOME_LABEL, SENTINEL_OUTCOMES, sentinelRuleLabel, sentinelRuleWhy } from "@/lib/channel";
+import { channelNotice, closureReasonLabel, SENTINEL_OUTCOME_LABEL, SENTINEL_OUTCOMES, sentinelRuleLabel, sentinelRuleWhy } from "@/lib/channel";
 import { myAccounts } from "@/lib/data/access";
-import { channelSentinel, sentinelPolicy } from "@/lib/data/channel";
+import { channelSentinel, dueClosures, sentinelPolicy } from "@/lib/data/channel";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { askCheckin, resolveSignal } from "./actions";
@@ -25,8 +25,8 @@ export default async function SentinelPage({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   if (!account) notFound();
-  const [rows, policy] = await Promise.all([channelSentinel(account.id), sentinelPolicy(account.id)]);
-  if (rows === null || policy === null) notFound();
+  const [rows, policy, due] = await Promise.all([channelSentinel(account.id), sentinelPolicy(account.id), dueClosures(account.id)]);
+  if (rows === null || policy === null || due === null) notFound();
   const { aviso } = await searchParams;
   const message = channelNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   const hidden = <input type="hidden" name="tenant" value={account.id} />;
@@ -43,6 +43,27 @@ export default async function SentinelPage({
       <p className="muted">
         {t("São sinais de continuidade do acompanhamento, não avaliação clínica. Decidir só adia o aviso por um prazo fixo; se nada mudar, ele volta.")}
       </p>
+      {due.length === 0 ? null : (
+        <section className="card" aria-label={t("Encerramentos com aviso vencido")}>
+          <h2>{t("Encerramentos com aviso vencido")}</h2>
+          <p className="muted">{t("O aviso terminou e o vínculo continua aberto: conclua ou cancele na ficha.")}</p>
+          <ul>
+            {due.map((row) => {
+              const reason = closureReasonLabel(row.cl_reason);
+              return (
+                <li key={row.cl_id}>
+                  <Link href={`/empresas/${account.id}/clientes/${row.cl_customer}`}>
+                    <strong>{row.cl_customer_name}</strong>
+                  </Link>{" "}
+                  <span className="muted">
+                    · {reason ? t(reason) : row.cl_reason} · {t("aviso terminou em {date}", { date: formatDate(t.locale, row.cl_notice_until) })}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {rows.length === 0 ? (
         <p className="muted">{t("Nenhum sinal agora: o acompanhamento está em dia.")}</p>
       ) : (
