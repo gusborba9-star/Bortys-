@@ -270,6 +270,16 @@ def test_the_front_desk_confirms_the_document_and_sees_only_a_masked_cpf(db, g):
     assert CPF not in str(db.admin("select before::text, after::text from public.audit_events where tenant_id = %s and action like 'guardian%%'", [c["tenant"]]))
 
 
+def test_an_ended_declaration_does_not_count_for_a_minor_with_an_active_link(db, g):
+    c = g
+    lid = started(db, c)
+    birth(db, c, years_ago(db, 9))
+    declare(db, c, lid)
+    assert say(db, c, lid)
+    db.admin("update public.customer_guardians set status = 'ended', ended_reason = 'revoked', ended_at = now() where customer_id = %s", [c["customer"]])
+    db.fails("42501", c["client"], "select public.send_channel_report(%s, 'question', 'oi')", [lid], email=c["email"])
+
+
 def test_only_privacy_ends_a_guardianship_by_hand(db, g):
     c = g
     lid = started(db, c)
