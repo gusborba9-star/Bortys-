@@ -62,7 +62,7 @@ def guardian_rows(db, c):
 def test_cpf_check_digits(db):
     ok = db.admin("select app.cpf_valid(%s), app.cpf_valid(%s)", [CPF, CPF2])[0]
     assert ok == (True, True)
-    for bad in ("12345678900", "11111111111", "5299822472", "529982247250", "abcdefghijk", "52998224724", ""):
+    for bad in ("12345678900", "11111111111", "5299822472", "529982247250", "abcdefghijk", "52998224724", "52998224733", ""):
         assert db.admin("select app.cpf_valid(%s)", [bad])[0][0] is False
     assert db.admin("select app.cpf_valid(null)")[0][0] is False
 
