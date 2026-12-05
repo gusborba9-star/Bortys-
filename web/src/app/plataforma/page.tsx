@@ -43,6 +43,11 @@ export default async function PlatformPage({
           {t("Fila de eventos")}
         </Link>
       </p>
+      <p className="card">
+        <Link href="/plataforma/incidentes" prefetch={false}>
+          {t("Incidentes de segurança")}
+        </Link>
+      </p>
       <h2>{t("Contas")}</h2>
       <form method="get" className="stack">
         <label>

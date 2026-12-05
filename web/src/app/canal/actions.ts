@@ -50,7 +50,7 @@ export async function sendReport(form: FormData): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_channel_report", { p_link: input.link, p_kind: input.kind, p_body: input.body });
   if (error) await reportFailure("send_channel_report", error);
-  back(input.link, error ? (error.code === "53400" ? "limite" : "falha") : "enviado");
+  back(input.link, error ? (error.code === "53400" ? "limite" : error.code === "42501" ? "privacidade" : "falha") : "enviado");
 }
 
 export async function confirmGuidance(form: FormData): Promise<void> {
@@ -72,7 +72,7 @@ export async function answerCheckin(form: FormData): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("answer_channel_checkin", { p_link: input.link, p_checkin: input.checkin, p_answer: input.answer, p_note: input.note });
   if (error && error.code !== "22023") await reportFailure("answer_channel_checkin", error);
-  back(input.link, error ? (error.code === "22023" ? "invalido" : error.code === "53400" ? "limite" : "falha") : "respondido");
+  back(input.link, error ? (error.code === "22023" ? "invalido" : error.code === "53400" ? "limite" : error.code === "42501" ? "privacidade" : "falha") : "respondido");
 }
 
 export async function setConsent(form: FormData): Promise<void> {

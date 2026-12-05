@@ -235,3 +235,18 @@ def test_the_per_company_view_shows_the_notice_state(db, case):
     assert row[2] is not None and row[4] == 1 and row[5] is False
     r = [x for x in listing(db) if str(x[0]) == inc][0]
     assert (r[6], r[7]) == (1, 1)
+
+
+def test_the_company_header_counts_only_for_who_manages_privacy(db, priv):
+    c = priv
+    inc = open_incident(db)
+    db.platform("select public.platform_incident_add_tenant(%s, %s)", [inc, c["tenant"]])
+    send(db, inc, c["tenant"])
+    row = db.run(c["priv"], "select * from public.company_privacy(%s)", [c["tenant"]])[0]
+    assert row[0] == "health" and row[1] is None and row[2] == 0 and row[3] == 0 and row[4] == 1 and row[5] is True
+    db.admin("update public.tenants set privacy_contact = 'dpo@exemplo.test' where id = %s", [c["tenant"]])
+    assert db.run(c["priv"], "select privacy_contact from public.company_privacy(%s)", [c["tenant"]]) == [("dpo@exemplo.test",)]
+    other = db.run(c["pro"], "select * from public.company_privacy(%s)", [c["tenant"]])[0]
+    assert other[2:5] == (0, 0, 0) and other[5] is False and other[0] == "health"
+    db.fails("42501", c["client"], "select * from public.company_privacy(%s)", [c["tenant"]], email=c["email"])
+    db.fails("42501", None, "select * from public.company_privacy(%s)", [c["tenant"]])

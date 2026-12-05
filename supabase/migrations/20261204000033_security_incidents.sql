@@ -51,6 +51,8 @@ create table public.incident_notices (
   constraint incident_notices_ack check ((acknowledged_at is null) = (acknowledged_by is null))
 );
 create index incident_notices_tenant_idx on public.incident_notices (tenant_id, sent_at desc);
+create index incident_notices_incident_idx on public.incident_notices (incident_id, tenant_id, sent_at desc);
+create index incident_tenants_tenant_idx on public.incident_tenants (tenant_id);
 create unique index incident_notices_one_preliminary_idx on public.incident_notices (incident_id, tenant_id) where kind = 'preliminary';
 create unique index incident_notices_one_final_idx on public.incident_notices (incident_id, tenant_id) where kind = 'final';
 alter table public.incident_notices enable row level security;
@@ -272,3 +274,25 @@ grant execute on function public.platform_open_incident(text, text, text, timest
   public.platform_close_incident(uuid, text), public.platform_incidents(text), public.platform_incident_tenants(uuid),
   public.incident_notices_list(uuid), public.acknowledge_incident_notice(uuid, uuid), public.incident_notices_pending(uuid)
   to authenticated;
+
+-- O que a página de privacidade da empresa mostra de cabeçalho: tipo, contato do encarregado e o que está esperando.
+create function public.company_privacy(p_tenant uuid)
+returns table (care_sector text, privacy_contact text, open_requests int, overdue_requests int, notices_pending int, can_manage boolean)
+language plpgsql stable security definer set search_path = '' as
+$$
+declare v_manage boolean;
+begin
+  if app.my_membership(p_tenant) is null then
+    raise exception 'permission denied' using errcode = '42501';
+  end if;
+  v_manage := app.has_perm(p_tenant, 'privacy.manage');
+  return query
+  select t.care_sector, t.privacy_contact,
+         case when v_manage then (select count(*)::int from public.data_requests r where r.tenant_id = p_tenant and r.status = 'open') else 0 end,
+         case when v_manage then (select count(*)::int from public.data_requests r where r.tenant_id = p_tenant and r.status = 'open' and r.due_at < now()) else 0 end,
+         case when v_manage then (select count(*)::int from public.incident_notices n where n.tenant_id = p_tenant and n.acknowledged_at is null) else 0 end,
+         v_manage
+  from public.tenants t where t.id = p_tenant;
+end $$;
+revoke all on function public.company_privacy(uuid) from public, anon;
+grant execute on function public.company_privacy(uuid) to authenticated;

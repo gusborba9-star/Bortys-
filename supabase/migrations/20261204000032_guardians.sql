@@ -87,6 +87,7 @@ create table public.customer_guardians (
 );
 create unique index customer_guardians_one_active_idx on public.customer_guardians (tenant_id, customer_id) where status = 'active';
 create index customer_guardians_customer_idx on public.customer_guardians (tenant_id, customer_id, declared_at desc);
+create index customer_guardians_link_idx on public.customer_guardians (tenant_id, link_id);
 alter table public.customer_guardians enable row level security;
 revoke all on public.customer_guardians from public, anon, authenticated, bortys_worker;
 create trigger zz_rate_guard after insert on public.customer_guardians for each row execute function app.guard_rate('20');
