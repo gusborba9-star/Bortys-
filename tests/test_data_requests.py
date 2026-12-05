@@ -628,6 +628,7 @@ def test_physical_purge_waits_for_the_deadline_then_deletes_the_content(db, priv
     unit = db.admin("select id from public.units where tenant_id = %s limit 1", [c["tenant"]])[0][0]
     conv = db.admin("insert into public.conversations (tenant_id, unit_id, customer_id, channel) values (%s, %s, %s, 'phone') returning id", [c["tenant"], unit, c["customer"]])[0][0]
     db.admin("insert into public.messages (tenant_id, unit_id, conversation_id, direction, body) values (%s, %s, %s, 'outbound', 'retorno')", [c["tenant"], unit, conv])
+    db.admin("update public.customers set birth_date = '1990-05-01' where id = %s", [c["customer"]])
     rid = open_request(db, c, lid, "deletion")
     erase(db, c, rid)
     # linhas extras, inseridas pelo administrador depois da exclusão, para provar que a limpeza alcança todas as tabelas
@@ -654,6 +655,7 @@ def test_physical_purge_waits_for_the_deadline_then_deletes_the_content(db, priv
     assert db.admin("select count(*) from public.data_requests where customer_id = %s", [c["customer"]]) == [(1,)]
     assert db.admin("select count(*) from public.audit_events where action = 'customer_purged' and entity_id = %s", [str(c["customer"])]) == [(1,)]
     assert purge(db)["purged"] == 0                      # não repete
+    assert db.admin("select app.purge_customer(%s, %s)", [c["tenant"], c["customer"]]) == [(None,)]   # nem chamando direto
 
 
 def test_physical_purge_never_touches_a_customer_that_was_not_erased(db, priv):

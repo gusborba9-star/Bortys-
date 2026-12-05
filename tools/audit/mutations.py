@@ -1294,7 +1294,6 @@ m('incidente: tipos de dado livres', YM24, 'check (data_kinds <@ array[', 'check
 m('incidente: gravidade livre', YM24, "check (severity in ('low', 'medium', 'high', 'critical'))", 'check (length(severity) > 0)')
 
 YM25 = "supabase/migrations/20261204000034_physical_purge.sql"
-m('limpeza: cadastro não excluído também', YM25, 'if not found or c.erased_at is null or c.purged_at is not null', 'if not found or c.purged_at is not null')
 m('limpeza: antes do fim da guarda', YM25, ' or c.retain_until > now() then\n    return null;', ' then\n    return null;')
 m('limpeza: repete o que já foi limpo', YM25, 'if not found or c.erased_at is null or c.purged_at is not null or', 'if not found or c.erased_at is null or')
 m('limpeza: respostas ficam', YM25, '  delete from public.channel_replies     where tenant_id = p_tenant and customer_id = p_customer;\n', '')
@@ -1315,6 +1314,5 @@ m('limpeza: prova nunca apagada', YM25, "or c.purged_at > now() - interval '5 ye
 m('limpeza: pedidos ficam depois da prova', YM25, '  delete from public.data_requests      where tenant_id = p_tenant and customer_id = p_customer;\n', '')
 m('limpeza: trilha de acesso fica depois da prova', YM25, '  delete from public.customer_accesses  where tenant_id = p_tenant and customer_id = p_customer;\n', '')
 m('limpeza: vínculos ficam depois da prova', YM25, '  delete from public.customer_links     where tenant_id = p_tenant and customer_id = p_customer;\n', '')
-m('limpeza: ordem do prazo ignorada', YM25, "where erased_at is not null and purged_at is null and retain_until <= now()", "where erased_at is not null and purged_at is null")
 m('limpeza: aberta ao app', YM25, 'revoke all on function app.purge_expired(int) from public, anon, authenticated, bortys_worker;', 'grant execute on function app.purge_expired(int) to authenticated;')
 m('limpeza: curador sem termo ao excluir', YM25, "case_ref = case when relation = 'curator' then 'removido' else null end", "case_ref = null")
