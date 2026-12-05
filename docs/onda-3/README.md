@@ -16,6 +16,7 @@ Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas 
 | 12 | Acompanhamento depois do atendimento (modelos, tarefas com prazo, fila por pessoa, desfecho, indicadores) | feita; [documento](12-acompanhamento.md) |
 | 13 | União de cadastros duplicados (por vínculo, reversível, respeitando a carteira) | feita; [documento](13-unir-duplicados.md) |
 | 14 | Fechamento da Onda 3: registro de funcionalidades, revisão contra concorrentes e pendências | feito; [documento](14-fechamento.md) |
+| 15 | Catálogo e agenda (telas): serviços, recursos, agendamento com conflito no banco, folgas e reserva provisória | feito; [documento](15-catalogo-e-agenda.md) |
 | 8 | Gerente enxerga a carteira da equipe da própria unidade (permissão de supervisão) | feita; [documento](08-supervisao-por-unidade.md) |
 | 7 | A empresa escolhe como chama a equipe (profissional, vendedor, cuidador, técnico, atendente) | feita; [documento](07-rotulo-da-equipe.md) |
 

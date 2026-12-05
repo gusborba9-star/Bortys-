@@ -27,7 +27,7 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
+TABLES = {"catalog_items", "resources", "bookings", "memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
           "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships",
           "customer_imports"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
@@ -270,9 +270,13 @@ class Stub:
                 assert all(NAME.match(name) for name in row)
         statement = sql.SQL("select {} from public.{}").format(
             sql.SQL(",").join(map(sql.Identifier, columns)), sql.Identifier(table))
-        for column, (value,) in query.items():
+        for column, value in ((c, v) for c, vs in query.items() for v in vs):
             operator, _, operand = value.partition(".")
-            if operator in ("eq", "neq"):
+            if operator in ("gte", "lt"):
+                where.append(sql.SQL("{} " + (">=" if operator == "gte" else "<") + " %s::timestamptz")
+                             .format(sql.Identifier(column)))
+                params.append(operand)
+            elif operator in ("eq", "neq"):
                 comparison = "=" if operator == "eq" else "<>"
                 where.append(sql.SQL("{}::text " + comparison + " %s").format(sql.Identifier(column)))
                 params.append(operand)

@@ -29,6 +29,8 @@ export default async function CompanyLayout({
   const items: NavItem[] = [
     { href: base, label: t("Início"), exact: true },
     { href: `${base}/clientes`, label: t("Clientes") },
+    { href: `${base}/catalogo`, label: t("Catálogo") },
+    { href: `${base}/agenda`, label: t("Agenda") },
     { href: `${base}/acompanhamento`, label: t("Acompanhamento") },
     { href: `${base}/canal`, label: t("Canal do cliente") },
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),
