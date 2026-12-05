@@ -1289,6 +1289,6 @@ m('registro: retenção encurtada', YM24, '       or new.created_by is distinct 
 m('registro: aviso reescrito', YM24, 'or new.kind is distinct from old.kind or new.summary is distinct from old.summary or new.sent_at is distinct from old.sent_at', 'or new.kind is distinct from old.kind or new.sent_at is distinct from old.sent_at')
 m('registro: confirmação desfeita', YM24, '       or new.sent_by is distinct from old.sent_by or old.acknowledged_at is not null then', '       or new.sent_by is distinct from old.sent_by then')
 m('registro: guarda de 5 anos', YM24, "n + interval '5 years', n", "n + interval '1 year', n")
-m('registro: incidentes abertos ao app', YM24, 'revoke all on public.security_incidents from public, anon, authenticated, bortys_worker;', 'revoke all on public.security_incidents from public, anon, bortys_worker;')
+m('registro: incidentes abertos ao app', YM24, 'revoke all on public.security_incidents from public, anon, authenticated, bortys_worker;', 'revoke all on public.security_incidents from public, anon, authenticated, bortys_worker;\ngrant select on public.security_incidents to authenticated;')
 m('incidente: tipos de dado livres', YM24, 'check (data_kinds <@ array[', 'check (true or data_kinds <@ array[')
 m('incidente: gravidade livre', YM24, "check (severity in ('low', 'medium', 'high', 'critical'))", 'check (length(severity) > 0)')

@@ -199,6 +199,9 @@ def test_at_18_the_guardian_is_cut_the_history_stays_and_consents_must_be_given_
     as_email(db, c["client"], c["email"], "select public.set_my_consent(%s, 'marketing', true)", [lid])
     assert run_adulthood(db, c) == 0
     assert db.admin("select status from public.customer_links where id = %s", [lid]) == [("active",)]
+    birth(db, c, years_ago(db, 18, -1))  # faz 18 anos amanhã: ainda é menor
+    assert run_adulthood(db, c) == 0
+    assert guardian_rows(db, c)[0][1] == "active"
     birth(db, c, years_ago(db, 18))  # faz 18 anos hoje
     assert run_adulthood(db, c) == 1
     assert guardian_rows(db, c)[0][1:3] == ("ended", "adult")
