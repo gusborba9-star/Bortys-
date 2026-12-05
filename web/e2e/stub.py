@@ -27,7 +27,7 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"catalog_items", "resources", "bookings", "service_requests", "quotes", "quote_lines", "work_orders", "memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
+TABLES = {"stock_items", "stock_movements", "ledger_entries", "catalog_items", "resources", "bookings", "service_requests", "quotes", "quote_lines", "work_orders", "memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
           "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships",
           "customer_imports"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",

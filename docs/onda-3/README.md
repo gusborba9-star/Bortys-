@@ -18,6 +18,7 @@ Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas 
 | 14 | Fechamento da Onda 3: registro de funcionalidades, revisão contra concorrentes e pendências | feito; [documento](14-fechamento.md) |
 | 15 | Catálogo e agenda (telas): serviços, recursos, agendamento com conflito no banco, folgas e reserva provisória | feito; [documento](15-catalogo-e-agenda.md) |
 | 16 | Solicitação → orçamento → ordem de serviço (telas): linhas do catálogo, envio com validade, aprovação com permissão própria, ordem única por orçamento | feito; [documento](16-solicitacao-orcamento-ordem.md) |
+| 17 | Estoque e financeiro operacional (telas): saldo por unidade, movimentos sem duplicar, lançamentos, estorno e recebimento de ordem | feito; [documento](17-estoque-e-financeiro.md) |
 | 8 | Gerente enxerga a carteira da equipe da própria unidade (permissão de supervisão) | feita; [documento](08-supervisao-por-unidade.md) |
 | 7 | A empresa escolhe como chama a equipe (profissional, vendedor, cuidador, técnico, atendente) | feita; [documento](07-rotulo-da-equipe.md) |
 

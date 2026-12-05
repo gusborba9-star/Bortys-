@@ -34,6 +34,8 @@ export default async function CompanyLayout({
     { href: `${base}/solicitacoes`, label: t("Solicitações") },
     { href: `${base}/orcamentos`, label: t("Orçamentos") },
     { href: `${base}/ordens`, label: t("Ordens de serviço") },
+    { href: `${base}/estoque`, label: t("Estoque") },
+    { href: `${base}/financeiro`, label: t("Financeiro") },
     { href: `${base}/acompanhamento`, label: t("Acompanhamento") },
     { href: `${base}/canal`, label: t("Canal do cliente") },
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),

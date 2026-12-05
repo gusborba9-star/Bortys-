@@ -89,6 +89,9 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 75 | Orçamento adulterado depois de enviado, ou total que não bate com as linhas | Total calculado no navegador; edição liberada | Total sempre somado pelo banco; depois de enviado o orçamento congela; preço da linha do catálogo lido no servidor |
 | 76 | Quem aprova não precisa poder editar (e vice-versa) | Mesmo perfil para as duas coisas | Permissão própria de aprovar, com quem aprovou e quando gravados pelo banco |
 | 77 | Duas ordens de serviço para o mesmo orçamento (cobrança dupla) | Controle por conferência manual | Uma ordem ativa por orçamento, garantida por índice único |
+| 78 | Clique duplo ou atualização de página que lança duas vezes (saldo errado, cobrança dobrada) | Sem proteção; confere-se depois | Cada formulário leva uma chave única: o mesmo envio repetido é reconhecido e nada duplica |
+| 79 | Estoque que fica negativo ou é editado direto | Edição livre do saldo | Saldo só muda por movimento registrado e nunca fica negativo, mesmo com dois usuários ao mesmo tempo |
+| 80 | Correção de lançamento que apaga o histórico | Edição ou exclusão do lançamento | Estorno espelhado e imutável: o original permanece e o saldo se acerta |
 
 ## A preencher (próximas ondas)
 Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
