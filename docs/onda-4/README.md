@@ -10,3 +10,6 @@
 | C6 | Sentinela de continuidade e check-in respondido | construída e testada; [documento](08-sentinela-e-checkin.md), [plano](06-plano-ampliado-saude-e-campo.md) |
 | C7 | Indicadores de resposta e abandono; vínculo em camadas | construída e testada; [documento](09-indicadores-e-encerramento.md) |
 | J1 | Retenção por classe de dado, pedido de exclusão, dependentes e registro de incidente (decisões do advogado) | banco e telas construídos e testados; [decisões](11-decisoes-juridicas-retencao-e-dependentes.md), [retenção e pedidos](12-retencao-e-pedidos-dos-titulares.md), [dependentes e curatela](13-dependentes-e-curatela.md), [incidentes](14-incidentes-de-seguranca.md) |
+| J2 | Limpeza física ao vencer a guarda, prova mínima por 5 anos | feita, mesclada e conferida no banco; [documento](15-limpeza-fisica.md) |
+| J3 | Fila de avisos de prazo por e-mail (envio desligado) | feita, mesclada e conferida no banco; [documento](16-fila-de-email.md) |
+| Fechamento | Auditoria, comparação com o mercado e Onda 4.1 | [documento](17-fechamento-e-onda-4-1.md) |
