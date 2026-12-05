@@ -1,7 +1,7 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
-  public.incident_notices, public.incident_tenants, public.security_incidents, public.customer_guardians, public.data_requests, public.care_closures, public.sentinel_decisions, public.channel_checkins, public.channel_mutes, public.channel_holds, public.channel_policies, public.channel_replies, public.channel_requests, public.channel_entries, public.channel_events, public.customer_reports, public.customer_links, public.care_tasks, public.care_plans, public.care_template_steps, public.care_templates, public.customer_share_views, public.customer_shares, public.customer_imports, public.customer_accesses, public.customer_relationships, public.external_links, public.consent_records, public.messages, public.conversations,
+  public.email_queue, public.incident_notices, public.incident_tenants, public.security_incidents, public.customer_guardians, public.data_requests, public.care_closures, public.sentinel_decisions, public.channel_checkins, public.channel_mutes, public.channel_holds, public.channel_policies, public.channel_replies, public.channel_requests, public.channel_entries, public.channel_events, public.customer_reports, public.customer_links, public.care_tasks, public.care_plans, public.care_template_steps, public.care_templates, public.customer_share_views, public.customer_shares, public.customer_imports, public.customer_accesses, public.customer_relationships, public.external_links, public.consent_records, public.messages, public.conversations,
   public.post_closure_operations, public.quote_cancellations, public.payment_references, public.ledger_entries, public.stock_movements, public.stock_items,
   public.work_orders, public.bookings, public.resources, public.quote_lines, public.quotes,
   public.service_requests, public.catalog_items, public.customer_assets, public.customers,
@@ -29,7 +29,7 @@ begin
         'platform_release_operation_block', 'platform_revoke_operation_block_release', 'platform_operation_blocks', 'platform_set_block_exception',
         'cancel_approved_quote', 'post_closure_reverse', 'post_closure_restore', 'post_closure_record_receipt',
         'post_closure_register_payment', 'post_closure_settle_payment', 'post_closure_link_payment', 'platform_shared_tax_roots', 'assign_role', 'unassign_role', 'set_tenant_module', 'worker_claim_events',
-        'worker_consume_once', 'worker_complete_event', 'worker_fail_event',
+        'worker_claim_emails', 'worker_finish_email', 'worker_consume_once', 'worker_complete_event', 'worker_fail_event',
         'create_invitation', 'invitation_preview', 'accept_invitation_link', 'invitation_directory',
         'my_platform_role', 'platform_set_tenant_module', 'platform_suspend_module', 'tenant_module_status',
         'platform_modules', 'platform_tenants', 'platform_tenant_modules', 'platform_queue',
