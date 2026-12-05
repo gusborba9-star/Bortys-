@@ -81,6 +81,9 @@ export default async function ChannelHubPage({
       <p>
         <Link href={`/empresas/${account.id}/canal/indicadores`}>{t("Ver os indicadores do canal")}</Link>
       </p>
+      <p>
+        <Link href={`/empresas/${account.id}/privacidade`}>{t("Privacidade e pedidos dos titulares")}</Link>
+      </p>
 
       <section className="card" aria-label={t("Regras da sentinela")}>
         <h2>{t("Regras da sentinela")}</h2>

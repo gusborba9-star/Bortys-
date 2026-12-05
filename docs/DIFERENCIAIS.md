@@ -72,6 +72,12 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 58 | Atraso é sensação | Relatório de produtividade por atendente | Indicadores do canal sobre a carteira que cada pessoa enxerga (prazo cumprido, tempo mediano, atrasadas, check-ins, sinais) em janelas de 7, 30 e 90 dias, sem ranking de pessoas |
 | 59 | Carga de trabalho vira cobrança | Placar de atendentes | Carga por pessoa só para a gestão, como distribuição de tarefas abertas e atrasadas; nenhum colega vê o número do outro |
 | 60 | Acompanhamento termina em silêncio | Acesso apagado ou conversa abandonada | Encerramento com aviso: motivo, data e como continuar o cuidado ficam visíveis ao paciente; decisão da empresa exige 30 dias e plano de continuidade, e só conclui depois da data |
+| 61 | Pedido de exclusão que ninguém sabe se foi atendido | Formulário que vira e-mail | Fila com prazo de 15 dias, alertas internos no dia 10 e 14, motivo codificado e resposta registrada; o paciente acompanha o estado |
+| 62 | Atraso aparece como acusação ao paciente | Contador «vencido» | O paciente vê um estado neutro, o contato do encarregado e um botão de reiterar depois do prazo |
+| 63 | Exclusão que apaga o que a lei manda guardar | Apagar tudo ou nada | Apaga o contato e o acessório, tranca o histórico pelo prazo legal por classe e recusa enquanto a empresa deve algo à pessoa |
+| 64 | Menor atendido sem prova de quem autorizou | Caixa «li e aceito» | Declaração do responsável com CPF validado, data, hora e IP; aos 18 anos o acesso dele termina, com aviso de 30 dias |
+| 65 | Adulto com deficiência tratado como incapaz (ou como capaz sem apoio) | Tudo ou nada | Adulto sem curatela é o titular e pode compartilhar com a família; sob curatela, o curador assina e a clínica confere o termo |
+| 66 | Incidente com prazo que ninguém conta | Planilha | Registro com relógio de 24 h a partir da ciência, aviso preliminar e atualizações por empresa, confirmação de recebimento |
 
 ## A preencher (próximas ondas)
 Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).

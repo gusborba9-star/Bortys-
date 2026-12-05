@@ -20,6 +20,7 @@ const NOTICE = {
   salvo: "Permissão salva.",
   invalido: "Confira o texto: ele precisa ter de 1 a 1000 caracteres.",
   limite: "Você enviou muitas mensagens hoje. Tente de novo amanhã.",
+  privacidade: "Antes de usar o canal, conclua a página de privacidade: consentimento ou declaração do responsável.",
   falha: "Não foi possível concluir. Tente de novo.",
 } as const;
 
@@ -50,6 +51,9 @@ export default async function ChannelHome({
       <p className="muted">{company.customer_name}</p>
       {company.professional ? <p className="muted">{t("Atendimento com {name}.", { name: company.professional })}</p> : null}
       {notice ? <p role="status">{t(notice)}</p> : null}
+      <p>
+        <Link href={`/canal/${link}/privacidade`}>{t("Privacidade e meus dados")}</Link>
+      </p>
       <p role="note" className="card">
         <strong>{t("Este canal não serve para urgência ou emergência.")}</strong>{" "}
         {t("Em caso grave, procure agora um pronto-socorro ou ligue 192 (SAMU).")}
