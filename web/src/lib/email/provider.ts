@@ -1,4 +1,4 @@
-export type EmailMessage = { to: string; subject: string; html: string; text: string };
+export type EmailMessage = { to: string; bcc?: string[]; subject: string; html: string; text: string };
 export type SendResult = { ok: true } | { ok: false; error: string; retry: boolean };
 export interface EmailProvider {
   send(msg: EmailMessage): Promise<SendResult>;
@@ -15,7 +15,7 @@ export function resendProvider(opts: { apiKey: string; from: string; fetchImpl?:
         const res = await doFetch("https://api.resend.com/emails", {
           method: "POST",
           headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ from: opts.from, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
+          body: JSON.stringify({ from: opts.from, to: [msg.to], ...(msg.bcc && msg.bcc.length > 0 ? { bcc: msg.bcc } : {}), subject: msg.subject, html: msg.html, text: msg.text }),
           signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
         });
         if (res.ok) return { ok: true };

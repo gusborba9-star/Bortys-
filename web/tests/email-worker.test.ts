@@ -2,13 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { renderEmail, escapeHtml } from "../src/lib/email/templates";
 import { resendProvider, type EmailProvider } from "../src/lib/email/provider";
-import { runEmailBatch, type ClaimedEmail, type EmailDb } from "../src/lib/email/worker";
+import { recipientsOf, runEmailBatch, type ClaimedEmail, type EmailDb } from "../src/lib/email/worker";
 import { secretMatches } from "../src/lib/email/secret";
 import { GET, POST } from "../src/app/api/worker/email/route";
 
 const item = (n: number, over: Partial<ClaimedEmail> = {}): ClaimedEmail => ({
   id: `id${n}`, tenant_id: "t", tenant_name: "Loja <b>X</b>", kind: "privacy_due", stage: "soon",
-  to_scope: "contact", to_email: `pessoa${n}@exemplo.invalid`, lease_token: `l${n}`, ...over,
+  to_scope: "contact", to_email: `pessoa${n}@exemplo.invalid`, lease_token: `l${n}`,
+  starts_at: null, recipients: [`pessoa${n}@exemplo.invalid`], tenant_timezone: null, ...over,
 });
 function fakeDb(items: ClaimedEmail[]) {
   const finished: Array<[string, string, boolean, string | null]> = [];
@@ -46,7 +47,7 @@ describe("lote de envio", () => {
 
   it("kind desconhecido, etapa desconhecida e destinatário ausente falham sem enviar", async () => {
     const send = vi.fn(async () => ({ ok: true as const }));
-    const { db, finished } = fakeDb([item(1, { kind: "x" }), item(2, { stage: "toString" }), item(3, { to_scope: "owners", to_email: null })]);
+    const { db, finished } = fakeDb([item(1, { kind: "x" }), item(2, { stage: "toString" }), item(3, { to_scope: "owners", to_email: null, recipients: null })]);
     const r = await runEmailBatch({ db, provider: { send }, limit: 20 });
     expect(send).not.toHaveBeenCalled();
     expect(r.failed).toBe(3);
@@ -159,5 +160,29 @@ describe("agendamento", () => {
     const cfg = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as { crons: unknown };
     expect(cfg.crons).toEqual([{ path: "/api/worker/email", schedule: "*/5 * * * *" }]);
     expect(readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8")).toContain('"/api/worker/email"');
+  });
+});
+
+describe("lembrete de agendamento e destinatários", () => {
+  it("renderiza o lembrete no fuso da empresa, escapando o nome", () => {
+    const r = renderEmail({ kind: "booking_reminder", stage: "day_before", tenantName: "<b>Clínica</b>", startsAt: "2026-12-06T15:30:00Z", timezone: "America/Sao_Paulo" })!;
+    expect(r.text).toContain("12:30");
+    expect(r.html).not.toContain("<b>");
+    expect(r.subject).toContain("Lembrete");
+  });
+  it("sem horário válido ou etapa errada não há lembrete", () => {
+    expect(renderEmail({ kind: "booking_reminder", stage: "day_before", tenantName: "A", startsAt: null })).toBeNull();
+    expect(renderEmail({ kind: "booking_reminder", stage: "soon", tenantName: "A", startsAt: "2026-12-06T15:30:00Z" })).toBeNull();
+    expect(renderEmail({ kind: "booking_reminder", stage: "day_before", tenantName: "A", startsAt: "lixo" })).toBeNull();
+  });
+  it("fuso inválido cai no de Brasília", () => {
+    const r = renderEmail({ kind: "booking_reminder", stage: "day_before", tenantName: "A", startsAt: "2026-12-06T15:30:00Z", timezone: "Lugar/Nenhum" })!;
+    expect(r.text).toContain("12:30");
+  });
+  it("destinatários: únicos, minúsculos, só endereços válidos e no máximo dez", () => {
+    expect(recipientsOf({ recipients: ["A@x.com", "a@x.com", "lixo", "b@x.com, c@x.com"], to_email: null })).toEqual(["a@x.com"]);
+    expect(recipientsOf({ recipients: null, to_email: "d@x.com" })).toEqual(["d@x.com"]);
+    expect(recipientsOf({ recipients: [], to_email: "d@x.com" })).toEqual([]);
+    expect(recipientsOf({ recipients: Array.from({ length: 15 }, (_, i) => `p${i}@x.com`), to_email: null })).toHaveLength(10);
   });
 });
