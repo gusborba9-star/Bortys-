@@ -1,0 +1,185 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth/session";
+import { myAccounts } from "@/lib/data/access";
+import { bookingsOfDay, catalogItems, customerNames, pickableCustomers, resources, tenantZone } from "@/lib/data/operations";
+import { isUuid } from "@/lib/invitations";
+import { NEXT_STATUS, bookingStatusLabel, operationsNotice, readDay } from "@/lib/operations";
+import { getT } from "@/lib/preferences.server";
+import { createBooking, createResource, moveBooking } from "./actions";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT())("Agenda · Bortys") };
+}
+
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+const todayIn = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date());
+
+const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
+
+export default async function SchedulePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ conta: string }>;
+  searchParams: Promise<{ unidade?: string | string[]; dia?: string | string[]; aviso?: string | string[] }>;
+}) {
+  await requireUser();
+  const { conta } = await params;
+  const t = await getT();
+  const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
+  if (!account) notFound();
+  const query = await searchParams;
+  const units = account.units;
+  const unit = units.find((u) => u.id === one(query.unidade)) ?? units[0];
+  const tz = await tenantZone(account.id);
+  const day = readDay(one(query.dia)) ?? todayIn(tz);
+  const message = operationsNotice(one(query.aviso));
+  if (!unit) {
+    return (
+      <main>
+        <h1>{t("Agenda")}</h1>
+        <p className="card">{t("Esta empresa ainda não tem unidades.")}</p>
+      </main>
+    );
+  }
+  const [rooms, bookings, items, people] = await Promise.all([
+    resources(account.id, unit.id),
+    bookingsOfDay(account.id, unit.id, day, tz),
+    catalogItems(account.id),
+    pickableCustomers(account.id),
+  ]);
+  const names = await customerNames(account.id, bookings.map((b) => b.customer_id));
+  const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  const link = (d: string) => `/empresas/${account.id}/agenda?unidade=${unit.id}&dia=${d}`;
+  const services = items.filter((i) => i.kind === "service" && i.active);
+  const activeRooms = rooms.filter((r) => r.active);
+  return (
+    <main>
+      <h1>{t("Agenda")}</h1>
+      <p className="muted">
+        {account.name} · {unit.name}
+      </p>
+      {message ? (
+        <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>
+          {t(message.text)}
+        </p>
+      ) : null}
+      {units.length > 1 ? (
+        <form method="get" className="stack">
+          <input type="hidden" name="dia" value={day} />
+          <label>
+            {t("Unidade")}
+            <select name="unidade" defaultValue={unit.id}>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit">{t("Ver")}</button>
+        </form>
+      ) : null}
+      <p>
+        <Link href={link(shift(day, -1))} prefetch={false}>{t("Dia anterior")}</Link> · <strong>{day}</strong> ·{" "}
+        <Link href={link(shift(day, 1))} prefetch={false}>{t("Dia seguinte")}</Link>
+      </p>
+      {rooms.length === 0 ? (
+        <p className="card">{t("Nenhum recurso nesta unidade ainda. Cadastre uma sala, cadeira ou profissional abaixo.")}</p>
+      ) : (
+        rooms.map((room) => {
+          const mine = bookings.filter((b) => b.resource_id === room.id);
+          return (
+            <section key={room.id} className="card" aria-label={room.name}>
+              <h2>{room.name}</h2>
+              {mine.length === 0 ? (
+                <p className="muted">{t("Nada marcado neste dia.")}</p>
+              ) : (
+                <ul>
+                  {mine.map((b) => (
+                    <li key={b.id}>
+                      {clock.format(new Date(b.starts_at))}–{clock.format(new Date(b.ends_at))} ·{" "}
+                      {names.get(b.customer_id) ?? t("Cliente")} · {t(bookingStatusLabel(b.status))}
+                      {(NEXT_STATUS[b.status] ?? []).map((next) => (
+                        <form key={next.to} action={moveBooking} style={{ display: "inline" }}>
+                          <input type="hidden" name="tenant" value={account.id} />
+                          <input type="hidden" name="unit" value={unit.id} />
+                          <input type="hidden" name="day" value={day} />
+                          <input type="hidden" name="id" value={b.id} />
+                          <input type="hidden" name="to" value={next.to} />
+                          <button type="submit">{t(next.label)}</button>
+                        </form>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })
+      )}
+      {activeRooms.length > 0 && services.length > 0 && people.length > 0 ? (
+        <section className="card" aria-label={t("Novo agendamento")}>
+          <h2>{t("Novo agendamento")}</h2>
+          <form action={createBooking} className="stack">
+            <input type="hidden" name="tenant" value={account.id} />
+            <input type="hidden" name="unit" value={unit.id} />
+            <input type="hidden" name="day" value={day} />
+            <label>
+              {t("Recurso")}
+              <select name="resource" required>
+                {activeRooms.map((r) => (
+                  <option key={r.id} value={r.id}>{r.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Cliente")}
+              <select name="customer" required>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Serviço")}
+              <select name="item" required>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name} ({t("{count} min", { count: s.duration_min ?? 0 })})</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Início")}
+              <input type="datetime-local" name="start" required defaultValue={`${day}T09:00`} />
+            </label>
+            <label>
+              <input type="checkbox" name="hold" /> {t("Só reservar por 15 minutos")}
+            </label>
+            <button type="submit">{t("Agendar")}</button>
+          </form>
+        </section>
+      ) : (
+        <p className="muted">
+          {t("Para agendar é preciso ter um recurso, um serviço no catálogo e um cliente ativo.")}
+        </p>
+      )}
+      <section className="card" aria-label={t("Novo recurso")}>
+        <h2>{t("Novo recurso")}</h2>
+        <form action={createResource} className="stack">
+          <input type="hidden" name="tenant" value={account.id} />
+          <input type="hidden" name="unit" value={unit.id} />
+          <input type="hidden" name="day" value={day} />
+          <label>
+            {t("Nome do recurso")}
+            <input name="name" required maxLength={200} />
+          </label>
+          <button type="submit">{t("Cadastrar recurso")}</button>
+        </form>
+      </section>
+    </main>
+  );
+}

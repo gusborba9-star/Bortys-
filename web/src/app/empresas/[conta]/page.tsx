@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { companyModules } from "@/lib/data/modules";
+import { myMenu } from "@/lib/data/menu";
 import { canManageAccess } from "@/lib/data/team";
+import { visibleMenu } from "@/lib/menu";
 import { unitStateLabel } from "@/lib/labels";
 import { getT } from "@/lib/preferences.server";
 
@@ -19,12 +21,10 @@ export default async function CompanyHome({ params }: { params: Promise<{ conta:
   const account = (await myAccounts()).find((a) => a.id === conta);
   if (!account) notFound();
   const t = await getT();
-  const [managed, modules] = await Promise.all([canManageAccess(conta), companyModules(conta)]);
+  const [managed, modules, allowed] = await Promise.all([canManageAccess(conta), companyModules(conta), myMenu(conta)]);
   const base = `/empresas/${conta}`;
   const cards = [
-    { href: `${base}/clientes`, title: t("Clientes"), text: t("Cadastro, ficha, importação e carteira.") },
-    { href: `${base}/acompanhamento`, title: t("Acompanhamento"), text: t("Tarefas e retornos depois do atendimento.") },
-    { href: `${base}/canal`, title: t("Canal do cliente"), text: t("Conversas, fila e prazos com o cliente.") },
+    ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, title: t(entry.title), text: t(entry.text) })),
     ...(managed ? [{ href: `${base}/acessos`, title: t("Gerir acessos"), text: t("Convites, papéis e quem pode o quê.") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, title: t("Módulos"), text: t("O que está ligado na sua empresa.") }] : []),
   ];

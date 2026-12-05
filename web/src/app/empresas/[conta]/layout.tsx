@@ -3,7 +3,9 @@ import { NavLinks, type NavItem } from "@/components/nav-links";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { companyModules } from "@/lib/data/modules";
+import { myMenu } from "@/lib/data/menu";
 import { canManageAccess } from "@/lib/data/team";
+import { visibleMenu } from "@/lib/menu";
 import { getT } from "@/lib/preferences.server";
 
 /**
@@ -24,13 +26,11 @@ export default async function CompanyLayout({
   // empresa que a pessoa não enxerga: a própria página responde com 404, sem casca
   if (!account) return children;
   const t = await getT();
-  const [managed, modules] = await Promise.all([canManageAccess(conta), companyModules(conta)]);
+  const [managed, modules, allowed] = await Promise.all([canManageAccess(conta), companyModules(conta), myMenu(conta)]);
   const base = `/empresas/${conta}`;
   const items: NavItem[] = [
     { href: base, label: t("Início"), exact: true },
-    { href: `${base}/clientes`, label: t("Clientes") },
-    { href: `${base}/acompanhamento`, label: t("Acompanhamento") },
-    { href: `${base}/canal`, label: t("Canal do cliente") },
+    ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, label: t(entry.title) })),
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, label: t("Módulos") }] : []),
   ];
