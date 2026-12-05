@@ -78,6 +78,8 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 64 | Menor atendido sem prova de quem autorizou | Caixa «li e aceito» | Declaração do responsável com CPF validado, data, hora e IP; aos 18 anos o acesso dele termina, com aviso de 30 dias |
 | 65 | Adulto com deficiência tratado como incapaz (ou como capaz sem apoio) | Tudo ou nada | Adulto sem curatela é o titular e pode compartilhar com a família; sob curatela, o curador assina e a clínica confere o termo |
 | 66 | Incidente com prazo que ninguém conta | Planilha | Registro com relógio de 24 h a partir da ciência, aviso preliminar e atualizações por empresa, confirmação de recebimento |
+| 67 | Exclusão que nunca termina (dado «apagado» que continua no banco) | Marcar como inativo | Ao fim da guarda legal o conteúdo é apagado de fato por rotina diária; fica só a prova mínima por 5 anos, que também expira |
+| 68 | Prazo de pedido do titular que depende de alguém lembrar | Agenda pessoal | Fila de avisos por etapa (dia 10, vencido, urgente) ao encarregado ou aos proprietários, sem repetição e com nova tentativa automática (envio liga com o domínio) |
 
 ## A preencher (próximas ondas)
 Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
