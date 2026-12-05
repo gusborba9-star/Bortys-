@@ -2409,3 +2409,5 @@ Do not build a separate AI agent, workflow engine, integration engine or duplica
 **Delivery sequence:** P0 administration boundaries, security, audit, policy schemas and core tenant/module/health views; P1 monetization, complaints, refunds, support, communications and advanced rollout operations. The Control Center is not considered implemented by the existence of static screens; each operation must be connected to tested domain services.
 
 **Status:** architecture, scope and acceptance gates specified. Implementation, security qualification and operational readiness remain pending.
+
+- **Casca (design e navegação) — concluída (#63, 2026-12-05):** menu lateral por papel, início da empresa, login com marca e ver senha; e2e da marca de consulta tolerante à virada da janela de 10 min. Produção atualizada (bortys.vercel.app). Próximo: Onda 3 — agenda + catálogo.
