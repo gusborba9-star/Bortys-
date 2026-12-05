@@ -27,7 +27,7 @@ from psycopg import sql
 
 PUBLISHABLE = "sb_publishable_local_de_teste"
 SERVICE = "chave-de-servico-so-do-substituto"
-TABLES = {"catalog_items", "resources", "bookings", "memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
+TABLES = {"catalog_items", "resources", "bookings", "service_requests", "quotes", "quote_lines", "work_orders", "memberships", "tenants", "units", "roles", "role_assignments", "permissions", "role_permissions",
           "customers", "legal_entities", "customer_assets", "consent_records", "customer_relationships",
           "customer_imports"}
 FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link", "invitation_directory",
@@ -308,13 +308,20 @@ class Stub:
             params = list(changes[0].values()) + params
             if wants_rows:
                 statement += sql.SQL(" returning {}").format(sql.SQL(",").join(map(sql.Identifier, columns)))
+        elif method == "DELETE":
+            assert where, "exclusão sem filtro"
+            statement = sql.SQL("delete from public.{} where {}").format(sql.Identifier(table), sql.SQL(" and ").join(where))
+            if wants_rows:
+                statement += sql.SQL(" returning {}").format(sql.SQL(",").join(map(sql.Identifier, columns)))
         elif where:
             statement += sql.SQL(" where ") + sql.SQL(" and ").join(where)
         if method != "GET":
             pass
         elif order:
             statement += sql.SQL(" order by {}").format(
-                sql.SQL(",").join(sql.Identifier(item.split(".")[0]) for item in order.split(",")))
+                sql.SQL(",").join(
+                    sql.SQL("{} desc" if item.endswith(".desc") else "{}").format(sql.Identifier(item.split(".")[0]))
+                    for item in order.split(",")))
         # como a API de dados: nunca entrega mais que o teto de linhas
         if method == "GET":
             statement += sql.SQL(" limit {}").format(sql.Literal(min(int(limit or MAX_ROWS), MAX_ROWS)))
