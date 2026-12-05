@@ -34,3 +34,34 @@ export function readSupabaseEnv(source: Record<string, string | undefined>): Sup
   }
   return { url: url.origin, publishableKey };
 }
+
+export type EmailEnv = {
+  /** Só "on" liga o envio; qualquer outra coisa (ou ausência) deixa desligado. */
+  enabled: boolean;
+  cronSecret?: string;
+  resendApiKey?: string;
+  from?: string;
+  workerDatabaseUrl?: string;
+  /** Endereço público do app, para o link genérico ao painel. */
+  appUrl?: string;
+};
+
+/** Tudo opcional: ausência = envio desligado. Nunca lança nem repete valores. */
+export function readEmailEnv(source: Record<string, string | undefined>): EmailEnv {
+  const pick = (k: string) => source[k]?.trim() || undefined;
+  let appUrl = pick("APP_URL");
+  try {
+    const u = appUrl ? new URL(appUrl) : undefined;
+    appUrl = u && (u.protocol === "https:" || (u.protocol === "http:" && LOCAL_HOSTS.has(u.hostname))) ? u.origin : undefined;
+  } catch {
+    appUrl = undefined;
+  }
+  return {
+    enabled: source.EMAIL_SENDING?.trim() === "on",
+    cronSecret: pick("CRON_SECRET"),
+    resendApiKey: pick("RESEND_API_KEY"),
+    from: pick("EMAIL_FROM"),
+    workerDatabaseUrl: pick("BORTYS_WORKER_DATABASE_URL"),
+    appUrl,
+  };
+}

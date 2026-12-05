@@ -16,7 +16,7 @@ const SHAPES = {
   requestId: /^[A-Za-z0-9-]{8,64}$/,
 } as const;
 
-export type LogEvent = "request_error" | "database_error" | "auth_error";
+export type LogEvent = "request_error" | "database_error" | "auth_error" | "worker_error";
 export type LogFields = Partial<Record<keyof typeof SHAPES, unknown>>;
 
 export function logLine(event: LogEvent, fields: LogFields, now = new Date()): string {
