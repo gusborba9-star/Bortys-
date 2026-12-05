@@ -82,6 +82,7 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 68 | Prazo de pedido do titular que depende de alguém lembrar | Agenda pessoal | Fila de avisos por etapa (dia 10, vencido, urgente) ao encarregado ou aos proprietários, sem repetição e com nova tentativa automática (envio liga com o domínio) |
 | 69 | Lembrete de consulta que sai para quem não deu consentimento | Disparo em massa | Só sai lembrete de agendamento confirmado, dentro da janela da empresa, para quem consentiu no canal e-mail; conferido de novo na hora do envio e apagado junto com a exclusão do cliente |
 | 70 | Envio de e-mail que depende de serviço de terceiros ligado sem controle | Agendador externo sempre ativo | Envio desligado por padrão, chamado pelo próprio banco só quando há aviso na fila, com segredo no cofre e sem dado pessoal nos registros |
+| 71 | Cada pessoa vê só o menu que o papel dela permite (e a página atual fica marcada) | Menu igual para todos, com telas que dão erro | Menu da empresa montado no servidor pelos módulos e permissões do usuário; login com marca, ver senha e início da empresa com atalhos e unidades |
 
 ## A preencher (próximas ondas)
 Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), acesso de suporte com consentimento e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
