@@ -728,7 +728,7 @@ def test_the_database_scheduler_runs_the_worker(real_only, world, queue):
     """Só o Supabase de verdade tem o agendador: aqui se vê o worker rodando sozinho."""
     backend = real_only
     jobs = backend.sql("select jobname, schedule, active from cron.job where jobname like 'bortys-%' order by 1")
-    assert jobs == [("bortys-adulthood", "10 6 * * *", True), ("bortys-cron-log", "17 6 * * *", True), ("bortys-outbox", "* * * * *", True)]
+    assert jobs == [("bortys-adulthood", "10 6 * * *", True), ("bortys-cron-log", "17 6 * * *", True), ("bortys-outbox", "* * * * *", True), ("bortys-purge", "40 6 * * *", True)]
     (event,), = backend.sql("""insert into public.outbox_events (tenant_id, event_type, version, source,
             aggregate_type, aggregate_id, aggregate_seq, payload)
         values (%s, 'tests.panel', 1, 'tests', 'tests', gen_random_uuid(), 1, '{}') returning id""",

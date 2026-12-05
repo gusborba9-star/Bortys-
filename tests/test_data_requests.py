@@ -597,3 +597,114 @@ def test_an_adult_is_not_pushed_later_by_the_birth_date(db, priv):
 def test_birth_date_is_range_checked(db, priv):
     c = priv
     db.admin_fails("23514", "update public.customers set birth_date = date '1800-01-01' where id = %s", [c["customer"]])
+
+
+# ───────────── limpeza física ao fim da guarda (J2) ─────────────
+def purge(db):
+    return db.admin("select app.purge_expired()")[0][0]
+
+
+def content_rows(db, c):
+    return db.admin("""select (select count(*) from public.customer_reports where customer_id = %(c)s),
+                              (select count(*) from public.conversations where customer_id = %(c)s),
+                              (select count(*) from public.channel_replies where customer_id = %(c)s),
+                              (select count(*) from public.customer_shares where customer_id = %(c)s),
+                              (select count(*) from public.messages m join public.conversations v on v.tenant_id = m.tenant_id and v.id = m.conversation_id where v.customer_id = %(c)s)""", {"c": c["customer"]})[0]
+
+
+def all_rows(db, c):
+    """Linhas de conteúdo do titular em todas as tabelas com `customer_id`, menos as que ficam como prova."""
+    total = 0
+    for (name,) in db.admin("""select c.table_name from information_schema.columns c where c.table_schema = 'public' and c.column_name = 'customer_id'
+                               and exists (select 1 from information_schema.columns k where k.table_schema = 'public' and k.table_name = c.table_name and k.column_name = 'tenant_id')
+                               and c.table_name not in ('customer_accesses', 'data_requests', 'consent_records', 'customer_links', 'customer_guardians') order by 1"""):
+        total += db.admin(f"select count(*) from public.{name} where customer_id = %s", [c["customer"]])[0][0]
+    return total
+
+
+def test_physical_purge_waits_for_the_deadline_then_deletes_the_content(db, priv):
+    c = priv
+    lid, _ = populated(db, c)
+    unit = db.admin("select id from public.units where tenant_id = %s limit 1", [c["tenant"]])[0][0]
+    conv = db.admin("insert into public.conversations (tenant_id, unit_id, customer_id, channel) values (%s, %s, %s, 'phone') returning id", [c["tenant"], unit, c["customer"]])[0][0]
+    db.admin("insert into public.messages (tenant_id, unit_id, conversation_id, direction, body) values (%s, %s, %s, 'outbound', 'retorno')", [c["tenant"], unit, conv])
+    db.admin("update public.customers set birth_date = '1990-05-01' where id = %s", [c["customer"]])
+    rid = open_request(db, c, lid, "deletion")
+    erase(db, c, rid)
+    # linhas extras, inseridas pelo administrador depois da exclusão, para provar que a limpeza alcança todas as tabelas
+    entity = db.admin("select legal_entity_id from public.customers where id = %s", [c["customer"]])[0][0]
+    db.admin("insert into public.work_orders (tenant_id, unit_id, legal_entity_id, customer_id) values (%s, %s, %s, %s)", [c["tenant"], unit, entity, c["customer"]])
+    db.admin("update public.work_orders set status = 'cancelled' where customer_id = %s", [c["customer"]])
+    db.admin("insert into public.care_plans (tenant_id, customer_id, title, status, started_on, ended_at, created_by) values (%s, %s, 'Plano', 'cancelled', current_date, now(), %s)", [c["tenant"], c["customer"], c["boss"]])
+    entry = db.admin("insert into public.channel_entries (tenant_id, code, label, created_by) values (%s, replace(gen_random_uuid()::text, '-', ''), 'Balcão', %s) returning id", [c["tenant"], c["boss"]])[0][0]
+    db.admin("insert into public.channel_requests (tenant_id, entry_id, user_id, linked_email, name, customer_id) values (%s, %s, %s, 'x@exemplo.com', 'Titular removido', %s)", [c["tenant"], entry, c["client"], c["customer"]])
+    assert all(n > 0 for n in content_rows(db, c)), content_rows(db, c)
+    assert all_rows(db, c) >= 7
+    assert purge(db)["purged"] == 0                      # a guarda ainda não venceu
+    assert db.admin("select app.purge_customer(%s, %s)", [c["tenant"], c["customer"]]) == [(None,)]   # nem chamando direto
+    assert max(content_rows(db, c)) > 0
+    assert max(content_rows(db, c)) > 0
+    db.admin("update public.customers set retain_until = now() - interval '1 day' where id = %s", [c["customer"]])
+    assert purge(db)["purged"] == 1
+    assert content_rows(db, c) == (0, 0, 0, 0, 0)
+    assert all_rows(db, c) == 0
+    assert db.admin("select name, birth_date is null, purged_at is not null from public.customers where id = %s", [c["customer"]]) == [("Titular removido", True, True)]
+    # a prova fica
+    assert db.admin("select count(*) > 0 from public.customer_links where customer_id = %s", [c["customer"]]) == [(True,)]
+    assert db.admin("select count(*) > 0 from public.consent_records where customer_id = %s", [c["customer"]]) == [(True,)]
+    assert db.admin("select count(*) from public.data_requests where customer_id = %s", [c["customer"]]) == [(1,)]
+    assert db.admin("select count(*) from public.audit_events where action = 'customer_purged' and entity_id = %s", [str(c["customer"])]) == [(1,)]
+    assert purge(db)["purged"] == 0                      # não repete
+    assert db.admin("select app.purge_customer(%s, %s)", [c["tenant"], c["customer"]]) == [(None,)]   # nem chamando direto
+
+
+def test_physical_purge_never_touches_a_customer_that_was_not_erased(db, priv):
+    c = priv
+    populated(db, c)
+    before = content_rows(db, c)
+    assert db.admin("select app.purge_customer(%s, %s)", [c["tenant"], c["customer"]]) == [(None,)]
+    assert content_rows(db, c) == before
+    assert db.admin("select name <> 'Titular removido' from public.customers where id = %s", [c["customer"]]) == [(True,)]
+
+
+def test_physical_purge_removes_the_guardian_identity_but_keeps_the_declaration_proof(db, priv):
+    c = priv
+    lid, _ = populated(db, c)
+    db.admin("""insert into public.customer_guardians (tenant_id, customer_id, link_id, relation, name, cpf, contact, case_ref,
+                declaration_version, declared_ip, declared_by, status, ended_at, ended_reason)
+                values (%s, %s, %s, 'curator', 'Joana Responsável', '52998224725', 'joana@exemplo.com', 'Processo 123',
+                'v1', '203.0.113.9', %s, 'ended', now(), 'erased')""", [c["tenant"], c["customer"], lid, c["client"]])
+    erase(db, c, open_request(db, c, lid, "deletion"))
+    db.admin("update public.customers set retain_until = now() - interval '1 day' where id = %s", [c["customer"]])
+    purge(db)
+    assert db.admin("select name, cpf is null, contact is null, case_ref, declared_at is not null, declared_ip is not null from public.customer_guardians where customer_id = %s",
+                    [c["customer"]]) == [("Responsável removido", True, True, "removido", True, True)]
+
+
+def test_the_proof_is_kept_five_years_after_the_purge_and_then_deleted(db, priv):
+    c = priv
+    lid, _ = populated(db, c)
+    db.run(c["owner"], "select public.record_customer_view(%s, %s)", [c["tenant"], c["customer"]])
+    assert db.admin("select count(*) from public.customer_accesses where customer_id = %s", [c["customer"]]) == [(1,)]
+    erase(db, c, open_request(db, c, lid, "deletion"))
+    db.admin("update public.customers set retain_until = now() - interval '1 day' where id = %s", [c["customer"]])
+    purge(db)
+    assert db.admin("select count(*) from public.customer_accesses where customer_id = %s", [c["customer"]]) == [(1,)]   # a trilha fica
+    db.admin("update public.customers set purged_at = now() - interval '4 years 11 months' where id = %s", [c["customer"]])
+    assert purge(db)["evidence_expired"] == 0
+    assert db.admin("select app.expire_evidence(%s, %s)", [c["tenant"], c["customer"]]) == [(False,)]   # nem chamando direto
+    assert db.admin("select count(*) from public.customer_links where customer_id = %s", [c["customer"]]) != [(0,)]
+    db.admin("update public.customers set purged_at = now() - interval '5 years 1 day' where id = %s", [c["customer"]])
+    assert purge(db)["evidence_expired"] == 1
+    assert db.admin("""select (select count(*) from public.customer_links where customer_id = %(c)s),
+                             (select count(*) from public.data_requests where customer_id = %(c)s),
+                             (select count(*) from public.customer_accesses where customer_id = %(c)s),
+                             (select count(*) from public.channel_events where tenant_id = %(t)s and link_id = %(l)s),
+                             (select count(*) from public.customers where id = %(c)s)""", {"c": c["customer"], "t": c["tenant"], "l": lid}) == [(0, 0, 0, 0, 1)]
+
+
+def test_the_purge_is_closed_to_the_app(db, priv):
+    c = priv
+    for who in ("priv", "owner", "client"):
+        db.fails("42501", c[who], "select app.purge_expired()")
+    db.fails("42501", c["priv"], "select app.purge_customer(%s, %s)", [c["tenant"], c["customer"]])
