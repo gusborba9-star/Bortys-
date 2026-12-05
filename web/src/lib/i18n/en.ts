@@ -1293,4 +1293,11 @@ export const EN = {
   "Últimos movimentos": "Latest movements",
   "Outra origem": "Other source",
   "Outro movimento": "Other movement",
+  "Do orçamento aprovado à execução.": "From the approved quote to execution.",
+  "Horários por unidade e recurso, sem conflito.": "Time slots by unit and resource, no conflicts.",
+  "Lançamentos, estornos e recebimentos.": "Entries, reversals and payments.",
+  "Linhas, envio com validade e aprovação.": "Lines, sending with validity and approval.",
+  "O que os clientes pedem e a triagem.": "What customers ask for, and triage.",
+  "Saldo por unidade e movimentos.": "Balance by unit and movements.",
+  "Serviços e produtos com preço e duração.": "Services and products with price and duration.",
 } as const;

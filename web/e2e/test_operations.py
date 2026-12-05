@@ -150,3 +150,22 @@ def test_another_company_cannot_see_or_change_this_agenda(backend, world, page):
     signed_in(page, world, "dono-b")
     assert page.goto(agenda(world, "a")).status == 404
     assert page.goto(catalog(world, "a")).status == 404
+
+
+def test_the_menu_shows_only_what_the_company_has_turned_on(backend, world, page, open_page):
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    page.goto(f"/empresas/{world['accounts']['a']['id']}")
+    menu = page.get_by_role("navigation", name="Menu da empresa")
+    for entry in ("Clientes", "Catálogo", "Agenda"):
+        assert menu.get_by_role("link", name=entry, exact=True).is_visible(), entry
+    # a outra empresa desliga o que o mundo compartilhado possa ter ligado: só o início e a gestão
+    for module in backend.sql("select module_key from public.tenant_modules where tenant_id = %s and enabled", [world["accounts"]["b"]["id"]]):
+        backend.sql("select public.set_tenant_module(%s, %s, false)", [world["accounts"]["b"]["id"], module[0]], user=world["ids"]["dono-b"])
+    other = open_page()
+    signed_in(other, world, "dono-b")
+    other.goto(f"/empresas/{world['accounts']['b']['id']}")
+    menu = other.get_by_role("navigation", name="Menu da empresa")
+    menu.get_by_role("link", name="Início").wait_for()
+    for entry in ("Clientes", "Catálogo", "Agenda", "Orçamentos", "Estoque", "Financeiro"):
+        assert menu.get_by_role("link", name=entry, exact=True).count() == 0, entry

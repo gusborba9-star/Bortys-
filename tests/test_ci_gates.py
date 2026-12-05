@@ -339,3 +339,21 @@ def test_ordinary_changes_do_not_ask_for_a_risk_note(repo, sql):
 def test_the_migration_gate_refuses_an_unknown_base(repo):
     migrated(repo)
     assert repo.tool("migration_check.py", "gate", "0" * 40)[0] != 0
+
+
+def test_a_price_in_code_of_a_merged_branch_is_not_taken_for_a_commercial_document(repo):
+    """Em commit de merge o diff vinha junto da mensagem e um preço em arquivo de código reprovava o envio."""
+    repo.git("checkout", "-qb", "lado")
+    repo.write("web/teste.py", "assert texto == 'Total: R$ 80,00'\n")
+    repo.commit()
+    repo.git("checkout", "-q", "-")
+    repo.write("outro.txt", "x\n")
+    repo.commit()
+    repo.git("merge", "-q", "--no-ff", "-m", "junta", "lado")
+    assert repo.tool("secret_scan.py", "--range", repo.base)[0] == 0
+    # num documento, continua reprovando
+    repo.git("checkout", "-qb", "lado2")
+    repo.write("docs/plano.md", "O plano custa R$ 80 por mês.\n")
+    repo.commit()
+    code, out = repo.tool("secret_scan.py", "--range", repo.base)
+    assert code == 1 and "valor comercial em documento" in out

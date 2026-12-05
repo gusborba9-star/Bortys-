@@ -115,6 +115,7 @@ def test_quote_rules_are_kept_by_the_database(backend, world, page):
     marker = start(page, backend, world)
     new_quote(page, world, marker)
     tenant = world["accounts"]["a"]["id"]
+    quote = page.url.split("?")[0].rstrip("/").split("/")[-1]
     # sem linha não se envia
     press(page, page.get_by_role("button", name="Marcar como enviado"))
     page.get_by_text("Inclua ao menos uma linha antes de enviar.").wait_for()
@@ -125,7 +126,7 @@ def test_quote_rules_are_kept_by_the_database(backend, world, page):
     page.get_by_text("Confira os dados informados.").wait_for()
     add_line(page, description="Preço negativo", price="-5")
     page.get_by_text("Confira os dados informados.").wait_for()
-    assert backend.sql("select description, quantity, unit_price_cents from public.quote_lines where tenant_id = %s", [tenant]) == []
+    assert backend.sql("select description, quantity, unit_price_cents from public.quote_lines where tenant_id = %s and description in ('Sem preço', 'Quantidade zero', 'Preço negativo')", [tenant]) == []
     # validade fora do limite é recusada na leitura
     add_line(page, description="Peça", price="10")
     page.get_by_text(SAVED).wait_for()
@@ -134,11 +135,11 @@ def test_quote_rules_are_kept_by_the_database(backend, world, page):
     form.get_by_label("Validade em dias").fill("0")
     press(page, form.get_by_role("button", name="Marcar como enviado"))
     page.get_by_text("Confira os dados informados.").wait_for()
-    assert backend.sql("select status from public.quotes where tenant_id = %s", [tenant]) == [("draft",)]
+    assert backend.sql("select status from public.quotes where id = %s", [quote]) == [("draft",)]
     # cancelar rascunho
     press(page, page.get_by_role("button", name="Cancelar"))
     page.get_by_text("Cancelado").first.wait_for()
-    assert backend.sql("select status from public.quotes where tenant_id = %s", [tenant]) == [("cancelled",)]
+    assert backend.sql("select status from public.quotes where id = %s", [quote]) == [("cancelled",)]
 
 
 def test_another_company_cannot_open_these_screens(backend, world, page):

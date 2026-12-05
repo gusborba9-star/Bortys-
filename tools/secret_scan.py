@@ -64,7 +64,8 @@ def range_findings(base):
     found = [(path, "arquivo sigiloso no histórico")
              for path in filter(None, git(*log, "--diff-filter=AMT", "--name-only", "--format=").split("\n"))
              if FORBIDDEN_FILE.search(path)]
-    for message in filter(None, git(*log, "--format=%h%n%B%x00").split("\0")):
+    # sem diff na leitura das mensagens: em commit de merge ele viria junto
+    for message in filter(None, git(*log, "--no-patch", "--format=%h%n%B%x00").split("\0")):
         commit, *lines = message.strip("\n").split("\n")
         if commit:  # mensagem também fica no histórico; valor comercial vale em qualquer uma
             found += [(f"mensagem do commit {commit}", name) for line in lines
