@@ -363,6 +363,25 @@ def test_erasure_clears_the_accessory_ends_access_and_locks_the_rest(db, priv):
     assert a == [(True, 1, 1)]
 
 
+def test_erasure_also_reaches_plans_entry_requests_and_old_invitations(db, priv):
+    c = priv
+    lid, _ = populated(db, c)
+    plan = str(db.admin("insert into public.care_plans (tenant_id, customer_id, title, status, started_on, created_by)"
+                        " values (%s, %s, 'Acompanhamento', 'active', current_date, %s) returning id", [c["tenant"], c["customer"], c["boss"]])[0][0])
+    entry = db.admin("insert into public.channel_entries (tenant_id, code, label, created_by) values (%s, replace(gen_random_uuid()::text, '-', ''), 'Balcão', %s) returning id",
+                     [c["tenant"], c["boss"]])[0][0]
+    req = str(db.admin("insert into public.channel_requests (tenant_id, entry_id, user_id, linked_email, name, phone, customer_id)"
+                       " values (%s, %s, %s, 'maria@exemplo.com', 'Maria Cliente', '11999990000', %s) returning id", [c["tenant"], entry, c["client"], c["customer"]])[0][0])
+    old = str(db.admin("insert into public.customer_links (tenant_id, customer_id, email, token_hash, status, expires_at, ended_at, created_by, created_member)"
+                       " values (%s, %s, 'antigo@exemplo.com', gen_random_uuid()::text::bytea, 'revoked', now() + interval '1 day', now(), %s, %s) returning id",
+                       [c["tenant"], c["customer"], c["boss"], c["owner_m"] if "owner_m" in c else c["priv_m"]])[0][0])
+    rid = open_request(db, c, lid, "deletion")
+    erase(db, c, rid)
+    assert db.admin("select status, ended_at is not null from public.care_plans where id = %s", [plan]) == [("cancelled", True)]
+    assert db.admin("select name, phone, linked_email from public.channel_requests where id = %s", [req]) == [("Titular removido", None, "removido@invalido.test")]
+    assert db.admin("select email from public.customer_links where id = %s", [old]) == [("removido@invalido.test",)]
+
+
 def test_patient_still_sees_the_answer_after_access_ends(db, priv):
     c = priv
     lid, _ = populated(db, c)
