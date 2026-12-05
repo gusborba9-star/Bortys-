@@ -276,6 +276,27 @@
         "resolution_note": {"type": "text", "required": false, "classification": "sensitive"}
       }
     },
+    "email_queue_item": {
+      "table": "email_queue", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "kind": {"type": "text", "required": true, "classification": "internal"},
+        "stage": {"type": "text", "required": true, "classification": "internal"},
+        "request_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "to_scope": {"type": "text", "required": true, "classification": "internal"},
+        "to_email": {"type": "text", "required": false, "classification": "personal"},
+        "dedupe_key": {"type": "text", "required": true, "classification": "internal"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "attempts": {"type": "integer", "required": false, "classification": "internal"},
+        "next_attempt_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "lease_token": {"type": "uuid", "required": false, "classification": "internal"},
+        "locked_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "last_error": {"type": "text", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "sent_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
     "customer_guardian": {
       "table": "customer_guardians", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -943,6 +964,8 @@
     {"name": "customer_guardians_tenant_id_customer_id_fkey", "from": "customer_guardian", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_guardians_tenant_id_link_id_fkey", "from": "customer_guardian", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_customer_id_fkey", "from": "data_request", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "email_queue_tenant_id_request_id_fkey", "from": "email_queue_item", "to": "data_request", "columns": ["tenant_id", "request_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "email_queue_tenant_id_fkey", "from": "email_queue_item", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_link_id_fkey", "from": "data_request", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_resolved_by_fkey", "from": "data_request", "to": "membership", "columns": ["tenant_id", "resolved_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "care_closures_tenant_id_link_id_fkey", "from": "care_closure", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},

@@ -170,7 +170,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "confirm_channel_guidance", "my_channel_sla"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
-                                            ["claim_events", "consume_once", "complete_event", "fail_event"]}
+                                            ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email"]}
 
 
 def test_security_definer_functions_pin_search_path(db):
