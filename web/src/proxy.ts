@@ -9,6 +9,8 @@ import { contentSecurityPolicy } from "@/lib/security/headers";
 const PUBLIC_PATHS = new Set(["/login"]);
 /** Abertos a quem não entrou só para leitura: nenhum envio sem sessão passa daqui. */
 const PUBLIC_READ_PATHS = new Set(["/convite", "/canal", "/canal/entrada"]);
+/** Rota do trabalhador de envio: o cron da hospedagem não tem sessão; a própria rota exige o segredo (Bearer). */
+const WORKER_PATHS = new Set(["/api/worker/email"]);
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export async function proxy(request: NextRequest) {
@@ -51,7 +53,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const open =
-    PUBLIC_PATHS.has(pathname) || (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method));
+    PUBLIC_PATHS.has(pathname) || WORKER_PATHS.has(pathname) || (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method));
   if (!signedIn && !open) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
