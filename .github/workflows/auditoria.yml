@@ -96,6 +96,7 @@ jobs:
           fi
           python3 tools/schema_check.py gate "${BASE:-HEAD^}"
           python3 tools/migration_check.py gate "${BASE:-HEAD^}"
+          python3 tools/audit/dead_check.py
 
   resultado:
     name: resultado
