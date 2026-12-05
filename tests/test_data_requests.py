@@ -684,9 +684,12 @@ def test_physical_purge_removes_the_guardian_identity_but_keeps_the_declaration_
 def test_the_proof_is_kept_five_years_after_the_purge_and_then_deleted(db, priv):
     c = priv
     lid, _ = populated(db, c)
+    db.run(c["owner"], "select public.record_customer_view(%s, %s)", [c["tenant"], c["customer"]])
+    assert db.admin("select count(*) from public.customer_accesses where customer_id = %s", [c["customer"]]) == [(1,)]
     erase(db, c, open_request(db, c, lid, "deletion"))
     db.admin("update public.customers set retain_until = now() - interval '1 day' where id = %s", [c["customer"]])
     purge(db)
+    assert db.admin("select count(*) from public.customer_accesses where customer_id = %s", [c["customer"]]) == [(1,)]   # a trilha fica
     db.admin("update public.customers set purged_at = now() - interval '4 years 11 months' where id = %s", [c["customer"]])
     assert purge(db)["evidence_expired"] == 0
     assert db.admin("select app.expire_evidence(%s, %s)", [c["tenant"], c["customer"]]) == [(False,)]   # nem chamando direto

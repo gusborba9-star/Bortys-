@@ -32,7 +32,7 @@ create or replace function app.forbid_change() returns trigger
 language plpgsql set search_path = '' as
 $$
 begin
-  if tg_op = 'DELETE' and tg_table_name in ('messages', 'quote_cancellations')
+  if tg_op = 'DELETE' and tg_table_name in ('messages', 'quote_cancellations', 'customer_accesses', 'customer_share_views')
      and coalesce(pg_catalog.current_setting('app.erasing', true), '') = 'on' then
     return old;
   end if;
