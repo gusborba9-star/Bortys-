@@ -19,11 +19,13 @@ export default async function LoginPage({
   const t = await getT();
   return (
     <main>
+      <p className="brand-mark">Bortys</p>
       <h1>{t("Entrar na Bortys")}</h1>
       <div className="card">
         <LoginForm next={next} />
       </div>
       <p className="muted">{t("O acesso é criado por convite. Não há cadastro aberto.")}</p>
+      <p className="muted">{t("Esqueceu a senha? Peça ao responsável da sua empresa para criar um novo convite.")}</p>
     </main>
   );
 }
