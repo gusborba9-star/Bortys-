@@ -13,3 +13,4 @@
 | J2 | Limpeza física ao vencer a guarda, prova mínima por 5 anos | feita, mesclada e conferida no banco; [documento](15-limpeza-fisica.md) |
 | J3 | Fila de avisos de prazo por e-mail (envio desligado) | feita, mesclada e conferida no banco; [documento](16-fila-de-email.md) |
 | Fechamento | Auditoria, comparação com o mercado e Onda 4.1 | [documento](17-fechamento-e-onda-4-1.md) |
+| 4.1 lembretes | Lembretes automáticos de agendamento por e-mail, com consentimento | construída e testada; [documento](19-lembretes-de-agendamento.md) |

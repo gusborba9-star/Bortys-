@@ -277,13 +277,15 @@
       }
     },
     "email_queue_item": {
-      "table": "email_queue", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "table": "email_queue", "owner": "channel", "version": 2, "sourceOfTruth": "bortys",
+      "migration": {"up": "supabase/migrations/20261204000036_booking_reminders.sql: a fila passa a servir também ao lembrete de agendamento; o pedido do titular deixa de ser obrigatório e o lembrete aponta para o agendamento", "rollback": "apagar os avisos de lembrete, voltar a exigir o pedido e remover booking_id numa migração nova"},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
         "kind": {"type": "text", "required": true, "classification": "internal"},
         "stage": {"type": "text", "required": true, "classification": "internal"},
-        "request_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "request_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "booking_id": {"type": "uuid", "required": false, "classification": "internal"},
         "to_scope": {"type": "text", "required": true, "classification": "internal"},
         "to_email": {"type": "text", "required": false, "classification": "personal"},
         "dedupe_key": {"type": "text", "required": true, "classification": "internal"},
@@ -831,7 +833,7 @@
       }
     },
     "tenant": {
-      "table": "tenants", "owner": "platform", "version": 5, "sourceOfTruth": "bortys",
+      "table": "tenants", "owner": "platform", "version": 6, "sourceOfTruth": "bortys",
       "fields": {
         "id": {"type": "uuid", "required": false, "classification": "internal"},
         "name": {"type": "text", "required": true, "classification": "internal"},
@@ -842,6 +844,7 @@
         "currency": {"type": "text", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "customer_visibility": {"type": "text", "required": false, "classification": "internal"},
+        "booking_reminders": {"type": "boolean", "required": false, "classification": "internal"},
         "team_term": {"type": "text", "required": false, "classification": "internal"},
         "care_sector": {"type": "text", "required": false, "classification": "internal"},
         "privacy_contact": {"type": "text", "required": false, "classification": "personal"}
@@ -965,6 +968,7 @@
     {"name": "customer_guardians_tenant_id_link_id_fkey", "from": "customer_guardian", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_customer_id_fkey", "from": "data_request", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "email_queue_tenant_id_request_id_fkey", "from": "email_queue_item", "to": "data_request", "columns": ["tenant_id", "request_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "email_queue_booking_fkey", "from": "email_queue_item", "to": "booking", "columns": ["tenant_id", "booking_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "email_queue_tenant_id_fkey", "from": "email_queue_item", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_link_id_fkey", "from": "data_request", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_resolved_by_fkey", "from": "data_request", "to": "membership", "columns": ["tenant_id", "resolved_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
