@@ -689,6 +689,7 @@ def test_the_proof_is_kept_five_years_after_the_purge_and_then_deleted(db, priv)
     purge(db)
     db.admin("update public.customers set purged_at = now() - interval '4 years 11 months' where id = %s", [c["customer"]])
     assert purge(db)["evidence_expired"] == 0
+    assert db.admin("select app.expire_evidence(%s, %s)", [c["tenant"], c["customer"]]) == [(False,)]   # nem chamando direto
     assert db.admin("select count(*) from public.customer_links where customer_id = %s", [c["customer"]]) != [(0,)]
     db.admin("update public.customers set purged_at = now() - interval '5 years 1 day' where id = %s", [c["customer"]])
     assert purge(db)["evidence_expired"] == 1
