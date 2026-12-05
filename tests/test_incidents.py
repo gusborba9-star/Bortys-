@@ -121,6 +121,7 @@ def test_closing_needs_every_company_noticed_and_a_note(db, case):
     fails_platform(db, "22023", "select public.platform_close_incident(%s, 'Encerrado após conferência')", [inc])
     fails_platform(db, "22023", "select public.platform_send_incident_notice(%s, %s, 'update', %s)", [inc, t, SUMMARY])
     fails_platform(db, "22023", "select public.platform_incident_add_tenant(%s, %s)", [inc, t])
+    assert db.admin("select count(*) from public.audit_events where action = 'incident_closed' and entity_id = %s", [inc]) == [(1,)]
     assert [x[8] for x in listing(db, "closed") if str(x[0]) == inc] == ["closed"]
     assert all(str(x[0]) != inc for x in listing(db, "open"))
 

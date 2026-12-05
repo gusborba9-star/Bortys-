@@ -1249,7 +1249,7 @@ m('exclusão: contato do responsável fica', YM23, '  set cpf = null, contact = 
 m('responsável: colunas livres para o app (nascimento)', YM23, ' or new.birth_date is distinct from old.birth_date then', ' then')
 m('responsável: colunas livres para o app (curatela)', YM23, '  elsif new.legal_representation is distinct from old.legal_representation or new.birth_date', '  elsif new.birth_date')
 m('responsável: mais de um ativo', YM23, 'create unique index customer_guardians_one_active_idx', 'create index customer_guardians_one_active_idx')
-m('responsável: tabela aberta ao app', YM23, 'from public, anon, authenticated, bortys_worker;\ncreate trigger zz_rate_guard', 'from public, anon, bortys_worker;\ncreate trigger zz_rate_guard')
+m('responsável: tabela aberta ao app', YM23, 'from public, anon, authenticated, bortys_worker;\ncreate trigger zz_rate_guard', 'from public, anon, authenticated, bortys_worker;\ngrant select on public.customer_guardians to authenticated;\ncreate trigger zz_rate_guard')
 m('responsável: exclusão não tranca a tabela', YM23, 'create trigger b_guard_erased before insert or update or delete on public.customer_guardians\n  for each row execute function app.guard_erased();\n', '')
 
 YM24 = "supabase/migrations/20261204000033_security_incidents.sql"
