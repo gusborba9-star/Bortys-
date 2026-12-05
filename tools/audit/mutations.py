@@ -1372,3 +1372,11 @@ m('chamada: sem endereço segue', YM28, "if v_url is null or v_secret is null or
 m('chamada: segredo fora do cabeçalho', YM28, "'Bearer ' || v_secret", "'Bearer '")
 m('chamada: aberta ao app', YM28, "revoke all on function app.dispatch_email_worker() from public, anon, authenticated, bortys_worker;", "grant execute on function app.dispatch_email_worker() to authenticated;")
 m('chamada: aberta ao trabalhador', YM28, "revoke all on function app.dispatch_email_worker() from public, anon, authenticated, bortys_worker;", "revoke all on function app.dispatch_email_worker() from public, anon, authenticated, bortys_worker;\ngrant execute on function app.dispatch_email_worker() to bortys_worker;")
+
+YM29 = "supabase/migrations/20261205000038_my_menu.sql"
+m('menu: quem não é da empresa lê', YM29, "  if app.my_membership(p_tenant) is null then\n", "  if false then\n")
+m('menu: módulo desligado aparece', YM29, "    where app.module_enabled(p_tenant, s.module)\n      and (", "    where (")
+m('menu: permissão ignorada', YM29, "\n      and (app.has_perm_any(p_tenant, s.perm) or (s.perm2 is not null and app.has_perm_any(p_tenant, s.perm2)))", "")
+m('menu: segunda permissão ignorada', YM29, " or (s.perm2 is not null and app.has_perm_any(p_tenant, s.perm2))", "")
+m('menu: aberta ao anônimo', YM29, "revoke all on function public.my_menu(uuid) from public, anon;", "grant execute on function public.my_menu(uuid) to anon;")
+m('menu: acompanhamento sem módulo de clientes', YM29, "('followups',  'followups.work',     'followups.manage', 'crm')", "('followups',  'followups.work',     'followups.manage', 'sales')")

@@ -1,4 +1,5 @@
 """Telas de Estoque e Financeiro: saldo, movimentos sem duplicar, lançamentos, estorno e recebimento de ordem."""
+import re
 import uuid
 
 from playwright.sync_api import expect
@@ -70,23 +71,40 @@ def test_stock_balance_movements_and_duplicates(backend, world, page):
     assert stock_id and unit_id
 
 
+def cents(page):
+    """Saldo exibido na tela, em centavos."""
+    text = page.get_by_text("Saldo da unidade:").first.inner_text()
+    m = re.search(r"R\$\s*(-?)([\d.]+),(\d\d)", text)
+    return (-1 if m.group(1) else 1) * int(m.group(2).replace(".", "") + m.group(3))
+
+
+def brl(value):
+    sign = "-" if value < 0 else ""
+    whole, frac = divmod(abs(value), 100)
+    return f"Saldo da unidade: {sign}R$ {whole:,}".replace(",", ".") + f",{frac:02d}"
+
+
 def test_ledger_reversal_duplicates_and_order_payment(backend, world, page):
     prepare(backend, world)
     signed_in(page, world, "dona-a")
     marker = uuid.uuid4().hex[:6]
     tenant = world["accounts"]["a"]["id"]
-    # lançamento manual
+    # lançamento manual (o mundo é compartilhado: os saldos são relativos ao ponto de partida)
     page.goto(url(world, "financeiro"))
+    page.get_by_text("Saldo da unidade:").wait_for()
+    base = cents(page)
+    reversed_before = page.locator("li", has_text="estornado").count()
+    reversals_before = backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and reverses_id is not null", [tenant])[0][0]
     f = page.locator("form", has=page.get_by_role("button", name="Lançar"))
     f.get_by_label("Valor (R$)").fill("100,00")
     press(page, f.get_by_role("button", name="Lançar"))
-    page.get_by_text("Saldo da unidade: R$ 100,00").wait_for()
+    page.get_by_text(brl(base + 10000)).wait_for()
     f = page.locator("form", has=page.get_by_role("button", name="Lançar"))
     expect(f.get_by_label("Valor (R$)")).to_have_value("")
     f.get_by_label("Sentido").select_option(label="Saída")
     f.get_by_label("Valor (R$)").fill("30,00")
     press(page, f.get_by_role("button", name="Lançar"))
-    page.get_by_text("Saldo da unidade: R$ 70,00").wait_for()
+    page.get_by_text(brl(base + 7000)).wait_for()
     # valor zero e negativo não passam
     for bad in ("0", "-5"):
         f = page.locator("form", has=page.get_by_role("button", name="Lançar"))
@@ -96,9 +114,9 @@ def test_ledger_reversal_duplicates_and_order_payment(backend, world, page):
         page.get_by_text("Confira os dados informados.").wait_for()
     # estorno devolve o saldo e não se estorna duas vezes
     press(page, page.locator("li", has_text="R$ 30,00").first.get_by_role("button", name="Estornar"))
-    page.get_by_text("Saldo da unidade: R$ 100,00").wait_for()
-    assert page.locator("li", has_text="estornado").count() == 1
-    assert backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and reverses_id is not null", [tenant])[0][0] == 1
+    page.get_by_text(brl(base + 10000)).wait_for()
+    assert page.locator("li", has_text="estornado").count() == reversed_before + 1
+    assert backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and reverses_id is not null", [tenant])[0][0] == reversals_before + 1
     # recebimento de ordem concluída com orçamento aprovado
     register(page, world, f"Cliente {marker}")
     add_item(page, world, f"Banho {marker}", price="80,00", duration="60")
@@ -118,11 +136,13 @@ def test_ledger_reversal_duplicates_and_order_payment(backend, world, page):
     page.get_by_text("Concluída").wait_for()
     page.goto(url(world, "financeiro"))
     page.get_by_text("Ordens concluídas a receber").wait_for()
-    press(page, page.get_by_role("button", name="Registrar recebimento"))
-    page.get_by_text("Saldo da unidade: R$ 260,00").wait_for()
+    mine = page.locator("li", has_text=f"Cliente {marker}")
+    received_before = backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and source_type = 'work_order'", [tenant])[0][0]
+    press(page, mine.get_by_role("button", name="Registrar recebimento"))
+    page.get_by_text(brl(base + 10000 + 16000)).wait_for()
     # o recebimento não se repete: a ordem sai da lista
-    assert page.get_by_role("button", name="Registrar recebimento").count() == 0
-    assert backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and source_type = 'work_order'", [tenant])[0][0] == 1
+    assert mine.count() == 0 or mine.get_by_role("button", name="Registrar recebimento").count() == 0
+    assert backend.sql("select count(*) from public.ledger_entries where tenant_id = %s and source_type = 'work_order'", [tenant])[0][0] == received_before + 1
 
 
 def test_another_company_cannot_open_these_screens(backend, world, page):
