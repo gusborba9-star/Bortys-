@@ -255,7 +255,11 @@ def test_opening_the_record_leaves_exactly_one_trace_per_window(open_page, backe
     for _ in range(3):
         page.reload()
         page.get_by_role("heading", name="Paciente Rastro").wait_for()
-    assert backend.sql("select count(*) from public.customer_accesses where tenant_id = %s", [tenant])[0][0] == 1
+    # a janela é de 10 minutos corridos do relógio: se o teste cruzar a virada, são duas marcas, nunca mais
+    # de uma por janela e nunca mais de duas no total
+    total, windows = backend.sql("select count(*), count(distinct bucket) from public.customer_accesses where tenant_id = %s",
+                                 [tenant])[0]
+    assert total == windows and total <= 2
 
 
 def test_the_record_stays_closed_when_the_view_cannot_be_registered(open_page, backend, world, newcomer):

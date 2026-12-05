@@ -75,6 +75,11 @@ export default async function HomePage() {
           <section key={account.id} className="card" aria-label={account.name}>
             <h2>{account.name}</h2>
             <p className="muted">{t(accountStatusLabel(account.status))}</p>
+            <p>
+              <Link href={`/empresas/${account.id}`} prefetch={false}>
+                {t("Abrir a empresa")}
+              </Link>
+            </p>
             {managed[index] ? (
               <p>
                 <Link href={`/empresas/${account.id}/acessos`} prefetch={false}>

@@ -3,6 +3,21 @@
  * precisam ser os mesmos. As permissões e os módulos nascem no banco e também têm tradução aqui.
  */
 export const EN = {
+  "Abrir a empresa": "Open the company",
+  "Exibir o que digitei": "Show what I typed",
+  "Ocultar": "Hide",
+  "Ver": "Show",
+  "Esqueceu a senha? Peça ao responsável da sua empresa para criar um novo convite.": "Forgot your password? Ask your company administrator to create a new invitation.",
+  "Início": "Home",
+  "Início · Bortys": "Home · Bortys",
+  "Menu da empresa": "Company menu",
+  "Trocar de empresa": "Switch company",
+  "Cadastro, ficha, importação e carteira.": "Records, file, import and portfolio.",
+  "Tarefas e retornos depois do atendimento.": "Tasks and follow-ups after service.",
+  "Conversas, fila e prazos com o cliente.": "Conversations, queue and deadlines with the customer.",
+  "Convites, papéis e quem pode o quê.": "Invitations, roles and who can do what.",
+  "O que está ligado na sua empresa.": "What is switched on in your company.",
+  "Unidades": "Units",
   "Sair": "Sign out",
   "Idioma e tema": "Language and theme",
   "Painel da Bortys": "Bortys console",
