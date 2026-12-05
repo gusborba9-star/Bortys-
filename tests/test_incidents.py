@@ -43,6 +43,7 @@ def test_the_clock_starts_at_the_awareness_and_lasts_24_hours(db):
     row = db.admin("select aware_at, notice_due_at, retain_until - created_at, status from public.security_incidents where id = %s", [inc])[0]
     assert row[1] - row[0] == datetime.timedelta(hours=24) and row[3] == "open"
     assert db.admin("select retain_until = created_at + interval '5 years' from public.security_incidents where id = %s", [inc]) == [(True,)]
+    assert db.admin("select count(*) from public.audit_events where action = 'incident_opened' and entity_id = %s", [inc]) == [(1,)]
     r = [x for x in listing(db) if str(x[0]) == inc][0]
     assert r[3] == "open" and 20 < float(r[9]) < 21.1 and r[8] in ("noticed", "ok")  # sem empresa afetada ainda
 
