@@ -445,6 +445,18 @@ def test_erasure_is_refused_while_the_company_still_owes_the_person_something(db
     assert db.admin("select erased_at is null from public.customers where id = %s", [c["customer"]]) == [(True,)]
     assert db.admin("select status from public.customer_links where id = %s", [lid]) == [("active",)]
     db.admin("update public.service_requests set status = 'cancelled' where customer_id = %s", [c["customer"]])
+    # orçamento e reserva em aberto também seguram a exclusão
+    db.admin("insert into public.quotes (tenant_id, unit_id, legal_entity_id, customer_id, status) values (%s, %s, %s, %s, 'draft')",
+             [c["tenant"], unit, entity, c["customer"]])
+    db.fails("22023", c["priv"], "select public.execute_erasure(%s, %s)", [c["tenant"], rid])
+    db.admin("update public.quotes set status = 'cancelled' where customer_id = %s", [c["customer"]])
+    resource = str(uuid.uuid4())
+    db.admin("insert into public.resources (tenant_id, unit_id, id, name) values (%s, %s, %s, 'Sala')", [c["tenant"], unit, resource])
+    db.admin("insert into public.bookings (tenant_id, unit_id, legal_entity_id, resource_id, customer_id, starts_at, ends_at, status) "
+             "values (%s, %s, %s, %s, %s, now() + interval '1 day', now() + interval '1 day 1 hour', 'confirmed')",
+             [c["tenant"], unit, entity, resource, c["customer"]])
+    db.fails("22023", c["priv"], "select public.execute_erasure(%s, %s)", [c["tenant"], rid])
+    db.admin("update public.bookings set status = 'cancelled' where customer_id = %s", [c["customer"]])
     # ordem de serviço em andamento também segura a exclusão
     db.admin("insert into public.work_orders (tenant_id, unit_id, legal_entity_id, customer_id) values (%s, %s, %s, %s)",
              [c["tenant"], unit, entity, c["customer"]])

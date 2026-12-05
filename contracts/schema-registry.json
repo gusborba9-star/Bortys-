@@ -276,6 +276,72 @@
         "resolution_note": {"type": "text", "required": false, "classification": "sensitive"}
       }
     },
+    "customer_guardian": {
+      "table": "customer_guardians", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "link_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "relation": {"type": "text", "required": true, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "personal"},
+        "cpf": {"type": "text", "required": false, "classification": "sensitive"},
+        "contact": {"type": "text", "required": false, "classification": "personal"},
+        "case_ref": {"type": "text", "required": false, "classification": "personal"},
+        "declaration_version": {"type": "text", "required": true, "classification": "internal"},
+        "declared_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "declared_ip": {"type": "inet", "required": true, "classification": "personal"},
+        "declared_by": {"type": "uuid", "required": true, "classification": "personal"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "ended_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "ended_reason": {"type": "text", "required": false, "classification": "internal"},
+        "checked_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "checked_by": {"type": "uuid", "required": false, "classification": "internal"}
+      }
+    },
+    "security_incident": {
+      "table": "security_incidents", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "title": {"type": "text", "required": true, "classification": "internal"},
+        "description": {"type": "text", "required": true, "classification": "internal"},
+        "severity": {"type": "text", "required": true, "classification": "internal"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "data_kinds": {"type": "ARRAY", "required": false, "classification": "internal"},
+        "occurred_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "aware_at": {"type": "timestamp with time zone", "required": true, "classification": "internal"},
+        "notice_due_at": {"type": "timestamp with time zone", "required": true, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": true, "classification": "personal"},
+        "retain_until": {"type": "timestamp with time zone", "required": true, "classification": "internal"},
+        "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "closed_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "closing_note": {"type": "text", "required": false, "classification": "internal"}
+      }
+    },
+    "incident_tenant": {
+      "table": "incident_tenants", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "incident_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "added_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "added_by": {"type": "uuid", "required": true, "classification": "personal"}
+      }
+    },
+    "incident_notice": {
+      "table": "incident_notices", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "incident_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "kind": {"type": "text", "required": true, "classification": "internal"},
+        "summary": {"type": "text", "required": true, "classification": "internal"},
+        "sent_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "sent_by": {"type": "uuid", "required": true, "classification": "personal"},
+        "acknowledged_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "acknowledged_by": {"type": "uuid", "required": false, "classification": "internal"}
+      }
+    },
     "care_closure": {
       "table": "care_closures", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -312,7 +378,7 @@
       }
     },
     "customer": {
-      "table": "customers", "owner": "crm", "version": 5, "sourceOfTruth": "bortys",
+      "table": "customers", "owner": "crm", "version": 6, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -328,6 +394,7 @@
         "merged_by": {"type": "uuid", "required": false, "classification": "personal"},
         "import_fills": {"type": "jsonb", "required": false, "classification": "personal"},
         "birth_date": {"type": "date", "required": false, "classification": "personal"},
+        "legal_representation": {"type": "boolean", "required": false, "classification": "internal"},
         "erased_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "erasure_request": {"type": "uuid", "required": false, "classification": "internal"},
         "retain_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
@@ -869,6 +936,11 @@
     {"name": "channel_checkins_tenant_id_asked_by_fkey", "from": "channel_checkin", "to": "membership", "columns": ["tenant_id", "asked_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "sentinel_decisions_tenant_id_customer_id_fkey", "from": "sentinel_decision", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "sentinel_decisions_tenant_id_decided_by_fkey", "from": "sentinel_decision", "to": "membership", "columns": ["tenant_id", "decided_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "incident_tenants_incident_id_fkey", "from": "incident_tenant", "to": "security_incident", "columns": ["incident_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "incident_tenants_tenant_id_fkey", "from": "incident_tenant", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "incident_notices_incident_id_tenant_id_fkey", "from": "incident_notice", "to": "incident_tenant", "columns": ["incident_id", "tenant_id"], "references": ["incident_id", "tenant_id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "customer_guardians_tenant_id_customer_id_fkey", "from": "customer_guardian", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "customer_guardians_tenant_id_link_id_fkey", "from": "customer_guardian", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_customer_id_fkey", "from": "data_request", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_link_id_fkey", "from": "data_request", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "data_requests_tenant_id_resolved_by_fkey", "from": "data_request", "to": "membership", "columns": ["tenant_id", "resolved_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
