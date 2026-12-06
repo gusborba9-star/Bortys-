@@ -163,3 +163,35 @@ def test_the_function_is_closed_to_anonymous_and_requires_a_real_responsible_per
     with pytest.raises(psycopg.Error) as err:
         db.run(c["owner"], TRANSFER, [c["tenant"], customer, c["m2"], c["m1"], "other", None])
     assert err.value.sqlstate == "22023"
+
+
+
+def test_erasing_the_customer_clears_the_free_note_and_keeps_the_rest_of_the_history(db, clinic):
+    c = clinic
+    customer = patient(db, c)
+    other = patient(db, c, name="Outro")
+    db.run(c["d1"], TRANSFER, [c["tenant"], customer, c["m1"], c["m2"], "request", "pediu para trocar de médica"])
+    db.run(c["d1"], TRANSFER, [c["tenant"], other, c["m1"], c["m2"], "request", "nota que fica"])
+    # a exclusão real liga a chave local `app.erasing` antes de marcar o cadastro
+    db.admin(f"""do $$ begin
+        perform set_config('app.erasing', 'on', true);
+        update public.customers set erased_at = now(), erasure_request = gen_random_uuid(), retain_until = now() + interval '5 years'
+        where id = '{customer}';
+      end $$""")
+    assert db.admin("select reason, note, from_membership = %s from public.customer_transfers where customer_id = %s",
+                    [c["m1"], customer]) == [("request", None, True)]
+    assert db.admin("select note from public.customer_transfers where customer_id = %s", [other]) == [("nota que fica",)]
+    # fora da exclusão, nada da linha muda, nem a observação
+    db.admin_fails("42501", "update public.customer_transfers set note = null where customer_id = %s", [other])
+    # cliente apagado não ganha transferência nova
+    with pytest.raises(psycopg.Error):
+        db.run(c["owner"], TRANSFER, [c["tenant"], customer, c["m2"], c["m1"], "other", None])
+    # nem na exclusão a linha muda além de zerar a observação
+    with pytest.raises(psycopg.Error) as err:
+        db.admin(f"""do $$ begin
+            perform set_config('app.erasing', 'on', true);
+            update public.customer_transfers set note = 'texto novo' where customer_id = '{other}';
+          end $$""")
+    assert err.value.sqlstate == "42501"
+    # o cadastro apagado tranca também o histórico de transferências
+    assert db.admin("select count(*) from pg_trigger where tgrelid = 'public.customer_transfers'::regclass and tgname = 'b_guard_erased'")[0][0] == 1

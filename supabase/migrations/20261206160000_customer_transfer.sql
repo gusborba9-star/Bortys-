@@ -33,8 +33,35 @@ grant select on public.customer_transfers to authenticated;
 create policy read on public.customer_transfers for select to authenticated
   using (tenant_id = any ((select app.shared_tenants())::uuid[])
          or (tenant_id, customer_id) in (select p.tenant_id, p.customer_id from app.my_portfolio() p));
+-- Só de acrescentar. Única exceção: ao apagar o titular, a observação livre (que pode citá-lo) é zerada.
+create function app.guard_transfer_change() returns trigger
+language plpgsql set search_path = '' as
+$$
+begin
+  if tg_op = 'UPDATE' and coalesce(pg_catalog.current_setting('app.erasing', true), '') = 'on'
+     and new.note is null
+     and (new.tenant_id, new.id, new.customer_id, new.from_membership, new.to_membership, new.reason, new.tasks_moved, new.created_by, new.created_at)
+         is not distinct from
+         (old.tenant_id, old.id, old.customer_id, old.from_membership, old.to_membership, old.reason, old.tasks_moved, old.created_by, old.created_at) then
+    return new;
+  end if;
+  raise exception '% is append-only', tg_table_name using errcode = '42501';
+end $$;
 create trigger transfers_append_only before update or delete on public.customer_transfers
-  for each row execute function app.forbid_change();
+  for each row execute function app.guard_transfer_change();
+create trigger b_guard_erased before insert or update or delete on public.customer_transfers
+  for each row execute function app.guard_erased();
+create function app.scrub_transfer_notes() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  update public.customer_transfers set note = null
+  where tenant_id = new.tenant_id and customer_id = new.id and note is not null;
+  return null;
+end $$;
+revoke all on function app.scrub_transfer_notes() from public, anon, authenticated;
+create trigger scrub_transfer_notes after update of erased_at on public.customers
+  for each row when (old.erased_at is null and new.erased_at is not null) execute function app.scrub_transfer_notes();
 create trigger no_truncate before truncate on public.customer_transfers
   for each statement execute function app.forbid_change();
 create trigger zz_audit after insert on public.customer_transfers
