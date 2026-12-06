@@ -41,9 +41,16 @@ Os números representam marcações documentais e de modelo de referência no Ro
 
 Fechar decisões, contratos e modelo de referência que condicionam a fundação. A auditoria competitiva sustenta a validação da categoria e orienta a cobertura de capacidades; a Onda 1 não depende de entrevistas comerciais.
 
+**Registro histórico do fechamento original:**
 - Concluídos no plano original: 29 de 33 marcações; os quatro itens comerciais/de descoberta foram transferidos para gates posteriores, não apagados.
 - Decisões de borda do ADR-0009: política aprovada e implementada no SQL/contratos; 596/596 testes PostgreSQL 17 e 290/290 sabotagens aprovados na CI `auditoria` (run 46541133521).
-- Gate: autoridade documental, decisões estruturais, contratos e modelo de referência coerentes; as três decisões ADR-0009 implementadas no SQL/contratos e cobertas por testes de regressão e sabotagem; pendências comerciais, jurídicas e de homologação atribuídas às etapas corretas. Com as PRs #1, #2 e #4 integradas, a Onda 2 pode começar; não há necessidade de entrevistas comerciais para desbloquear a construção.
+- O fechamento original autorizou iniciar a Onda 2 após a integração das PRs #1, #2 e #4. Essa autorização histórica não substitui a revisão por onda agora adotada.
+
+**Atualização da auditoria de 2026-12-06:**
+- O modelo de referência e as três decisões do ADR-0009 permanecem fechados; não foi identificada necessidade de reescrever o SQL-base.
+- A potencialização atual atualiza o Blueprint, Schema Registry v2, cobertura de páginas/handlers/RPCs e testes de segurança de funções públicas. A execução está concentrada no PR #68.
+- Foram identificadas 49 funções públicas executáveis por `authenticated` sem consumidor no Schema Registry. Não há execução por `anon`, e todas as funções `SECURITY DEFINER` têm `search_path` vazio; a classificação dessas funções e a revisão de autorização interna continuam gates antes de usuários externos.
+- **A Onda 2 só começa depois de o PR #68 passar na CI, ser revisado e integrado à `main`.** As pendências comerciais, jurídicas e de homologação permanecem nos gates apropriados.
 
 ## Onda 2 — Fundação (190 itens)
 
