@@ -44,26 +44,31 @@ def test_classifications_and_consumers_are_valid():
 
 def test_every_next_route_page_and_handler_is_registered():
     app_root = ROOT / "web" / "src" / "app"
+    page_names = {"page.tsx", "page.ts", "page.jsx", "page.js"}
+    handler_names = {"route.ts", "route.tsx", "route.js", "route.jsx"}
 
-    def route_ref(path, leaf):
-        relative = path.relative_to(app_root).as_posix()
-        suffix = f"/{leaf}"
-        route = "/" if relative == leaf else "/" + relative[:-len(suffix)]
-        return f"web:{route}"
+    def route_ref(path):
+        segments = path.parent.relative_to(app_root).parts
+        # Next.js route groups and parallel slots organize files but are not URL segments.
+        segments = [part for part in segments if not (part.startswith("(") and part.endswith(")")) and not part.startswith("@")]
+        return "web:/" + "/".join(segments)
 
-    expected_pages = {route_ref(path, "page.tsx") for path in app_root.rglob("page.tsx")}
+    page_files = [path for path in app_root.rglob("page.*") if path.name in page_names]
+    expected_pages = {route_ref(path) for path in page_files}
+    assert len(expected_pages) == len(page_files), "two page files resolve to the same public route"
     registered_pages = {
         consumer["ref"] for consumer in REG["consumers"] if consumer["kind"] == "screen"
     }
     assert registered_pages == expected_pages
 
-    expected_handlers = {route_ref(path, "route.ts") for path in app_root.rglob("route.ts")}
+    handler_files = [path for path in app_root.rglob("route.*") if path.name in handler_names]
+    expected_handlers = {route_ref(path) for path in handler_files}
+    assert len(expected_handlers) == len(handler_files), "two route handlers resolve to the same route"
     registered_handlers = {
         consumer["ref"] for consumer in REG["consumers"]
         if consumer["kind"] in {"integration", "workflow"} and consumer["ref"].startswith("web:")
     }
     assert registered_handlers == expected_handlers
-
 
 def test_consumer_identity_is_unique():
     identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
