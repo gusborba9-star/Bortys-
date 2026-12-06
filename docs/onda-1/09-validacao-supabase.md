@@ -12,12 +12,14 @@ Inspeção somente de leitura do projeto `bortys-teste` (ADR-0012), PostgreSQL 1
 | RLS em `public` | habilitado nas 74 tabelas observadas |
 | RLS em `app` | desabilitado em 6 tabelas internas: `block_registry`, `write_grants`, `quota_locks`, `state_transitions`, `state_initial`, `closing_transitions` |
 | Acesso direto às 6 tabelas internas | na consulta de privilégios, `anon` não tinha USAGE em `app`; `anon` e `authenticated` não tinham SELECT/INSERT direto nessas tabelas. O linter ainda emite alerta crítico; manter como defesa em profundidade pendente, sem aplicar RLS cegamente |
-| Funções `SECURITY DEFINER` em `public` | advisor identifica 199 executáveis por `authenticated`; nenhuma executável por `anon` na contagem consultada. Exigem revisão sistemática de autorização interna e cobertura adversarial; o alerta não prova, isoladamente, exploração |
+| Funções em `public` | consulta direta: 212 no total; 205 `SECURITY DEFINER`; 0 executáveis por `anon`; 206 executáveis por `authenticated`; 0 `SECURITY DEFINER` sem `search_path` explicitamente vazio |
 | Proteção contra senhas vazadas | desativada segundo o advisor; habilitar antes de qualquer usuário externo |
 | Produção | não liberada; ambiente permanece para desenvolvimento/prévia com dados sintéticos |
 
 
-Entre as **157 funções únicas declaradas como consumidoras no Schema Registry**, a consulta direta confirmou: 157 existem; nenhuma é executável por `anon`; 157 são executáveis por `authenticated`; 150 são `SECURITY DEFINER` e têm `search_path` explicitamente vazio. A CI agora verifica esses limites no banco de teste. Esse subconjunto não substitui a revisão das demais funções encontradas pelo advisor.
+Entre as **157 funções únicas declaradas como consumidoras no Schema Registry**, a consulta confirmou: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 são `SECURITY DEFINER` e têm `search_path` vazio. A CI agora verifica esses limites no banco de teste.
+
+A consulta também encontrou **55 funções públicas que não aparecem no inventário de consumidores**: 49 são executáveis por `authenticated` e 6 são funções internas de worker sem execução por `anon` ou `authenticated`. Todas as 55 são `SECURITY DEFINER`; todas as 205 funções `SECURITY DEFINER` do schema `public` têm `search_path` vazio. A ausência de `EXECUTE` para `anon` e o `search_path` controlado reduzem classes importantes de risco, mas não provam autorização interna correta. As 49 funções sem consumidor registrado precisam ser classificadas: registrar o consumidor real ou revogar `EXECUTE` de `authenticated` quando não houver uso legítimo. Não revogar sem verificar dependências e testes.
 
 **Importante:** o advisor lista 39 tabelas com RLS habilitado e sem políticas em tabelas internas. Isso é esperado para estruturas cujo acesso ocorre por funções privilegiadas cuidadosamente controladas, mas precisa ser acompanhado por revisão das funções e dos privilégios. Não criar políticas genéricas nem habilitar RLS nas seis tabelas internas sem revisar os caminhos de leitura/escrita usados pelas funções `SECURITY DEFINER`.
 
