@@ -1,6 +1,8 @@
 # Onda 1 — Definições
 
-**Snapshot histórico em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto. As três decisões do ADR-0009 foram aprovadas e implementadas no modelo de referência.\n\n**Atualização de vigência em 2026-12-06:** este README foi reconciliado com as entregas posteriores. A Onda 1 fechou seu gate de modelo/contratos; as ondas seguintes já implantaram migrações, aplicação, interfaces e fluxos operacionais. Datas antigas neste documento identificam snapshots históricos, não o estado atual. Ver [auditoria consolidada](12-auditoria-e-fechamento.md) e [estado atual do Supabase](09-validacao-supabase.md).
+**Snapshot histórico em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto. As três decisões do ADR-0009 foram aprovadas e implementadas no modelo de referência.
+
+**Atualização de vigência em 2026-12-06:** este README foi reconciliado com as entregas posteriores. A Onda 1 fechou seu gate de modelo/contratos; as ondas seguintes já implantaram migrações, aplicação, interfaces e fluxos operacionais. Datas antigas neste documento identificam snapshots históricos, não o estado atual. Ver [auditoria consolidada](12-auditoria-e-fechamento.md) e [estado atual do Supabase](09-validacao-supabase.md).
 
 | Bloco | Concluídos | Evidência |
 |---|---|---|
@@ -111,7 +113,9 @@ Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos 
 
 **Registro histórico, não estado atual.** Naquela branch de consolidação, o repositório continha o modelo SQL, contratos JSON, testes e documentação; ainda não continha aplicação executável nem banco de domínio implantado. Essa descrição foi superada pelas entregas da Onda 2 em diante.
 
-## Status de fechamento da Onda 1 — 2026-11-30
+## Status de fechamento da Onda 1 — 2026-11-30 (registro histórico)
+
+Este é o registro do fechamento original, anterior às entregas das Ondas 2, 3 e 4.1. A alocação de tarefas abaixo descreve o que ainda faltava naquela data; o estado vigente está no snapshot de 2026-12-06 ao final deste arquivo.
 
 ### Concluído e validado
 - Três decisões do ADR-0009 aprovadas e implementadas no SQL de referência e nos contratos.
