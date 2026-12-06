@@ -23,7 +23,7 @@ const proxy = readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
 function conjunto(nome: string): string[] {
   const m = new RegExp(`const ${nome} = new Set\\(\\[([^\\]]*)\\]\\)`).exec(proxy);
   expect(m, `${nome} não encontrado em proxy.ts`).not.toBeNull();
-  return [...(m as RegExpExecArray)[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  return [...((m as RegExpExecArray)[1] ?? "").matchAll(/"([^"]+)"/g)].map((x) => x[1] ?? "");
 }
 const cobre = (r: Regra, caminho: string) =>
   r.caminhos.some((c) => c === caminho || (c.endsWith("/*") && caminho.startsWith(c.slice(0, -1))));
