@@ -88,7 +88,7 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
 
     assert declared <= actual.keys()
     for function in declared:
-        is_definer, anon_exec, auth_exec, safe_search_path = actual[function]
+        _, anon_exec, auth_exec, safe_search_path = actual[function]
         assert not anon_exec, f"{function} is executable by anon"
         assert auth_exec, f"{function} is not executable by authenticated"
         assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
