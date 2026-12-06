@@ -152,6 +152,8 @@ def registry_repo(repo, mutate):
     base = repo.commit()
     new = copy.deepcopy(REG)
     mutate(new)
+    if new != REG:
+        new["registryVersion"] += 1
     repo.write(schema_check.REGISTRY, json.dumps(new))
     repo.commit()
     return repo.tool("schema_check.py", "gate", base)
@@ -180,11 +182,13 @@ PLAN = {"up": "x.sql", "rollback": "x.down.sql"}
 
 def test_removing_an_entity_needs_a_plan():
     new = copy.deepcopy(REG)
+    new["registryVersion"] += 1
     gone = new["entities"].pop("customer")
     new["relations"] = [r for r in new["relations"] if "customer" != r["from"]]
     assert gone and any("customer: removida sem plano" in e for e in schema_check.compat(REG, new)[2])
     new["removals"] = {"customer": PLAN}
-    assert not any(e.startswith("customer:") for e in schema_check.compat(REG, new)[2])
+    new["registryVersion"] += 1
+    assert schema_check.compat(REG, new)[2] == []
 
 
 @pytest.mark.parametrize("change", [
@@ -193,28 +197,37 @@ def test_removing_an_entity_needs_a_plan():
 ])
 def test_changing_a_relation_needs_a_new_version_and_plan(change):
     new = copy.deepcopy(REG)
+    new["registryVersion"] += 1
     source = new["relations"][0]["from"]
     change(new["relations"])
     assert schema_check.compat(REG, new)[2]
     new["entities"][source].update(version=REG["entities"][source]["version"] + 1, migration=PLAN)
+    new["registryVersion"] += 1
     assert schema_check.compat(REG, new)[2] == []
 
 
 def test_a_version_cannot_go_back():
     old = copy.deepcopy(REG)
+    old["registryVersion"] += 1
     old["entities"]["customer"]["version"] = REG["entities"]["customer"]["version"] + 1
-    assert schema_check.compat(old, REG)[2] == ["customer: a versão voltou atrás"]
+    assert schema_check.compat(old, REG)[2] == [
+        "registro: registryVersion voltou atrás",
+        "customer: a versão voltou atrás",
+    ]
 
 
 def test_the_plan_of_an_earlier_change_does_not_cover_a_new_one():
     old = copy.deepcopy(REG)
+    old["registryVersion"] += 1
     base = REG["entities"]["customer"]["version"]
     old["entities"]["customer"].update(version=base + 1, migration=PLAN)
     new = copy.deepcopy(old)
+    new["registryVersion"] += 1
     new["entities"]["customer"]["version"] = base + 2
     new["entities"]["customer"]["fields"].pop("phone")
     assert schema_check.compat(old, new)[2]
     new["entities"]["customer"]["migration"] = {"up": "y.sql", "rollback": "y.down.sql"}
+    new["registryVersion"] += 1
     assert schema_check.compat(old, new)[2] == []
 
 
