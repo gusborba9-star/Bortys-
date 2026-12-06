@@ -12,7 +12,7 @@ ALLOWLIST = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
 RPCS = tuple(sorted({
     function
     for group in ALLOWLIST["groups"]
-    for function in group["functions"]
+    for function in group["names"]
 }))
 
 
