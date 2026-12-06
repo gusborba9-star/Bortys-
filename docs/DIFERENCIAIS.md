@@ -93,6 +93,7 @@ Vale para qualquer negócio: o vínculo é entre o cliente e uma pessoa da equip
 | 79 | Estoque que fica negativo ou é editado direto | Edição livre do saldo | Saldo só muda por movimento registrado e nunca fica negativo, mesmo com dois usuários ao mesmo tempo |
 | 80 | Correção de lançamento que apaga o histórico | Edição ou exclusão do lançamento | Estorno espelhado e imutável: o original permanece e o saldo se acerta |
 | 81 | Suporte com acesso amplo e sem prazo ao dado da empresa | Acesso por impersonação, sem prazo nem registro visível ao cliente | Suporte parte de zero: a proprietária libera por 1 a 72 h, vê cada consulta, revoga na hora; o suporte só vê diagnóstico, nunca dado de cliente ([doc](onda-4/20-acesso-do-suporte.md)) |
+| 82 | Sair do sistema sem levar os próprios dados, ou levar só uma planilha parcial | Exportação limitada a relatórios e CSVs avulsos, sem prova de que veio tudo | Cópia completa da empresa pela proprietária: todas as seções, contagem esperada por seção, aviso se algo mudou durante a cópia, sem credenciais, auditada; tabela nova sem decisão de exportação reprova a CI ([doc](onda-4/21-exportacao-ao-fim-do-contrato.md)) |
 
 ## A preencher (próximas ondas)
 Canal do cliente (resta: lembretes automáticos, site público, vínculo com transferência entre profissionais, depois, atendimento em campo — ver [plano](onda-4/06-plano-ampliado-saude-e-campo.md)), e módulo clínico, conforme o [fechamento da Onda 3](onda-3/14-fechamento.md) e a [fatia C1](onda-4/01-canal-do-cliente.md).
