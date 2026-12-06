@@ -92,7 +92,7 @@ O advisor do Supabase em 2026-12-06 sinalizou:
 - seis tabelas internas do schema app sem RLS;
 - 199 funções SECURITY DEFINER de public executáveis por authenticated (inventário global do advisor; não confundir com as 150 funções SECURITY DEFINER entre as 157 funções referenciadas pelo Schema Registry);
 - proteção contra senhas vazadas desativada;
-- 39 tabelas com RLS habilitado e sem políticas, em estruturas internas.
+- 39 tabelas com RLS habilitado e sem políticas: 35 em `public` e 4 em `app`.
 
 A inspeção de privilégios encontrou que `anon` não tinha USAGE no schema `app`, e que `anon` e `authenticated` não tinham SELECT/INSERT direto nas seis tabelas internas sem RLS. Entre as 157 funções declaradas pelos consumidores, nenhuma era executável por `anon`; todas eram executáveis por `authenticated`, e as 150 funções `SECURITY DEFINER` tinham `search_path` vazio. Isso não prova a correção da autorização interna de cada função nem cobre as funções restantes do schema `public`. O advisor não prova, por si só, uma exposição explorável; ainda assim, o desenho exige revisão completa das funções privilegiadas e dos privilégios.
 
