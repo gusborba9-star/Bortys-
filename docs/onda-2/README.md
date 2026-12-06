@@ -22,7 +22,8 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 
 ## Antes de liberar acesso a pessoa de fora
 Nada disto trava a construção; tudo trava o primeiro usuário externo.
-- Regra de firewall no login, no segundo fator e no painel da Bortys ([etapa 4](02-hospedagem.md)); ainda não criada.
+- Regra de firewall no login, no segundo fator e no painel da Bortys ([etapa 4](02-hospedagem.md)); ainda não criada; proposta de limites por tipo de caminho versionada e testada, não aplicada ([etapa 8.1](08-limite-de-requisicoes-e-previa.md)).
+- Prévia com banco próprio: isolamento da prévia não comprovado (usa o banco único do ADR-0012); obrigatório antes de dado real ([etapa 8.1](08-limite-de-requisicoes-e-previa.md)).
 - Limite de tentativas por visitante: hoje o limite Supabase é compartilhado porque o IP do visitante não é repassado; configurar a chave secreta e a regra de firewall ([etapa 3](01-aplicacao.md)).
 - Cadastro público: status atual não revalidado no projeto conectado; confirmar que está desligado e que e-mails exigem confirmação.
 - Provedor de e-mail e credenciais transacionais: não configurados; convites, recuperação e alertas não têm entrega real homologada.

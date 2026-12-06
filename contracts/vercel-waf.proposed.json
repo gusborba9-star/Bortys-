@@ -1,0 +1,15 @@
+{
+  "estado": "proposta",
+  "aplicada": false,
+  "observacao": "Nada disto está ativo na Vercel. Aplicar só com autorização do responsável, primeiro com modo=log por 7 dias. O plano Hobby limita regras personalizadas e de limite: se não couberem todas, aplicar na ordem de prioridade.",
+  "chave": "ip",
+  "regras": [
+    {"id": "login-envio", "prioridade": 1, "metodos": ["POST"], "caminhos": ["/login"], "limite": 10, "janela_s": 60, "acao_ao_exceder": "challenge", "reincidencia": "deny_600s", "modo": "log"},
+    {"id": "worker-sem-segredo", "prioridade": 2, "metodos": ["*"], "caminhos": ["/api/worker/email"], "condicao": "cabecalho authorization ausente", "acao_ao_exceder": "deny", "modo": "log"},
+    {"id": "worker-volume", "prioridade": 3, "metodos": ["*"], "caminhos": ["/api/worker/email"], "limite": 30, "janela_s": 60, "acao_ao_exceder": "deny", "modo": "log"},
+    {"id": "leitura-publica", "prioridade": 4, "metodos": ["GET", "HEAD"], "caminhos": ["/convite", "/canal", "/canal/entrada"], "limite": 120, "janela_s": 60, "acao_ao_exceder": "challenge", "modo": "log"},
+    {"id": "envios-com-sessao", "prioridade": 5, "metodos": ["POST"], "caminhos": ["/*"], "limite": 120, "janela_s": 60, "acao_ao_exceder": "rate_limit", "modo": "log"},
+    {"id": "piso-global", "prioridade": 6, "metodos": ["*"], "caminhos": ["/*"], "limite": 300, "janela_s": 60, "acao_ao_exceder": "challenge", "modo": "log"}
+  ],
+  "crs": {"regras": ["gen", "rce", "sqli", "xss"], "estado_atual": "log", "promover_a_deny_apos_dias": 7, "criterio": "nenhum falso positivo nos registros do período"}
+}
