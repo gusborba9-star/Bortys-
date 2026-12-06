@@ -115,6 +115,19 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
         assert auth_exec, f"{function} is not executable by authenticated"
         assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
 
+
+def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_path(db):
+    rows = db.admin("""select p.proname, p.prosecdef,
+        has_function_privilege('anon', p.oid, 'EXECUTE'),
+        coalesce(array_to_string(p.proconfig, ','), '')
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace""")
+    definers = [row for row in rows if row[1]]
+    assert definers, "expected public SECURITY DEFINER functions"
+    for name, _, anon_exec, config in definers:
+        assert not anon_exec, f"{name} is executable by anon"
+        assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"
+
 def changed(mutate):
     new = copy.deepcopy(REG)
     new["registryVersion"] += 1
