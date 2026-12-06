@@ -33,8 +33,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 | Medida | Resultado |
 |---|---|
 | Capacidades na matriz | 35 |
-| No estado 3 ou acima (implementadas) | 28 de 35 (80%) |
-| No estado 4 ou acima (testadas) | 27 de 35 (77%) |
+| No estado 3 ou acima (implementadas) | 29 de 35 (83%) |
+| No estado 4 ou acima (testadas) | 28 de 35 (80%) |
 | No estado 5 ou acima (revisão independente) | 0 de 35 (0%) |
 | No estado 6 ou acima (homologadas) | 0 de 35 (0%) |
 | Liberadas / operacionais | 0 / 0 |
@@ -88,7 +88,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | T-6 | Acesso do suporte com consentimento | 4 | #67; `test_support_access`, `web/e2e/test_support` | Revisão independente (5) |
 | T-7 | Cópia completa da empresa ao fim do contrato, com prova de consistência | 4 | #72, #73; `test_company_export`, `web/e2e/test_z_export`; m:20261206130000 e 140000 | Revisão jurídica do conteúdo exportado; homologação (6) |
 | T-8 | Origem do dado e importação com prévia (proveniência) | 4 | #75; `test_customer_origin`, `web/tests/import.test.ts`, `web/e2e/test_customers`; m:20261206150000 | Homologação (6); leitura de .xlsx |
-| T-9 | Transferência entre profissionais | 1 | `onda-4/17` (backlog 4.1) | Especificar e implementar |
+| T-9 | Transferência entre profissionais | 4 | `onda-4/23`; `test_customer_transfer`, `web/tests/customers.test.ts`, `web/e2e/test_customers`; m:20261206160000 | Homologação (6); transferência em lote |
 | T-10 | Trilha de direitos por empresa | 1 | `onda-4/17` | Idem |
 | T-11 | Anexos tipados | 1 | `onda-4/17` | Idem |
 | T-12 | Atendimento em campo | 1 | `onda-4/17`, `onda-4/06` | Idem |
@@ -151,7 +151,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 
 ## 7. Próximo marco de desenvolvimento
 
-1. **Imediato (sem dependência externa):** T-9 transferência entre profissionais, depois T-10, T-11 e T-12 na ordem do backlog 4.1.
+1. **Imediato (sem dependência externa):** T-10 trilha de direitos por empresa, depois T-11 e T-12 na ordem do backlog 4.1 (T-9 construída).
 2. **Em seguida:** O3-11 perfil/site público, que fecha o escopo da Onda 3.
 3. **Marco de homologação (depende do responsável):** rodada de homologação de O2-1 a O3-10 com dados sintéticos, operada por quem usa; é o que move a coluna 6 da matriz.
 4. **Só então:** abrir trilhas da Onda 5 conforme o plano.

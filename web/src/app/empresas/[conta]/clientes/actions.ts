@@ -17,6 +17,7 @@ import {
   readMyName,
   readOneHandover,
   readResponsible,
+  readTransfer,
   readStatus,
 } from "@/lib/customers";
 import { reportFailure } from "@/lib/report";
@@ -220,6 +221,25 @@ export async function removeResponsible(form: FormData): Promise<void> {
   if (!error) revalidatePath(list(input.tenant));
   // o banco recusa deixar o cliente sem responsável: a tela explica em vez de falar em "dado inválido"
   done(input.tenant, input.customer, error ? (error.code === "23514" ? "ultimo" : customerNoticeFor(error.code)) : "salvo");
+}
+
+export async function transferCustomer(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readTransfer(form);
+  if (!input) invalid(form);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("transfer_customer", {
+    p_tenant: input.tenant,
+    p_customer: input.customer,
+    p_from: input.from,
+    p_to: input.to,
+    p_reason: input.reason,
+    p_note: input.note,
+  });
+  if (error) await reportFailure("transfer_customer", error);
+  // quem passou o cliente deixa de enxergar a ficha (se não tiver a guarda): volta para a lista
+  if (!error) revalidatePath(list(input.tenant));
+  done(input.tenant, error ? input.customer : null, error ? customerNoticeFor(error.code) : "transferido");
 }
 
 export async function setMyName(form: FormData): Promise<void> {

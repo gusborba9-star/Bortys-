@@ -162,6 +162,23 @@ export async function responsibles(tenant: string, id: string): Promise<{ curren
   };
 }
 
+export type TransferRow = { from_membership: string; to_membership: string; reason: string; note: string | null; tasks_moved: number; created_at: string };
+
+/** Histórico de transferências da ficha, da mais recente para a mais antiga. */
+export async function transfers(tenant: string, id: string): Promise<TransferRow[]> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("customer_transfers")
+    .select("from_membership,to_membership,reason,note,tasks_moved,created_at")
+    .eq("tenant_id", tenant)
+    .eq("customer_id", id)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) throw await readFailed("customer_transfers", error, "Não foi possível ler o histórico de transferências.");
+  return data as TransferRow[];
+}
+
 /** O nome de exibição de quem está logado nesta empresa. */
 export async function myName(tenant: string): Promise<string> {
   const user = await requireUser();

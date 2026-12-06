@@ -12,6 +12,7 @@ import {
   personLabel,
   readOneHandover,
   readStatus,
+  readTransfer,
   searchTerm,
 } from "@/lib/customers";
 
@@ -131,6 +132,17 @@ describe("responsáveis e nomes", () => {
     expect(readResponsible(form(base))).toEqual(base);
     expect(readResponsible(form({ ...base, membership: "x" }))).toBeNull();
     expect(readResponsible(form({ ...base, customer: "' or 1=1" }))).toBeNull();
+  });
+
+  it("lê a transferência: dois responsáveis diferentes, motivo da lista, observação curta", () => {
+    const TO = "44444444-4444-4444-8444-444444444444";
+    const base = { tenant: TENANT, customer: CUSTOMER, from: MEMBER, to: TO, reason: "absence", note: "  férias  " };
+    expect(readTransfer(form(base))).toEqual({ ...base, note: "férias" });
+    expect(readTransfer(form({ ...base, note: "   " }))?.note).toBeNull();
+    expect(readTransfer(form({ ...base, to: MEMBER }))).toBeNull();
+    expect(readTransfer(form({ ...base, reason: "porque sim" }))).toBeNull();
+    expect(readTransfer(form({ ...base, note: "x".repeat(301) }))).toBeNull();
+    expect(readTransfer(form({ ...base, from: "x" }))).toBeNull();
   });
 
   it("lê o nome de exibição aparado e recusa vazio e grande demais", () => {

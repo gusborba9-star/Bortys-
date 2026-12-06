@@ -20,3 +20,4 @@
 | 4.1 envio | Trabalhador de envio de e-mail, chamado pelo agendador do banco; envio desligado até haver domínio | construído e testado; [documento](18-envio-de-email.md) |
 | 4.1 exportação | Cópia completa da empresa ao fim do contrato, só pela proprietária, por seções, auditada e sem credenciais | construída e testada; [documento](21-exportacao-ao-fim-do-contrato.md) |
 | 4.1 origem do dado | Sistema de origem e código do sistema anterior na importação, reimportação reconhecida pelo código, origem na ficha e na cópia da empresa | construída e testada; [documento](22-origem-do-dado.md) |
+| 4.1 transferência | Passar o cliente de um profissional a outro em uma etapa: motivo, tarefas abertas junto, histórico imutável, na cópia da empresa | construída e testada; [documento](23-transferencia-entre-profissionais.md) |
