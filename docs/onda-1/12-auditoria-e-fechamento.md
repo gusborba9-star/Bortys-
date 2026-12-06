@@ -38,7 +38,8 @@ A Onda 1 não deve ser reaberta para reconstruir a fundação já entregue. O tr
 
 Na main observada:
 - contracts/schema-registry.json: 74 entidades, versão do registro 1.
-- Consumidores declarados: 54 — 41 telas (screen), 11 automações (automation) e 2 integrações (integration).
+- Consumidores declarados: 56 — 41 telas (screen), 11 automações (automation), 3 integrações (integration) e 1 workflow. Os dois handlers HTTP também estão registrados.
+- As 157 funções únicas referenciadas pelos consumidores foram conferidas contra o Supabase: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 usam `SECURITY DEFINER` com `search_path` explicitamente vazio.
 - contracts/event-envelope.schema.json e contracts/state-machines.json: contratos versionados.
 - Migrações do banco: 39 registradas no projeto Supabase conectado em 2026-12-06.
 - Projeto Supabase: PostgreSQL 17.12, ativo; 84 tabelas observadas (74 em public, 10 em app).
@@ -80,11 +81,11 @@ O registro de esquemas e a checagem de sinônimos ajudam a impedir duplicação 
 
 O advisor do Supabase em 2026-12-06 sinalizou:
 - seis tabelas internas do schema app sem RLS;
-- 199 funções SECURITY DEFINER de public executáveis por authenticated;
+- 199 funções SECURITY DEFINER de public executáveis por authenticated (inventário global do advisor; não confundir com as 150 funções SECURITY DEFINER entre as 157 funções referenciadas pelo Schema Registry);
 - proteção contra senhas vazadas desativada;
 - 39 tabelas com RLS habilitado e sem políticas, em estruturas internas.
 
-A inspeção de privilégios encontrou que anon não tinha USAGE no schema app, e que anon e authenticated não tinham SELECT/INSERT direto nas seis tabelas internas sem RLS. Nenhuma das funções internas de worker consultadas era executável por anon ou authenticated. O advisor, portanto, não prova por si só uma exposição explorável; ainda assim, o desenho exige revisão completa das funções privilegiadas e dos privilégios.
+A inspeção de privilégios encontrou que `anon` não tinha USAGE no schema `app`, e que `anon` e `authenticated` não tinham SELECT/INSERT direto nas seis tabelas internas sem RLS. Entre as 157 funções declaradas pelos consumidores, nenhuma era executável por `anon`; todas eram executáveis por `authenticated`, e as 150 funções `SECURITY DEFINER` tinham `search_path` vazio. Isso não prova a correção da autorização interna de cada função nem cobre as funções restantes do schema `public`. O advisor não prova, por si só, uma exposição explorável; ainda assim, o desenho exige revisão completa das funções privilegiadas e dos privilégios.
 
 **Decisão:**
 1. não aplicar RLS nas seis tabelas internas sem revisar as funções que dependem delas;
