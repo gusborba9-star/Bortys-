@@ -78,7 +78,7 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
     }
     rows = db.admin("""select p.proname, bool_or(p.prosecdef),
         bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
-        bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+        bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE')),
         bool_and(not p.prosecdef or coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=""%')
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public'
