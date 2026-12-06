@@ -21,3 +21,4 @@
 | 4.1 exportação | Cópia completa da empresa ao fim do contrato, só pela proprietária, por seções, auditada e sem credenciais | construída e testada; [documento](21-exportacao-ao-fim-do-contrato.md) |
 | 4.1 origem do dado | Sistema de origem e código do sistema anterior na importação, reimportação reconhecida pelo código, origem na ficha e na cópia da empresa | construída e testada; [documento](22-origem-do-dado.md) |
 | 4.1 transferência | Passar o cliente de um profissional a outro em uma etapa: motivo, tarefas abertas junto, histórico imutável, na cópia da empresa | construída e testada; [documento](23-transferencia-entre-profissionais.md) |
+| 4.1 direitos por empresa | Recursos avulsos conferidos no banco, exceção por empresa com validade e motivo, retirar só impede registro novo, cópia da empresa leva as exceções | construída e testada; [documento](24-direitos-por-empresa.md) |

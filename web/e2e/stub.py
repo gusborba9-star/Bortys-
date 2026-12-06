@@ -35,7 +35,7 @@ FUNCTIONS = {"create_invitation", "invitation_preview", "accept_invitation_link"
              "tenant_module_status", "set_tenant_module", "platform_tenant_modules", "platform_modules",
              "platform_tenants", "platform_set_module_lifecycle", "platform_set_module_rollout",
              "platform_suspend_module", "platform_set_entitlement", "platform_allow_module",
-             "platform_set_tenant_module", "platform_queue", "platform_queue_events", "platform_replay_event",
+             "platform_set_tenant_module", "tenant_features_status", "platform_tenant_features", "platform_features", "platform_set_tenant_feature", "platform_set_feature_default", "platform_queue", "platform_queue_events", "platform_replay_event",
              "my_preferences", "set_my_preferences", "record_customer_view", "customer_access_log",
              "orphan_customers", "carteira_overview", "reassign_departed_portfolio", "assign_orphan_customer",
              "customer_match", "start_customer_import", "import_customers", "finish_customer_import",

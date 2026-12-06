@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { companyModules } from "@/lib/data/modules";
+import { companyFeatures, companyModules } from "@/lib/data/modules";
 import { isUuid } from "@/lib/invitations";
 import { companyNotice, companyStateLabel, formatDay, type ModuleRow } from "@/lib/modules";
 import { toggleModule } from "./actions";
@@ -63,6 +63,7 @@ export default async function ModulesPage({
   // conta alheia e conta que não existe respondem igual
   if (!account) notFound();
   const modules = await companyModules(account.id);
+  const features = await companyFeatures(account.id);
   const message = companyNotice((await searchParams).aviso);
   return (
     <main>
@@ -91,6 +92,21 @@ export default async function ModulesPage({
           </section>
         ))
       )}
+      {features && features.length > 0 ? (
+        <>
+          <h2>{t("Recursos")}</h2>
+          {features.map((f) => (
+            <section key={f.feature_key} className="card" aria-label={t.system(f.name)}>
+              <h3>{t.system(f.name)}</h3>
+              <p>{f.available ? t("Incluído na sua empresa.") : t("Não incluído na sua empresa.")}</p>
+              <p className="muted">{t.system(f.description)}</p>
+              {f.available && f.valid_until ? (
+                <p className="muted">{t("Até {date}.", { date: formatDay(t.locale, f.valid_until) })}</p>
+              ) : null}
+            </section>
+          ))}
+        </>
+      ) : null}
     </main>
   );
 }

@@ -7,6 +7,8 @@ import {
   neighbours,
   readAllow,
   readEntitlement,
+  readFeatureDefault,
+  readFeatureGrant,
   readLifecycle,
   readReason,
   readRollout,
@@ -130,5 +132,46 @@ describe("avisos", () => {
       expect(staffNotice(code)).toBeNull();
     }
     expect(companyStateLabel("constructor")).toBe("Situação desconhecida");
+  });
+});
+
+describe("direito avulso por empresa", () => {
+  const now = new Date("2026-12-01T01:30:00Z");
+  const base = { tenant: TENANT, feature: "channel.checkin" };
+  const read = (values: Record<string, string>) => readFeatureGrant(form({ ...base, ...values }), now);
+
+  it("liga, desliga e volta ao padrão", () => {
+    expect(read({ choice: "on" })).toEqual({ tenant: TENANT, feature: "channel.checkin", granted: true, until: null });
+    expect(read({ choice: "off" })?.granted).toBe(false);
+    expect(read({ choice: "default", until: "2027-01-01" })).toEqual({
+      tenant: TENANT,
+      feature: "channel.checkin",
+      granted: null,
+      until: null,
+    });
+  });
+
+  it("aceita validade futura e recusa as inválidas", () => {
+    expect(read({ choice: "on", until: "2027-01-01" })?.until).toBe("2027-01-01T23:59:59-03:00");
+    for (const until of ["2026-11-30", "2027-02-30", "01/01/2027", "2101-01-01"]) {
+      expect(read({ choice: "on", until })).toBeNull();
+    }
+  });
+
+  it("recusa chave, empresa e escolha inválidas", () => {
+    expect(read({ choice: "talvez" })).toBeNull();
+    expect(read({})).toBeNull();
+    expect(read({ choice: "on", feature: "Channel.Checkin" })).toBeNull();
+    expect(read({ choice: "on", feature: "checkin" })).toBeNull();
+    expect(read({ choice: "on", tenant: "x" })).toBeNull();
+  });
+
+  it("lê o padrão", () => {
+    expect(readFeatureDefault(form({ feature: "channel.sentinel", on: "false" }))).toEqual({
+      feature: "channel.sentinel",
+      on: false,
+    });
+    expect(readFeatureDefault(form({ feature: "channel.sentinel", on: "sim" }))).toBeNull();
+    expect(readFeatureDefault(form({ feature: "x", on: "true" }))).toBeNull();
   });
 });

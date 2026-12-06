@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth/staff";
-import { catalogue } from "@/lib/data/modules";
+import { catalogue, featureCatalogue } from "@/lib/data/modules";
 import {
   lifecycleLabel,
   neighbours,
@@ -12,7 +12,7 @@ import {
   type Lifecycle,
 } from "@/lib/modules";
 import { Reason } from "../reason";
-import { setLifecycle, setRollout, setSuspension } from "./actions";
+import { setFeatureDefault, setLifecycle, setRollout, setSuspension } from "./actions";
 import { getT } from "@/lib/preferences.server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -100,6 +100,7 @@ export default async function CataloguePage({
   const role = await requireStaff();
   const t = await getT();
   const modules = await catalogue();
+  const features = await featureCatalogue();
   const message = staffNotice((await searchParams).aviso);
   return (
     <main>
@@ -132,6 +133,25 @@ export default async function CataloguePage({
               : ""}
           </p>
           {role === "owner" ? <Controls module={module} /> : null}
+        </section>
+      ))}
+      {features.length > 0 ? <h2>{t("Recursos avulsos")}</h2> : null}
+      {features.map((f) => (
+        <section key={f.feature_key} className="card" aria-label={t.system(f.name)}>
+          <h3>{t.system(f.name)}</h3>
+          <p>{f.default_on ? t("Padrão: ligado") : t("Padrão: desligado")}</p>
+          <p className="muted">{t("Empresas com exceção: {count}.", { count: f.overrides })}</p>
+          {role === "owner" ? (
+            <details>
+              <summary>{t("Mudar o padrão")}</summary>
+              <form action={setFeatureDefault} className="stack">
+                <input type="hidden" name="feature" value={f.feature_key} />
+                <input type="hidden" name="on" value={String(!f.default_on)} />
+                <Reason />
+                <button type="submit">{f.default_on ? t("Desligar por padrão") : t("Ligar por padrão")}</button>
+              </form>
+            </details>
+          ) : null}
         </section>
       ))}
     </main>

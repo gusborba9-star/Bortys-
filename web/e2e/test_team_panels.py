@@ -1,4 +1,5 @@
 """Painel da empresa e painel da Bortys para módulos, e os ataques contra eles."""
+import datetime
 import json
 import pathlib
 import re
@@ -788,3 +789,60 @@ def test_someone_with_nothing_to_open_is_told_so_and_can_still_leave(open_page, 
     page.get_by_text("Seu acesso está ativo. Ainda não há módulos liberados para o seu papel.").wait_for()
     assert page.get_by_role("button", name="Sair").count() == 1
     assert page.get_by_role("link", name="Idioma e tema").count() == 1
+
+
+# ───────── direitos avulsos por empresa (T-10) ─────────
+
+def feature_override(backend, world, company, feature="channel.checkin"):
+    rows = backend.sql("select granted, valid_until is not null from public.tenant_features "
+                       "where tenant_id = %s and feature_key = %s", [world["accounts"][company]["id"], feature])
+    return rows[0] if rows else None
+
+
+@pytest.mark.parametrize("scripts", [True, False])
+def test_the_team_turns_a_feature_off_for_one_company_and_back(open_page, staff_page, backend, world, scripts):
+    staff = staff_page("owner", scripts)
+    path = staff_company_path(world, "a")
+
+    def act(choice, until=None):
+        staff.goto(path)
+        block = staff.get_by_label("Check-in pelo canal")
+        block.locator("summary", has_text="Alterar recurso").click()
+        block.get_by_label(choice, exact=True).check()
+        if until:
+            block.get_by_label("Último dia (horário de Brasília)").fill(until)
+        block.get_by_label("Motivo").fill(REASON)
+        block.get_by_role("button", name="Salvar recurso").click()
+        staff.get_by_text(SAVED).wait_for()
+
+    act("Desligar para a empresa")
+    assert feature_override(backend, world, "a") == (False, False)
+    assert "Exceção da empresa: desligado" in staff.get_by_label("Check-in pelo canal").inner_text()
+    assert feature_override(backend, world, "b") is None, "a exceção é só de uma empresa"
+    act("Ligar para a empresa", (datetime.date.today() + datetime.timedelta(days=365)).isoformat())
+    assert feature_override(backend, world, "a") == (True, True)
+    act("Voltar ao padrão")
+    assert feature_override(backend, world, "a") is None
+    reasons = backend.sql("select count(*) from public.audit_events where reason = %s and entity_id = 'channel.checkin'",
+                          [REASON])[0][0]
+    assert reasons >= 3
+    assert staff.problems == []
+
+
+def test_support_reads_features_and_only_the_owner_changes_the_default(staff_page, backend, world):
+    support, owner = staff_page("support"), staff_page("owner")
+    support.goto(staff_company_path(world, "a"))
+    assert support.get_by_label("Check-in pelo canal").count() == 1
+    assert support.get_by_role("button", name="Salvar recurso").count() == 0
+    support.goto("/plataforma/modulos")
+    assert support.get_by_role("button", name="Desligar por padrão").count() == 0
+    owner.goto("/plataforma/modulos")
+    block = owner.get_by_label("Check-in pelo canal")
+    block.locator("summary", has_text="Mudar o padrão").click()
+    block.get_by_label("Motivo").fill(REASON)
+    block.get_by_role("button", name="Desligar por padrão").click()
+    owner.get_by_text(SAVED).wait_for()
+    try:
+        assert backend.sql("select default_on from public.features where key = 'channel.checkin'")[0][0] is False
+    finally:
+        backend.sql("update public.features set default_on = true where key = 'channel.checkin'")

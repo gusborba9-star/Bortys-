@@ -93,6 +93,7 @@ describe("busca e avisos", () => {
     expect(customerNotice("negado")?.failed).toBe(true);
     expect(customerNotice("__proto__")).toBeNull();
     expect(customerNotice(undefined)).toBeNull();
+    expect(customerNoticeFor("0A000")).toBe("recurso");
     expect(customerNoticeFor("42501")).toBe("negado");
     expect(customerNoticeFor("23514")).toBe("invalido");
     expect(customerNoticeFor(undefined)).toBe("falha");
