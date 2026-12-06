@@ -25,11 +25,11 @@ Relações livres entre quaisquer registros (grafo dinâmico) não existem ainda
 
 ## Impacto de mudanças
 
-`schema_check.py impact REGISTRO entidade.campo` lista os consumidores e relações **que já estão registrados**. O registro vigente contém 74 entidades e 54 consumidores: 41 telas (`screen`), 11 automações (`automation`) e 2 integrações (`integration`). Ainda não há consumidores dos tipos `report` ou `workflow`.
+`schema_check.py impact REGISTRO entidade.campo` lista os consumidores e relações **que já estão registrados**. O registro vigente contém 74 entidades e 56 consumidores: 41 telas (`screen`), 11 automações (`automation`), 3 integrações (`integration`) e 1 workflow (`workflow`). Os dois handlers HTTP do App Router também estão registrados: o worker de e-mail e a exportação de dados do titular.
 
-O teste `test_classifications_and_consumers_are_valid` confere se os consumidores declarados usam tipos válidos e campos existentes. **Ele não descobre automaticamente todas as telas, relatórios, fluxos ou integrações existentes nem prova que o inventário está completo.** Portanto, a análise de impacto pode deixar de apontar um consumidor que não tenha sido registrado. Essa limitação deve permanecer explícita até existir uma verificação de completude automatizada.
+O teste `test_classifications_and_consumers_are_valid` confere se os consumidores declarados usam tipos válidos e campos existentes. **Ele não descobre por si só todos os consumidores.** A suíte agora compara o inventário com o sistema de arquivos e exige cobertura exata de todos os `page.tsx` (`screen`) e `route.ts` (`integration`/`workflow`) do Next.js. Isso fecha a lacuna de rotas e páginas omitidas. Ainda não prova a completude de relatórios, funções exportadas de server actions, jobs internos ou consumidores externos não representados por uma rota.
 
-A evolução prioritária é manter o registro como inventário vivo e, em etapa própria, comparar rotas/ações, relatórios, workflows e integrações reais com os consumidores declarados. Não afirmar cobertura completa apenas porque o comando de impacto executou sem erro.
+A evolução restante é mapear automaticamente as funções exportadas pelos módulos de server actions e os jobs/consumidores internos, vinculando-os às telas e contratos correspondentes. Não afirmar cobertura completa de todos os consumidores apenas porque o comando de impacto executou sem erro.
 
 ## Autorização
 
@@ -52,7 +52,7 @@ O acesso de suporte com consentimento e escopo foi implementado posteriormente, 
 
 A decisão-alvo é a interseção de todas as dimensões: nenhuma amplia o que outra negou. Os itens abaixo são critérios de evolução, não afirmações de que o motor completo já existe.
 
-- **Campo:** cada campo herda a classe do registro. Campos pessoais e confidenciais exigem permissão própria de leitura/escrita; sem ela o valor sai mascarado ou ausente e nunca pode ser filtrado/ordenado pelo usuário.
-- **Relação:** acesso derivado de vínculo registrado, com início/fim e revogação; não é herdado em cadeia sem regra explícita.
-- **Finalidade:** acesso excepcional declara finalidade de lista fechada, motivo, prazo, aprovação e auditoria de cada consulta; consentimento e base legal não devem ser confundidos.
-- **Equipe:** equipe pertence a uma unidade; a atribuição restringe registros sem atravessar a unidade.
+- **Campo:** cada campo herda a classificação do registro. Campos pessoais e confidenciais exigem permissão própria de leitura e escrita; sem ela o valor deve ser mascarado ou omitido, nunca filtrável ou ordenável pelo usuário. A API só devolve campos autorizados.
+- **Relação:** acesso deriva de vínculo registrado (cliente do registro, responsável, participante), com início, fim e revogação. Encerrado o vínculo, o acesso cessa. Não há herança em cadeia sem regra explícita.
+- **Finalidade:** cada acesso excepcional declara finalidade de lista fechada (atendimento, suporte, auditoria ou obrigação legal), motivo, prazo, aprovação e auditoria de cada consulta. Consentimento e base legal são conceitos distintos; marketing exige finalidade e base legal válidas, não se presume autorização pelo simples cadastro.
+- **Equipe:** equipe pertence a uma unidade; atribuição restringe os registros da equipe e nunca atravessa a unidade.
