@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** Onda 1 — modelo de referência e baseline estrutural integrados pelo PR #68; auditoria de segurança e gates de pré-produção consolidados no PR #69, ainda sujeito à CI/merge. Onda 2 — etapas 1 a 8 concluídas em 2026-12-01 como fundação técnica. Em 2026-12-06, revisão do Supabase confirmou 212 funções públicas, 0 executáveis por `anon`, 199 `SECURITY DEFINER` executáveis por `authenticated`, Auth com proteção contra senhas vazadas desativada e e-mail transacional não configurado. Nenhuma produção ou acesso externo liberado.
+**Status (2026-12-06):** Onda 1 — definições, modelo de referência, Schema Registry v2, cobertura automatizada e consolidação de segurança integrados pelos PRs #68 e #69 (merge commits `0c142ff6e1d025807965618f9e1256f287b9b7f5` e `e5034a5df4020ac752096f9fcc9958ead04267f3); CI de auditoria e aplicação do PR #69 aprovada. Onda 2 — etapas 1 a 8 concluídas como fundação técnica. A Onda 1 está fechada como baseline; gates transversais de identidade, segurança externa, LGPD e release continuam bloqueando produção. Supabase Free: proteção HaveIBeenPwned indisponível; worker de e-mail sem secrets/Edge Function; nenhum projeto Bortys encontrado na equipe Vercel conectada; auditoria externa, carga/recuperação e homologação E2E em deployment pré-produção pendentes. Nenhuma produção ou acesso externo liberado.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 
