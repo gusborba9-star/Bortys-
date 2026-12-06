@@ -41,6 +41,18 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 
 Leitura: o progresso **construído** das ondas já entregues é alto; o progresso **homologado** do produto é zero, e é isso que separa o estado atual de qualquer uso externo. As Ondas 5 e 6 não têm matriz porque nenhuma capacidade própria delas foi implementada; contá-las aqui inflaria o denominador sem informação.
 
+## 2.1 Implantação em produção (registro)
+
+| Item | Valor |
+|---|---|
+| Commit | `9963cd025ccf7605b98228558f876c654781d7b6` (`main`, PR #75) |
+| Implantação | `dpl_FCT6G4hEpWUC1fTczojfqZk34nA4`, `bortys-2ay065102-gustavo-borba-s-projects.vercel.app` |
+| Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; configuração e variáveis de produção existentes, nada alterado |
+| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada |
+| Validações | Build READY; `/` e `/entrar` redirecionam ao login com 200, cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 47 migrations iguais às locais e esquema do T-8 conferido |
+| Não validado | Login e operações autenticadas na implantação (exigiria criar usuário no banco hospedado); cobertas pelos e2e da CI sobre as mesmas migrations |
+| Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
+
 ## 3. Nomenclatura das ondas (resolução)
 
 - **Onda 1–6 = plano de execução** em [ROADMAP_ONDAS.md](ROADMAP_ONDAS.md). **Onda 4 = pilotos externos** (última a executar). Essa numeração é estável.

@@ -18,7 +18,7 @@ Trilha do canal do cliente (rótulo histórico «Onda 4.1»; ver [painel, seçã
 Migration `20261206150000_customer_origin.sql`: colunas em `customer_imports` e `customers`, índice parcial, `start_customer_import(..., p_source_system)`, `customer_match(..., p_source)`, `import_customers` (lê o sistema da importação), gatilho de imutabilidade. A exportação da empresa já leva as novas colunas (a seção `customers` exporta a linha inteira). Registro de esquemas na versão 5.
 
 ## Evidências
-- Banco: `tests/test_customer_origin.py` (10 testes). Mutações: 9 de 9 detectadas (YM33).
+- Banco: `tests/test_customer_origin.py` (10 testes). Mutações do banco: 8 novas (YM33), todas detectadas, e 15 antigas de importação/união reapontadas para a função recriada, todas detectadas. Total após o PR: **1271 de 1271** sabotagens vivas (`dead_check`). O número 1272 citado durante o desenvolvimento era anterior à remoção de uma mutação duplicada da regra «cadastro unido», já coberta por uma existente.
 - App: `web/tests/import.test.ts` (leitura do código, limite, repetido), `web/e2e/test_customers.py::test_import_origin_needs_system_and_recognizes_by_code` (sistema obrigatório, ficha com origem, reimportação reconhecida). Sabotagens do app: 3 novas.
 
 ## Limites
