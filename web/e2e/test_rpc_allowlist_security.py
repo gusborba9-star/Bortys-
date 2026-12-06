@@ -5,24 +5,21 @@ import psycopg
 import pytest
 
 
-RPCS = (
-    "platform_apply_reduction", "platform_cancel_reduction", "platform_close_unit",
-    "platform_correct_tax_root", "platform_correct_unit_tax_id", "platform_extend_unit_closing",
-    "platform_operation_blocks", "platform_provision_tenant", "platform_release_operation_block",
-    "platform_release_unit_operation", "platform_release_unit_slot", "platform_request_support_access",
-    "platform_revoke_operation_block_release", "platform_revoke_unit_operation_release",
-    "platform_schedule_reduction", "platform_set_block_exception", "platform_set_customer_visibility",
-    "platform_set_entity_kind", "platform_set_limits", "platform_set_tenant_status",
-    "platform_shared_tax_roots", "platform_support_diagnostic", "platform_usage",
-    "accept_invitation", "account_capacity", "close_unit", "create_legal_entity", "create_unit",
-    "invite_member", "regularize_self_employed", "reopen_unit", "reopen_unit_for_closing",
-    "set_company_booking_reminders", "set_member_display_name", "set_unit_tax_id",
-    "start_unit_closing", "unit_pendings", "update_legal_entity",
-    "post_closure_link_payment", "post_closure_record_receipt", "post_closure_register_payment",
-    "post_closure_restore", "post_closure_reverse", "post_closure_settle_payment",
-    "customer_reports", "incident_notices_pending", "my_channel_reports",
-    "cancel_approved_quote", "run_adulthood",
-)
+import json
+import uuid
+from pathlib import Path
+
+import psycopg
+import pytest
+
+
+ALLOWLIST_PATH = Path(__file__).resolve().parents[2] / "contracts" / "rpc-exposure-allowlist.json"
+ALLOWLIST = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+RPCS = tuple(sorted({
+    function
+    for group in ALLOWLIST["groups"]
+    for function in group["functions"]
+}))
 
 
 def test_unconsumed_privileged_rpcs_reject_cross_tenant_authenticated_user(backend, world):
@@ -47,11 +44,11 @@ def test_unconsumed_privileged_rpcs_reject_cross_tenant_authenticated_user(backe
 
     for name, arg_names, arg_count, _, _ in metadata:
         args = ["NULL"] * arg_count
-        first_name = (arg_names or [None])[0]
-        if first_name == "p_tenant":
-            args[0] = f"'{tenant_a}'::uuid"
-        elif first_name == "p_link":
-            args[0] = f"'{uuid.uuid4()}'::uuid"
+        for index, arg_name in enumerate(arg_names or []):
+            if arg_name == "p_tenant":
+                args[index] = f"'{tenant_a}'::uuid"
+            elif arg_name == "p_link":
+                args[index] = f"'{uuid.uuid4()}'::uuid"
 
         statement = f"select public.{name}({', '.join(args)})"
         with pytest.raises(psycopg.Error) as denied:
