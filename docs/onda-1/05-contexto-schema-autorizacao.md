@@ -1,7 +1,7 @@
 # Contexto, registro de esquemas e autorização (Roadmap §24-A)
 
 ## Catálogo de entidades e relações
-Fonte: [`contracts/schema-registry.json`](../../contracts/schema-registry.json), conferido contra o banco pelos testes (entidades, campos, tipos e chaves estrangeiras).
+Fonte: [`contracts/schema-registry.json`](../../contracts/schema-registry.json), versão global 2, conferido contra o banco pelos testes (entidades, campos, tipos e chaves estrangeiras).
 
 | Propriedade da relação | Regra |
 |---|---|
@@ -15,8 +15,10 @@ Relações livres entre quaisquer registros (grafo dinâmico) não existem ainda
 
 ## Versionamento
 1. Toda mudança em entidade sobe a versão dela.
-2. Incompatível (remover, trocar tipo, tornar obrigatório, rebaixar classificação, trocar dono ou fonte de verdade) exige `migration.up` e `migration.rollback`.
-3. `python3 tools/schema_check.py compat antigo.json novo.json` falha sem isso. A automação roda `schema_check.py gate` em todo pull request e na `main` (passo `travas`) e reprova, além disso, remoção de entidade sem plano em `removals`, mudança de relação sem nova versão e plano, plano repetido de uma mudança anterior e versão que volta atrás.
+2. Toda mudança no inventário de consumidores (inclusão, remoção ou alteração de campos/funções usados) incrementa `registryVersion`; remoção ou alteração de dependência é breaking para análise de impacto.
+3. Toda mudança no registro deve incrementar `registryVersion`, mesmo quando for apenas metadado de consumidor.
+4. Incompatível (remover, trocar tipo, tornar obrigatório, rebaixar classificação, trocar dono ou fonte de verdade) exige `migration.up` e `migration.rollback`.
+5. `python3 tools/schema_check.py compat antigo.json novo.json` valida a compatibilidade e a versão global do registro. A automação roda `schema_check.py gate` em todo pull request e na `main` (passo `travas`) e reprova, além disso, remoção de entidade sem plano em `removals`, mudança de relação sem nova versão e plano, plano repetido de uma mudança anterior e versões que voltam atrás.
 
 ## Campos de extensão
 - Primeiro reutilizar: `schema_check.py extension REGISTRO ENTIDADE CAMPO` recusa nome ou sinônimo que repita uma fonte de verdade. A lista de sinônimos é curta e precisa crescer com o uso.
