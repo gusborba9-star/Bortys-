@@ -15,9 +15,9 @@ Relações livres entre quaisquer registros (grafo dinâmico) não existem ainda
 
 ## Versionamento
 1. Toda mudança em entidade sobe a versão dela.
-2. Toda mudança no inventário de consumidores (inclusão, remoção ou alteração de campos/funções usados) incrementa `registryVersion`; remoção ou alteração de dependência é breaking para análise de impacto.
-3. Toda mudança no registro deve incrementar `registryVersion`, mesmo quando for apenas metadado de consumidor.
-4. Incompatível (remover, trocar tipo, tornar obrigatório, rebaixar classificação, trocar dono ou fonte de verdade) exige `migration.up` e `migration.rollback`.
+2. Toda mudança no registro incrementa `registryVersion`, inclusive inclusão, remoção ou alteração de consumidores.
+3. Inclusão de consumidor é compatível; remoção ou alteração de campos/funções usados é breaking para análise de impacto.
+4. Mudança incompatível em entidade (remover, trocar tipo, tornar obrigatório, rebaixar classificação, trocar dono ou fonte de verdade) exige `migration.up` e `migration.rollback`.
 5. `python3 tools/schema_check.py compat antigo.json novo.json` valida a compatibilidade e a versão global do registro. A automação roda `schema_check.py gate` em todo pull request e na `main` (passo `travas`) e reprova, além disso, remoção de entidade sem plano em `removals`, mudança de relação sem nova versão e plano, plano repetido de uma mudança anterior e versões que voltam atrás.
 
 ## Campos de extensão
