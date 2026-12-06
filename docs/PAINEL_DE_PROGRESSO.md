@@ -25,8 +25,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 46 migrations registradas na data da reconciliação, idênticas às do repositório; a 47ª (`20261206150000`) entra com o PR #75. Destinado a dados sintéticos.
-- **Aplicação:** implantada na Vercel por deploy manual; sem liberação para uso externo.
+- **Banco hospedado `bortys-teste`:** 48 migrations registradas, idênticas às do repositório (a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Aplicação:** produção na Vercel está em `9963cd0` (T-8, deploy autorizado); `main` já traz T-9 (#77), ainda **sem deploy** (aguarda autorização expressa); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
 
