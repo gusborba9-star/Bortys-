@@ -110,6 +110,26 @@ Camada de identidade e configuração por empresa:
 
 A personalização não pode permitir que um tenant altere a estrutura de segurança ou execute código arbitrário.
 
+### 5.2.1 Baseline de paridade funcional da plataforma
+
+A Bortys não precisa reproduzir a arquitetura, o código ou todos os produtos de Salesforce, Odoo ou Zoho One. **Precisa, porém, entregar capacidade funcional equivalente nas necessidades que se propõe a atender.** Uma interface unificada não compensa uma capacidade operacional ausente.
+
+Antes de declarar a plataforma apta a substituir uma suíte horizontal, o Core deverá oferecer:
+
+1. **Organização e identidade:** tenants, empresas legais, unidades, equipes, usuários, convites, vínculos, papéis, ciclo de vida e desativação segura de acessos.
+2. **Administração central:** painel de plataforma, gestão de usuários e permissões, direitos contratados, módulos, dependências, rollout, suspensão, suporte controlado e trilha de auditoria.
+3. **Autorização granular:** RBAC combinado com contexto e relações de registro; classificação e proteção de campos; menor privilégio; negação por padrão; autorização aplicada no banco e no servidor, inclusive em APIs, exportações e automações.
+4. **Governança e auditoria:** registro rastreável de ações críticas, acesso excepcional, histórico de alterações, retenção, portabilidade, direitos dos titulares e controles de privacidade.
+5. **Integração e interoperabilidade:** contratos versionados, APIs autenticadas, OAuth quando aplicável, webhooks, gestão de segredos, limites por tenant, idempotência, retentativas, monitoramento, importação/exportação e conectores.
+6. **Automação governada:** eventos, estados, regras, condições, ações, aprovações humanas quando necessárias, execução idempotente, retentativas e histórico auditável.
+7. **Configuração e extensibilidade segura:** presets, módulos, campos/formulários configuráveis e extensões tipadas/versionadas, sem permitir código arbitrário nem bypass do isolamento.
+
+**Capacidades enterprise:** SSO/federação de identidade e provisionamento/desprovisionamento automatizado via padrões como SCIM devem ser suportados antes de vender planos que prometam integração corporativa de identidade. Não são bloqueadores para o primeiro produto SMB, mas não podem ser anunciados como disponíveis antes de implementação e homologação.
+
+**Regra de substituição:** quando a Bortys se posicionar como substituta de um concorrente ou sistema de uma categoria, deverá cobrir os fluxos críticos, exceções, controles, relatórios, integrações e requisitos legais relevantes daquela categoria. Lacunas conhecidas devem ser explicitadas; não se declara paridade por possuir um módulo com nome semelhante.
+
+A paridade é avaliada por jornada e resultado verificável, não pela quantidade de menus, tabelas ou funcionalidades listadas. Cada capacidade deve ter critérios de aceite, testes de autorização e integridade, evidência de operação e limites declarados.
+
 ### 5.3 Business Web Engine
 Presença digital integrada:
 - homepage e páginas públicas;
