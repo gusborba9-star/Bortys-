@@ -128,12 +128,12 @@ def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_
         assert not anon_exec, f"{name} is executable by anon"
         assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"
 
+
 def changed(mutate):
     new = copy.deepcopy(REG)
     new["registryVersion"] += 1
     mutate(new["entities"]["customer"])
     return new
-
 
 
 def test_registry_version_tracks_consumer_metadata_changes():
