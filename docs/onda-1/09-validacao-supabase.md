@@ -13,6 +13,8 @@ Inspeção somente de leitura do projeto `bortys-teste` (ADR-0012), PostgreSQL 1
 | RLS em `app` | desabilitado em 6 tabelas internas: `block_registry`, `write_grants`, `quota_locks`, `state_transitions`, `state_initial`, `closing_transitions` |
 | Acesso direto às 6 tabelas internas | na consulta de privilégios, `anon` não tinha USAGE em `app`; `anon` e `authenticated` não tinham SELECT/INSERT direto nessas tabelas. O linter ainda emite alerta crítico; manter como defesa em profundidade pendente, sem aplicar RLS cegamente |
 | Funções `SECURITY DEFINER` em `public` | advisor identifica 199 executáveis por `authenticated`; nenhuma executável por `anon` na contagem consultada. Exigem revisão sistemática de autorização interna e cobertura adversarial; o alerta não prova, isoladamente, exploração |
+
+Entre as **157 funções únicas declaradas como consumidoras no Schema Registry**, a consulta direta confirmou: 157 existem; nenhuma é executável por `anon`; 157 são executáveis por `authenticated`; 150 são `SECURITY DEFINER` e têm `search_path` explicitamente vazio. A CI agora verifica esses limites no banco de teste. Esse subconjunto não substitui a revisão das demais funções encontradas pelo advisor.
 | Proteção contra senhas vazadas | desativada segundo o advisor; habilitar antes de qualquer usuário externo |
 | Produção | não liberada; ambiente permanece para desenvolvimento/prévia com dados sintéticos |
 
