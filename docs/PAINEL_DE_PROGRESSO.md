@@ -26,7 +26,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
 - **Banco hospedado `bortys-teste`:** 48 migrations registradas, idênticas às do repositório (a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
-- **Aplicação:** produção na Vercel está em `9963cd0` (T-8, deploy autorizado); `main` já traz T-9 (#77), ainda **sem deploy** (aguarda autorização expressa); sem liberação para uso externo.
+- **Aplicação:** produção na Vercel está em `0eb9924` (T-9, #77), deploy `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
 
@@ -43,14 +43,16 @@ Leitura: o progresso **construído** das ondas já entregues é alto; o progress
 
 ## 2.1 Implantação em produção (registro)
 
+Implantação vigente (T-9); a anterior (T-8, `9963cd0`, `dpl_FCT6G4hEpWUC1fTczojfqZk34nA4`) foi substituída.
+
 | Item | Valor |
 |---|---|
-| Commit | `9963cd025ccf7605b98228558f876c654781d7b6` (`main`, PR #75) |
-| Implantação | `dpl_FCT6G4hEpWUC1fTczojfqZk34nA4`, `bortys-2ay065102-gustavo-borba-s-projects.vercel.app` |
+| Commit | `0eb99246e76f3f3909160fb02b960338c88cdefb` (`main`, PR #77) |
+| Implantação | `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1`, `bortys-lggg37nme-gustavo-borba-s-projects.vercel.app` |
 | Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; configuração e variáveis de produção existentes, nada alterado |
-| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada |
-| Validações | Build READY; `/` e `/entrar` redirecionam ao login com 200, cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 47 migrations iguais às locais e esquema do T-8 conferido |
-| Não validado | Login e operações autenticadas na implantação (exigiria criar usuário no banco hospedado); cobertas pelos e2e da CI sobre as mesmas migrations |
+| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; aliases `bortys.vercel.app` e `bortys-gustavo-borba-s-projects.vercel.app` conferidos na implantação |
+| Validações | Build READY; `/` e uma rota da ficha de cliente redirecionam ao login (200) com cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 48 migrations iguais às locais; `transfer_customer` executável só por `authenticated`, RLS ligada em `customer_transfers`, seção de exportação presente |
+| Não validado | Login e a transferência em si na implantação (exigiria criar usuários e clientes no banco hospedado); cobertas pelos testes de banco e e2e da CI sobre as mesmas migrations |
 | Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
 
 ## 3. Nomenclatura das ondas (resolução)
