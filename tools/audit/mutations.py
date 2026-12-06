@@ -1146,9 +1146,9 @@ m('titulares: balcão aceita cadastro unido', YM22, "c.id = p_customer and c.mer
 m('titulares: pedido sem limite por pessoa', YM22, "create trigger zz_rate_guard after insert on public.data_requests for each row execute function app.guard_rate('20');", "")
 m('titulares: caixa sem permissão', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "BEGIN\n  PERFORM app.require_privacy(p_tenant);\n  IF p_scope IS NULL", "BEGIN\n  IF p_scope IS NULL")
 m('titulares: escopo livre', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "  IF p_scope IS NULL OR p_scope NOT IN ('open', 'all') THEN", "  IF false THEN")
-m('titulares: alerta do 10º dia some', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() >= r.created_at + interval '10 days' THEN 'soon'\\n", "")
-m('titulares: alerta do 14º dia some', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() >= r.created_at + interval '14 days' THEN 'urgent'\\n", "")
-m('titulares: vencimento não alerta', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() > r.due_at THEN 'overdue'\\n", "")
+m('titulares: alerta do 10º dia some', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() >= r.created_at + interval '10 days' THEN 'soon'\n", "")
+m('titulares: alerta do 14º dia some', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() >= r.created_at + interval '14 days' THEN 'urgent'\n", "")
+m('titulares: vencimento não alerta', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "              WHEN now() > r.due_at THEN 'overdue'\n", "")
 m('titulares: caixa mostra só os já respondidos primeiro', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "  ORDER BY (r.status = 'open') DESC, r.reiterated_at DESC NULLS LAST, r.due_at, r.id", "  ORDER BY (r.status = 'open') ASC, r.due_at DESC, r.id")
 m('titulares: reiterados não sobem', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql', "r.reiterated_at DESC NULLS LAST, r.due_at, r.id", "r.due_at DESC, r.id")
 m('titulares: resposta sem permissão', YM22, "  perform app.require_privacy(p_tenant);\n  select * into r from public.data_requests where tenant_id = p_tenant and id = p_request and status = 'open' for update;\n  if not found then raise exception 'unknown request'", "  select * into r from public.data_requests where tenant_id = p_tenant and id = p_request and status = 'open' for update;\n  if not found then raise exception 'unknown request'")
@@ -1241,7 +1241,7 @@ m('responsável: conferência sem permissão', YM23, "  perform app.require_perm
 m('responsável: conferência sem registro', YM23, "'guardian_document_checked'", "'guardian_noop2'")
 m('responsável: CPF inteiro na lista', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql', "'***.***.***-' || right(g.cpf, 2)", 'g.cpf')
 m('responsável: lista sem permissão', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql', "  PERFORM app.require_perm(p_tenant, 'customers.read');\n  IF NOT app.can_see_customer(p_tenant, p_customer) THEN", "  IF NOT app.can_see_customer(p_tenant, p_customer) THEN")
-m('responsável: lista de cadastro que não enxerga', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql', "  IF NOT app.can_see_customer(p_tenant, p_customer) THEN\\n    RAISE EXCEPTION 'unknown customer' USING errcode = '22023';\\n  END IF;\\n\\n  RETURN QUERY\\n  SELECT g.id", "  IF false THEN\\n    RAISE EXCEPTION 'unknown customer' USING errcode = '22023';\\n  END IF;\\n\\n  RETURN QUERY\\n  SELECT g.id")
+m('responsável: lista de cadastro que não enxerga', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql', "  IF NOT app.can_see_customer(p_tenant, p_customer) THEN\n    RAISE EXCEPTION 'unknown customer' USING errcode = '22023';\n  END IF;\n\n  RETURN QUERY\n  SELECT g.id", "  IF false THEN\n    RAISE EXCEPTION 'unknown customer' USING errcode = '22023';\n  END IF;\n\n  RETURN QUERY\n  SELECT g.id")
 m('aviso: fora dos 30 dias na empresa', YM23, "(now() at time zone 'America/Sao_Paulo')::date between 0 and 30", "(now() at time zone 'America/Sao_Paulo')::date between 0 and 3000")
 m('aviso: fora dos 30 dias no canal', YM23, 'v_on - v_today between 0 and 30', 'v_on - v_today between 0 and 3000')
 m('exclusão: CPF do responsável fica', 'supabase/migrations/20261204000034_physical_purge.sql', "  set cpf = null, contact = null, case_ref = case when relation = 'curator'", "  set contact = null, case_ref = case when relation = 'curator'")
@@ -1274,8 +1274,8 @@ m('incidente: suporte envia aviso', YM24, "  perform app.require_platform(array[
 m('incidente: abrir sem autorização', YM24, "  perform app.require_platform(array['owner', 'operator']);\n  if p_aware_at is null", '  if p_aware_at is null')
 m('incidente: alerta de 6 horas encurtado', YM24, "now() > i.notice_due_at - interval '6 hours'", "now() > i.notice_due_at - interval '1 hour'")
 m('incidente: vencimento não alerta', YM24, "when now() > i.notice_due_at then 'overdue'", "when false then 'overdue'")
-m('empresa: avisos sem permissão', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql', "  PERFORM app.require_perm(p_tenant, 'privacy.manage');\\n\\n  RETURN QUERY\\n  SELECT n.id", '  RETURN QUERY\\n  SELECT n.id')
-m('empresa: avisos de outra empresa', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql', '  WHERE n.tenant_id = p_tenant\\n  ORDER BY n.sent_at DESC', '  WHERE true\\n  ORDER BY n.sent_at DESC')
+m('empresa: avisos sem permissão', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql', "  PERFORM app.require_perm(p_tenant, 'privacy.manage');\n\n  RETURN QUERY\n  SELECT n.id", '  RETURN QUERY\n  SELECT n.id')
+m('empresa: avisos de outra empresa', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql', '  WHERE n.tenant_id = p_tenant\n  ORDER BY n.sent_at DESC', '  WHERE true\n  ORDER BY n.sent_at DESC')
 m('empresa: confirmar aviso de outra empresa', YM24, 'where id = p_notice and tenant_id = p_tenant and acknowledged_at is null', 'where id = p_notice and acknowledged_at is null')
 m('empresa: confirmar sem permissão', YM24, "  perform app.require_perm(p_tenant, 'privacy.manage');\n  v_member", '  v_member')
 m('empresa: confirmação sem registro', YM24, "'incident_notice_acknowledged'", "'incident_noop6'")
@@ -1407,8 +1407,8 @@ m('suporte: motivo da liberação opcional', YM30, "if length(v_reason) < 10 or 
 m('responsável: leitura sem auditoria', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql',
   "  PERFORM app.audit(\n    p_tenant,\n    'guardian_list_viewed',\n    'customer_guardians',\n    p_customer::text,\n    NULL,\n    jsonb_build_object('rows', v_rows),\n    NULL\n  );", '')
 m('canal: relatório lido sem auditoria', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql',
-  "  PERFORM app.audit(\\n    p_tenant, 'customer_reports_viewed', 'customer_reports', p_customer::text,\\n    NULL, jsonb_build_object('rows', v_rows), NULL\\n  );", '')
+  "  PERFORM app.audit(\n    p_tenant, 'customer_reports_viewed', 'customer_reports', p_customer::text,\n    NULL, jsonb_build_object('rows', v_rows), NULL\n  );", '')
 m('incidente: aviso lido sem auditoria', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql',
-  "  PERFORM app.audit(\\n    p_tenant, 'incident_notices_viewed', 'incident_notices', p_tenant::text,\\n    NULL, jsonb_build_object('rows', v_rows), NULL\\n  );", '')
+  "  PERFORM app.audit(\n    p_tenant, 'incident_notices_viewed', 'incident_notices', p_tenant::text,\n    NULL, jsonb_build_object('rows', v_rows), NULL\n  );", '')
 m('titulares: caixa lida sem auditoria', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql',
   "  PERFORM app.audit(\n    p_tenant,\n    'data_requests_list_viewed',\n    'data_requests',\n    p_tenant::text,\n    NULL,\n    jsonb_build_object('rows', v_rows, 'scope', p_scope),\n    NULL\n  );", '')
