@@ -1,5 +1,31 @@
 # Validação do modelo num projeto Supabase
 
+## Estado confirmado em 2026-12-06
+
+Inspeção somente de leitura do projeto `bortys-teste` (ADR-0012), PostgreSQL 17.12, em 2026-12-06.
+
+| Verificação | Resultado |
+|---|---|
+| Projeto | ativo (`ACTIVE_HEALTHY`), região `sa-east-1` |
+| Migrações registradas | **39**, da `20261201000001` à `20261205000039` |
+| Tabelas observadas | **84**: 74 em `public` e 10 em `app` |
+| RLS em `public` | habilitado nas 74 tabelas observadas |
+| RLS em `app` | desabilitado em 6 tabelas internas: `block_registry`, `write_grants`, `quota_locks`, `state_transitions`, `state_initial`, `closing_transitions` |
+| Acesso direto às 6 tabelas internas | consulta de privilégios confirmou que nem `anon` nem `authenticated` têm SELECT/INSERT/UPDATE/DELETE direto nessas tabelas; `anon` também não tem USAGE no schema `app`. O alerta do linter é de defesa em profundidade, não evidência de exposição direta |
+| Funções em `public` | consulta direta: 212 no total; 205 `SECURITY DEFINER`; 0 executáveis por `anon`; 206 executáveis por `authenticated`; 0 `SECURITY DEFINER` sem `search_path` explicitamente vazio |
+| Proteção contra senhas vazadas | desativada segundo o advisor; habilitar antes de qualquer usuário externo |
+| Produção | não liberada; ambiente permanece para desenvolvimento/prévia com dados sintéticos |
+
+
+Entre as **157 funções únicas declaradas como consumidoras no Schema Registry**, a consulta confirmou: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 são `SECURITY DEFINER` e têm `search_path` vazio. A CI agora verifica esses limites no banco de teste.
+
+A consulta também encontrou **55 funções públicas que não aparecem no inventário de consumidores**: 49 são executáveis por `authenticated` e 6 são funções internas de worker sem execução por `anon` ou `authenticated`. Todas as 55 são `SECURITY DEFINER`; todas as 205 funções `SECURITY DEFINER` do schema `public` têm `search_path` vazio. A ausência de `EXECUTE` para `anon` e o `search_path` controlado reduzem classes importantes de risco, mas não provam autorização interna correta. As 49 funções sem consumidor registrado estão classificadas temporariamente em `contracts/rpc-exposure-allowlist.json`, por categoria e justificativa, com revisão obrigatória antes de usuários externos. Isso é uma exceção de governança, não autorização comercial. Cada função deve ganhar consumidor real ou ter `EXECUTE` revogado de `authenticated` quando não houver uso legítimo; não revogar sem verificar dependências e testes.
+
+**Importante:** a consulta direta encontrou 39 tabelas com RLS habilitado e sem políticas: 35 em `public` e 4 em `app`. Em todas as 39, `anon` e `authenticated` também não têm privilégios diretos de SELECT/INSERT/UPDATE/DELETE. RLS sem política nega acesso por linha; isso pode ser intencional quando a leitura/escrita ocorre por funções privilegiadas, mas precisa ser confirmado por tabela e por função. Não criar políticas genéricas nem habilitar RLS nas seis tabelas internas sem revisar os caminhos de leitura/escrita usados pelas funções `SECURITY DEFINER`.
+
+A consulta de privilégios também confirmou que as funções internas de worker (`worker_claim_events`, `worker_complete_event`, `worker_fail_event`, `worker_consume_once`, `worker_claim_emails` e `worker_finish_email`) não eram executáveis por `anon` nem por `authenticated` no snapshot consultado. Isso reduz o risco específico de chamada direta dessas funções por uma sessão comum, mas não substitui a auditoria integral de todas as RPCs.
+
+
 ## Primeira aplicação definitiva (2026-12-01)
 
 Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e `20261201000002` aplicadas pela integração com o GitHub.
@@ -129,14 +155,14 @@ O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso
 Ver o cabeçalho de [`tests/remote.py`](../../tests/remote.py). Os testes se recusam a rodar num banco sem a marca de descartável ou com usuários cadastrados. O papel de teste fica sem login e sem senha entre as execuções.
 
 
-## Estado atual do projeto Supabase conectado (2026-11-30)
+## Snapshot histórico anterior à primeira migração (2026-11-30; supersedido)
 
-A inspeção atual do projeto bortys-teste (PostgreSQL 17.12) encontrou **zero migrations registradas** e nenhuma tabela de domínio da Bortys instalada. O único objeto específico identificado foi bortys_disposable.marker, com uma linha, usado como marcador de banco descartável. Portanto, naquela data o modelo (hoje em `supabase/migrations`) não estava implantado no projeto.
+A inspeção de 2026-11-30 encontrou zero migrações registradas e nenhuma tabela de domínio instalada. O projeto continha apenas `bortys_disposable.marker`, usado como marcador de banco descartável. Esse resultado antecede a decisão ADR-0012 e a primeira aplicação definitiva de 2026-12-01; não descreve o estado atual.
 
-O advisor do Supabase sinalizou RLS desativado em bortys_disposable.marker. A correção sugerida pelo advisor é:
+O advisor daquela data sinalizou RLS desativado em `bortys_disposable.marker`. A sugestão abaixo foi registrada, mas não executada:
 
 ```sql
 ALTER TABLE "bortys_disposable"."marker" ENABLE ROW LEVEL SECURITY;
 ```
 
-**Não executado.** Antes de aplicar, confirmar se o schema bortys_disposable está exposto pela Data API e se o harness de testes depende da leitura do marcador; habilitar RLS sem política pode bloquear esse mecanismo. Este alerta não significa que as tabelas de negócio da Bortys estejam implantadas.
+A decisão sobre esse marcador dependia de confirmar se o schema estava exposto e se o harness de testes dependia de sua leitura. Esse alerta histórico não deve ser confundido com o estado atual das tabelas de domínio.

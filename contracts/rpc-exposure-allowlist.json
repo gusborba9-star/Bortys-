@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "policy": "deny_unclassified_authenticated_public_rpc",
+  "description": "Exceções temporárias para RPCs públicas executáveis por authenticated que ainda não possuem consumidor web registrado. Não são funcionalidades comercialmente liberadas; revisar ou revogar antes de usuários externos.",
+  "groups": [
+    {
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo verifica diretamente ou delega a operações internas com guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users",
+      "names": [
+        "platform_apply_reduction",
+        "platform_cancel_reduction",
+        "platform_close_unit",
+        "platform_correct_tax_root",
+        "platform_correct_unit_tax_id",
+        "platform_extend_unit_closing",
+        "platform_operation_blocks",
+        "platform_provision_tenant",
+        "platform_release_operation_block",
+        "platform_release_unit_operation",
+        "platform_release_unit_slot",
+        "platform_request_support_access",
+        "platform_revoke_operation_block_release",
+        "platform_revoke_unit_operation_release",
+        "platform_schedule_reduction",
+        "platform_set_block_exception",
+        "platform_set_customer_visibility",
+        "platform_set_entity_kind",
+        "platform_set_limits",
+        "platform_set_tenant_status",
+        "platform_shared_tax_roots",
+        "platform_support_diagnostic",
+        "platform_usage"
+      ]
+    },
+    {
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users",
+      "names": [
+        "accept_invitation",
+        "account_capacity",
+        "close_unit",
+        "create_legal_entity",
+        "create_unit",
+        "invite_member",
+        "regularize_self_employed",
+        "reopen_unit",
+        "reopen_unit_for_closing",
+        "set_company_booking_reminders",
+        "set_member_display_name",
+        "set_unit_tax_id",
+        "start_unit_closing",
+        "unit_pendings",
+        "update_legal_entity"
+      ]
+    },
+    {
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users",
+      "names": [
+        "post_closure_link_payment",
+        "post_closure_record_receipt",
+        "post_closure_register_payment",
+        "post_closure_restore",
+        "post_closure_reverse",
+        "post_closure_settle_payment"
+      ]
+    },
+    {
+      "category": "reporting_privacy",
+      "reason": "Consulta de relatório ou privacidade protegida por permissão do tenant ou vínculo ativo. Não há consumidor web registrado no snapshot atual; mapear quando a tela/fluxo correspondente for homologado.",
+      "review_before": "external_users",
+      "names": [
+        "customer_reports",
+        "incident_notices_pending",
+        "my_channel_reports"
+      ]
+    },
+    {
+      "category": "operations",
+      "reason": "Operação de negócio ou rotina de privacidade com guarda de domínio. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users",
+      "names": [
+        "cancel_approved_quote",
+        "run_adulthood"
+      ]
+    }
+  ]
+}

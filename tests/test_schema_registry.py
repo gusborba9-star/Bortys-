@@ -1,6 +1,7 @@
 """O registro de esquemas é a fonte descritiva; o banco não pode divergir dele."""
 import copy
 import json
+import re
 
 import pytest
 
@@ -10,6 +11,7 @@ import schema_check
 from conftest import ROOT, SQL_FILES, Db, create_copy, drop_database, sql_text
 
 REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
+RPC_ALLOWLIST = json.loads((ROOT / "contracts" / "rpc-exposure-allowlist.json").read_text())
 BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
 
 
@@ -42,11 +44,162 @@ def test_classifications_and_consumers_are_valid():
             assert field in REG["entities"][entity]["fields"], used
 
 
+def test_every_next_route_page_and_handler_is_registered():
+    app_root = ROOT / "web" / "src" / "app"
+    page_names = {"page.tsx", "page.ts", "page.jsx", "page.js"}
+    handler_names = {"route.ts", "route.tsx", "route.js", "route.jsx"}
+
+    def route_ref(path):
+        segments = path.parent.relative_to(app_root).parts
+        # Next.js route groups and parallel slots organize files but are not URL segments.
+        segments = [part for part in segments if not (part.startswith("(") and part.endswith(")")) and not part.startswith("@")]
+        return "web:/" + "/".join(segments)
+
+    page_files = [path for path in app_root.rglob("page.*") if path.name in page_names]
+    expected_pages = {route_ref(path) for path in page_files}
+    assert len(expected_pages) == len(page_files), "two page files resolve to the same public route"
+    registered_pages = {
+        consumer["ref"] for consumer in REG["consumers"] if consumer["kind"] == "screen"
+    }
+    assert registered_pages == expected_pages
+
+    handler_files = [path for path in app_root.rglob("route.*") if path.name in handler_names]
+    expected_handlers = {route_ref(path) for path in handler_files}
+    assert len(expected_handlers) == len(handler_files), "two route handlers resolve to the same route"
+    registered_handlers = {
+        consumer["ref"] for consumer in REG["consumers"]
+        if consumer["kind"] in {"integration", "workflow"} and consumer["ref"].startswith("web:")
+    }
+    assert registered_handlers == expected_handlers
+
+
+def test_every_literal_web_rpc_is_registered_as_a_consumer():
+    used = set()
+    for path in (ROOT / "web" / "src").rglob("*"):
+        if path.suffix not in {".ts", ".tsx"}:
+            continue
+        source = path.read_text(encoding="utf-8")
+        used.update(re.findall(r"\.rpc\(\s*[\"']([a-z][a-z0-9_]*)[\"']", source))
+
+    declared = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    assert used <= declared, f"RPCs missing from Schema Registry: {sorted(used - declared)}"
+
+
+def test_consumer_identity_is_unique():
+    identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
+    assert len(identities) == len(set(identities))
+
+
+def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
+    declared = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    rows = db.admin("""select p.proname, bool_or(p.prosecdef),
+        bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
+        bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+        bool_and(not p.prosecdef or coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=""%')
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+        group by p.proname""")
+    actual = {row[0]: row[1:] for row in rows}
+
+    assert declared <= actual.keys()
+    for function in declared:
+        _, anon_exec, auth_exec, safe_search_path = actual[function]
+        assert not anon_exec, f"{function} is executable by anon"
+        assert auth_exec, f"{function} is not executable by authenticated"
+        assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
+
+
+def test_authenticated_public_rpc_surface_is_fully_classified(db):
+    registered = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    groups = RPC_ALLOWLIST["groups"]
+    allowlisted = {name for group in groups for name in group["names"]}
+
+    assert RPC_ALLOWLIST["version"] == 1
+    assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
+    assert len(allowlisted) == sum(len(group["names"]) for group in groups)
+    assert not registered & allowlisted
+    assert all(
+        group["category"] and group["reason"] and group["review_before"] == "external_users"
+        for group in groups
+    )
+
+    rows = db.admin("""select p.proname, bool_or(p.prosecdef),
+        bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
+        bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+        group by p.proname""")
+    actual = {
+        name: (is_definer, anon_exec, auth_exec)
+        for name, is_definer, anon_exec, auth_exec in rows
+    }
+    exposed = {name for name, (_, _, auth_exec) in actual.items() if auth_exec}
+    assert exposed == registered | allowlisted, (
+        f"unclassified authenticated RPCs: {sorted(exposed - registered - allowlisted)}; "
+        f"stale allowlist entries: {sorted(allowlisted - exposed)}"
+    )
+    for name in allowlisted:
+        is_definer, anon_exec, auth_exec = actual[name]
+        assert is_definer and not anon_exec and auth_exec, f"{name} has an invalid exposure boundary"
+
+def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_path(db):
+    rows = db.admin("""select p.proname, p.prosecdef,
+        has_function_privilege('anon', p.oid, 'EXECUTE'),
+        coalesce(array_to_string(p.proconfig, ','), '')
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace""")
+    definers = [row for row in rows if row[1]]
+    assert definers, "expected public SECURITY DEFINER functions"
+    for name, _, anon_exec, config in definers:
+        assert not anon_exec, f"{name} is executable by anon"
+        assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"
+
+
 def changed(mutate):
     new = copy.deepcopy(REG)
+    new["registryVersion"] += 1
     mutate(new["entities"]["customer"])
     return new
 
+
+def test_registry_version_tracks_consumer_metadata_changes():
+    new = copy.deepcopy(REG)
+    new["consumers"].append({"kind": "report", "ref": "report:customer", "fields": ["customer.id"]})
+    _, safe, errors = schema_check.compat(REG, new)
+    assert "consumidor novo: report report:customer" in safe
+    assert "registro: mudou sem incrementar registryVersion" in errors
+
+    new["registryVersion"] += 1
+    assert schema_check.compat(REG, new)[2] == []
+
+
+def test_consumer_removal_and_dependency_change_are_breaking():
+    new = copy.deepcopy(REG)
+    removed = new["consumers"].pop()
+    new["registryVersion"] += 1
+    breaking, _, errors = schema_check.compat(REG, new)
+    assert f"consumidor removido: {removed['kind']} {removed['ref']}" in breaking
+    assert errors == []
+
+    new = copy.deepcopy(REG)
+    consumer = new["consumers"][0]
+    consumer["fields"] = ["customer.id"]
+    new["registryVersion"] += 1
+    breaking, _, errors = schema_check.compat(REG, new)
+    assert f"consumidor alterado: {consumer['kind']} {consumer['ref']}" in breaking
+    assert errors == []
 
 def test_incompatible_changes_need_version_and_rollback_plan():
     breaking, _, errors = schema_check.compat(REG, changed(lambda e: e["fields"].pop("phone")))
