@@ -134,16 +134,22 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
     assert all(entry["category"] and entry["reason"] and entry["review_before"] == "external_users"
                for entry in entries)
 
-    rows = db.admin("""select p.proname,
+    rows = db.admin("""select p.proname, bool_or(p.prosecdef),
+        bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
         bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE'))
         from pg_proc p
         where p.pronamespace = 'public'::regnamespace
         group by p.proname""")
-    exposed = {name for name, auth_exec in rows if auth_exec}
+    actual = {name: (is_definer, anon_exec, auth_exec)
+              for name, is_definer, anon_exec, auth_exec in rows}
+    exposed = {name for name, (_, _, auth_exec) in actual.items() if auth_exec}
     assert exposed == registered | allowlisted, (
         f"unclassified authenticated RPCs: {sorted(exposed - registered - allowlisted)}; "
         f"stale allowlist entries: {sorted(allowlisted - exposed)}"
     )
+    for name in allowlisted:
+        is_definer, anon_exec, auth_exec = actual[name]
+        assert is_definer and not anon_exec and auth_exec, f"{name} has an invalid exposure boundary"
 
 def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_path(db):
     rows = db.admin("""select p.proname, p.prosecdef,
