@@ -841,7 +841,6 @@
  "ordem nova com prazo vencido": "test_unit_lifecycle.py::test_expired_deadline_opens_no_order_even_for_an_approved_quote",
  "ordem nova em unidade reaberta": "test_unit_lifecycle.py::test_resumed_unit_starts_nothing_new",
  "origem reescrevível": "test_operations.py::test_attribution_source_cannot_be_rewritten",
- "origem: cadastro unido é alvo do código": "test_customer_origin.py::test_a_merged_customer_is_not_a_target_of_the_code",
  "origem: completar ignora quem veio pelo código": "test_customer_origin.py::test_fill_completes_empty_fields_of_who_was_recognized_by_code",
  "origem: código de outro sistema é reconhecido": "test_customer_origin.py::test_the_same_code_in_another_system_is_another_customer",
  "origem: código grande demais passa pela função": "test_customer_origin.py::test_an_overlong_system_or_code_is_refused",

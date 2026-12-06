@@ -66,8 +66,8 @@ begin
                   when app.email_key(r.email) is null and app.phone_key(r.phone) is null then 'name_only'
                   else 'phone' end as by
       from r join public.customers c
-        on c.tenant_id = p_tenant
-       and ((v_system is not null and r.code is not null and c.merged_into is null
+        on c.tenant_id = p_tenant and c.merged_into is null
+       and ((v_system is not null and r.code is not null
              and lower(btrim(c.source_system)) = v_system and lower(btrim(c.source_code)) = r.code)
          or (app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email))
          or (app.phone_key(r.phone) is not null and app.phone_key(c.phone) = app.phone_key(r.phone))

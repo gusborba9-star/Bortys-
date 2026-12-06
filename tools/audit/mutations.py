@@ -881,7 +881,7 @@ m('união: desunir pelo aplicativo', YM12, '  elsif new.merged_into is distinct 
 m('duplicados: lista sem permissão', YM12, "  if not app.has_perm(p_tenant, 'customers.merge') then\n    raise exception 'permission customers.merge required'", "  if false then\n    raise exception 'permission customers.merge required'")
 m('duplicados: lista os já unidos', YM12, 'where a.tenant_id = p_tenant and a.merged_into is null and b.merged_into is null', 'where a.tenant_id = p_tenant')
 m('duplicados: telefone igual com nome diferente', YM12, '         and app.name_key(a.name) = app.name_key(b.name)))', '))')
-m('importação: casa com cadastro unido', YM12, 'on c.tenant_id = p_tenant and c.merged_into is null\n', 'on c.tenant_id = p_tenant\n')
+m('importação: casa com cadastro unido', YM33, 'on c.tenant_id = p_tenant and c.merged_into is null\n', 'on c.tenant_id = p_tenant\n')
 m('ficha única: sem o histórico dos unidos', YM12, "where c.tenant_id = p_tenant and (c.id = p_customer or c.merged_into = p_customer)\n  )", "where c.tenant_id = p_tenant and (c.id = p_customer)\n  )")
 m('ficha: acompanhamento dos unidos ausente', YM12, "(c.id = p_customer or c.merged_into = p_customer))\n  order by (t.status", "(c.id = p_customer))\n  order by (t.status")
 m('acompanhamento: ficha de cliente que não enxerga', YM12, "  perform app.require_perm(p_tenant, 'followups.work');\n  if not app.can_see_customer(p_tenant, p_customer) then return; end if;\n  return query\n  select t.id, t.plan_id, p.title", "  perform app.require_perm(p_tenant, 'followups.work');\n  return query\n  select t.id, t.plan_id, p.title")
@@ -1442,7 +1442,6 @@ m('exportação: página sem corte numérico', YM32, "and ($5::bigint is null or
 
 m('origem: código sem sistema de origem aceito', YM33, "    if v_code is not null and v_system is null then", "    if false then")
 m('origem: código de outro sistema é reconhecido', YM33, "             and lower(btrim(c.source_system)) = v_system and lower(btrim(c.source_code)) = r.code)", "             and lower(btrim(c.source_code)) = r.code)")
-m('origem: cadastro unido é alvo do código', YM33, "r.code is not null and c.merged_into is null", "r.code is not null")
 m('origem: reconhecido pelo código é cadastrado de novo', YM33, "    if v_by in ('code', 'email', 'phone_same_name', 'name_only')", "    if v_by in ('email', 'phone_same_name', 'name_only')")
 m('origem: código repetido na planilha cadastra duas vezes', YM33, "       or (v_code is not null and lower(v_code) = any (v_seen_code))", "       or false")
 m('origem: origem do cadastro pode ser trocada', YM33, "  if new.source_system is distinct from old.source_system or new.source_code is distinct from old.source_code then", "  if false then")
