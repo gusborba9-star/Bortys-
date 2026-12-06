@@ -95,9 +95,38 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
 
 def changed(mutate):
     new = copy.deepcopy(REG)
+    new["registryVersion"] += 1
     mutate(new["entities"]["customer"])
     return new
 
+
+
+def test_registry_version_tracks_consumer_metadata_changes():
+    new = copy.deepcopy(REG)
+    new["consumers"].append({"kind": "report", "ref": "report:customer", "fields": ["customer.id"]})
+    _, safe, errors = schema_check.compat(REG, new)
+    assert "consumidor novo: report report:customer" in safe
+    assert "registro: mudou sem incrementar registryVersion" in errors
+
+    new["registryVersion"] += 1
+    assert schema_check.compat(REG, new)[2] == []
+
+
+def test_consumer_removal_and_dependency_change_are_breaking():
+    new = copy.deepcopy(REG)
+    removed = new["consumers"].pop()
+    new["registryVersion"] += 1
+    breaking, _, errors = schema_check.compat(REG, new)
+    assert f"consumidor removido: {removed['kind']} {removed['ref']}" in breaking
+    assert errors == []
+
+    new = copy.deepcopy(REG)
+    consumer = new["consumers"][0]
+    consumer["fields"] = ["customer.id"]
+    new["registryVersion"] += 1
+    breaking, _, errors = schema_check.compat(REG, new)
+    assert f"consumidor alterado: {consumer['kind']} {consumer['ref']}" in breaking
+    assert errors == []
 
 def test_incompatible_changes_need_version_and_rollback_plan():
     breaking, _, errors = schema_check.compat(REG, changed(lambda e: e["fields"].pop("phone")))
