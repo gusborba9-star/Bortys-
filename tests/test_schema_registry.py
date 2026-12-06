@@ -123,16 +123,16 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
         for consumer in REG["consumers"]
         for function in consumer.get("functions", [])
     }
-    entries = RPC_ALLOWLIST["functions"]
-    allowlisted = {entry["name"] for entry in entries}
+    groups = RPC_ALLOWLIST["groups"]
+    allowlisted = {name for group in groups for name in group["names"]}
 
     assert RPC_ALLOWLIST["version"] == 1
     assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
-    assert len(allowlisted) == len(entries)
+    assert len(allowlisted) == sum(len(group["names"]) for group in groups)
     assert not registered & allowlisted
     assert all(
-        entry["category"] and entry["reason"] and entry["review_before"] == "external_users"
-        for entry in entries
+        group["category"] and group["reason"] and group["review_before"] == "external_users"
+        for group in groups
     )
 
     rows = db.admin("""select p.proname, bool_or(p.prosecdef),
