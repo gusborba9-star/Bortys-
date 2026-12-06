@@ -1225,5 +1225,9 @@
  "worker: tempo esgotado derruba a rodada": "test_worker.py::test_run_out_of_time_is_recorded_and_ends_the_run",
  "última decisão: ignora o forçado": "test_block_scopes.py::test_replacing_the_owner_does_not_free_a_blocked_self_employed",
  "última decisão: ignora unidade já encerrada": "test_block_scopes.py::test_block_on_a_closed_unit_remembers_who_owned_the_account",
- "última decisão: vale a mais antiga": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle"
+ "última decisão: vale a mais antiga": "test_block_scopes.py::test_block_on_a_closed_unit_does_not_revive_owners_of_a_finished_cycle",
+ "responsável: leitura sem auditoria": "test_guardians.py::test_the_front_desk_confirms_the_document_and_sees_only_a_masked_cpf",
+ "canal: relatório lido sem auditoria": "test_customer_channel.py::test_link_flow_report_becomes_task_for_inviter",
+ "incidente: aviso lido sem auditoria": "test_incidents.py::test_the_company_reads_and_confirms_only_its_own_notices",
+ "titulares: caixa lida sem auditoria": "test_data_requests.py::test_inbox_scope_and_permission"
 }
