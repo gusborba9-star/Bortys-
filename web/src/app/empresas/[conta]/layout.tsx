@@ -37,6 +37,7 @@ export default async function CompanyLayout({
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, label: t("Módulos") }] : []),
     ...(owner ? [{ href: `${base}/suporte`, label: t("Suporte") }] : []),
+    ...(owner ? [{ href: `${base}/exportar`, label: t("Cópia dos dados") }] : []),
   ];
   return (
     <div className="shell">

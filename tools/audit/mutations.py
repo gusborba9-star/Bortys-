@@ -1412,3 +1412,21 @@ m('incidente: aviso lido sem auditoria', 'supabase/migrations/20261206122551_aud
   "  PERFORM app.audit(\n    p_tenant, 'incident_notices_viewed', 'incident_notices', p_tenant::text,\n    NULL, jsonb_build_object('rows', v_rows), NULL\n  );", '')
 m('titulares: caixa lida sem auditoria', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql',
   "  PERFORM app.audit(\n    p_tenant,\n    'data_requests_list_viewed',\n    'data_requests',\n    p_tenant::text,\n    NULL,\n    jsonb_build_object('rows', v_rows, 'scope', p_scope),\n    NULL\n  );", '')
+
+YM31 = "supabase/migrations/20261206130000_company_export.sql"
+m('exportação: libera quem não é proprietária', YM31, "  if not app.is_owner(p_tenant) then\n    raise exception 'owner only'", "  if false then\n    raise exception 'owner only'")
+m('exportação: sem teto de uso por minuto', YM31, "  if v_hits > 240 then", "  if false then")
+m('exportação: seção desconhecida aceita', YM31, "  if not found then raise exception 'unknown section'", "  if false then raise exception 'unknown section'")
+m('exportação: página sem teto de linhas', YM31, "p_limit > 1000 then", "p_limit > 100000 then")
+m('exportação: expõe o hash do token', YM31, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', YM31, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: página lê de todas as empresas', YM31, "where t.tenant_id = $1 and %s order by %s limit", "where (t.tenant_id = $1 or true) and %s order by %s limit")
+m('exportação: cursor repete a última linha', YM31, "t.id > $4::uuid)", "t.id >= $4::uuid)")
+m('exportação: cursor de linha repete a última', YM31, "(to_jsonb(t)::text collate \"C\") > $4::text", "(to_jsonb(t)::text collate \"C\") >= $4::text")
+m('exportação: última página perdida', YM31, "if jsonb_array_length(v_a) > p_limit then v_next", "if jsonb_array_length(v_a) > p_limit + 1 then v_next")
+m('exportação: plano sem auditoria', YM31, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", "")
+m('exportação: seção sem auditoria', YM31, "  if p_after is null then\n    perform app.audit(", "  if false then\n    perform app.audit(")
+m('exportação: audita cada página', YM31, "  if p_after is null then\n    perform app.audit(", "  if true then\n    perform app.audit(")
+m('exportação: credencial do convite na cópia', YM31, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: plano conta todas as empresas', YM31, "t where t.tenant_id = $1', s.section)", "t where $1 is not null', s.section)")
+m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")

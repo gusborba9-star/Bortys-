@@ -16,3 +16,4 @@
 | 4.1 lembretes | Lembretes automáticos de agendamento por e-mail, com consentimento | construída e testada; [documento](19-lembretes-de-agendamento.md) |
 | 4.1 suporte | Acesso do suporte da Bortys só com a liberação da proprietária, por prazo, revogável e registrado | construída e testada; [documento](20-acesso-do-suporte.md) |
 | 4.1 envio | Trabalhador de envio de e-mail, chamado pelo agendador do banco; envio desligado até haver domínio | construído e testado; [documento](18-envio-de-email.md) |
+| 4.1 exportação | Cópia completa da empresa ao fim do contrato, só pela proprietária, por seções, auditada e sem credenciais | construída e testada; [documento](21-exportacao-ao-fim-do-contrato.md) |

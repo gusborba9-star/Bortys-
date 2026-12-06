@@ -1,5 +1,5 @@
 {
-  "registryVersion": 2,
+  "registryVersion": 3,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1121,6 +1121,8 @@
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},
     {"kind": "screen", "ref": "web:/canal/[link]/privacidade", "fields": [], "functions": ["my_channel_basis", "my_channel_retention", "my_channel_guardianship", "my_privacy_requests", "set_my_channel_basis", "request_my_data_right", "reiterate_my_data_request", "declare_guardian"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/suporte", "fields": [], "functions": ["my_support_access", "grant_support_access", "deny_support_request", "revoke_support_access"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/exportar", "fields": [], "functions": ["my_support_access", "company_export_plan", "company_export_page"]},
+    {"kind": "workflow", "ref": "web:/empresas/[conta]/exportar/baixar", "fields": [], "functions": ["company_export_plan", "company_export_page"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/privacidade", "fields": [], "functions": ["company_privacy", "retention_rules", "data_requests_list", "incident_notices_list", "adulthood_notices", "set_company_sector", "set_company_privacy_contact", "resolve_data_request", "execute_erasure", "acknowledge_incident_notice", "customer_data_export"]},
     {"kind": "screen", "ref": "web:/plataforma/incidentes", "fields": [], "functions": ["platform_incidents", "platform_incident_tenants", "platform_tenants", "platform_open_incident", "platform_incident_add_tenant", "platform_send_incident_notice", "platform_close_incident"]},
     {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]},
