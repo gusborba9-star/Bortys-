@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { asTeamTerm, type TeamTerm } from "@/lib/team-term";
 import { PAGE, type TimelineEntry } from "@/lib/timeline";
 
-export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string; merged_into?: string | null };
+export type CustomerRow = { id: string; name: string; phone: string | null; email: string | null; status: string; merged_into?: string | null; source_system?: string | null; source_code?: string | null };
 export type Entity = { id: string; name: string };
 export type Asset = { id: string; kind: string; label: string };
 export type Consent = {
@@ -61,7 +61,7 @@ export async function customer(tenant: string, id: string) {
   await requireUser();
   const supabase = await createClient();
   const [one, assets, consents] = await Promise.all([
-    supabase.from("customers").select("id,name,phone,email,status,merged_into").eq("tenant_id", tenant).eq("id", id).maybeSingle(),
+    supabase.from("customers").select("id,name,phone,email,status,merged_into,source_system,source_code").eq("tenant_id", tenant).eq("id", id).maybeSingle(),
     supabase.from("customer_assets").select("id,kind,label").eq("tenant_id", tenant).eq("customer_id", id).order("label").limit(200),
     supabase
       .from("consent_records")

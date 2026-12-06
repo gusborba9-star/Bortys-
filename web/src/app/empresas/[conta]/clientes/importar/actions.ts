@@ -7,7 +7,7 @@ import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
-type Row = { name: string; phone: string; email: string };
+type Row = { name: string; phone: string; email: string; code?: string };
 export type Step<T = object> = ({ ok: true } & T) | { ok: false; reason: "negado" | "invalido" | "falha" };
 
 const bad = (code?: string): { ok: false; reason: "negado" | "invalido" | "falha" } => ({
@@ -21,21 +21,26 @@ function rowsOf(value: unknown, max: number): Row[] | null {
   const rows: Row[] = [];
   for (const item of value) {
     if (!item || typeof item !== "object") return null;
-    const { name, phone, email } = item as Record<string, unknown>;
+    const { name, phone, email, code } = item as Record<string, unknown>;
     if (typeof name !== "string" || typeof phone !== "string" || typeof email !== "string") return null;
+    if (code !== undefined && (typeof code !== "string" || code.length > 120)) return null;
     if (name.length > 200 || phone.length > 40 || email.length > 254) return null;
-    rows.push({ name, phone, email });
+    rows.push(code ? { name, phone, email, code } : { name, phone, email });
   }
   return rows;
 }
 
+/** Sistema de origem: texto curto opcional. */
+const systemOk = (value: unknown): value is string | null | undefined =>
+  value === null || value === undefined || (typeof value === "string" && value.length <= 80);
+
 /** Quais linhas já existem entre os clientes que a pessoa enxerga. */
-export async function checkRows(tenant: string, value: unknown): Promise<Step<{ matches: { ord: number; name: string; by: string }[] }>> {
+export async function checkRows(tenant: string, value: unknown, system: unknown = null): Promise<Step<{ matches: { ord: number; name: string; by: string }[] }>> {
   await requireUser();
   const rows = rowsOf(value, MATCH_CHUNK);
-  if (!isUuid(tenant) || !rows) return { ok: false, reason: "invalido" };
+  if (!isUuid(tenant) || !rows || !systemOk(system)) return { ok: false, reason: "invalido" };
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("customer_match", { p_tenant: tenant, p_rows: rows });
+  const { data, error } = await supabase.rpc("customer_match", { p_tenant: tenant, p_rows: rows, p_source: system ?? null });
   if (error) {
     await reportFailure("customer_match", error);
     return bad(error.code);
@@ -50,9 +55,9 @@ export async function checkRows(tenant: string, value: unknown): Promise<Step<{ 
   };
 }
 
-export async function startImport(tenant: string, source: unknown, total: unknown): Promise<Step<{ id: string }>> {
+export async function startImport(tenant: string, source: unknown, total: unknown, system: unknown = null): Promise<Step<{ id: string }>> {
   await requireUser();
-  if (!isUuid(tenant) || typeof source !== "string" || !source.trim() || typeof total !== "number" || !Number.isInteger(total)) {
+  if (!isUuid(tenant) || typeof source !== "string" || !source.trim() || typeof total !== "number" || !Number.isInteger(total) || !systemOk(system)) {
     return { ok: false, reason: "invalido" };
   }
   const supabase = await createClient();
@@ -60,6 +65,7 @@ export async function startImport(tenant: string, source: unknown, total: unknow
     p_tenant: tenant,
     p_source: source.slice(0, 200),
     p_total: total,
+    p_source_system: system?.trim() ? system.trim() : null,
   });
   if (error) {
     await reportFailure("start_customer_import", error);

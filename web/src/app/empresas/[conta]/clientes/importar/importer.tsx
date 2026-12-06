@@ -8,6 +8,7 @@ import {
   MATCH_CHUNK,
   MAX_BYTES,
   MAX_ROWS,
+  MAX_SYSTEM,
   exportSkipped,
   parseTable,
   readRows,
@@ -24,18 +25,20 @@ import { checkRows, finishImport, importChunk, startImport, undoImport } from ".
 type Entity = { id: string; name: string };
 type Checked = Map<number, Verdict>;
 
-const FIELD_LABEL: Record<Field, Message> = { name: "Nome", phone: "Telefone", email: "E-mail", skip: "Ignorar" };
+const FIELD_LABEL: Record<Field, Message> = { name: "Nome", phone: "Telefone", email: "E-mail", code: "Código no sistema anterior", skip: "Ignorar" };
 const PROBLEM: Record<NonNullable<Parsed["problem"]>, Message> = {
   sem_nome: "Sem nome",
   nome_grande: "Nome grande demais",
   email_invalido: "E-mail inválido",
   telefone_grande: "Telefone grande demais",
   telefone_cientifico: "Telefone virou notação científica no Excel: formate a coluna como texto",
+  codigo_grande: "Código grande demais",
 };
 const VERDICT: Record<Verdict, Message> = {
   novo: "Novo",
   repetido_na_planilha: "Repetido na planilha",
   ja_existe: "Já existe",
+  pelo_codigo: "Já existe, reconhecido pelo código",
   so_telefone: "Mesmo telefone de outro cliente",
   recusado: "Com problema",
 };
@@ -53,6 +56,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   const t = useT();
   const [text, setText] = useState("");
   const [source, setSource] = useState("");
+  const [system, setSystem] = useState("");
   const [table, setTable] = useState<Table | null>(null);
   const [mapping, setMapping] = useState<Field[]>([]);
   const [entity, setEntity] = useState(entities.length === 1 ? entities[0]!.id : "");
@@ -86,6 +90,8 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   const rows = useMemo(() => (table ? readRows(table, mapping) : []), [table, mapping]);
   const repeated = useMemo(() => repeatedInFile(rows), [rows]);
   const hasName = mapping.includes("name");
+  const hasCode = mapping.includes("code");
+  const needsSystem = hasCode && system.trim() === "";
 
   const verdicts: Checked = useMemo(() => {
     const out: Checked = new Map();
@@ -99,7 +105,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   const count = (verdict: Verdict) => [...verdicts.values()].filter((v) => v === verdict).length;
   const sendable = rows.filter((r) => ["novo", "so_telefone"].includes(verdicts.get(r.line) ?? ""));
   // com «completar», quem já existe e traz telefone ou e-mail também vai: o banco só preenche campo vazio
-  const completable = fill ? rows.filter((r) => verdicts.get(r.line) === "ja_existe" && (r.phone || r.email)) : [];
+  const completable = fill ? rows.filter((r) => ["ja_existe", "pelo_codigo"].includes(verdicts.get(r.line) ?? "") && (r.phone || r.email)) : [];
   const toSend = [...sendable, ...completable].sort((a, b) => a.line - b.line);
 
   async function check() {
@@ -109,7 +115,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
     const candidates = rows.filter((r) => !r.problem && !repeated.has(r.line));
     for (let i = 0; i < candidates.length; i += MATCH_CHUNK) {
       const part = candidates.slice(i, i + MATCH_CHUNK);
-      const answer = await checkRows(tenant, part.map(({ name, phone, email }) => ({ name, phone, email })));
+      const answer = await checkRows(tenant, part.map(({ name, phone, email, code }) => ({ name, phone, email, code })), hasCode ? system.trim() : null);
       if (!answer.ok) {
         setBusy(null);
         setError(answer.reason === "negado" ? "Seu acesso não permite importar clientes." : "Não foi possível conferir. Tente de novo.");
@@ -117,7 +123,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
       }
       for (const m of answer.matches) {
         const line = part[m.ord - 1]?.line;
-        if (line) found.set(line, m.by === "phone" ? "so_telefone" : "ja_existe");
+        if (line) found.set(line, m.by === "phone" ? "so_telefone" : m.by === "code" ? "pelo_codigo" : "ja_existe");
       }
     }
     setChecked(found);
@@ -127,7 +133,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
   async function run() {
     if (!entity || toSend.length === 0 || !table) return;
     setError(null);
-    const started = await startImport(tenant, source || "Planilha", rows.length);
+    const started = await startImport(tenant, source || "Planilha", rows.length, system.trim() || null);
     if (!started.ok) {
       setError(started.reason === "negado" ? "Seu acesso não permite importar clientes." : "Não foi possível começar a importação.");
       return;
@@ -137,7 +143,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
     let filled = 0;
     for (let i = 0; i < toSend.length; i += CHUNK) {
       setBusy("Importando… {done} de {total}");
-      const part = toSend.slice(i, i + CHUNK).map(({ name, phone, email }) => ({ name, phone, email }));
+      const part = toSend.slice(i, i + CHUNK).map(({ name, phone, email, code }) => ({ name, phone, email, code }));
       const answer = await importChunk(tenant, started.id, entity, part, fill);
       if (!answer.ok) {
         setBusy(null);
@@ -252,6 +258,23 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
               </li>
             ))}
           </ul>
+          <label>
+            {t("Sistema de onde vêm os clientes (opcional; obrigatório se a planilha tem código)")}
+            <input
+              type="text"
+              maxLength={MAX_SYSTEM}
+              value={system}
+              onChange={(event) => {
+                setSystem(event.currentTarget.value);
+                setChecked(null);
+              }}
+            />
+          </label>
+          {needsSystem ? (
+            <p role="alert" className="error">
+              {t("Informe o sistema de origem para guardar o código dos clientes.")}
+            </p>
+          ) : null}
           {!hasName ? (
             <p role="alert" className="error">
               {t("Escolha qual coluna é o nome do cliente.")}
@@ -271,7 +294,7 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
                   </select>
                 </label>
               ) : null}
-              <button type="button" disabled={busy !== null} onClick={check}>
+              <button type="button" disabled={busy !== null || needsSystem} onClick={check}>
                 {t("Conferir todas as linhas")}
               </button>
             </>
@@ -292,6 +315,11 @@ export function Importer({ tenant, entities }: { tenant: string; entities: Entit
             <li>
               {t("Já existem (ficam de fora)")}: <strong>{checked ? count("ja_existe") : "—"}</strong>
             </li>
+            {hasCode ? (
+              <li>
+                {t("Reconhecidos pelo código do sistema anterior (ficam de fora)")}: <strong>{checked ? count("pelo_codigo") : "—"}</strong>
+              </li>
+            ) : null}
             <li>
               {t("Repetidos na planilha (ficam de fora)")}: <strong>{count("repetido_na_planilha")}</strong>
             </li>
