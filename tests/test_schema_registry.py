@@ -42,6 +42,34 @@ def test_classifications_and_consumers_are_valid():
             assert field in REG["entities"][entity]["fields"], used
 
 
+
+def test_every_next_route_page_and_handler_is_registered():
+    app_root = ROOT / "web" / "src" / "app"
+
+    def route_ref(path, leaf):
+        relative = path.relative_to(app_root).as_posix()
+        suffix = f"/{leaf}"
+        route = "/" if relative == leaf else "/" + relative[:-len(suffix)]
+        return f"web:{route}"
+
+    expected_pages = {route_ref(path, "page.tsx") for path in app_root.rglob("page.tsx")}
+    registered_pages = {
+        consumer["ref"] for consumer in REG["consumers"] if consumer["kind"] == "screen"
+    }
+    assert registered_pages == expected_pages
+
+    expected_handlers = {route_ref(path, "route.ts") for path in app_root.rglob("route.ts")}
+    registered_handlers = {
+        consumer["ref"] for consumer in REG["consumers"]
+        if consumer["kind"] in {"integration", "workflow"} and consumer["ref"].startswith("web:")
+    }
+    assert registered_handlers == expected_handlers
+
+
+def test_consumer_identity_is_unique():
+    identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
+    assert len(identities) == len(set(identities))
+
 def changed(mutate):
     new = copy.deepcopy(REG)
     mutate(new["entities"]["customer"])
