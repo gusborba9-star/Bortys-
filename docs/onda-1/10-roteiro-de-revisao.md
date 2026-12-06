@@ -1,5 +1,7 @@
 # Roteiro para a revisão independente do PR #1
 
+> **Vigência:** este roteiro registra a revisão do modelo de referência realizada em 2026-11-30. As frases "não há aplicação" e "migrations ainda precisam ser implantadas" descrevem aquele snapshot histórico, não o estado do repositório em 2026-12-06. A aplicação, o banco e os fluxos posteriores devem ser avaliados pelos documentos das respectivas ondas.
+
 Para quem não escreveu o código. O objetivo é tentar quebrar o modelo, não confirmar que os testes passam.
 
 ## Escopo
