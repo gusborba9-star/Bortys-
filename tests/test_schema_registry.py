@@ -126,7 +126,9 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
     groups = RPC_ALLOWLIST["groups"]
     allowlisted = {name for group in groups for name in group["names"]}
 
-    assert RPC_ALLOWLIST["version"] == 1
+    assert RPC_ALLOWLIST["version"] == 2
+    assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
+    assert all(group.get("status") == "static_reviewed_guarded" for group in groups)
     assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
     assert len(allowlisted) == sum(len(group["names"]) for group in groups)
     assert not registered & allowlisted
