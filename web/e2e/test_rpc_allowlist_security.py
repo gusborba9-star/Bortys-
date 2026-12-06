@@ -1,10 +1,4 @@
-"""Negative authorization coverage for the 49 reviewed privileged RPC exceptions."""
-import uuid
-
-import psycopg
-import pytest
-
-
+"""Negative authorization coverage for governed privileged RPC exceptions."""
 import json
 import uuid
 from pathlib import Path
@@ -23,7 +17,7 @@ RPCS = tuple(sorted({
 
 
 def test_unconsumed_privileged_rpcs_reject_cross_tenant_authenticated_user(backend, world):
-    """A tenant-B owner cannot invoke privileged RPCs against tenant A."""
+    """A tenant-B owner cannot invoke allowlisted RPCs against tenant A."""
     tenant_a = world["accounts"]["a"]["id"]
     attacker = world["ids"]["dono-b"]
 
