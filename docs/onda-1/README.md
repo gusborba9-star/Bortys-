@@ -1,6 +1,6 @@
 # Onda 1 — Definições
 
-**Situação em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto, sem bloquear a Onda 2. As três decisões do ADR-0009 foram aprovadas e implementadas. Nada disto está em produção.
+**Snapshot histórico em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto. As três decisões do ADR-0009 foram aprovadas e implementadas no modelo de referência.\n\n**Atualização de vigência em 2026-12-06:** este README foi reconciliado com as entregas posteriores. A Onda 1 fechou seu gate de modelo/contratos; as ondas seguintes já implantaram migrações, aplicação, interfaces e fluxos operacionais. Datas antigas neste documento identificam snapshots históricos, não o estado atual. Ver [auditoria consolidada](12-auditoria-e-fechamento.md) e [estado atual do Supabase](09-validacao-supabase.md).
 
 | Bloco | Concluídos | Evidência |
 |---|---|---|
@@ -12,13 +12,15 @@
 
 Dois itens do §32.2 que exigem aplicação (runtime de integração e canal do cliente) passaram para as Ondas 2 e 3. Por isso a onda tem 33 itens, e não 35. Os quatro itens comerciais/de descoberta da Fase 0 também foram reclassificados para seus gates posteriores; permanecem rastreados, não são considerados entregas perdidas.
 
-## Correção final obrigatória antes da Onda 2
+## Fechamento do gate técnico da Onda 1
 
-| Item | Estado | Gate |
+| Item | Estado confirmado | Evidência / destino |
 |---|---|---|
-| ADR-0009: política para CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada | ✅ decisão aprovada em 2026-11-30 | decisão encerrada; não reabrir sem evidência nova |
-| Alinhar o modelo SQL, contratos, testes e sabotagens às três decisões | ⬜ pendente | concluir e executar cobertura PostgreSQL 17 antes de integrar fluxos afetados na Onda 2 |
-| Homologar migrations, autenticação real e serviço de aplicação no Supabase atual | ↪ Onda 2 | não declarar homologado antes da execução real |
+| ADR-0009: CNPJ compartilhado, consumo de liberação e bloqueio de unidade encerrada | concluído | Política aprovada; SQL de referência, contratos, testes e sabotagens alinhados antes do merge |
+| Alinhar SQL, contratos, testes e sabotagens às três decisões | concluído em 2026-11-30 | CI PostgreSQL 17: 596/596 testes e 290/290 sabotagens no run [46541133521](https://github.com/gusborba9-star/Bortys-/actions/runs/46541133521) |
+| Migrar o modelo para o Supabase, autenticação e aplicação | transferido para Onda 2; execução inicial concluída em 2026-12-01 | Ver [validação Supabase](09-validacao-supabase.md) e [README da Onda 2](../onda-2/README.md). A evolução posterior do banco não reabre o gate de referência da Onda 1 |
+
+A pendência da segunda linha foi mantida por engano em versões posteriores deste README. Ela não está aberta: a própria seção de fechamento, a ADR-0009 e o roteiro de revisão registram sua conclusão. A homologação da aplicação e dos fluxos reais pertence às ondas seguintes.
 
 ## Complementos
 - [Fluxos de referência do núcleo operacional e marco de prontidão dos pilotos](07-escopo-mvp.md)
@@ -105,18 +107,9 @@ Os itens 23 a 29 surgiram na lógica de bloqueio desta etapa e foram corrigidos 
 - Ver também os limites do [ADR-0003](adr/ADR-0003-multiempresa-e-autorizacao.md).
 
 
-## Limite de implementação do repositório (2026-11-30)
+## Limite de implementação na data do fechamento original (2026-11-30)
 
-Na branch de consolidação, o repositório contém:
-- modelo SQL em supabase/migrations;
-- contratos JSON de eventos, estados e schema registry;
-- testes automatizados do modelo e ferramentas para executá-los;
-- documentação de produto, arquitetura, decisões e roadmap.
-
-Não contém aplicação frontend/backend executável, telas do Control Center, APIs da aplicação ou deploy de produto. O modelo de referência não deve ser descrito como banco implantado. O estado atual do projeto Supabase está registrado em 09-validacao-supabase.md.
-
-A validação final da referência foi executada na CI com PostgreSQL 17: 596/596 testes aprovados e 290/290 sabotagens detectadas (run 46541133521). A execução Supabase de 404 testes pertence a uma versão anterior do modelo. A CI foi integrada à `main` pela PR #2; a homologação no projeto Supabase atual e na aplicação pertence à Onda 2.
-
+**Registro histórico, não estado atual.** Naquela branch de consolidação, o repositório continha o modelo SQL, contratos JSON, testes e documentação; ainda não continha aplicação executável nem banco de domínio implantado. Essa descrição foi superada pelas entregas da Onda 2 em diante.
 
 ## Status de fechamento da Onda 1 — 2026-11-30
 
@@ -139,4 +132,17 @@ A validação final da referência foi executada na CI com PostgreSQL 17: 596/59
 
 Entrevistas não são gate obrigatório de construção. Usar somente quando avaliações, reclamações, fóruns, comentários técnicos, vagas, telemetria e testes representativos deixarem uma pergunta relevante sem resposta.
 
-**Limite atual:** não existe aplicação executável, migrations de negócio no Supabase ou operação em produção. A validação concluída é do modelo de referência PostgreSQL 17, não de um produto implantado.
+**Limite do snapshot de 2026-11-30:** não existia aplicação executável nem migrações de domínio implantadas. Essa frase não descreve o estado atual.
+
+
+## Estado consolidado em 2026-12-06
+
+- **Repositório:** `main` no commit `7b0e3cd1ba4ffaa9f8a05da784236b7764a691f3`. Os fluxos de CI `app` e `auditoria` desse commit terminaram com sucesso ([app](https://github.com/gusborba9-star/Bortys-/actions/runs/47591079066), [auditoria](https://github.com/gusborba9-star/Bortys-/actions/runs/47591079426)).
+- **Aplicação:** existe aplicação Next.js executável em `web/`, com autenticação, sessões, painéis, módulos e fluxos operacionais construídos nas ondas seguintes. Isso não equivale a liberação de produção.
+- **Banco:** projeto `bortys-teste`, PostgreSQL 17.12, ativo, com 39 migrações registradas e 84 tabelas observadas (74 em `public`, 10 em `app`). A prévia permanece restrita e o banco é destinado a dados sintéticos.
+- **RLS:** todas as 74 tabelas de `public` estão com RLS habilitado. Seis tabelas internas de `app` estão sem RLS; na inspeção de 2026-12-06, `anon` não tinha USAGE no schema e nem `anon` nem `authenticated` tinham privilégios diretos de SELECT/INSERT nessas tabelas. O advisor ainda sinaliza o risco; não aplicar RLS sem revisar as funções internas que dependem delas.
+- **Funções privilegiadas:** o advisor sinaliza 199 funções `SECURITY DEFINER` de `public` executáveis por `authenticated`; nenhuma função analisada estava executável por `anon`. Isso não prova vulnerabilidade por si só: as RPCs devem ter autorização interna explícita e testes adversariais. A revisão independente completa continua pendente.
+- **Configuração de autenticação:** a proteção contra senhas vazadas aparece desativada no advisor do Supabase. Habilitar e verificar antes de permitir cadastro ou acesso de usuários externos.
+- **Produção e dados reais:** não liberados. Revisão independente de segurança, revisão jurídica/operacional LGPD, controles externos e critérios de carga continuam gates antes de dados pessoais reais e pilotos.
+
+O status atual do banco e seus avisos são detalhados em [09-validacao-supabase.md](09-validacao-supabase.md). A rastreabilidade e as lacunas estruturais estão em [12-auditoria-e-fechamento.md](12-auditoria-e-fechamento.md).
