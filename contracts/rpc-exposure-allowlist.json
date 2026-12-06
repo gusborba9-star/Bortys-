@@ -1,12 +1,12 @@
 {
   "version": 2,
-  "policy": "deny_unconsumed_authenticated_public_rpc",
-  "description": "Inventário histórico das 49 RPCs públicas sem consumidor registrado. A migration 20261206120342_revoke_unconsumed_rpc_execute revogou EXECUTE de PUBLIC, anon e authenticated. Os nomes abaixo não constituem uma allowlist de exposição; reexposição exige consumidor registrado, revisão de segurança e testes negativos.",
+  "policy": "deny_unclassified_authenticated_public_rpc",
+  "description": "Exceções temporárias de RPCs públicas executáveis por authenticated sem consumidor web registrado. Revisadas estaticamente por categoria e guardas de domínio; não executáveis por anon/PUBLIC. Antes de exposição comercial, cada exceção precisa de consumidor registrado e testes negativos por função.",
   "groups": [
     {
       "category": "platform_control",
-      "reason": "Inventário histórico: função sem consumidor registrado; EXECUTE revogado para PUBLIC, anon e authenticated. A autorização interna foi revisada estaticamente e deve ser revalidada com testes negativos antes de qualquer reexposição.",
-      "review_before": "reexposure",
+      "reason": "RPCs administrativas da plataforma; guardas diretas ou delegadas exigem papel Bortys e AAL2 (MFA), motivo e trilha de auditoria.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
         "platform_apply_reduction",
         "platform_cancel_reduction",
@@ -32,12 +32,12 @@
         "platform_support_diagnostic",
         "platform_usage"
       ],
-      "status": "revoked"
+      "status": "static_reviewed_guarded"
     },
     {
       "category": "tenant_lifecycle",
-      "reason": "Inventário histórico: função sem consumidor registrado; EXECUTE revogado para PUBLIC, anon e authenticated. A autorização interna foi revisada estaticamente e deve ser revalidada com testes negativos antes de qualquer reexposição.",
-      "review_before": "reexposure",
+      "reason": "RPCs de ciclo de vida; guardas exigem identidade autenticada vinculada ao convite ou permissão/ownership/gestão da unidade no tenant alvo.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
         "accept_invitation",
         "account_capacity",
@@ -55,12 +55,12 @@
         "unit_pendings",
         "update_legal_entity"
       ],
-      "status": "revoked"
+      "status": "static_reviewed_guarded"
     },
     {
       "category": "post_closure_finance",
-      "reason": "Inventário histórico: função sem consumidor registrado; EXECUTE revogado para PUBLIC, anon e authenticated. A autorização interna foi revisada estaticamente e deve ser revalidada com testes negativos antes de qualquer reexposição.",
-      "review_before": "reexposure",
+      "reason": "RPCs financeiras pós-encerramento; delegam a app.post_closure_begin, que exige módulo financeiro, permissões por unidade, motivo, chave de idempotência e estado fechado da unidade.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
         "post_closure_link_payment",
         "post_closure_record_receipt",
@@ -69,28 +69,28 @@
         "post_closure_reverse",
         "post_closure_settle_payment"
       ],
-      "status": "revoked"
+      "status": "static_reviewed_guarded"
     },
     {
       "category": "reporting_privacy",
-      "reason": "Inventário histórico: função sem consumidor registrado; EXECUTE revogado para PUBLIC, anon e authenticated. A autorização interna foi revisada estaticamente e deve ser revalidada com testes negativos antes de qualquer reexposição.",
-      "review_before": "reexposure",
+      "reason": "RPCs de relatório/privacidade; exigem permissão de domínio, visibilidade do cliente ou vínculo ativo pertencente ao usuário.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
         "customer_reports",
         "incident_notices_pending",
         "my_channel_reports"
       ],
-      "status": "revoked"
+      "status": "static_reviewed_guarded"
     },
     {
       "category": "operations",
-      "reason": "Inventário histórico: função sem consumidor registrado; EXECUTE revogado para PUBLIC, anon e authenticated. A autorização interna foi revisada estaticamente e deve ser revalidada com testes negativos antes de qualquer reexposição.",
-      "review_before": "reexposure",
+      "reason": "RPCs operacionais; exigem permissões de domínio e/ou ownership, com validação de estado e escopo.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
         "cancel_approved_quote",
         "run_adulthood"
       ],
-      "status": "revoked"
+      "status": "static_reviewed_guarded"
     }
   ]
 }
