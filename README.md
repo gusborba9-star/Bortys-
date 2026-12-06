@@ -12,6 +12,7 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 - [Master Product Blueprint](docs/BLUEPRINT.md)
 - [Product Roadmap](docs/ROADMAP.md)
+- [Progress panel (official status)](docs/PAINEL_DE_PROGRESSO.md)
 - [Execution Plan in Waves](docs/ROADMAP_ONDAS.md)
 - [Wave 1: definitions and evidence](docs/onda-1/README.md)
 - [Execution governance](docs/EXECUTION_GOVERNANCE.md)
@@ -19,7 +20,7 @@ A Bortys is being conceived as a modular, multi-tenant SaaS ecosystem connecting
 
 ## Current status
 
-This repository contains the product direction, roadmap, Wave 1 definitions, a tested database model (`supabase/migrations`, `contracts`, `tests`) and an application skeleton (`web/`: sign-in, server-side session and tenant-isolated reading; see [Wave 2](docs/onda-2/README.md)). The application is not hosted and nothing runs in production.
+This repository contains the product direction, roadmap, Wave 1 definitions, a tested database model (`supabase/migrations`, `contracts`, `tests`) and an application skeleton (`web/`: sign-in, server-side session and tenant-isolated reading; see [Wave 2](docs/onda-2/README.md)). The application is deployed manually to Vercel for testing against a synthetic-data Supabase project; it is not released for external users and holds no real data. Official wave and capability status: [Progress panel](docs/PAINEL_DE_PROGRESSO.md).
 
 Run the application checks (Node 24):
 

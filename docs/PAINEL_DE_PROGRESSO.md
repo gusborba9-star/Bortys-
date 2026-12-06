@@ -1,0 +1,161 @@
+# Painel de progresso do Bortys
+
+**Documento oficial de status.** Reconciliado em 2026-12-06 contra a `main` no commit `9c7359c` (PR #73). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+
+## 1. Estados e regra de contagem
+
+| # | Estado | Prova exigida |
+|---|---|---|
+| 1 | Planejada | Item no Roadmap/Blueprint |
+| 2 | Especificada | Documento/ADR/contrato com critério de aceite |
+| 3 | Implementada | Código/migration integrado à `main` |
+| 4 | Testada | Testes automatizados (banco, unidade, navegador, sabotagem) verdes na CI |
+| 5 | Revisada em segurança | Revisão **independente** (externa ao autor). Revisões internas e por outro agente de IA são registradas, mas **não** contam |
+| 6 | Homologada | Fluxo exercido em ambiente representativo por quem opera, com registro (não é teste automatizado) |
+| 7 | Liberada | Decisão de liberar para uso externo/comercial, com gates fechados |
+| 8 | Operacional | Em uso real, com monitoramento |
+
+Documento, migration, tabela ou feature flag não elevam o estado. Teste automatizado leva no máximo ao 4. Os estados são cumulativos: o estado de uma capacidade é o mais alto cujas provas existem, sem pular.
+
+**Porcentagens deste painel** usam só a matriz da seção 4 (capacidades das Ondas 1 a 3 e da trilha do canal do cliente) e contam o que está no estado pedido ou acima. As marcações do `ROADMAP.md` (1.037 itens + 37 transversais) são históricas e **não** entram no cálculo.
+
+## 2. Situação geral (2026-12-06)
+
+- **Construído e testado:** Ondas 1, 2 e 3 do plano de execução e a trilha do canal do cliente (PRs intitulados «Onda 4/4.1», ver seção 3) estão implementadas e testadas na CI.
+- **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
+- **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
+- **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
+- **Banco hospedado `bortys-teste`:** 46 migrations registradas, idênticas às 46 do repositório (verificado em leitura). Destinado a dados sintéticos.
+- **Aplicação:** implantada na Vercel por deploy manual; sem liberação para uso externo.
+
+### Contagem (matriz da seção 4)
+
+| Medida | Resultado |
+|---|---|
+| Capacidades na matriz | 35 |
+| No estado 3 ou acima (implementadas) | 27 de 35 (77%) |
+| No estado 4 ou acima (testadas) | 26 de 35 (74%) |
+| No estado 5 ou acima (revisão independente) | 0 de 35 (0%) |
+| No estado 6 ou acima (homologadas) | 0 de 35 (0%) |
+| Liberadas / operacionais | 0 / 0 |
+
+Leitura: o progresso **construído** das ondas já entregues é alto; o progresso **homologado** do produto é zero, e é isso que separa o estado atual de qualquer uso externo. As Ondas 5 e 6 não têm matriz porque nenhuma capacidade própria delas foi implementada; contá-las aqui inflaria o denominador sem informação.
+
+## 3. Nomenclatura das ondas (resolução)
+
+- **Onda 1–6 = plano de execução** em [ROADMAP_ONDAS.md](ROADMAP_ONDAS.md). **Onda 4 = pilotos externos** (última a executar). Essa numeração é estável.
+- Os PRs #47 a #58 e #60 a #73 e a pasta `docs/onda-4/` usam «Onda 4» e «4.1» para o **canal do cliente, a camada jurídica (J1–J3) e itens de operação** (lembretes, e-mail, suporte, exportação). Isso é um **rótulo histórico**, não a Onda 4 do plano. Os títulos dos PRs e o nome da pasta não são alterados.
+- Nos documentos de status, essa entrega chama-se **Trilha do canal do cliente (TCC)**. No plano de ondas ela é antecipação de parte da Onda 5 (relacionamento e atendimento) e de gates transversais da Onda 2 (LGPD, retenção, exportação). Nenhuma decisão de produto muda: o escopo e a ordem de execução permanecem os do plano.
+
+## 4. Matriz de capacidades (Ondas 1 a 3 e TCC)
+
+Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`web/tests`), navegador (`web/e2e`). Estado = seção 1.
+
+| ID | Capacidade | Estado | Evidência | Falta para o próximo estado |
+|---|---|---:|---|---|
+| **Onda 1** | | | | |
+| O1-1 | Modelo multiempresa, unidade, limites e ciclo de vida (ADR-0008/0009) | 4 | #1, #2, #6, #7; `test_isolation`, `test_unit_lifecycle`, `test_forced_closure`; CI 596 testes/290 sabotagens (2026-11-30) | Revisão independente (5) |
+| O1-2 | Contratos de plataforma e registro de esquema (§32.2) | 4 | #1, #68; `test_schema_registry`; `contracts/` | Revisão independente (5) |
+| O1-3 | Fechamento de ACL de RPCs e auditoria de leituras sensíveis | 4 | #68, #69; m:20261206120342…122636; `test_rpc_allowlist_security` | Revisão independente (5) |
+| O1-4 | ICP/comprador e hipótese de preço | 1 | `onda-1/README` (reclassificado como gate pré-piloto) | Decisão do responsável com dados |
+| **Onda 2** | | | | |
+| O2-1 | Aplicação, login, sessão no servidor, isolamento por empresa | 4 | #8; `web/e2e/test_security`, `test_app` | Revisão independente (5); proteção de senha vazada (config externa) |
+| O2-2 | Hospedagem (Vercel) e CI de ataques | 4 | #14, #15, #26 | Isolamento do Preview e regra WAF (gates P2) |
+| O2-3 | Convite por e-mail, acessos, papéis e segundo fator da equipe | 4 | #17, #19, #27; `test_invitations`, `web/e2e/test_access` | Política de MFA para proprietárias/gestoras (decisão); provedor de e-mail |
+| O2-4 | Painéis de módulos (empresa e Bortys) e ativação | 4 | #20; `test_modules`, `test_module_panel` | Homologação com operador (6) |
+| O2-5 | Outbox, worker de eventos, saúde da fila, observabilidade | 4 | #22; `test_worker`, `test_events_audit` | Canal de alerta de incidente (externo) |
+| O2-6 | Idioma e tema por pessoa (PT/EN) | 4 | #23; `test_preferences` | Homologação (6) |
+| O2-7 | Cópia de segurança e restauração (ensaio em banco descartável) | 4 | #25; `test_backup_restore` | Backup real do plano contratado (externo/pago) |
+| O2-8 | Limite de requisições (WAF) | 2 | #71; `contracts/vercel-waf.proposed.json` testado, **não aplicado** | Autorização para aplicar; verificação em produção |
+| **Onda 3** | | | | |
+| O3-1 | Carteira, guarda automática, entrega em lote, supervisão e rótulo por segmento | 4 | #28, #33, #36, #37; `test_customer_portfolio`, `test_team_supervision`, `test_team_term` | Homologação (6) |
+| O3-2 | Clientes: lista, busca, ficha única, consentimento por canal | 4 | #29, #38; `test_customer_timeline`, `web/e2e/test_customers` | Homologação (6) |
+| O3-3 | Registro de leitura inalterável | 4 | #32; `test_customer_access_log` | Revisão independente (5) |
+| O3-4 | Importação por planilha (CSV/colar) com conferência e desfazer | 4 | #34, #35; `test_customer_import` | Origem do dado e reimportação por código (não iniciado); .xlsx |
+| O3-5 | União de duplicados reversível | 4 | #42; `test_customer_merge` | Homologação (6) |
+| O3-6 | Contador/consultor externo e compartilhamento pontual da ficha | 4 | #39, #40; `test_accountant_profile`, `test_customer_shares` | Parecer jurídico sobre base legal do compartilhamento |
+| O3-7 | Acompanhamento pós-atendimento | 4 | #41; `test_care_followups` | Homologação (6) |
+| O3-8 | Catálogo, agenda, orçamento→ordem de serviço, sem dupla reserva | 4 | #66; `test_operations`, `web/e2e/test_sales`, `test_operations` | Homologação nos dois nichos (6) |
+| O3-9 | Estoque e financeiro operacional | 4 | #66; `web/e2e/test_stock_finance` | Reconciliação com pagamentos (Onda 5); homologação (6) |
+| O3-10 | Menu por papel e casca da empresa | 4 | #63, #66; `test_my_menu`, `web/e2e/test_roles` | Homologação (6) |
+| O3-11 | Perfil público básico / site público | 1 | Roadmap; backlog TCC 4.1 | Especificação e implementação |
+| **TCC (rótulo histórico «Onda 4/4.1»)** | | | | |
+| T-1 | Canal do cliente C1–C4 (vínculo, convite de balcão, QR fixo, conversa em duas vias) | 4 | #43–#46; `test_customer_channel`, `test_channel_entry`, `test_channel_thread` | Homologação (6) |
+| T-2 | Fila com prazo, sentinela, check-in, indicadores e encerramento (C5–C7) | 4 | #47–#49; `test_channel_sla`, `test_channel_sentinel`, `test_channel_closure` | Homologação (6) |
+| T-3 | Limite de envios por pessoa | 4 | #51; m:20261204000029 | Revisão independente (5) |
+| T-4 | Camada jurídica J1–J2: retenção, pedidos dos titulares, dependentes, incidentes, limpeza física | 4 | #53–#56; `test_legal_retention`, `test_data_requests`, `test_guardians`, `test_incidents` | Revisão jurídica externa (gate para dados reais) |
+| T-5 | Fila e envio de e-mail; lembretes de agendamento | 3 | #57, #60, #61; `test_email_queue`, `test_email_dispatch`, `test_booking_reminders` testados, **envio desligado** (sem domínio nem provedor) | Provedor/domínio (externo), depois testar envio real |
+| T-6 | Acesso do suporte com consentimento | 4 | #67; `test_support_access`, `web/e2e/test_support` | Revisão independente (5) |
+| T-7 | Cópia completa da empresa ao fim do contrato, com prova de consistência | 4 | #72, #73; `test_company_export`, `web/e2e/test_z_export`; m:20261206130000 e 140000 | Revisão jurídica do conteúdo exportado; homologação (6) |
+| T-8 | Origem do dado e importação com prévia (proveniência) | 2 | Desenho aprovado, **sem código** | Implementar |
+| T-9 | Transferência entre profissionais | 1 | `onda-4/17` (backlog 4.1) | Especificar e implementar |
+| T-10 | Trilha de direitos por empresa | 1 | `onda-4/17` | Idem |
+| T-11 | Anexos tipados | 1 | `onda-4/17` | Idem |
+| T-12 | Atendimento em campo | 1 | `onda-4/17`, `onda-4/06` | Idem |
+
+## 5. Relatório por onda
+
+### Onda 1 — Definições
+- **Escopo aprovado:** definições, contratos, modelo de referência, ADRs, auditoria competitiva (33 itens do plano).
+- **Concluídas (até estado 4):** O1-1, O1-2, O1-3. **Parcial:** nenhuma. **Não iniciada:** O1-4 (ICP/preço, reclassificado como gate pré-piloto).
+- **Gates técnicos abertos:** revisão independente de segurança/LGPD; proteção contra senhas vazadas; política MFA; limite de login compartilhado; confirmação de cadastro público; credenciais de e-mail/worker; alerta de incidente (ver [onda-1/README](onda-1/README.md) e [onda-2/README](onda-2/README.md)).
+- **Dependências externas:** revisor independente; Supabase (configuração de Auth); advogado.
+- **Construção e testes:** concluídas. **Homologação:** não aplicável ao modelo isolado; vale pelas ondas seguintes. **Liberação externa:** não.
+- **Critério objetivo de fechamento:** O1-1 a O1-3 no estado 5 (revisão independente registrada e achados tratados) e O1-4 decidida.
+
+### Onda 2 — Fundação
+- **Escopo aprovado:** empresas isoladas, autenticação, permissões, auditoria, painel admin, ativação de módulos, eventos, observabilidade, temas e idiomas.
+- **Concluídas (estado 4):** O2-1 a O2-7. **Parcial:** O2-8 (proposta testada, não aplicada). **Não iniciado:** nenhum dos oito passos executáveis.
+- **Gates abertos:** WAF não aplicado; isolamento do Preview não provado (P2); limite de login compartilhado; MFA de proprietárias/gestoras; senha vazada; cadastro público; provedor de e-mail; alerta de incidente; revisão independente; backup real; retenção de eventos.
+- **Evidência:** PRs #5–#27, #71; testes `test_backup_restore`, `test_worker`, `test_invitations`; e2e de acesso e segurança.
+- **Dependências externas:** domínio, provedor de e-mail, plano da Vercel/Supabase (pago, sem autorização), revisor independente.
+- **Critério de fechamento:** gate do plano (dois tenants isolados, permissões no servidor, convite/revogação, backup restaurado, CI bloqueando) **mais** os gates acima fechados e a homologação (6) de O2-1 a O2-8 com dados sintéticos.
+
+### Onda 3 — Núcleo operacional
+- **Escopo aprovado:** clientes, catálogo, agenda, orçamento, ordem de serviço, estoque, financeiro operacional, importação, links seguros, perfil público básico.
+- **Concluídas (estado 4):** O3-1 a O3-10. **Parcial:** O3-4 (sem origem do dado/.xlsx), O3-9 (sem reconciliação de pagamentos). **Não iniciada:** O3-11 (perfil/site público).
+- **Gates abertos:** homologação dos fluxos dos dois nichos por quem opera; parecer jurídico sobre compartilhamento e contato pós-atendimento; decisões comerciais (tipos de assento).
+- **Evidência:** PRs #28–#42, #63, #66; testes de banco e e2e listados na matriz.
+- **Critério de fechamento:** gate do plano (fluxos dos dois nichos ponta a ponta sem dupla reserva ou duplicidade sob concorrência) homologado (6), O3-11 entregue, e importação com origem do dado (T-8).
+
+### Onda 4 — Pilotos externos (37 itens)
+- **Escopo aprovado:** validar o produto completo com 1–2 empresas de dois perfis distintos.
+- **Concluído:** 0. **Parcial:** 0. **Não iniciada.** O rótulo «Onda 4» nos PRs #47–#73 **não** é esta onda (seção 3).
+- **Entrada somente após:** Ondas 1, 2, 3, 5 e 6 homologadas; revisão jurídica LGPD e contratos de tratamento; ICP/comprador e hipótese de preço; segurança e recuperação demonstradas.
+- **Critério de fechamento:** o do plano (operação sem sistemas paralelos indevidos, métricas de uso/retenção/disposição a pagar medidas, defeitos corrigidos).
+
+### Onda 5 — Expansão e capacidades de produto (314 itens)
+- **Concluídas:** 0 de 314 como onda. **Antecipado:** T-1 a T-7 cobrem parte de relacionamento/atendimento (mensagens, lembretes), sem portal/site, pagamentos, assinaturas, comissões, crescimento, Assistant ou agentes.
+- **Não iniciada:** portal e site completos, pagamentos, assinaturas, comissões, crescimento, Assistant e agentes.
+- **Gate aberto:** o plano exige contratos da Onda 3 homologados (6) antes de abrir trilhas.
+- **Dependências externas:** provedor de pagamento, domínio, provedores de IA (autorização e custo).
+- **Critério de fechamento:** cada capacidade do Roadmap implementada, testada, revisada em segurança e homologada.
+
+### Onda 6 — Ecossistema e escala (339 itens)
+- **Concluídas:** 0. **Não iniciada.**
+- **Dependências externas:** credenciais, contratos, certificações e autorizações de terceiros (registradas separadamente, nunca simuladas).
+- **Critério de fechamento:** capacidades da Bortys implementadas e testadas; conectores com sandbox homologados.
+
+## 6. Bloqueios reais
+
+| Bloqueio | Responsável | Efeito |
+|---|---|---|
+| Revisão independente de segurança e LGPD | responsável (contratação) | Nada passa ao estado 5 |
+| Homologação por quem opera | responsável + operador | Nada passa ao estado 6 |
+| Domínio e provedor de e-mail | responsável | T-5 permanece desligado; convite e lembrete reais |
+| Config. do Supabase Auth (senha vazada, cadastro público) e desligar auto-aplicação de migrations | responsável (painel) | Gates de Auth; aplicação controlada |
+| Autorização para regra WAF e decisão sobre o Preview | responsável | O2-8 e P2 |
+| Política de MFA, tipos de assento, preço | responsável | Decisões comerciais |
+| Parecer jurídico (compartilhamento, contato pós-atendimento, exportação) | advogado | Gate de dados reais |
+| Remoção dos ramos `docs/roadmap-em-ondas` e `catalogo-agenda` | responsável | Higiene |
+
+## 7. Próximo marco de desenvolvimento
+
+1. **Imediato (sem dependência externa):** T-8 origem do dado e importação com prévia; depois T-9, T-10, T-11 e T-12 na ordem do backlog 4.1.
+2. **Em seguida:** O3-11 perfil/site público, que fecha o escopo da Onda 3.
+3. **Marco de homologação (depende do responsável):** rodada de homologação de O2-1 a O3-10 com dados sintéticos, operada por quem usa; é o que move a coluna 6 da matriz.
+4. **Só então:** abrir trilhas da Onda 5 conforme o plano.
+
+## 8. Regra de atualização
+
+A cada entrega integrada: (a) ajustar o estado e a evidência da linha afetada na seção 4; (b) recalcular a contagem da seção 2 contando as linhas por estado; (c) mover bloqueios e próximo marco; (d) nunca subir um estado sem a prova da seção 1; (e) registrar rebaixamentos quando um defeito reabrir a capacidade. Os READMEs de cada onda e o `ROADMAP_ONDAS.md` apontam para este painel e não repetem porcentagens.

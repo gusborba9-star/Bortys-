@@ -1,5 +1,7 @@
 # Onda 2 — Fundação
 
+> **Status oficial:** [Painel de progresso](../PAINEL_DE_PROGRESSO.md). Este README registra o detalhe da trilha; porcentagens e estados de homologação são mantidos apenas no painel.
+
 - **Data:** 2026-12-01
 - **Status:** etapas 1 a 8 da fundação concluídas em 2026-12-01; a Onda 2 foi fechada como fundação técnica com prévia restrita. Isso não equivale a homologação pré-produção atual nem a autorização de acesso externo. Em 2026-12-06, a auditoria da Onda 1 reabriu os gates de autenticação, e-mail, revisão independente, carga e implantação. Nenhuma produção liberada.
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)

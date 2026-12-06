@@ -133,3 +133,8 @@ O agente deve:
 ### Metadados mínimos para novas revisões
 
 Cada documento normativo novo ou alterado deve registrar status, versão/data, autoridade superior, documentos dependentes e decisões que não pode contradizer. Documentos históricos devem exibir aviso de vigência e link para a fonte atual. Não manter cópias concorrentes de instruções operacionais.
+
+
+## Painel de progresso
+
+[PAINEL_DE_PROGRESSO.md](PAINEL_DE_PROGRESSO.md) é o registro oficial de status por capacidade e por onda, usando os estados 1 a 8 (planejada, especificada, implementada, testada, revisada em segurança, homologada, liberada, operacional). É atualizado a cada entrega integrada. Teste automatizado não equivale a homologação; revisão independente é pré-requisito do estado 5.
