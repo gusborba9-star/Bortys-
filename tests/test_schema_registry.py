@@ -1,6 +1,7 @@
 """O registro de esquemas é a fonte descritiva; o banco não pode divergir dele."""
 import copy
 import json
+import re
 
 import pytest
 
@@ -69,6 +70,22 @@ def test_every_next_route_page_and_handler_is_registered():
         if consumer["kind"] in {"integration", "workflow"} and consumer["ref"].startswith("web:")
     }
     assert registered_handlers == expected_handlers
+
+
+def test_every_literal_web_rpc_is_registered_as_a_consumer():
+    used = set()
+    for path in (ROOT / "web" / "src").rglob("*"):
+        if path.suffix not in {".ts", ".tsx"}:
+            continue
+        source = path.read_text(encoding="utf-8")
+        used.update(re.findall(r"\\.rpc\\(\\s*[\"']([a-z][a-z0-9_]*)[\"']", source))
+
+    declared = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    assert used <= declared, f"RPCs missing from Schema Registry: {sorted(used - declared)}"
 
 def test_consumer_identity_is_unique():
     identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
