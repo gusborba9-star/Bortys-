@@ -25,3 +25,7 @@ Não há aplicação nem dado real. Manter um projeto descartável e outro defin
 
 ## Consequências
 Um erro de migração atinge o único banco: por isso a ordem acima e a volta por migração nova. A integração precisa de acesso do Supabase ao repositório, concedido pelo responsável.
+
+## Evidência de aplicação (2026-12-06, leitura)
+- Mecanismo: a integração Supabase↔GitHub aplica ao banco principal as migrações que entram na `main` (item 2 acima). Os fluxos do repositório (`app.yml`, `auditoria.yml`) só validam em bancos descartáveis: nenhum executa `db push` nem guarda token do Supabase.
+- Conferência: `20261206130000_company_export` já constava em `supabase_migrations` com as funções criadas e `anon` sem execução, minutos depois da integração do PR #72. Este mecanismo aplica **sem passo manual**; torná-lo controlado (aplicar só após autorização) exige desligar a implantação automática na integração, no painel do Supabase, ação do responsável.

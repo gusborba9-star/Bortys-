@@ -7,14 +7,16 @@ export const EXPORT_MAX_PAGES = 2000;
 export type ExportPlan = {
   generated_at: string;
   tenant: Record<string, unknown> | null;
-  sections: { section: string; rows: number; omitted: string[] }[];
+  sections: { section: string; rows: number; omitted: string[]; upto: number | null; fingerprint: string }[];
 };
 export type ExportPage = { section: string; rows: Record<string, unknown>[]; next: string | null };
 export type ExportResult<T> = { data: T } | { error: { code?: string } };
 
 export type ExportFetchers = {
   plan: () => Promise<ExportResult<ExportPlan>>;
-  page: (section: string, after: string | null, limit: number) => Promise<ExportResult<ExportPage>>;
+  page: (section: string, after: string | null, limit: number, upto: number | null) => Promise<ExportResult<ExportPage>>;
+  /** Impressão digital da seção, tirada de novo depois de lida. */
+  check: (section: string, upto: number | null) => Promise<ExportResult<string>>;
 };
 
 export const exportLine = (value: unknown): string => `${JSON.stringify(value)}\n`;
@@ -33,13 +35,14 @@ export async function* exportLines(f: ExportFetchers): AsyncGenerator<string> {
   yield exportLine({ type: "manifest", format: "bortys-export/1", ...plan.data });
   let complete = true;
   let mismatches = 0;
+  const changed: string[] = [];
   for (const s of plan.data.sections) {
     let after: string | null = null;
     let n = 0;
     let pages = 0;
     let failed: string | null = null;
     do {
-      const r = await f.page(s.section, after, EXPORT_PAGE_SIZE);
+      const r = await f.page(s.section, after, EXPORT_PAGE_SIZE, s.upto);
       if ("error" in r) {
         failed = r.error.code ?? "unknown";
         break;
@@ -57,10 +60,28 @@ export async function* exportLines(f: ExportFetchers): AsyncGenerator<string> {
       yield exportLine({ type: "error", section: s.section, code: failed });
       break;
     }
-    // a empresa pode escrever enquanto a cópia sai: a diferença é informada, não escondida
+    // A contagem sozinha não prova nada (uma linha trocada por outra mantém o total): a impressão digital das linhas,
+    // tirada no plano e de novo logo depois de lida a seção, muda com qualquer inserção, edição ou exclusão no intervalo.
+    const again = await f.check(s.section, s.upto);
+    if ("error" in again) {
+      complete = false;
+      yield exportLine({ type: "error", section: s.section, code: again.error.code ?? "unknown" });
+      break;
+    }
     const matches = n === s.rows;
+    const consistent = again.data === s.fingerprint;
     if (!matches) mismatches += 1;
-    yield exportLine({ type: "section_end", section: s.section, rows: n, expected: s.rows, matches });
+    if (!consistent) changed.push(s.section);
+    yield exportLine({ type: "section_end", section: s.section, rows: n, expected: s.rows, matches, consistent });
   }
-  yield exportLine({ type: "end", complete, mismatches, sections: plan.data.sections.length });
+  // complete: o arquivo traz todas as seções e linhas do plano. snapshot_consistent: nada mudou durante a cópia, então o
+  // arquivo é o estado da empresa no momento do plano. Se for falso, refaça a cópia.
+  yield exportLine({
+    type: "end",
+    complete,
+    snapshot_consistent: complete && changed.length === 0 && mismatches === 0,
+    changed_sections: changed,
+    mismatches,
+    sections: plan.data.sections.length,
+  });
 }

@@ -39,10 +39,12 @@ def test_the_owner_downloads_a_complete_copy(backend, world, page):
     assert rows[0]["type"] == "manifest" and rows[0]["format"] == "bortys-export/1" and rows[0]["tenant"]["id"] == tenant
     end = rows[-1]
     assert end["type"] == "end" and end["complete"] is True and end["sections"] == len(rows[0]["sections"])
+    assert end["snapshot_consistent"] is True and end["changed_sections"] == [] and end["mismatches"] == 0
     assert not [r for r in rows if r["type"] == "error"]
     # cada seção fecha com a contagem do plano
     closes = {r["section"]: r for r in rows if r["type"] == "section_end"}
     assert set(closes) == {s["section"] for s in rows[0]["sections"]}
+    assert all(c["matches"] and c["consistent"] for c in closes.values()), [c for c in closes.values() if not (c["matches"] and c["consistent"])]
     customers = [r["row"] for r in rows if r["type"] == "row" and r["section"] == "customers"]
     assert mine in {c["id"] for c in customers} and theirs not in {c["id"] for c in customers}
     assert {str(r["row"]["tenant_id"]) for r in rows if r["type"] == "row" and "tenant_id" in r["row"]} == {tenant}

@@ -26,9 +26,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
       const { data, error } = await supabase.rpc("company_export_plan", { p_tenant: conta });
       return error ? { error } : { data: data as ExportPlan };
     },
-    page: async (section: string, after: string | null, limit: number) => {
-      const { data, error } = await supabase.rpc("company_export_page", { p_tenant: conta, p_section: section, p_after: after, p_limit: limit });
+    page: async (section: string, after: string | null, limit: number, upto: number | null) => {
+      const { data, error } = await supabase.rpc("company_export_page", { p_tenant: conta, p_section: section, p_after: after, p_limit: limit, p_upto: upto });
       return error ? { error } : { data: data as ExportPage };
+    },
+    check: async (section: string, upto: number | null) => {
+      const { data, error } = await supabase.rpc("company_export_check", { p_tenant: conta, p_section: section, p_upto: upto });
+      return error ? { error } : { data: data as string };
     },
   };
   const lines = exportLines(fetchers);
@@ -52,7 +56,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ con
       } catch (e) {
         await reportFailure("company_export_stream", { code: (e as { code?: string }).code });
         controller.enqueue(encoder.encode(exportLine({ type: "error", code: "stream" })));
-        controller.enqueue(encoder.encode(exportLine({ type: "end", complete: false, mismatches: 0, sections: 0 })));
+        controller.enqueue(encoder.encode(exportLine({ type: "end", complete: false, snapshot_consistent: false, changed_sections: [], mismatches: 0, sections: 0 })));
       } finally {
         controller.close();
       }
