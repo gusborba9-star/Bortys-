@@ -54,7 +54,7 @@ Na main observada:
 
 O comando schema_check.py impact lista relações e consumidores já registrados. O teste atual verifica que consumidores declarados usam tipos e campos válidos, mas não descobre automaticamente todas as telas, relatórios, workflows e integrações existentes. Portanto, o inventário pode estar incompleto sem a CI perceber.
 
-**Decisão:** manter o registro atual; não tratá-lo como cobertura completa. Criar, em uma fatia própria, verificação automatizada de completude entre rotas/ações, relatórios, workflows, integrações e consumidores declarados. Não criar uma regra frágil que simplesmente conte arquivos.
+**Decisão:** manter o registro atual; não tratá-lo como cobertura completa. A cobertura de páginas e handlers foi implementada nesta auditoria; a etapa restante é automatizar a ligação entre server actions, relatórios, jobs e consumidores declarados. Não criar uma regra frágil que simplesmente conte arquivos.
 
 ### P1 — autorização: combinar controles sem alegar um motor universal
 
@@ -132,7 +132,7 @@ Estes itens não devem ser atribuídos artificialmente à Onda 1. Foram encontra
 | X05 | Runtime completo de conectores, agente local e CDC ainda não está entregue | P2 | Onda 5/6 |
 | X06 | Proteção contra senhas vazadas desativada no projeto Supabase | P1 — antes de usuários externos | Onda 2 / configuração do responsável |
 | X07 | Revisão independente das funções privilegiadas e das seis tabelas internas sem RLS permanece pendente | P1 — antes de dados reais | transversal |
-| X08 | Inventário de consumidores do Schema Registry não tem verificação automática de completude | P1 | governança da plataforma |
+| X08 | Inventário de consumidores: páginas e handlers agora têm cobertura CI; ainda falta rastrear server actions, relatórios, jobs e consumidores externos | P1 | governança da plataforma |
 
 X01 e X02 devem ser tratados na auditoria e correção da Onda 3, com testes de concorrência, repetição, rollback e invariantes no banco. Não alterar esses fluxos dentro desta correção documental da Onda 1.
 
