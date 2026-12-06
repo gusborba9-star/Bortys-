@@ -151,7 +151,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "set_my_preferences", "add_customer_professional", "remove_customer_professional",
         "assign_orphan_customer", "carteira_overview", "platform_set_customer_visibility",
         "record_customer_view", "customer_access_log", "orphan_customers", "reassign_departed_portfolio",
-        "set_my_display_name", "set_member_display_name", "member_names", "customer_workers", "my_menu", "customer_match", "start_customer_import",
+        "set_my_display_name", "set_member_display_name", "member_names", "customer_workers", "my_menu", "platform_request_support_access", "platform_support_diagnostic", "grant_support_access", "deny_support_request", "revoke_support_access", "my_support_access", "customer_match", "start_customer_import",
         "import_customers", "finish_customer_import", "undo_customer_import", "set_team_term", "customer_timeline",
         "invite_accountant", "access_deadlines", "set_access_deadline", "advisor_companies",
         "create_customer_share", "revoke_customer_share", "customer_share_list", "my_customer_shares", "shared_customer_timeline",

@@ -365,6 +365,34 @@
         "acknowledged_by": {"type": "uuid", "required": false, "classification": "internal"}
       }
     },
+    "support_access": {
+      "table": "support_access", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "scope": {"type": "text", "required": false, "classification": "internal"},
+        "reason": {"type": "text", "required": true, "classification": "sensitive"},
+        "requested_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "requested_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "decided_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "decided_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "hours": {"type": "integer", "required": false, "classification": "internal"},
+        "expires_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "support_access_log_entry": {
+      "table": "support_access_log", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "bigint", "required": false, "classification": "internal"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "access_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "user_id": {"type": "uuid", "required": true, "classification": "personal"},
+        "action": {"type": "text", "required": true, "classification": "internal"},
+        "at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
     "care_closure": {
       "table": "care_closures", "owner": "channel", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -963,6 +991,9 @@
     {"name": "sentinel_decisions_tenant_id_decided_by_fkey", "from": "sentinel_decision", "to": "membership", "columns": ["tenant_id", "decided_by"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "incident_tenants_incident_id_fkey", "from": "incident_tenant", "to": "security_incident", "columns": ["incident_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "incident_tenants_tenant_id_fkey", "from": "incident_tenant", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "support_access_tenant_id_fkey", "from": "support_access", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "support_access_log_tenant_id_fkey", "from": "support_access_log_entry", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "support_access_log_tenant_id_access_id_fkey", "from": "support_access_log_entry", "to": "support_access", "columns": ["tenant_id", "access_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "incident_notices_incident_id_tenant_id_fkey", "from": "incident_notice", "to": "incident_tenant", "columns": ["incident_id", "tenant_id"], "references": ["incident_id", "tenant_id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_guardians_tenant_id_customer_id_fkey", "from": "customer_guardian", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "customer_guardians_tenant_id_link_id_fkey", "from": "customer_guardian", "to": "customer_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -1089,6 +1120,7 @@
     {"kind": "screen", "ref": "web:/minhas-empresas", "fields": [], "functions": ["advisor_companies"]},
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module"]},
     {"kind": "screen", "ref": "web:/canal/[link]/privacidade", "fields": [], "functions": ["my_channel_basis", "my_channel_retention", "my_channel_guardianship", "my_privacy_requests", "set_my_channel_basis", "request_my_data_right", "reiterate_my_data_request", "declare_guardian"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/suporte", "fields": [], "functions": ["my_support_access", "grant_support_access", "deny_support_request", "revoke_support_access"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/privacidade", "fields": [], "functions": ["company_privacy", "retention_rules", "data_requests_list", "incident_notices_list", "adulthood_notices", "set_company_sector", "set_company_privacy_contact", "resolve_data_request", "execute_erasure", "acknowledge_incident_notice", "customer_data_export"]},
     {"kind": "screen", "ref": "web:/plataforma/incidentes", "fields": [], "functions": ["platform_incidents", "platform_incident_tenants", "platform_tenants", "platform_open_incident", "platform_incident_add_tenant", "platform_send_incident_notice", "platform_close_incident"]},
     {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]},
