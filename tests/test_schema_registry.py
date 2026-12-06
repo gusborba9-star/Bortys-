@@ -87,6 +87,7 @@ def test_every_literal_web_rpc_is_registered_as_a_consumer():
     }
     assert used <= declared, f"RPCs missing from Schema Registry: {sorted(used - declared)}"
 
+
 def test_consumer_identity_is_unique():
     identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
     assert len(identities) == len(set(identities))
