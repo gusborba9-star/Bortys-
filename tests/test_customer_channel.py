@@ -52,6 +52,12 @@ def test_link_flow_report_becomes_task_for_inviter(db, case):
     rid = as_email(db, c["client"], c["email"], "select public.send_channel_report(%s, 'report', 'Estou melhor')", [lid])[0][0]
     rows = db.run(c["pro"], "select * from public.customer_reports(%s, %s)", [c["tenant"], c["customer"]])
     assert len(rows) == 1 and rows[0][0] == rid and rows[0][5] == "open"
+    report_audit = db.admin(
+        "select after from public.audit_events where tenant_id = %s and action = 'customer_reports_viewed' and entity_id = %s",
+        [c["tenant"], c["customer"]],
+    )
+    assert report_audit == [({"rows": 1},)]
+    assert "Estou melhor" not in str(report_audit)
     assert str(rows[0][7]) == str(c["boss_m"]) or rows[0][7] is not None
     mine = as_email(db, c["client"], c["email"], "select * from public.my_channel_reports(%s)", [lid])
     assert mine[0][4] == "received"
