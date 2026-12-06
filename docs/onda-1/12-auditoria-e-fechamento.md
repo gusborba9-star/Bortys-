@@ -37,7 +37,7 @@ A Onda 1 não deve ser reaberta para reconstruir a fundação já entregue. O tr
 ### 2.1 O que está realmente entregue
 
 Na main observada:
-- contracts/schema-registry.json: 74 entidades, versão do registro 1.
+- contracts/schema-registry.json: 74 entidades, versão global do registro 2.
 - Consumidores declarados: 56 — 41 telas (screen), 11 automações (automation), 3 integrações (integration) e 1 workflow. Os dois handlers HTTP também estão registrados.
 - As 157 funções únicas referenciadas pelos consumidores foram conferidas contra o Supabase: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 usam `SECURITY DEFINER` com `search_path` explicitamente vazio.
 - contracts/event-envelope.schema.json e contracts/state-machines.json: contratos versionados.
