@@ -70,6 +70,29 @@ def test_consumer_identity_is_unique():
     identities = [(consumer["kind"], consumer["ref"]) for consumer in REG["consumers"]]
     assert len(identities) == len(set(identities))
 
+
+def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
+    declared = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    rows = db.admin("""select p.proname, bool_or(p.prosecdef),
+        bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
+        bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+        bool_and(not p.prosecdef or coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=""%')
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+        group by p.proname""")
+    actual = {row[0]: row[1:] for row in rows}
+
+    assert declared <= actual.keys()
+    for function in declared:
+        is_definer, anon_exec, auth_exec, safe_search_path = actual[function]
+        assert not anon_exec, f"{function} is executable by anon"
+        assert auth_exec, f"{function} is not executable by authenticated"
+        assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
+
 def changed(mutate):
     new = copy.deepcopy(REG)
     mutate(new["entities"]["customer"])
