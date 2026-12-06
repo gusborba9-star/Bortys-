@@ -14,4 +14,5 @@
 | J3 | Fila de avisos de prazo por e-mail (envio desligado) | feita, mesclada e conferida no banco; [documento](16-fila-de-email.md) |
 | Fechamento | Auditoria, comparação com o mercado e Onda 4.1 | [documento](17-fechamento-e-onda-4-1.md) |
 | 4.1 lembretes | Lembretes automáticos de agendamento por e-mail, com consentimento | construída e testada; [documento](19-lembretes-de-agendamento.md) |
+| 4.1 suporte | Acesso do suporte da Bortys só com a liberação da proprietária, por prazo, revogável e registrado | construída e testada; [documento](20-acesso-do-suporte.md) |
 | 4.1 envio | Trabalhador de envio de e-mail, chamado pelo agendador do banco; envio desligado até haver domínio | construído e testado; [documento](18-envio-de-email.md) |

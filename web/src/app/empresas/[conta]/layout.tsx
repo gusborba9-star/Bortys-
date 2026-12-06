@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { companyModules } from "@/lib/data/modules";
 import { myMenu } from "@/lib/data/menu";
+import { mySupportAccess } from "@/lib/data/support";
 import { canManageAccess } from "@/lib/data/team";
 import { visibleMenu } from "@/lib/menu";
 import { getT } from "@/lib/preferences.server";
@@ -27,12 +28,15 @@ export default async function CompanyLayout({
   if (!account) return children;
   const t = await getT();
   const [managed, modules, allowed] = await Promise.all([canManageAccess(conta), companyModules(conta), myMenu(conta)]);
+  // o atalho do suporte só aparece para quem é proprietária (a leitura devolve nulo para as demais)
+  const owner = managed && (await mySupportAccess(conta)) !== null;
   const base = `/empresas/${conta}`;
   const items: NavItem[] = [
     { href: base, label: t("Início"), exact: true },
     ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, label: t(entry.title) })),
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, label: t("Módulos") }] : []),
+    ...(owner ? [{ href: `${base}/suporte`, label: t("Suporte") }] : []),
   ];
   return (
     <div className="shell">
