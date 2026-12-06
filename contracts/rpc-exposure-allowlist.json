@@ -5,7 +5,7 @@
   "groups": [
     {
       "category": "platform_control",
-      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "reason": "RPC administrativo da plataforma; o corpo verifica diretamente ou delega a operações internas com guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
       "review_before": "external_users",
       "names": [
         "platform_apply_reduction",
