@@ -1402,3 +1402,13 @@ m('suporte: diagnóstico traz nomes', YM30, "'customers', (select count(*) from 
 m('suporte: registro de uso reescrevível', YM30, "create trigger support_log_append_only before update or delete", "create trigger support_log_append_only before insert")
 m('suporte: vários pedidos abertos', YM30, "create unique index support_access_one_request_idx", "create index support_access_one_request_idx")
 m('suporte: motivo da liberação opcional', YM30, "if length(v_reason) < 10 or length(v_reason) > 500 then", "if false then")
+
+# Leituras sensíveis adicionadas na consolidação da Onda 1: a trilha não pode ser removida.
+m('responsável: leitura sem auditoria', 'supabase/migrations/20261206122514_audit_guardian_list_reads.sql',
+  "  PERFORM app.audit(\n    p_tenant,\n    'guardian_list_viewed',\n    'customer_guardians',\n    p_customer::text,\n    NULL,\n    jsonb_build_object('rows', v_rows),\n    NULL\n  );", '')
+m('canal: relatório lido sem auditoria', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql',
+  "  PERFORM app.audit(\n    p_tenant,\n    'customer_reports_viewed',\n    'customer_reports',\n    p_customer::text,\n    NULL,\n    jsonb_build_object('rows', v_rows),\n    NULL\n  );", '')
+m('incidente: aviso lido sem auditoria', 'supabase/migrations/20261206122551_audit_sensitive_read_rpcs.sql',
+  "  PERFORM app.audit(\n    p_tenant,\n    'incident_notices_viewed',\n    'incident_notices',\n    p_tenant::text,\n    NULL,\n    jsonb_build_object('rows', v_rows),\n    NULL\n  );", '')
+m('titulares: caixa lida sem auditoria', 'supabase/migrations/20261206122636_audit_data_request_list_reads.sql',
+  "  PERFORM app.audit(\n    p_tenant,\n    'data_requests_list_viewed',\n    'data_requests',\n    p_tenant::text,\n    NULL,\n    jsonb_build_object('rows', v_rows, 'scope', p_scope),\n    NULL\n  );", '')
