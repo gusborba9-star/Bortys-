@@ -42,7 +42,6 @@ def test_classifications_and_consumers_are_valid():
             assert field in REG["entities"][entity]["fields"], used
 
 
-
 def test_every_next_route_page_and_handler_is_registered():
     app_root = ROOT / "web" / "src" / "app"
 
