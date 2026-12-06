@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "policy": "deny_unclassified_authenticated_public_rpc",
+  "description": "Exceções temporárias para RPCs públicas executáveis por authenticated que ainda não possuem consumidor web registrado. Não são funcionalidades comercialmente liberadas; revisar ou revogar antes de usuários externos.",
+  "functions": [
+    {
+      "name": "platform_apply_reduction",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_cancel_reduction",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_close_unit",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_correct_tax_root",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_correct_unit_tax_id",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_extend_unit_closing",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_operation_blocks",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_provision_tenant",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_release_operation_block",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_release_unit_operation",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_release_unit_slot",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_request_support_access",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_revoke_operation_block_release",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_revoke_unit_operation_release",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_schedule_reduction",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_set_block_exception",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_set_customer_visibility",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_set_entity_kind",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_set_limits",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_set_tenant_status",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_shared_tax_roots",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_support_diagnostic",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "platform_usage",
+      "category": "platform_control",
+      "reason": "RPC administrativo da plataforma; o corpo usa guarda de papel da equipe Bortys. Não há consumidor web registrado no snapshot atual; manter como superfície administrativa restrita até o fluxo correspondente ser mapeado ou a execução ser revogada.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "accept_invitation",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "account_capacity",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "close_unit",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "create_legal_entity",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "create_unit",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "invite_member",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "regularize_self_employed",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "reopen_unit",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "reopen_unit_for_closing",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "set_company_booking_reminders",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "set_member_display_name",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "set_unit_tax_id",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "start_unit_closing",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "unit_pendings",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "update_legal_entity",
+      "category": "tenant_lifecycle",
+      "reason": "RPC de convite, identidade ou ciclo de vida de empresa/unidade; o corpo delega a validação a guardas de identidade, proprietário ou permissão do tenant. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_link_payment",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_record_receipt",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_register_payment",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_restore",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_reverse",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "post_closure_settle_payment",
+      "category": "post_closure_finance",
+      "reason": "RPC de exceção financeira pós-encerramento; delega o início e as verificações da operação ao controle app.post_closure_begin. Não há consumidor web registrado; manter restrito e mapear antes de expor fluxos correspondentes.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "customer_reports",
+      "category": "reporting_privacy",
+      "reason": "Consulta de relatório ou privacidade protegida por permissão do tenant ou vínculo ativo. Não há consumidor web registrado no snapshot atual; mapear quando a tela/fluxo correspondente for homologado.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "incident_notices_pending",
+      "category": "reporting_privacy",
+      "reason": "Consulta de relatório ou privacidade protegida por permissão do tenant ou vínculo ativo. Não há consumidor web registrado no snapshot atual; mapear quando a tela/fluxo correspondente for homologado.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "my_channel_reports",
+      "category": "reporting_privacy",
+      "reason": "Consulta de relatório ou privacidade protegida por permissão do tenant ou vínculo ativo. Não há consumidor web registrado no snapshot atual; mapear quando a tela/fluxo correspondente for homologado.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "cancel_approved_quote",
+      "category": "operations",
+      "reason": "Operação de negócio ou rotina de privacidade com guarda de domínio. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    },
+    {
+      "name": "run_adulthood",
+      "category": "operations",
+      "reason": "Operação de negócio ou rotina de privacidade com guarda de domínio. Não há consumidor web registrado no snapshot atual; mapear quando o fluxo for exposto ou revogar a execução direta se não houver uso legítimo.",
+      "review_before": "external_users"
+    }
+  ]
+}
