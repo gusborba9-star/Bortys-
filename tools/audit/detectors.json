@@ -680,7 +680,7 @@
  "incidente: encerrar de novo": "test_incidents.py::test_closing_needs_every_company_noticed_and_a_note",
  "incidente: encerrar sem nota": "test_incidents.py::test_closing_needs_every_company_noticed_and_a_note",
  "incidente: gravidade livre": "test_incidents.py::test_the_awareness_time_is_validated",
- "incidente: lista sem autorização": "test_incidents.py::test_only_the_platform_with_mfa_handles_incidents",
+ "incidente: lista sem autorização": "test_incidents.py::test_tenant_owner_cannot_list_platform_incidents",
  "incidente: ocorrência depois da ciência": "test_incidents.py::test_the_awareness_time_is_validated",
  "incidente: ordem dos avisos livre": "test_incidents.py::test_notices_follow_the_order_and_reach_only_the_affected_company",
  "incidente: prazo de 24 horas esticado": "test_incidents.py::test_the_clock_starts_at_the_awareness_and_lasts_24_hours",
