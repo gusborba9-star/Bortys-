@@ -260,6 +260,12 @@ def test_the_front_desk_confirms_the_document_and_sees_only_a_masked_cpf(db, g):
     rows = db.run(c["desk"], "select * from public.customer_guardians_list(%s, %s)", [c["tenant"], c["customer"]])
     assert len(rows) == 1 and rows[0][2] == "Ana Responsável" and rows[0][3] == "***.***.***-25" and rows[0][8] is None
     assert CPF not in str(rows)
+    read_audit = db.admin(
+        "select after from public.audit_events where tenant_id = %s and action = 'guardian_list_viewed' and entity_id = %s",
+        [c["tenant"], c["customer"]],
+    )
+    assert read_audit == [({"rows": 1},)]
+    assert "Ana Responsável" not in str(read_audit) and CPF not in str(read_audit)
     db.run(c["desk"], "select public.confirm_guardian_document(%s, %s)", [c["tenant"], gid])
     row = db.admin("select checked_at is not null, checked_by = %s::uuid from public.customer_guardians where id = %s", [c["desk_m"], gid])[0]
     assert row == (True, True)

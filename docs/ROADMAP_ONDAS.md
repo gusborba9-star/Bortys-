@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-**Status:** direção vigente reafirmada em 2026-11-30. Modelo de referência da Onda 1 corrigido e validado: 596/596 testes PostgreSQL 17 e 290/290 sabotagens detectadas (CI `auditoria`, run 46541133521). PRs #1, #2 e #4 integradas à `main`; Onda 2 em execução: em 2026-12-01 o modelo virou migrações e foi aplicado ao banco definitivo provisório (ADR-0012), só com dado sintético; o esqueleto do app (login, sessão e leitura isolada) está em `web/`, testado na CI e com prévia hospedada de acesso restrito (etapa 4 concluída); nenhuma produção foi liberada.
+**Status:** Onda 1 — modelo de referência e baseline estrutural integrados pelo PR #68; auditoria de segurança e gates de pré-produção consolidados no PR #69, ainda sujeito à CI/merge. Onda 2 — etapas 1 a 8 concluídas em 2026-12-01 como fundação técnica. Em 2026-12-06, revisão do Supabase confirmou 212 funções públicas, 0 executáveis por `anon`, 199 `SECURITY DEFINER` executáveis por `authenticated`, Auth com proteção contra senhas vazadas desativada e e-mail transacional não configurado. Nenhuma produção ou acesso externo liberado.
 
 **Direção aprovada:** construir e homologar o escopo completo definido no Blueprint e no Roadmap antes dos pilotos externos. Os pilotos serão realizados com 1 a 2 empresas de dois nichos distintos. A ativação comercial de módulos será progressiva e governada pelo painel administrativo; isso controla exposição e contratação, não reduz o escopo de construção.
 
@@ -28,8 +28,8 @@ A plataforma pode ter módulos concluídos e homologados ainda desativados para 
 
 | Onda | Concluídos | Situação |
 |---|---:|---|
-| 1 — Definições | 29 de 33 marcações originais | Os 4 itens originalmente ligados à descoberta comercial foram reclassificados: ICP/comprador e preço vão aos gates pré-piloto; jornadas específicas serão verificadas por telemetria e homologação/pilotos. Não bloqueiam a Onda 2. As três decisões ADR-0009 estão implementadas e validadas no modelo de referência; PRs #1, #2 e #4 integradas à `main`. |
-| 2 — Fundação | 5 de 190 marcados no plano de referência | contratos/decisões preliminares; não representam aplicação, deploy ou fundação executável |
+| 1 — Definições | 29 de 33 marcações originais | Modelo de referência e ADR-0009 fechados; PR #68 integrado. PR #69 consolida a revisão de RPCs, autenticação, LGPD e homologação. A fundação estrutural está pronta; os gates de segurança/identidade/entrega e revisão independente continuam abertos antes de dados reais ou acesso externo. |
+| 2 — Fundação | 5 de 190 marcados no plano de referência | Os números são marcações do plano, não entregas. Etapas executáveis 1–8 foram concluídas em 2026-12-01; acesso externo permanece bloqueado pelos gates transversais. |
 | 3 — Núcleo operacional | 4 de 124 marcados no plano de referência | modelo/contratos iniciais; não representam fluxos de aplicação executáveis |
 | 5 — Expansão e capacidades de produto | 0 de 314 | construir antes dos pilotos; paralelizar por dependência |
 | 6 — Ecossistema e escala | 0 de 339 | construir antes dos pilotos; dependências externas registradas |
@@ -48,15 +48,17 @@ Fechar decisões, contratos e modelo de referência que condicionam a fundação
 
 **Atualização da auditoria de 2026-12-06:**
 - O modelo de referência e as três decisões do ADR-0009 permanecem fechados; não foi identificada necessidade de reescrever o SQL-base.
-- A potencialização atual atualiza o Blueprint, Schema Registry v2, cobertura de páginas/handlers/RPCs e testes de segurança de funções públicas. A execução está concentrada no PR #68.
-- Foram identificadas 49 funções públicas executáveis por `authenticated` sem consumidor no Schema Registry. Não há execução por `anon`, e todas as funções `SECURITY DEFINER` têm `search_path` vazio; a classificação dessas funções e a revisão de autorização interna continuam gates antes de usuários externos.
-- **A Onda 2 só começa depois de o PR #68 passar na CI, ser revisado e integrado à `main`.** As pendências comerciais, jurídicas e de homologação permanecem nos gates apropriados.
+- PR #68 foi integrado à `main` (merge commit `0c142ff6e1d025807965618f9e1256f287b9b7f5`). O PR #69 corrige documentação e adiciona migrações de ACL, inventário de exceções RPC, teste cross-tenant para as 49 RPCs e teste de regressão para os 199 `SECURITY DEFINER` autenticados.
+- Revisão SQL atual: 212 funções públicas; 205 `SECURITY DEFINER`; 0 executáveis por `anon`; 206 executáveis por `authenticated`; 0 `SECURITY DEFINER` sem `search_path` fixado. 49 RPCs excepcionais foram revisadas estaticamente por guardas e categorias; a suíte de integração usa parte delas.
+- Autenticação e pré-produção não estão fechadas: proteção contra senhas vazadas desativada; política MFA de proprietários/gestores não definida; limite de tentativas por IP compartilhado; cadastro público precisa de confirmação no painel; e-mail/worker sem credenciais/implantação; alerta proativo de incidentes não homologado.
+- Revisão independente externa de segurança/LGPD, validação jurídica dos prazos e bases, teste de carga/recuperação e E2E em deployment pré-produção continuam gates.
+- **Não iniciar nova onda nem liberar usuários externos antes de PR #69 integrado, CI verde e fechamento dos gates de segurança/identidade.**
 
 ## Onda 2 — Fundação (190 itens)
 
 Empresas isoladas, autenticação, permissões, auditoria, painel admin, ativação de módulos, eventos, observabilidade, temas e idiomas.
 
-- Concluídos no plano de referência: 5 de 190. As etapas executáveis são acompanhadas em [onda-2/README](onda-2/README.md): 1 a 7 concluídas em 2026-12-01; falta a 8 (cópia de segurança e restauração).
+- Concluídos no plano de referência: 5 de 190. As etapas executáveis 1 a 8 estão concluídas conforme [onda-2/README](onda-2/README.md), incluindo ensaio de backup/restauração em banco descartável; isso não substitui cópia real do plano contratado nem a revisão de segurança/LGPD antes de dados reais.
 - Gate: dois tenants de teste isolados; permissões no servidor; login, convite e revogação; backup restaurado; CI bloqueando falhas; módulo de exemplo ativa/desativa sem vazamento nem perda de histórico. A revisão jurídica/operacional LGPD deve estar concluída antes de qualquer uso de dados pessoais reais; desenvolvimento e homologação anteriores usam dados sintéticos.
 
 ## Onda 3 — Núcleo operacional (124 itens)

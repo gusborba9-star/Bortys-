@@ -1,7 +1,7 @@
 # Auditoria consolidada e fechamento técnico — Onda 1
 
 - **Data da auditoria:** 2026-12-06
-- **Base do repositório:** main, commit 7b0e3cd1ba4ffaa9f8a05da784236b7764a691f3
+- **Base do repositório:** main, commit 0c142ff6e1d025807965618f9e1256f287b9b7f5 (integração do PR #68)
 - **Branch de correção documental:** audit/onda-1-consolidacao-2026-12-06
 - **Autoridade:** [Blueprint](../BLUEPRINT.md), [Roadmap](../ROADMAP.md), [Plano de Ondas](../ROADMAP_ONDAS.md), [Governança de execução](../EXECUTION_GOVERNANCE.md)
 - **Escopo:** requisitos estruturais da Onda 1, código/contratos/banco posteriores que materializaram esses requisitos, concorrentes horizontais e divergências documentais.
@@ -42,7 +42,7 @@ Na branch de auditoria (baseada na `main` no commit indicado acima):
 - As 157 funções únicas referenciadas pelos consumidores foram conferidas contra o Supabase: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 usam `SECURITY DEFINER` com `search_path` explicitamente vazio.
 - A consulta global encontrou 212 funções públicas: 205 `SECURITY DEFINER`, nenhuma executável por `anon`, 206 executáveis por `authenticated` e nenhuma função `SECURITY DEFINER` sem `search_path` vazio. Há 55 funções sem consumidor registrado: 49 executáveis por `authenticated` e 6 funções internas de worker sem execução por sessões comuns.
 - contracts/event-envelope.schema.json e contracts/state-machines.json: contratos versionados.
-- Migrações do banco: 39 registradas no projeto Supabase conectado em 2026-12-06.
+- Migrações do banco: 44 registradas no projeto Supabase de teste conectado em 2026-12-06, incluindo a revisão e a preservação controlada das 49 RPCs sem consumidor web.
 - Projeto Supabase: PostgreSQL 17.12, ativo; 84 tabelas observadas (74 em public, 10 em app).
 - As 74 tabelas de public observadas têm RLS habilitado.
 - CI do commit atual da main: fluxos app e auditoria concluídos com sucesso ([app run 47591079066](https://github.com/gusborba9-star/Bortys-/actions/runs/47591079066), [auditoria run 47591079426](https://github.com/gusborba9-star/Bortys-/actions/runs/47591079426)).
@@ -70,9 +70,9 @@ Ainda não existe um motor universal que aplique ABAC/ReBAC por objeto, campo, f
 
 ### P1 — RPCs sem consumidor registrado
 
-A consulta global de `pg_proc` encontrou 55 funções públicas ausentes do Schema Registry. Dessas, 49 são `SECURITY DEFINER` e executáveis por `authenticated`; as outras 6 são funções internas de worker e não são executáveis por `anon` nem `authenticated`. A inspeção estática dos corpos das 49 funções encontrou chamadas a guardas ou delegações `app.*` (permissões, proprietário, equipe Bortys, vínculo ativo ou operações pós-encerramento). Isso é evidência de intenção de autorização, não prova de correção para todos os cenários. As 49 foram classificadas temporariamente em `contracts/rpc-exposure-allowlist.json`, por categoria, justificativa e revisão obrigatória antes de usuários externos. A varredura estática atual das chamadas RPC literais em `web/src` garante que toda chamada usada pelo app esteja registrada, mas não explica por que as 49 funções adicionais continuam expostas a sessões autenticadas.
+A consulta global de `pg_proc` encontrou 55 funções públicas sem consumidor web registrado: 49 RPCs privilegiadas e 6 funções internas de worker. As 49 RPCs foram revisadas estaticamente por categoria e finalidade: controle da plataforma (23), ciclo de vida do tenant (15), financeiro pós-encerramento (6), relatórios/privacidade (3) e operações (2). Os corpos usam guardas diretas ou delegadas: `require_platform` com MFA AAL2; permissões/ownership e escopo do tenant; vínculo ativo do cliente; ou `app.post_closure_begin` com módulo financeiro, permissões, motivo, idempotência e estado da unidade. Os wrappers de liberação da plataforma delegam a `app.set_block_release`/`app.set_operation_release`, que exigem equipe Bortys com AAL2, motivo e trilha de auditoria. Essa revisão estática identifica a intenção e o caminho de autorização, mas não substitui testes negativos reais para cada função.
 
-**Decisão:** não revogar em bloco. A allowlist temporária torna a exceção explícita e a CI exige que toda função pública executável por `authenticated` esteja no Schema Registry ou nessa lista, sem entradas obsoletas. Antes de usuários externos, cada uma das 49 precisa ganhar consumidor legítimo ou perder `EXECUTE` de `authenticated`, após revisão de dependências e testes. Os seis workers permanecem exclusivos do caminho de execução do worker. A CI também exige que todas as funções `SECURITY DEFINER` públicas não sejam executáveis por `anon` e tenham `search_path` explicitamente vazio. A revisão de autorização interna permanece gate antes de usuários externos.
+**Decisão:** manter as 49 como exceções explicitamente inventariadas e protegidas por guardas de domínio, sem acesso por `anon` ou `PUBLIC`. A suíte real de integração usa parte delas para provisionamento de cenários, convites e validação de MFA; a revogação indiscriminada quebraria esses fluxos e não seria uma correção aceitável. A migration `20261206120342_revoke_unconsumed_rpc_execute` foi seguida pela migration `20261206120804_restore_reviewed_rpc_authenticated_execute`; o estado final verificado é 49/49 executáveis por `authenticated`, 0/49 por `anon` e 49/49 pelo proprietário `postgres`. A allowlist permanece uma exceção temporária: qualquer exposição comercial/operacional requer consumidor web registrado e testes negativos rastreáveis. Os seis workers permanecem exclusivos do worker.
 
 ### P1 — governança de eventos e integrações
 
@@ -89,19 +89,27 @@ O registro de esquemas e a checagem de sinônimos ajudam a impedir duplicação 
 ### P1 — segurança e dados reais
 
 O advisor do Supabase em 2026-12-06 sinalizou:
-- seis tabelas internas do schema app sem RLS;
-- 199 funções SECURITY DEFINER de public executáveis por authenticated (inventário global do advisor; não confundir com as 150 funções SECURITY DEFINER entre as 157 funções referenciadas pelo Schema Registry);
+- seis tabelas internas do schema `app` sem RLS;
+- 199 funções `SECURITY DEFINER` de `public` executáveis por `authenticated`: 150 associadas aos consumidores registrados e 49 exceções inventariadas;
 - proteção contra senhas vazadas desativada;
 - 39 tabelas com RLS habilitado e sem políticas: 35 em `public` e 4 em `app`.
 
-A inspeção de privilégios confirmou que `anon` não tem USAGE no schema `app`; nem `anon` nem `authenticated` têm SELECT/INSERT/UPDATE/DELETE direto nas seis tabelas internas sem RLS. Nas 39 tabelas com RLS e sem políticas (35 em `public`, 4 em `app`), também não há privilégios diretos de SELECT/INSERT/UPDATE/DELETE para esses papéis. Isso indica que os avisos de RLS não correspondem a exposição direta por tabela no snapshot consultado. Entre as 157 funções declaradas pelos consumidores, nenhuma era executável por `anon`; todas eram executáveis por `authenticated`, e as 150 funções `SECURITY DEFINER` tinham `search_path` vazio. Isso não prova a correção da autorização interna de cada função nem cobre as funções restantes do schema `public`; a revisão sistemática continua necessária.
+A inspeção confirmou que `anon` não tem USAGE no schema `app`; nem `anon` nem `authenticated` têm CRUD direto nas seis tabelas internas sem RLS ou nas 39 tabelas com RLS sem políticas. `authenticated` tem USAGE em `app` e EXECUTE em 25 helpers (20 `SECURITY DEFINER`), necessários para funções invoker e políticas RLS. A exposição efetiva de schemas do PostgREST é configuração externa ao repositório e precisa ser conferida no painel antes da liberação; a configuração local não governa esse ajuste do projeto conectado.
+
+A revisão estática das 150 RPCs `SECURITY DEFINER` associadas aos consumidores encontrou guardas de identidade/permissão/escopo em 148; as duas exceções delegam a `app.open_entry` e `app.is_responsible`, helpers cuja implementação também foi inspecionada. Nas 49 exceções, 45 chamam guardas de domínio diretamente e quatro wrappers delegam a `app.set_block_release`/`app.set_operation_release`, ambos exigindo papel Bortys owner, AAL2, motivo e auditoria. O teste de regressão verifica que as 199 funções `SECURITY DEFINER` executáveis por `authenticated` contêm um helper de identidade/permissão ou uma delegação reconhecida; esse teste detecta ausência de guarda aparente, mas não prova a semântica do helper. As 49 exceções da allowlist foram revisadas por grupo: 23 de plataforma com papel Bortys e AAL2; 15 de ciclo de vida do tenant com identidade, ownership/permissões e escopo; 6 financeiras pós-encerramento com módulo, permissão, motivo, idempotência e estado; 3 de relatórios/privacidade com permissões ou vínculo ativo; 2 operacionais com guardas de domínio. Os cinco usos de SQL dinâmico foram inspecionados; identificadores são fixos/quotados ou vêm de tabela interna sem grants para sessões comuns, e valores são vinculados. Isso é análise estática; não equivale a teste negativo exaustivo ou pentest.
+
+A migration `20261206120342_revoke_unconsumed_rpc_execute` foi aplicada e imediatamente seguida por `20261206120804_restore_reviewed_rpc_authenticated_execute`, após identificar dependências legítimas da suíte de integração. Três migrations adicionais passaram a auditar leituras de dados de responsáveis, relatórios de clientes, caixa de pedidos de privacidade e avisos de incidentes, registrando apenas contagem/escopo e sem copiar conteúdo pessoal para a trilha. O estado final foi verificado: 49/49 executáveis por `authenticated`, 0/49 por `anon`, 49/49 pelo proprietário `postgres`. A allowlist v2 mantém a exceção explicitamente documentada e condiciona exposição comercial a consumidor registrado e testes negativos rastreáveis.
+
+**Runtime e homologação:** os sete jobs `bortys-*` estão ativos; o histórico consultado registrava zero execuções falhas. Isso não prova entrega de e-mail: os secrets `email_worker_url` e `email_worker_secret` não existem no Vault; não há Edge Functions Supabase implantadas; o conector Vercel atual não expôs projeto Bortys, embora exista registro histórico de prévia restrita em `docs/onda-2/02-hospedagem.md`; deployment e variáveis não foram revalidados. A fila de e-mail estava vazia e só aceita lembretes de privacidade e agenda. A rota de worker existe no repositório, mas sua implantação e credenciais não foram homologadas. Avisos de incidente são gravados para consulta autenticada no portal, sem trigger de e-mail/outbox. Portanto, entrega transacional e alerta proativo de incidente permanecem pendentes.
 
 **Decisão:**
 1. não aplicar RLS nas seis tabelas internas sem revisar as funções que dependem delas;
-2. revisar sistematicamente as 199 RPCs executáveis por authenticated, verificando autorização interna e testes negativos;
-3. habilitar proteção contra senhas vazadas antes de usuários externos;
-4. concluir revisão independente de segurança e LGPD antes de dados reais;
-5. não interpretar CI verde como autorização de produção.
+2. executar e manter teste negativo por RPC para as 49 exceções e ampliar a cobertura por identidade, tenant, papel, unidade, MFA, vínculo, estado, parâmetros e efeitos colaterais nos 199 RPCs;
+3. habilitar proteção contra senhas vazadas no Supabase Auth; o conector atual não oferece operação de alteração dessa configuração;
+4. configurar e homologar o worker de e-mail, segredos e aviso proativo de incidentes;
+5. obter revisão independente de segurança e LGPD por terceiro qualificado, inclusive bases legais e prazos de retenção;
+6. executar teste de carga, recuperação e homologação ponta a ponta em ambiente de pré-produção;
+7. não interpretar CI verde como autorização de produção.
 
 ## 4. Comparativo competitivo — fundação de plataforma
 
@@ -180,6 +188,10 @@ X01 e X02 devem ser tratados na auditoria e correção da Onda 3, com testes de 
 
 ## 7. Decisão de fechamento
 
-**Onda 1: gate do modelo de referência fechado; gate de segurança de RPCs ainda aberto.** A fundação não precisa ser reescrita, mas o PR não deve ser integrado até classificar as 49 funções públicas sem consumidor registrado e concluir a CI da branch. A correção documental foi necessária para eliminar instruções contraditórias e para impedir que agentes futuros tratem como pendente algo já entregue.
+**Estado após a integração do PR #68:** a CI de auditoria e a CI da aplicação passaram integralmente no commit da branch; o PR foi integrado por squash à `main` em `0c142ff6e1d025807965618f9e1256f287b9b7f5`. Portanto, o gate de consolidação documental, Schema Registry v2 e cobertura automatizada está concluído. A integração não encerra o gate de segurança de RPCs nem equivale a liberação para usuários externos.
 
-**Não é autorização para produção.** Permanecem gates de segurança independente, LGPD, configuração de autenticação, teste de carga e homologação ponta a ponta. O próximo passo é fechar o gate de RPCs, concluir a CI e integrar as correções desta branch. Só então auditar a Onda 2 com a mesma matriz.
+**Gate de segurança pré-usuários externos — parcialmente fechado:** 49 RPCs excepcionais foram revisadas estaticamente e mantidas apenas para sessões `authenticated`, com 0 execução por `anon`; um teste negativo automatizado para chamadas cross-tenant às 49 foi adicionado à suíte E2E. A aprovação desse teste ainda depende da CI no commit atual. As 150 RPCs registradas foram analisadas estaticamente quanto a guardas diretas/delegadas, mas ainda exigem cobertura negativa por cenário. O advisor continua sinalizando 199 funções `SECURITY DEFINER` autenticadas; o alerta não prova exploração, mas exige verificação de autorização por função e cenário.
+
+**Gates operacionais e independentes:** a proteção contra senhas vazadas continua desativada; o worker de e-mail não tem URL/segredo no Vault nem implantação homologada; avisos de incidente não têm entrega proativa comprovada; revisão independente externa de segurança/LGPD e validação jurídica de retenção ainda não ocorreram; testes de carga/recuperação e homologação ponta a ponta ainda não foram executados. O ambiente consultado continua sendo de teste, não produção.
+
+**Decisão de escopo:** o modelo de referência da Onda 1 está fechado e integrado. A auditoria de segurança transversal permanece obrigatória antes de expor a plataforma a usuários externos. Isso não exige reabrir o desenho do Core nem impede auditorias técnicas das ondas seguintes, mas impede declarar a plataforma pronta para produção.

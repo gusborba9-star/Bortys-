@@ -168,6 +168,11 @@ def test_inbox_scope_and_permission(db, priv):
     db.fails("42501", c["client"], "select * from public.data_requests_list(%s)", [c["tenant"]], email=c["email"])
     db.fails("42501", None, "select * from public.data_requests_list(%s)", [c["tenant"]])
     assert db.run(c["owner"], "select * from public.data_requests_list(%s)", [c["tenant"]]) == []
+    read_audit = db.admin(
+        "select after from public.audit_events where tenant_id = %s and action = 'data_requests_list_viewed' and entity_id = %s",
+        [c["tenant"], c["tenant"]],
+    )
+    assert read_audit == [({"rows": 0, "scope": "open"},)]
 
 
 # ───────────── resposta ─────────────

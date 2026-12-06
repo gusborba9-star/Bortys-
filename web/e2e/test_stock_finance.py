@@ -133,7 +133,7 @@ def test_ledger_reversal_duplicates_and_order_payment(backend, world, page):
     press(page, page.get_by_role("button", name="Iniciar"))
     page.get_by_text("Em execução").wait_for()
     press(page, page.get_by_role("button", name="Concluir"))
-    page.get_by_text("Concluída").wait_for()
+    page.locator("li", has_text=f"Cliente {marker}").get_by_text("Concluída").wait_for()
     page.goto(url(world, "financeiro"))
     page.get_by_text("Ordens concluídas a receber").wait_for()
     mine = page.locator("li", has_text=f"Cliente {marker}")

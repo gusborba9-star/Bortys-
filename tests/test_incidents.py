@@ -156,6 +156,11 @@ def test_the_company_reads_and_confirms_only_its_own_notices(db, priv):
     n = send(db, inc, c["tenant"])
     rows = db.run(c["priv"], "select * from public.incident_notices_list(%s)", [c["tenant"]])
     assert len(rows) == 1 and str(rows[0][0]) == n and rows[0][1] == "preliminary" and rows[0][2] == "high" and rows[0][6] is None and rows[0][7] is False
+    notice_read_audit = db.admin(
+        "select after from public.audit_events where tenant_id = %s and action = 'incident_notices_viewed' and entity_id = %s",
+        [c["tenant"], c["tenant"]],
+    )
+    assert notice_read_audit == [({"rows": 1},)]
     assert db.run(c["priv"], "select public.incident_notices_pending(%s)", [c["tenant"]]) == [(1,)]
     for who in ("client", "pro"):
         db.fails("42501", c[who], "select * from public.incident_notices_list(%s)", [c["tenant"]])
@@ -167,6 +172,10 @@ def test_the_company_reads_and_confirms_only_its_own_notices(db, priv):
     db.fails("22023", c["priv"], "select public.acknowledge_incident_notice(%s, %s)", [c["tenant"], n])
     assert db.run(c["priv"], "select public.incident_notices_pending(%s)", [c["tenant"]]) == [(0,)]
     assert db.run(c["priv"], "select acknowledged_at is not null from public.incident_notices_list(%s)", [c["tenant"]]) == [(True,)]
+    assert db.admin(
+        "select count(*) from public.audit_events where tenant_id = %s and action = 'incident_notices_viewed' and entity_id = %s",
+        [c["tenant"], c["tenant"]],
+    ) == [(2,)]
     # um aviso confirmado não muda mais
     with pytest.raises(psycopg.Error) as err:
         db.admin("update public.incident_notices set acknowledged_at = null, acknowledged_by = null where id = %s", [n])
@@ -215,6 +224,17 @@ def test_only_the_platform_with_mfa_handles_incidents(db, case):
         assert err.value.sqlstate == "42501"
     fails_platform(db, "22023", "select * from public.platform_incidents('qualquer')")
     fails_platform(db, "22023", "select * from public.platform_incident_tenants(%s)", [str(uuid.uuid4())])
+
+
+def test_tenant_owner_cannot_list_platform_incidents(db, case):
+    open_incident(db)
+    assert db.admin(
+        "select count(*) from public.platform_staff where user_id = %s and active",
+        [case["owner"]],
+    ) == [(0,)]
+    with pytest.raises(psycopg.Error) as err:
+        db.run(case["owner"], "select * from public.platform_incidents(null)", aal="aal2")
+    assert err.value.sqlstate == "42501"
 
 
 def test_the_tables_are_closed_to_the_app(db, case):

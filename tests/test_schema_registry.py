@@ -126,12 +126,13 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
     groups = RPC_ALLOWLIST["groups"]
     allowlisted = {name for group in groups for name in group["names"]}
 
-    assert RPC_ALLOWLIST["version"] == 1
+    assert RPC_ALLOWLIST["version"] == 2
     assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
+    assert all(group.get("status") == "static_reviewed_guarded" for group in groups)
     assert len(allowlisted) == sum(len(group["names"]) for group in groups)
     assert not registered & allowlisted
     assert all(
-        group["category"] and group["reason"] and group["review_before"] == "external_users"
+        group["category"] and group["reason"] and group["review_before"] == "negative_tests_and_registered_consumer_before_commercial_exposure"
         for group in groups
     )
 
@@ -153,6 +154,24 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
     for name in allowlisted:
         is_definer, anon_exec, auth_exec = actual[name]
         assert is_definer and not anon_exec and auth_exec, f"{name} has an invalid exposure boundary"
+
+def test_every_authenticated_public_security_definer_has_an_identity_or_domain_guard(db):
+    rows = db.admin("""select p.proname, lower(pg_get_functiondef(p.oid))
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+          and p.prosecdef
+          and has_function_privilege('authenticated', p.oid, 'EXECUTE')""")
+    assert rows
+    guard_calls = (
+        "app.require_", "app.has_perm", "app.is_owner", "app.can_",
+        "app.my_active_link", "app.my_membership", "app.uid()", "auth.uid()",
+        "app.is_platform", "app.perm_tenants", "app.post_closure_begin",
+        "app.is_responsible", "app.open_entry",
+        "app.set_block_release", "app.set_operation_release",
+    )
+    missing = [name for name, body in rows if not any(token in body for token in guard_calls)]
+    assert not missing, f"SECURITY DEFINER sem guarda reconhecida: {sorted(missing)}"
+
 
 def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_path(db):
     rows = db.admin("""select p.proname, p.prosecdef,
