@@ -1,7 +1,7 @@
 # Onda 2 — Fundação
 
 - **Data:** 2026-12-01
-- **Status:** em execução; etapas 1 a 3 concluídas; etapas 4 (prévia na Vercel com acesso restrito), 5 (acessos), 6 (painéis) e 7 (worker, observabilidade, temas e idiomas) concluídas; etapa 8 (cópia de segurança e restauração, ensaiada com cópia própria) concluída; Onda 2 fechada em 2026-12-01 com a prévia da onda na Vercel (ramo `previa/onda-2`, commit d05b037, estado READY, região gru1, tela de entrada servida com os cabeçalhos de segurança; acesso fechado a quem não entra na Vercel); nenhuma produção liberada
+- **Status:** etapas 1 a 8 da fundação concluídas em 2026-12-01; a Onda 2 foi fechada como fundação técnica com prévia restrita. Isso não equivale a homologação pré-produção atual nem a autorização de acesso externo. Em 2026-12-06, a auditoria da Onda 1 reabriu os gates de autenticação, e-mail, revisão independente, carga e implantação. Nenhuma produção liberada.
 - **Autoridade superior:** Blueprint, Roadmap, [Plano de Ondas](../ROADMAP_ONDAS.md), [governança](../EXECUTION_GOVERNANCE.md)
 - **Banco:** [ADR-0012](../onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md)
 
@@ -22,19 +22,19 @@ Gate (Plano de Ondas): dois tenants de teste isolados; permissões no servidor; 
 
 ## Antes de liberar acesso a pessoa de fora
 Nada disto trava a construção; tudo trava o primeiro usuário externo.
-- Regra de firewall no login, no segundo fator e no painel da Bortys ([etapa 4](02-hospedagem.md)).
-- Limite de tentativas por visitante, com chave secreta configurada pelo responsável ([etapa 3](01-aplicacao.md)).
-- Cadastro público desligado no Supabase, confirmado.
-- Provedor de e-mail decidido (convite e recuperação de acesso).
-- Segundo fator ativado por toda a equipe da Bortys e decidido para proprietários e gestores de empresa.
-- Revisão independente de segurança, LGPD e plano com cópia de segurança.
+- Regra de firewall no login, no segundo fator e no painel da Bortys ([etapa 4](02-hospedagem.md)); ainda não criada.
+- Limite de tentativas por visitante: hoje o limite Supabase é compartilhado porque o IP do visitante não é repassado; configurar a chave secreta e a regra de firewall ([etapa 3](01-aplicacao.md)).
+- Cadastro público: status atual não revalidado no projeto conectado; confirmar que está desligado e que e-mails exigem confirmação.
+- Provedor de e-mail e credenciais transacionais: não configurados; convites, recuperação e alertas não têm entrega real homologada.
+- MFA: exigir e verificar AAL2 para toda a equipe Bortys; decidir e implementar política para proprietários/gestores, que hoje não têm MFA obrigatório.
+- Revisão independente externa de segurança/LGPD, validação jurídica das bases/prazos e plano de backup do plano contratado.
 - Prazo de retenção de eventos, caixa de entrada e chaves de idempotência (hoje nada é apagado).
-- Canal de aviso fora do painel para a fila parada (depende do provedor de e-mail).
-- Credencial do `bortys_worker`: só quando houver o primeiro consumidor externo.
+- Canal de aviso fora do painel para fila parada e incidentes: não homologado; os avisos de incidente hoje ficam no portal.
+- Credenciais do worker e variáveis de e-mail (`CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `BORTYS_WORKER_DATABASE_URL`, `APP_URL`, `EMAIL_SENDING=on`), além de `email_worker_url`/`email_worker_secret` no Vault: configurar e testar antes de ativar envio.
 
 ## Riscos acompanhados
 - Banco único (ADR-0012); revisão independente e LGPD antes de dado real.
 - Limite de tentativas de login compartilhado, a resolver antes de usuário externo ([etapa 3](01-aplicacao.md)).
-- Cadastro público no Supabase do projeto: desligamento pelo responsável ainda não confirmado.
+- Cadastro público no projeto Supabase: status atual não revalidado; os documentos históricos divergem. Confirmar no painel e manter desligado até a liberação.
 - Plano pago: decidido para o fim da construção ([etapa 4](02-hospedagem.md)). Decidido em 2026-12-01: a restauração foi ensaiada com cópia própria; o plano com cópia só entra no mercado real. Regra de publicação: uma prévia fechada na Vercel ao fim de cada onda; produção e plano pago só para o mercado real.
-- A `main` não tem proteção de ramo (conferido em 2026-12-01): a CI reprova, mas não impede o merge; hoje a trava é o processo. Em repositório privado, o GitHub só oferece [regras de ramo em plano pago](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+- A documentação de 2026-12-01 registrava ausência de proteção de ramo; a PR #69 atualmente exige o check `resultado`, mas a configuração global de proteção de `main` não foi revalidada. Em repositório privado, o GitHub só oferece [regras de ramo em plano pago](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
