@@ -226,6 +226,18 @@ def test_only_the_platform_with_mfa_handles_incidents(db, case):
     fails_platform(db, "22023", "select * from public.platform_incident_tenants(%s)", [str(uuid.uuid4())])
 
 
+def test_tenant_owner_cannot_list_platform_incidents(db, case):
+    open_incident(db)
+    assert db.run(
+        case["owner"],
+        "select app.is_platform(array['owner', 'operator', 'support'])",
+        aal="aal2",
+    ) == [(False,)]
+    with pytest.raises(psycopg.Error) as err:
+        db.run(case["owner"], "select * from public.platform_incidents(null)", aal="aal2")
+    assert err.value.sqlstate == "42501"
+
+
 def test_the_tables_are_closed_to_the_app(db, case):
     for table in ("security_incidents", "incident_tenants", "incident_notices"):
         for who in (case["owner"], case["client"], PLATFORM):
