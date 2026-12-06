@@ -94,7 +94,7 @@ O advisor do Supabase em 2026-12-06 sinalizou:
 - proteção contra senhas vazadas desativada;
 - 39 tabelas com RLS habilitado e sem políticas: 35 em `public` e 4 em `app`.
 
-A inspeção de privilégios encontrou que `anon` não tinha USAGE no schema `app`, e que `anon` e `authenticated` não tinham SELECT/INSERT direto nas seis tabelas internas sem RLS. Entre as 157 funções declaradas pelos consumidores, nenhuma era executável por `anon`; todas eram executáveis por `authenticated`, e as 150 funções `SECURITY DEFINER` tinham `search_path` vazio. Isso não prova a correção da autorização interna de cada função nem cobre as funções restantes do schema `public`. O advisor não prova, por si só, uma exposição explorável; ainda assim, o desenho exige revisão completa das funções privilegiadas e dos privilégios.
+A inspeção de privilégios confirmou que `anon` não tem USAGE no schema `app`; nem `anon` nem `authenticated` têm SELECT/INSERT/UPDATE/DELETE direto nas seis tabelas internas sem RLS. Nas 39 tabelas com RLS e sem políticas (35 em `public`, 4 em `app`), também não há privilégios diretos de SELECT/INSERT/UPDATE/DELETE para esses papéis. Isso indica que os avisos de RLS não correspondem a exposição direta por tabela no snapshot consultado. Entre as 157 funções declaradas pelos consumidores, nenhuma era executável por `anon`; todas eram executáveis por `authenticated`, e as 150 funções `SECURITY DEFINER` tinham `search_path` vazio. Isso não prova a correção da autorização interna de cada função nem cobre as funções restantes do schema `public`; a revisão sistemática continua necessária.
 
 **Decisão:**
 1. não aplicar RLS nas seis tabelas internas sem revisar as funções que dependem delas;
