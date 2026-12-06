@@ -53,9 +53,11 @@ Na branch de auditoria (baseada na `main` no commit indicado acima):
 
 ### P1 — tornar explícito o limite do Schema Registry
 
-O comando schema_check.py impact lista relações e consumidores já registrados. O teste atual verifica que consumidores declarados usam tipos e campos válidos, mas não descobre automaticamente todas as telas, relatórios, workflows e integrações existentes. Portanto, o inventário pode estar incompleto sem a CI perceber.
+O comando `schema_check.py impact` lista relações e consumidores registrados. A CI valida tipos/campos, identidade única, versão global e compatibilidade das dependências. O teste `test_every_next_route_page_and_handler_is_registered` exige cobertura exata de todas as 41 páginas `page.tsx` e dos 2 handlers `route.ts` do App Router.
 
-**Decisão:** manter o registro atual; não tratá-lo como cobertura completa. A cobertura de páginas e handlers foi implementada nesta auditoria; a etapa restante é automatizar a ligação entre server actions, relatórios, jobs e consumidores declarados. Não criar uma regra frágil que simplesmente conte arquivos.
+**Limite remanescente:** o inventário ainda não liga automaticamente funções exportadas de server actions, relatórios, jobs internos e consumidores externos sem rota aos seus contratos.
+
+**Decisão:** manter o Schema Registry como inventário vivo; a próxima evolução deve rastrear server actions, relatórios e jobs com referências estáveis, sem usar contagem frágil de arquivos como substituto de dependência real.
 
 ### P1 — autorização: combinar controles sem alegar um motor universal
 
