@@ -1,5 +1,7 @@
 # Onda 1 — Definições
 
+> **Status oficial:** [Painel de progresso](../PAINEL_DE_PROGRESSO.md). Este README registra o detalhe da trilha; porcentagens e estados de homologação são mantidos apenas no painel.
+
 **Snapshot histórico em 2026-11-30:** 29 de 33 marcações do plano original concluídas; os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto. As três decisões do ADR-0009 foram aprovadas e implementadas no modelo de referência.
 
 **Atualização de vigência em 2026-12-06:** este README foi reconciliado com as entregas posteriores. A Onda 1 fechou seu gate de modelo/contratos; as ondas seguintes já implantaram migrações, aplicação, interfaces e fluxos operacionais. Datas antigas neste documento identificam snapshots históricos, não o estado atual. Ver [auditoria consolidada](12-auditoria-e-fechamento.md) e [estado atual do Supabase](09-validacao-supabase.md).

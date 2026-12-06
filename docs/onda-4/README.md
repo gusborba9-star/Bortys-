@@ -1,5 +1,7 @@
 # Onda 4 — canal do cliente
 
+> **Nomenclatura:** esta pasta registra a trilha do canal do cliente, rótulo histórico «Onda 4/4.1» dos PRs #47–#73. Ela **não** é a Onda 4 de pilotos externos do [plano de ondas](../ROADMAP_ONDAS.md). Status oficial: [Painel de progresso](../PAINEL_DE_PROGRESSO.md).
+
 | Fatia | O quê | Estado |
 |---|---|---|
 | C1 | Canal do cliente: vínculo por e-mail, mensagem que vira tarefa, consentimento por finalidade, encerramento | feita; [documento](01-canal-do-cliente.md) |

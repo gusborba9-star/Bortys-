@@ -1,5 +1,7 @@
 # Onda 3 — Clientes e operação
 
+> **Status oficial:** [Painel de progresso](../PAINEL_DE_PROGRESSO.md). Este README registra o detalhe da trilha; porcentagens e estados de homologação são mantidos apenas no painel.
+
 Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas e testadas; ver o [fechamento](14-fechamento.md).
 
 | Fatia | O quê | Estado |
