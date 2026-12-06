@@ -114,3 +114,28 @@ describe("arquivo das linhas que ficaram de fora", () => {
     expect(text).toContain('"Com ""problema"""');
   });
 });
+
+describe("código no sistema anterior", () => {
+  it("adivinha a coluna de código pelo título, sem tirar o nome nem o telefone", () => {
+    expect(guess("Código")).toBe("code");
+    expect(guess("Código do cliente")).toBe("code");
+    expect(guess("ID")).toBe("code");
+    expect(guess("Matrícula")).toBe("code");
+    expect(guess("Nome do cliente")).toBe("name");
+    expect(guess("Telefone")).toBe("phone");
+  });
+
+  it("lê o código, aparando espaços, e recusa o grande demais", () => {
+    const table = { header: null, rows: [["Maria", " A-1 "], ["João", "x".repeat(121)], ["Ana", ""]] };
+    const [a, b, c] = readRows(table, ["name", "code"]);
+    expect(a).toMatchObject({ code: "A-1", problem: null });
+    expect(b).toMatchObject({ problem: "codigo_grande" });
+    expect(c).toMatchObject({ code: "", problem: null });
+  });
+
+  it("código repetido na própria planilha: vale a primeira linha, sem caixa", () => {
+    const table = { header: null, rows: [["Maria", "A-1"], ["Mariana", "a-1"], ["Pedro", "B-2"]] };
+    const rows = readRows(table, ["name", "code"]);
+    expect([...repeatedInFile(rows)]).toEqual([2]);
+  });
+});

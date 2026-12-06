@@ -147,6 +147,13 @@ export default async function CustomerPage({
           </label>
           <button type="submit">{t("Salvar")}</button>
         </form>
+        {customer.source_system ? (
+          <p className="muted" data-testid="customer-origin">
+            {customer.source_code
+              ? t("Origem do cadastro: {system}, código {code}.", { system: customer.source_system, code: customer.source_code })
+              : t("Origem do cadastro: {system}.", { system: customer.source_system })}
+          </p>
+        ) : null}
         {customer.status === "closed" ? null : (
           <form action={setCustomerStatus}>
             {hidden}

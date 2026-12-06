@@ -391,6 +391,41 @@ def test_import_a_spreadsheet_checks_every_row_and_can_be_undone(open_page, back
     assert "Carla Nova" not in [r[0] for r in rows_of(backend, world)]
 
 
+def test_import_origin_needs_system_and_recognizes_by_code(open_page, backend, world):
+    page = open_page()
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    tenant = world["accounts"]["a"]["id"]
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Código;Nome\nA-1;Marta Antiga\n")
+    page.get_by_text("1 linhas lidas.").wait_for()
+    assert page.locator("select").nth(0).input_value() == "code"
+    # com coluna de código, sem dizer de que sistema vem, não se confere nem se importa
+    page.get_by_text("Informe o sistema de origem para guardar o código dos clientes.").wait_for()
+    assert page.get_by_role("button", name="Conferir todas as linhas").is_disabled()
+    page.get_by_label("Sistema de onde vêm os clientes", exact=False).fill("Sistema Velho")
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 1").wait_for()
+    press(page, page.get_by_role("button", name="Importar 1 clientes"))
+    page.get_by_role("heading", name="Importação concluída").wait_for()
+    row = backend.sql("select id::text, source_system, source_code from public.customers "
+                      "where tenant_id = %s and name = 'Marta Antiga'", [tenant])[0]
+    assert row[1:] == ("Sistema Velho", "A-1")
+    # a ficha mostra de onde o cadastro veio
+    page.goto(path(world, "a", row[0]))
+    page.get_by_text("Origem do cadastro: Sistema Velho, código A-1.").wait_for()
+    # a mesma exportação reimportada, com nome e telefone mudados: reconhece pelo código e não duplica
+    page.goto(path(world, "a", "importar"))
+    upload(page, "Código;Nome;Telefone\nA-1;Marta Mudou o Nome;11 95555-0000\n")
+    page.get_by_text("1 linhas lidas.").wait_for()
+    page.get_by_label("Sistema de onde vêm os clientes", exact=False).fill("sistema velho")
+    page.get_by_role("button", name="Conferir todas as linhas").click()
+    page.get_by_text("Novos: 0").wait_for()
+    summary = page.locator("section", has=page.get_by_role("heading", name="3. Veja o que vai acontecer")).inner_text()
+    assert "Reconhecidos pelo código do sistema anterior (ficam de fora): 1" in summary
+    assert backend.sql("select count(*) from public.customers where tenant_id = %s and name = 'Marta Mudou o Nome'", [tenant])[0][0] == 0
+
+
 def rows_of(backend, world):
     return backend.sql("select name from public.customers where tenant_id = %s", [world["accounts"]["a"]["id"]])
 

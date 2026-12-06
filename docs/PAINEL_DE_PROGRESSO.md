@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Reconciliado em 2026-12-06 contra a `main` no commit `9c7359c` (PR #73). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-06 (reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,7 +25,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 46 migrations registradas, idênticas às 46 do repositório (verificado em leitura). Destinado a dados sintéticos.
+- **Banco hospedado `bortys-teste`:** 46 migrations registradas na data da reconciliação, idênticas às do repositório; a 47ª (`20261206150000`) entra com o PR #75. Destinado a dados sintéticos.
 - **Aplicação:** implantada na Vercel por deploy manual; sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
@@ -33,8 +33,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 | Medida | Resultado |
 |---|---|
 | Capacidades na matriz | 35 |
-| No estado 3 ou acima (implementadas) | 27 de 35 (77%) |
-| No estado 4 ou acima (testadas) | 26 de 35 (74%) |
+| No estado 3 ou acima (implementadas) | 28 de 35 (80%) |
+| No estado 4 ou acima (testadas) | 27 de 35 (77%) |
 | No estado 5 ou acima (revisão independente) | 0 de 35 (0%) |
 | No estado 6 ou acima (homologadas) | 0 de 35 (0%) |
 | Liberadas / operacionais | 0 / 0 |
@@ -71,7 +71,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | O3-1 | Carteira, guarda automática, entrega em lote, supervisão e rótulo por segmento | 4 | #28, #33, #36, #37; `test_customer_portfolio`, `test_team_supervision`, `test_team_term` | Homologação (6) |
 | O3-2 | Clientes: lista, busca, ficha única, consentimento por canal | 4 | #29, #38; `test_customer_timeline`, `web/e2e/test_customers` | Homologação (6) |
 | O3-3 | Registro de leitura inalterável | 4 | #32; `test_customer_access_log` | Revisão independente (5) |
-| O3-4 | Importação por planilha (CSV/colar) com conferência e desfazer | 4 | #34, #35; `test_customer_import` | Origem do dado e reimportação por código (não iniciado); .xlsx |
+| O3-4 | Importação por planilha (CSV/colar) com conferência e desfazer | 4 | #34, #35, #75; `test_customer_import`, `test_customer_origin` | Leitura de .xlsx; homologação (6) |
 | O3-5 | União de duplicados reversível | 4 | #42; `test_customer_merge` | Homologação (6) |
 | O3-6 | Contador/consultor externo e compartilhamento pontual da ficha | 4 | #39, #40; `test_accountant_profile`, `test_customer_shares` | Parecer jurídico sobre base legal do compartilhamento |
 | O3-7 | Acompanhamento pós-atendimento | 4 | #41; `test_care_followups` | Homologação (6) |
@@ -87,7 +87,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | T-5 | Fila e envio de e-mail; lembretes de agendamento | 3 | #57, #60, #61; `test_email_queue`, `test_email_dispatch`, `test_booking_reminders` testados, **envio desligado** (sem domínio nem provedor) | Provedor/domínio (externo), depois testar envio real |
 | T-6 | Acesso do suporte com consentimento | 4 | #67; `test_support_access`, `web/e2e/test_support` | Revisão independente (5) |
 | T-7 | Cópia completa da empresa ao fim do contrato, com prova de consistência | 4 | #72, #73; `test_company_export`, `web/e2e/test_z_export`; m:20261206130000 e 140000 | Revisão jurídica do conteúdo exportado; homologação (6) |
-| T-8 | Origem do dado e importação com prévia (proveniência) | 2 | Desenho aprovado, **sem código** | Implementar |
+| T-8 | Origem do dado e importação com prévia (proveniência) | 4 | #75; `test_customer_origin`, `web/tests/import.test.ts`, `web/e2e/test_customers`; m:20261206150000 | Homologação (6); leitura de .xlsx |
 | T-9 | Transferência entre profissionais | 1 | `onda-4/17` (backlog 4.1) | Especificar e implementar |
 | T-10 | Trilha de direitos por empresa | 1 | `onda-4/17` | Idem |
 | T-11 | Anexos tipados | 1 | `onda-4/17` | Idem |
@@ -113,10 +113,10 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 
 ### Onda 3 — Núcleo operacional
 - **Escopo aprovado:** clientes, catálogo, agenda, orçamento, ordem de serviço, estoque, financeiro operacional, importação, links seguros, perfil público básico.
-- **Concluídas (estado 4):** O3-1 a O3-10. **Parcial:** O3-4 (sem origem do dado/.xlsx), O3-9 (sem reconciliação de pagamentos). **Não iniciada:** O3-11 (perfil/site público).
+- **Concluídas (estado 4):** O3-1 a O3-10. **Parcial:** O3-4 (sem leitura de .xlsx), O3-9 (sem reconciliação de pagamentos). **Não iniciada:** O3-11 (perfil/site público).
 - **Gates abertos:** homologação dos fluxos dos dois nichos por quem opera; parecer jurídico sobre compartilhamento e contato pós-atendimento; decisões comerciais (tipos de assento).
 - **Evidência:** PRs #28–#42, #63, #66; testes de banco e e2e listados na matriz.
-- **Critério de fechamento:** gate do plano (fluxos dos dois nichos ponta a ponta sem dupla reserva ou duplicidade sob concorrência) homologado (6), O3-11 entregue, e importação com origem do dado (T-8).
+- **Critério de fechamento:** gate do plano (fluxos dos dois nichos ponta a ponta sem dupla reserva ou duplicidade sob concorrência) homologado (6) e O3-11 entregue (a origem do dado, T-8, já está construída).
 
 ### Onda 4 — Pilotos externos (37 itens)
 - **Escopo aprovado:** validar o produto completo com 1–2 empresas de dois perfis distintos.
@@ -151,7 +151,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 
 ## 7. Próximo marco de desenvolvimento
 
-1. **Imediato (sem dependência externa):** T-8 origem do dado e importação com prévia; depois T-9, T-10, T-11 e T-12 na ordem do backlog 4.1.
+1. **Imediato (sem dependência externa):** T-9 transferência entre profissionais, depois T-10, T-11 e T-12 na ordem do backlog 4.1.
 2. **Em seguida:** O3-11 perfil/site público, que fecha o escopo da Onda 3.
 3. **Marco de homologação (depende do responsável):** rodada de homologação de O2-1 a O3-10 com dados sintéticos, operada por quem usa; é o que move a coluna 6 da matriz.
 4. **Só então:** abrir trilhas da Onda 5 conforme o plano.

@@ -8,8 +8,10 @@ export const CHUNK = 500;
 export const MATCH_CHUNK = 1000;
 
 export type Table = { header: string[] | null; rows: string[][] };
-export type Field = "name" | "phone" | "email" | "skip";
-export const FIELDS: Field[] = ["name", "phone", "email", "skip"];
+export type Field = "name" | "phone" | "email" | "code" | "skip";
+export const FIELDS: Field[] = ["name", "phone", "email", "code", "skip"];
+export const MAX_CODE = 120;
+export const MAX_SYSTEM = 80;
 
 /** Separa linhas e células; respeita aspas, vírgulas e quebras de linha dentro de aspas, BOM e CRLF. */
 export function parseTable(input: string): Table {
@@ -56,16 +58,17 @@ const WORDS: Record<Exclude<Field, "skip">, string[]> = {
   name: ["nome", "name", "cliente", "razao social", "nome completo", "nome do cliente", "full name", "contato", "responsavel"],
   phone: ["telefone", "celular", "fone", "whatsapp", "tel", "phone", "mobile", "contato telefone", "telefone celular", "cel"],
   email: ["email", "e mail", "e-mail", "mail", "correio eletronico"],
+  code: ["codigo", "cod", "id", "id cliente", "id do cliente", "codigo cliente", "codigo do cliente", "cod cliente", "matricula", "codigo anterior", "codigo antigo"],
 };
 
 /** Qual campo uma coluna parece ser, pelo título. */
 export function guess(title: string): Field {
   const key = plain(title);
   if (!key) return "skip";
-  for (const field of ["email", "phone", "name"] as const) {
+  for (const field of ["email", "phone", "code", "name"] as const) {
     if (WORDS[field].some((word) => key === plain(word))) return field;
   }
-  for (const field of ["email", "phone", "name"] as const) {
+  for (const field of ["email", "phone", "code", "name"] as const) {
     if (WORDS[field].some((word) => key.includes(plain(word)) && plain(word).length >= 4)) return field;
   }
   return "skip";
@@ -106,12 +109,14 @@ export type Parsed = {
   name: string;
   phone: string;
   email: string;
+  /** código do cliente no sistema de origem; vazio se a planilha não traz */
+  code: string;
   /** o que impede de importar; vazio quando a linha está boa */
   problem: Problem | null;
   /** o que merece atenção mas não impede */
   warning: Warning | null;
 };
-export type Problem = "sem_nome" | "nome_grande" | "email_invalido" | "telefone_grande" | "telefone_cientifico";
+export type Problem = "sem_nome" | "nome_grande" | "email_invalido" | "telefone_grande" | "telefone_cientifico" | "codigo_grande";
 export type Warning = "telefone_curto";
 
 const SCIENTIFIC = /^\d+([.,]\d+)?e\+?\d+$/i;
@@ -119,11 +124,12 @@ const SCIENTIFIC = /^\d+([.,]\d+)?e\+?\d+$/i;
 /** Aplica o mapeamento e confere cada linha com as mesmas regras do cadastro. */
 export function readRows(table: Table, mapping: Field[]): Parsed[] {
   const at = (field: Field) => mapping.indexOf(field);
-  const [n, p, e] = [at("name"), at("phone"), at("email")];
+  const [n, p, e, k] = [at("name"), at("phone"), at("email"), at("code")];
   return table.rows.map((cells, index) => {
     const name = (n >= 0 ? (cells[n] ?? "") : "").replace(/\s+/g, " ").trim();
     const phone = (p >= 0 ? (cells[p] ?? "") : "").trim();
     const email = (e >= 0 ? (cells[e] ?? "") : "").trim();
+    const code = (k >= 0 ? (cells[k] ?? "") : "").trim();
     let problem: Problem | null = null;
     let warning: Warning | null = null;
     if (!name) problem = "sem_nome";
@@ -131,8 +137,9 @@ export function readRows(table: Table, mapping: Field[]): Parsed[] {
     else if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(email))) problem = "email_invalido";
     else if (phone && SCIENTIFIC.test(phone)) problem = "telefone_cientifico"; // o Excel estragou o número
     else if (phone.length > 40) problem = "telefone_grande";
+    else if (code.length > MAX_CODE) problem = "codigo_grande";
     else if (phone && phone.replace(/\D/g, "").length < 8) warning = "telefone_curto";
-    return { line: index + 1, name, phone, email, problem, warning };
+    return { line: index + 1, name, phone, email, code, problem, warning };
   });
 }
 
@@ -149,6 +156,7 @@ export function repeatedInFile(rows: Parsed[]): Set<number> {
   for (const row of rows) {
     if (row.problem) continue;
     const keys = [
+      row.code ? `c:${key(row.code)}` : "",
       row.email ? `e:${key(row.email)}` : "",
       digits(row.phone) ? `p:${digits(row.phone)}|${key(row.name).replace(/\s+/g, " ")}` : "",
       !row.email && !digits(row.phone) ? `n:${key(row.name).replace(/\s+/g, " ")}` : "",
@@ -159,7 +167,7 @@ export function repeatedInFile(rows: Parsed[]): Set<number> {
   return repeated;
 }
 
-export type Verdict = "novo" | "repetido_na_planilha" | "ja_existe" | "so_telefone" | "recusado";
+export type Verdict = "novo" | "repetido_na_planilha" | "ja_existe" | "pelo_codigo" | "so_telefone" | "recusado";
 
 /** Texto do arquivo para baixar as linhas que ficaram de fora, já com o motivo (o Excel abre sem trocar acentos). */
 export function exportSkipped(rows: { line: number; name: string; phone: string; email: string; reason: string }[]): string {
