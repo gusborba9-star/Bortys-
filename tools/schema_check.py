@@ -39,6 +39,43 @@ def _planned(plan, previous):
 def compat(old, new):
     """Retorna (mudanças incompatíveis, mudanças compatíveis, erros que reprovam)."""
     breaking, safe, errors = [], [], []
+    old_registry_version = old.get("registryVersion")
+    new_registry_version = new.get("registryVersion")
+    if not isinstance(old_registry_version, int) or old_registry_version < 1:
+        errors.append("registro anterior: registryVersion inválido")
+    if not isinstance(new_registry_version, int) or new_registry_version < 1:
+        errors.append("registro novo: registryVersion inválido")
+    elif isinstance(old_registry_version, int):
+        if new_registry_version < old_registry_version:
+            errors.append("registro: registryVersion voltou atrás")
+        elif new != old and new_registry_version == old_registry_version:
+            errors.append("registro: mudou sem incrementar registryVersion")
+
+    def consumer_map(registry, label):
+        result = {}
+        for consumer in registry.get("consumers", []):
+            key = (consumer.get("kind"), consumer.get("ref"))
+            if key in result:
+                errors.append(f"{label}: consumidor duplicado: {key[0]} {key[1]}")
+            result[key] = consumer
+        return result
+
+    old_consumers = consumer_map(old, "registro anterior")
+    new_consumers = consumer_map(new, "registro novo")
+    for key, before in old_consumers.items():
+        after = new_consumers.get(key)
+        if after is None:
+            breaking.append(f"consumidor removido: {key[0]} {key[1]}")
+            continue
+        before_use = (sorted(before.get("fields", [])), sorted(before.get("functions", [])))
+        after_use = (sorted(after.get("fields", [])), sorted(after.get("functions", [])))
+        if before_use != after_use:
+            breaking.append(f"consumidor alterado: {key[0]} {key[1]}")
+    safe.extend(
+        f"consumidor novo: {key[0]} {key[1]}"
+        for key in new_consumers.keys() - old_consumers.keys()
+    )
+
     removed_with_plan = set()
     for name, entity in old["entities"].items():
         if name not in new["entities"]:
