@@ -228,11 +228,10 @@ def test_only_the_platform_with_mfa_handles_incidents(db, case):
 
 def test_tenant_owner_cannot_list_platform_incidents(db, case):
     open_incident(db)
-    assert db.run(
-        case["owner"],
-        "select app.is_platform(array['owner', 'operator', 'support'])",
-        aal="aal2",
-    ) == [(False,)]
+    assert db.admin(
+        "select count(*) from public.platform_staff where user_id = %s and active",
+        [case["owner"]],
+    ) == [(0,)]
     with pytest.raises(psycopg.Error) as err:
         db.run(case["owner"], "select * from public.platform_incidents(null)", aal="aal2")
     assert err.value.sqlstate == "42501"
