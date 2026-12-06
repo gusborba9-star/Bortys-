@@ -117,7 +117,6 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
         assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
 
 
-
 def test_authenticated_public_rpc_surface_is_fully_classified(db):
     registered = {
         function
@@ -131,8 +130,10 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
     assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
     assert len(allowlisted) == len(entries)
     assert not registered & allowlisted
-    assert all(entry["category"] and entry["reason"] and entry["review_before"] == "external_users"
-               for entry in entries)
+    assert all(
+        entry["category"] and entry["reason"] and entry["review_before"] == "external_users"
+        for entry in entries
+    )
 
     rows = db.admin("""select p.proname, bool_or(p.prosecdef),
         bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')),
@@ -140,8 +141,10 @@ def test_authenticated_public_rpc_surface_is_fully_classified(db):
         from pg_proc p
         where p.pronamespace = 'public'::regnamespace
         group by p.proname""")
-    actual = {name: (is_definer, anon_exec, auth_exec)
-              for name, is_definer, anon_exec, auth_exec in rows}
+    actual = {
+        name: (is_definer, anon_exec, auth_exec)
+        for name, is_definer, anon_exec, auth_exec in rows
+    }
     exposed = {name for name, (_, _, auth_exec) in actual.items() if auth_exec}
     assert exposed == registered | allowlisted, (
         f"unclassified authenticated RPCs: {sorted(exposed - registered - allowlisted)}; "
@@ -164,13 +167,11 @@ def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_
         assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"
 
 
-
 def changed(mutate):
     new = copy.deepcopy(REG)
     new["registryVersion"] += 1
     mutate(new["entities"]["customer"])
     return new
-
 
 
 def test_registry_version_tracks_consumer_metadata_changes():
