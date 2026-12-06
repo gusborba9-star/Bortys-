@@ -1,5 +1,26 @@
 # Validação do modelo num projeto Supabase
 
+## Estado confirmado em 2026-12-06
+
+Inspeção somente de leitura do projeto `bortys-teste` (ADR-0012), PostgreSQL 17.12, em 2026-12-06.
+
+| Verificação | Resultado |
+|---|---|
+| Projeto | ativo (`ACTIVE_HEALTHY`), região `sa-east-1` |
+| Migrações registradas | **39**, da `20261201000001` à `20261205000039` |
+| Tabelas observadas | **84**: 74 em `public` e 10 em `app` |
+| RLS em `public` | habilitado nas 74 tabelas observadas |
+| RLS em `app` | desabilitado em 6 tabelas internas: `block_registry`, `write_grants`, `quota_locks`, `state_transitions`, `state_initial`, `closing_transitions` |
+| Acesso direto às 6 tabelas internas | na consulta de privilégios, `anon` não tinha USAGE em `app`; `anon` e `authenticated` não tinham SELECT/INSERT direto nessas tabelas. O linter ainda emite alerta crítico; manter como defesa em profundidade pendente, sem aplicar RLS cegamente |
+| Funções `SECURITY DEFINER` em `public` | advisor identifica 199 executáveis por `authenticated`; nenhuma executável por `anon` na contagem consultada. Exigem revisão sistemática de autorização interna e cobertura adversarial; o alerta não prova, isoladamente, exploração |
+| Proteção contra senhas vazadas | desativada segundo o advisor; habilitar antes de qualquer usuário externo |
+| Produção | não liberada; ambiente permanece para desenvolvimento/prévia com dados sintéticos |
+
+**Importante:** o advisor lista 39 tabelas com RLS habilitado e sem políticas em tabelas internas. Isso é esperado para estruturas cujo acesso ocorre por funções privilegiadas cuidadosamente controladas, mas precisa ser acompanhado por revisão das funções e dos privilégios. Não criar políticas genéricas nem habilitar RLS nas seis tabelas internas sem revisar os caminhos de leitura/escrita usados pelas funções `SECURITY DEFINER`.
+
+A consulta de privilégios também confirmou que as funções internas de worker (`worker_claim_events`, `worker_complete_event`, `worker_fail_event`, `worker_consume_once`, `worker_claim_emails` e `worker_finish_email`) não eram executáveis por `anon` nem por `authenticated` no snapshot consultado. Isso reduz o risco específico de chamada direta dessas funções por uma sessão comum, mas não substitui a auditoria integral de todas as RPCs.
+
+
 ## Primeira aplicação definitiva (2026-12-01)
 
 Projeto `bortys-teste` (ADR-0012), PostgreSQL 17, migrações `20261201000001` e `20261201000002` aplicadas pela integração com o GitHub.
@@ -129,14 +150,14 @@ O Supabase concede, por padrão, acesso a tudo que se cria em `public`. Com isso
 Ver o cabeçalho de [`tests/remote.py`](../../tests/remote.py). Os testes se recusam a rodar num banco sem a marca de descartável ou com usuários cadastrados. O papel de teste fica sem login e sem senha entre as execuções.
 
 
-## Estado atual do projeto Supabase conectado (2026-11-30)
+## Snapshot histórico anterior à primeira migração (2026-11-30; supersedido)
 
-A inspeção atual do projeto bortys-teste (PostgreSQL 17.12) encontrou **zero migrations registradas** e nenhuma tabela de domínio da Bortys instalada. O único objeto específico identificado foi bortys_disposable.marker, com uma linha, usado como marcador de banco descartável. Portanto, naquela data o modelo (hoje em `supabase/migrations`) não estava implantado no projeto.
+A inspeção de 2026-11-30 encontrou zero migrações registradas e nenhuma tabela de domínio instalada. O projeto continha apenas `bortys_disposable.marker`, usado como marcador de banco descartável. Esse resultado antecede a decisão ADR-0012 e a primeira aplicação definitiva de 2026-12-01; não descreve o estado atual.
 
-O advisor do Supabase sinalizou RLS desativado em bortys_disposable.marker. A correção sugerida pelo advisor é:
+O advisor daquela data sinalizou RLS desativado em `bortys_disposable.marker`. A sugestão abaixo foi registrada, mas não executada:
 
 ```sql
 ALTER TABLE "bortys_disposable"."marker" ENABLE ROW LEVEL SECURITY;
 ```
 
-**Não executado.** Antes de aplicar, confirmar se o schema bortys_disposable está exposto pela Data API e se o harness de testes depende da leitura do marcador; habilitar RLS sem política pode bloquear esse mecanismo. Este alerta não significa que as tabelas de negócio da Bortys estejam implantadas.
+A decisão sobre esse marcador dependia de confirmar se o schema estava exposto e se o harness de testes dependia de sua leitura. Esse alerta histórico não deve ser confundido com o estado atual das tabelas de domínio.
