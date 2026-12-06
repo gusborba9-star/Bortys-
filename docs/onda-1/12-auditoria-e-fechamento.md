@@ -1,7 +1,7 @@
 # Auditoria consolidada e fechamento técnico — Onda 1
 
 - **Data da auditoria:** 2026-12-06
-- **Base do repositório:** main, commit 7b0e3cd1ba4ffaa9f8a05da784236b7764a691f3
+- **Base do repositório:** main, commit 0c142ff6e1d025807965618f9e1256f287b9b7f5 (integração do PR #68)
 - **Branch de correção documental:** audit/onda-1-consolidacao-2026-12-06
 - **Autoridade:** [Blueprint](../BLUEPRINT.md), [Roadmap](../ROADMAP.md), [Plano de Ondas](../ROADMAP_ONDAS.md), [Governança de execução](../EXECUTION_GOVERNANCE.md)
 - **Escopo:** requisitos estruturais da Onda 1, código/contratos/banco posteriores que materializaram esses requisitos, concorrentes horizontais e divergências documentais.
@@ -180,6 +180,10 @@ X01 e X02 devem ser tratados na auditoria e correção da Onda 3, com testes de 
 
 ## 7. Decisão de fechamento
 
-**Onda 1: gate do modelo de referência fechado; gate de segurança de RPCs ainda aberto.** A fundação não precisa ser reescrita, mas o PR não deve ser integrado até classificar as 49 funções públicas sem consumidor registrado e concluir a CI da branch. A correção documental foi necessária para eliminar instruções contraditórias e para impedir que agentes futuros tratem como pendente algo já entregue.
+**Estado após a integração do PR #68:** a CI de auditoria e a CI da aplicação passaram integralmente no commit da branch; o PR foi integrado por squash à `main` em `0c142ff6e1d025807965618f9e1256f287b9b7f5`. Portanto, o gate de consolidação documental, Schema Registry v2 e cobertura automatizada está concluído. A integração não encerra o gate de segurança de RPCs nem equivale a liberação para usuários externos.
 
-**Não é autorização para produção.** Permanecem gates de segurança independente, LGPD, configuração de autenticação, teste de carga e homologação ponta a ponta. O próximo passo é fechar o gate de RPCs, concluir a CI e integrar as correções desta branch. Só então auditar a Onda 2 com a mesma matriz.
+**Gate de segurança pré-usuários externos — aberto:** 49 funções públicas executáveis por `authenticated` permanecem sem consumidor registrado e estão classificadas temporariamente em `contracts/rpc-exposure-allowlist.json`. O advisor do Supabase também sinaliza 199 funções `SECURITY DEFINER` executáveis por `authenticated`; esse total inclui funções legítimas usadas pelo app e não significa, isoladamente, vulnerabilidade explorável. A revisão precisa verificar, função por função, identidade, autorização por tenant/registro, finalidade, validação de parâmetros, efeitos colaterais, exposição de dados e testes negativos. Funções sem finalidade legítima devem perder `EXECUTE`; as necessárias devem ter consumidor e testes de autorização rastreáveis. Não revogar em bloco nem assumir que `search_path` vazio resolve autorização.
+
+**Outros gates antes de usuários externos/dados reais:** habilitar proteção contra senhas vazadas no Supabase Auth; concluir revisão independente de segurança e LGPD; validar política de retenção, backup/restauração e resposta a incidentes; executar testes de carga e homologação ponta a ponta com dados sintéticos representativos. O ambiente consultado continua sendo de teste, não produção.
+
+**Decisão de escopo:** o modelo de referência da Onda 1 está fechado e integrado. A auditoria de segurança transversal permanece obrigatória antes de expor a plataforma a usuários externos. Isso não exige reabrir o desenho do Core nem impede auditorias técnicas das ondas seguintes, mas impede declarar a plataforma pronta para produção.
