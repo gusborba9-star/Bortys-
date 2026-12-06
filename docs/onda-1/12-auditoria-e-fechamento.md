@@ -40,6 +40,7 @@ Na branch de auditoria (baseada na `main` no commit indicado acima):
 - `contracts/schema-registry.json`: 74 entidades, versão global do registro 2.
 - Consumidores declarados: 56 — 41 telas (screen), 11 automações (automation), 3 integrações (integration) e 1 workflow. Os dois handlers HTTP também estão registrados.
 - As 157 funções únicas referenciadas pelos consumidores foram conferidas contra o Supabase: todas existem; nenhuma é executável por `anon`; todas são executáveis por `authenticated`; 150 usam `SECURITY DEFINER` com `search_path` explicitamente vazio.
+- A consulta global encontrou 212 funções públicas: 205 `SECURITY DEFINER`, nenhuma executável por `anon`, 206 executáveis por `authenticated` e nenhuma função `SECURITY DEFINER` sem `search_path` vazio. Há 55 funções sem consumidor registrado: 49 executáveis por `authenticated` e 6 funções internas de worker sem execução por sessões comuns.
 - contracts/event-envelope.schema.json e contracts/state-machines.json: contratos versionados.
 - Migrações do banco: 39 registradas no projeto Supabase conectado em 2026-12-06.
 - Projeto Supabase: PostgreSQL 17.12, ativo; 84 tabelas observadas (74 em public, 10 em app).
@@ -66,6 +67,12 @@ O modelo atual já ultrapassa RBAC puro: combina papéis, permissões, empresa l
 Ainda não existe um motor universal que aplique ABAC/ReBAC por objeto, campo, finalidade e equipe a todas as telas, RPCs, exportações, automações e integrações.
 
 **Decisão:** preservar o modelo atual e evoluir a avaliação comum de autorização por dependência. Não criar um framework genérico antes de mapear os consumidores reais; toda nova capacidade deve reutilizar as mesmas regras do banco e do servidor.
+
+### P1 — RPCs sem consumidor registrado
+
+A consulta global de `pg_proc` encontrou 55 funções públicas ausentes do Schema Registry. Dessas, 49 são `SECURITY DEFINER` e executáveis por `authenticated`; as outras 6 são funções internas de worker e não são executáveis por `anon` nem `authenticated`. A varredura estática atual das chamadas RPC literais em `web/src` garante que toda chamada usada pelo app esteja registrada, mas não explica por que as 49 funções adicionais continuam expostas a sessões autenticadas.
+
+**Decisão:** não revogar em bloco. Classificar as 49 funções por consumidor legítimo, verificar chamadas em testes/scripts e dependências internas; para funções sem consumidor legítimo, revogar `EXECUTE` de `authenticated` em migração e manter os testes de regressão. Os seis workers permanecem exclusivos do caminho de execução do worker. Esse gate precisa ser resolvido antes de abrir o produto a usuários externos.
 
 ### P1 — governança de eventos e integrações
 
@@ -173,6 +180,6 @@ X01 e X02 devem ser tratados na auditoria e correção da Onda 3, com testes de 
 
 ## 7. Decisão de fechamento
 
-**Onda 1: gate de modelo e contratos fechado.** Não há justificativa para reescrever sua fundação. A correção documental foi necessária para eliminar instruções contraditórias e para impedir que agentes futuros tratem como pendente algo já entregue.
+**Onda 1: gate do modelo de referência fechado; gate de segurança de RPCs ainda aberto.** A fundação não precisa ser reescrita, mas o PR não deve ser integrado até classificar as 49 funções públicas sem consumidor registrado e concluir a CI da branch. A correção documental foi necessária para eliminar instruções contraditórias e para impedir que agentes futuros tratem como pendente algo já entregue.
 
-**Não é autorização para produção.** Permanecem gates de segurança independente, LGPD, configuração de autenticação, teste de carga e homologação ponta a ponta. O próximo passo de desenvolvimento é auditar a Onda 2 com a mesma matriz, mas somente depois de concluir a revisão desta branch e integrar suas correções documentais.
+**Não é autorização para produção.** Permanecem gates de segurança independente, LGPD, configuração de autenticação, teste de carga e homologação ponta a ponta. O próximo passo é fechar o gate de RPCs, concluir a CI e integrar as correções desta branch. Só então auditar a Onda 2 com a mesma matriz.
