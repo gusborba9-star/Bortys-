@@ -74,8 +74,10 @@ Gate de saída:
 - restauração de backup foi testada;
 - CI bloqueia falhas críticas.
 
-### Situação da fundação — testado e validado até 2026-12-01
-Referência: commit `68aa23e` (merge do PR #23) na `main`; CI [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422690) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422682) aprovadas. Uma entrega só é marcada quando estiver completa, integrada e homologada.
+### Snapshot histórico da fundação — 2026-12-01 (não representa o estado atual)
+Referência histórica: commit `68aa23e` (merge do PR #23) na `main`; CI [`auditoria`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422690) e [`app`](https://github.com/gusborba9-star/Bortys-/actions/runs/46737422682) aprovadas. A tabela registra o que estava validado naquela data e não deve ser usada como inventário vigente após as Ondas 2, 3 e 4.
+
+Estado consolidado em 2026-12-06: ver [auditoria e fechamento da Onda 1](onda-1/12-auditoria-e-fechamento.md), [validação Supabase](onda-1/09-validacao-supabase.md) e os documentos de execução das ondas posteriores. As caixas do checklist acima só são marcadas quando o requisito inteiro e seu gate de saída estão concluídos; uma linha parcialmente implementada permanece desmarcada e é detalhada na tabela.
 
 | Entrega | Testado e validado | Falta para marcar |
 |---|---|---|
@@ -91,7 +93,7 @@ Referência: commit `68aa23e` (merge do PR #23) na `main`; CI [`auditoria`](http
 | Cópia e restauração | cópia lógica de `public` e `app` restaurada em banco novo, igual em estrutura, conteúdo, sequências e permissões, com preparo e conferência obrigatórios; falhas, cópia cortada e sabotagens testadas ([etapa 8](onda-2/07-copia-e-restauracao.md)) | plano com cópia diária só no mercado real; prazo de retenção das cópias; restauração a partir de cópia real do plano antes de dado real |
 | Temas e idiomas | português e inglês, tema claro, escuro e automático, por pessoa, em todas as telas, com contraste e texto sem tradução conferidos por teste; banco do projeto conferido ([etapa 7](onda-2/06-temas-e-idiomas.md)) | marca própria por empresa e idioma padrão da empresa (dependem dos direitos comerciais) |
 
-Sem nada validado na aplicação: storage privado, configuração por empresa, alertas externos, cópia e restauração, modelo de ameaças e revisão LGPD. A revisão independente de segurança continua pendente.
+No snapshot de 2026-12-01, ainda não havia evidência suficiente de validação da aplicação para storage privado, configuração completa por empresa, alertas externos e modelo de ameaças. A cópia/restauração já tinha ensaio técnico descrito na linha correspondente, mas ainda faltavam política de cópias reais e restauração pré-produção. A revisão jurídica LGPD e a revisão independente de segurança permaneciam pendentes. Esse parágrafo é histórico; não deve ser interpretado como status atual.
 
 ## Fase 2 — MVP operacional
 **Prioridade:** P0  
