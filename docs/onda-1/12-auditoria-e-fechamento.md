@@ -114,7 +114,28 @@ A comparação abaixo avalia arquitetura e governança, não lista de funcionali
 - **Zoho One:** demonstra o valor de administração central, papéis administrativos, grupos, atribuição de apps e provisionamento entre sistemas. O Bortys deve evoluir onboarding e provisionamento, sem duplicar um diretório externo antes de haver necessidade.
 - **Oportunidade do Bortys:** não é afirmar que a plataforma horizontal é inédita. É conectar Core operacional, contexto por segmento, relacionamento bilateral com o cliente, canal próprio e IA transversal numa arquitetura comum. Essa diferenciação ainda precisa ser comprovada em jornadas completas.
 
-### 4.2 Fontes oficiais consultadas
+### 4.2 Baseline de paridade funcional — estado do Bortys
+
+O Blueprint recebeu uma regra explícita: a Bortys não precisa copiar a arquitetura dos concorrentes, mas deve entregar capacidade funcional equivalente nas necessidades que afirma atender. A avaliação atual da fundação é:
+
+| Capacidade mínima | Salesforce / Odoo / Zoho | Bortys observado | Estado e ação |
+|---|---|---|---|
+| Organização, usuários, empresas e unidades | hierarquia organizacional e multiempresa | tenants, empresas legais, unidades, memberships, convites e papéis | **Base implementada**; ampliar provisionamento conforme segmento/porte |
+| Administração central | consoles de administração, usuários, papéis e políticas | Control Center, ciclo de vida de módulos, rollout, direitos, suspensão, incidentes e suporte com consentimento | **Base implementada**; ainda precisa de revisão de permissões e governança de mudanças |
+| Permissões e acesso a registros | perfis/papéis, ACLs, record rules e compartilhamento | RBAC, escopos por empresa/unidade, RLS e relações específicas de carteira/compartilhamento | **Parcialmente equivalente**; falta política universal por registro, equipe e relação |
+| Segurança por campo | field-level security e controles de dados | classificação de campos no Schema Registry; sem enforcement universal de leitura, escrita, filtro e ordenação | **Lacuna P1** antes de expor dados confidenciais em módulos avançados |
+| Auditoria e governança | trilhas administrativas, auditoria e histórico | audit events, logs de acesso, eventos e trilhas de privacidade | **Base implementada**; falta fechar revisão, retenção e consulta/exportação em nível de plataforma |
+| APIs e integrações | APIs, webhooks, conectores e ecossistemas | contratos internos, outbox, external_links e worker | **Parcial**; falta API externa versionada, OAuth, webhooks, rate limits, SDK e reconciliação |
+| Automação | workflows, regras e ações automáticas | state machines, eventos, outbox, cron e Sentinela | **Parcial**; não há construtor visual/no-code e o runtime precisa de prova de carga/recuperação |
+| Configuração e extensibilidade | módulos, metadados, apps/extensões | módulos, presets e Schema Registry tipado | **Parcial**; runtime genérico de objetos, SDK e sandbox ainda não existem |
+| SSO e provisionamento corporativo | opções enterprise de federação e provisionamento variam por produto/plano | não há evidência de SSO/SCIM homologados | **Não entregue**; gate antes de comercializar oferta enterprise que prometa isso |
+| Portabilidade e migração | importação/exportação e APIs | importação CSV de clientes e exportação de dados de titular | **Parcial**; falta migração/exportação ampla de dados operacionais |
+
+**Decisão de arquitetura:** não criar agora um motor genérico de metadados, um low-code completo ou um diretório corporativo paralelo. A prioridade é fechar os contratos e controles que impedem vazamento, inconsistência e dependência de integrações frágeis. Capacidades enterprise como SSO/SCIM entram quando o plano e o ICP exigirem, mas devem estar previstas no desenho sem comprometer o Core.
+
+**Critério de substituição comercial:** antes de afirmar que Bortys substitui uma suíte ou produto, comparar os fluxos críticos, exceções, permissões, relatórios, integrações e obrigações legais da categoria. O nome de um módulo não comprova paridade.
+
+### 4.3 Fontes oficiais consultadas
 
 - Salesforce — [Multitenant Architecture](https://architect.salesforce.com/docs/architect/fundamentals/guide/platform-multitenant-architecture): kernel multitenant, dados e metadados por organização, customização e APIs.
 - Odoo — [Multi-company](https://www.odoo.com/documentation/19.0/applications/general/multi_company.html) e [Multi-company Guidelines](https://www.odoo.com/documentation/19.0/developer/howtos/company.html): dados compartilhados ou específicos por empresa, consistência relacional e regras de segurança.
