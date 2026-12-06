@@ -11,6 +11,7 @@ import schema_check
 from conftest import ROOT, SQL_FILES, Db, create_copy, drop_database, sql_text
 
 REG = json.loads((ROOT / "contracts" / "schema-registry.json").read_text())
+RPC_ALLOWLIST = json.loads((ROOT / "contracts" / "rpc-exposure-allowlist.json").read_text())
 BY_TABLE = {e["table"]: (name, e) for name, e in REG["entities"].items()}
 
 
@@ -115,6 +116,34 @@ def test_registered_rpc_functions_exist_and_have_safe_execution_boundary(db):
         assert auth_exec, f"{function} is not executable by authenticated"
         assert safe_search_path, f"{function} SECURITY DEFINER has an unsafe or implicit search_path"
 
+
+
+def test_authenticated_public_rpc_surface_is_fully_classified(db):
+    registered = {
+        function
+        for consumer in REG["consumers"]
+        for function in consumer.get("functions", [])
+    }
+    entries = RPC_ALLOWLIST["functions"]
+    allowlisted = {entry["name"] for entry in entries}
+
+    assert RPC_ALLOWLIST["version"] == 1
+    assert RPC_ALLOWLIST["policy"] == "deny_unclassified_authenticated_public_rpc"
+    assert len(allowlisted) == len(entries)
+    assert not registered & allowlisted
+    assert all(entry["category"] and entry["reason"] and entry["review_before"] == "external_users"
+               for entry in entries)
+
+    rows = db.admin("""select p.proname,
+        bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+        from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+        group by p.proname""")
+    exposed = {name for name, auth_exec in rows if auth_exec}
+    assert exposed == registered | allowlisted, (
+        f"unclassified authenticated RPCs: {sorted(exposed - registered - allowlisted)}; "
+        f"stale allowlist entries: {sorted(allowlisted - exposed)}"
+    )
 
 def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_path(db):
     rows = db.admin("""select p.proname, p.prosecdef,
