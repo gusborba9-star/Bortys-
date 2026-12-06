@@ -48,16 +48,9 @@ O modelo combina permissões por papel com restrições de contexto e relações
 
 O acesso de suporte com consentimento e escopo foi implementado posteriormente, mas não substitui autorização universal por campo. Da mesma forma, a carteira de clientes fornece controle relacional concreto, mas não significa que qualquer entidade possa receber regras relacionais arbitrárias.
 
-### Regras para as dimensões ainda não aplicadas
-A decisão é a interseção de todas as dimensões: nenhuma amplia o que outra negou.
-
-- **Campo:** cada campo herda a classe do registro. `personal` e `confidential` aceitam permissão própria de leitura e de escrita; sem ela o valor sai mascarado ou ausente, nunca filtrável nem ordenável. A API devolve só campos autorizados.
-- **Relação:** acesso derivado de um vínculo registrado (cliente do registro, responsável, participante), com início e fim. Encerrado o vínculo, o acesso cessa. Não é herdado em cadeia sem regra explícita.
-- **Finalidade:** cada acesso excepcional declara finalidade de uma lista fechada (atendimento, suporte, auditoria, obrigação legal), com motivo, prazo, aprovação de quem responde pela empresa e registro de cada consulta. Sem consentimento ou base registrada para a finalidade, comunicação de marketing é negada.
-- **Equipe:** equipe pertence a uma unidade; a atribuição restringe aos registros da equipe e nunca atravessa a unidade.
 ### Regras para as dimensões ainda não generalizadas
 
-A decisão-alvo continua sendo a interseção de todas as dimensões: nenhuma amplia o que outra negou. Os itens abaixo são critérios de evolução, não afirmações de que o motor completo já existe.
+A decisão-alvo é a interseção de todas as dimensões: nenhuma amplia o que outra negou. Os itens abaixo são critérios de evolução, não afirmações de que o motor completo já existe.
 
 - **Campo:** cada campo herda a classe do registro. Campos pessoais e confidenciais exigem permissão própria de leitura/escrita; sem ela o valor sai mascarado ou ausente e nunca pode ser filtrado/ordenado pelo usuário.
 - **Relação:** acesso derivado de vínculo registrado, com início/fim e revogação; não é herdado em cadeia sem regra explícita.
