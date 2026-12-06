@@ -3,11 +3,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { accessLog, customer as readCustomer, memberNames, mergedRecords, recordView, responsibles, teamTerm, timeline } from "@/lib/data/customers";
+import { accessLog, customer as readCustomer, memberNames, mergedRecords, recordView, responsibles, teamTerm, timeline, transfers } from "@/lib/data/customers";
 import {
   ASSET_KINDS,
   CHANNELS,
   PURPOSES,
+  TRANSFER_REASONS,
+  TRANSFER_REASON_LABELS,
+  type TransferReason,
   assetKindLabel,
   channelLabel,
   customerNotice,
@@ -33,6 +36,7 @@ import {
   editCustomer,
   recordConsent,
   removeResponsible,
+  transferCustomer,
   revokeChannelLink,
   announceClosure,
   cancelClosure,
@@ -67,7 +71,7 @@ export default async function CustomerPage({
   if (!found) notFound();
   await recordView(account.id, cliente);
   const before = readBefore((await searchParams).antes);
-  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread, checkins, closures] = await Promise.all([
+  const [log, team, names, term, events, shares, followups, careModels, unidos, links, thread, checkins, closures, moves] = await Promise.all([
     accessLog(account.id, cliente),
     responsibles(account.id, cliente),
     memberNames(account.id),
@@ -81,6 +85,7 @@ export default async function CustomerPage({
     channelThread(account.id, cliente),
     customerCheckins(account.id, cliente),
     customerClosures(account.id, cliente),
+    transfers(account.id, cliente),
   ]);
   const who = (id: string) => personLabel(id, names, new Map(), t("saiu"));
   const { customer, assets, consents } = found;
@@ -710,6 +715,71 @@ export default async function CustomerPage({
             </label>
             <button type="submit">{t("Incluir")}</button>
           </form>
+          <form action={transferCustomer} className="stack">
+            {hidden}
+            <h3>{t("Transferir o cliente")}</h3>
+            <label>
+              {t("De")}
+              <select name="from" required defaultValue={team.self && team.current.includes(team.self) ? team.self : ""}>
+                <option value="" disabled>
+                  {t("Escolha")}
+                </option>
+                {team.current.map((id) => (
+                  <option key={id} value={id}>
+                    {who(id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Para")}
+              <select name="to" required defaultValue="">
+                <option value="" disabled>
+                  {t("Escolha")}
+                </option>
+                {team.active
+                  .filter((id) => !team.current.includes(id))
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      {who(id)}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              {t("Motivo")}
+              <select name="reason" required defaultValue="">
+                <option value="" disabled>
+                  {t("Escolha")}
+                </option>
+                {TRANSFER_REASONS.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {t(TRANSFER_REASON_LABELS[reason])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Observação (opcional)")}
+              <textarea name="note" rows={2} maxLength={300} />
+            </label>
+            <p className="muted">{t("As tarefas abertas de quem passa o cliente vão junto. O histórico fica registrado e não pode ser alterado.")}</p>
+            <button type="submit">{t("Transferir")}</button>
+          </form>
+          {moves.length > 0 ? (
+            <>
+              <h3>{t("Transferências anteriores")}</h3>
+              <ul>
+                {moves.map((m, i) => (
+                  <li key={`${m.created_at}-${i}`}>
+                    {who(m.from_membership)} → {who(m.to_membership)} · {t(TRANSFER_REASON_LABELS[m.reason as TransferReason] ?? "Outro motivo")}{" "}
+                    <span className="muted">· {formatDate(t.locale, m.created_at)}</span>
+                    {m.note ? <span className="muted"> · {m.note}</span> : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </section>
       ) : null}
       {log ? (

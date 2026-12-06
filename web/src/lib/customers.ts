@@ -120,6 +120,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   entregue: { text: "Clientes entregues.", failed: false },
   nome: { text: "Nome atualizado.", failed: false },
   ultimo: { text: "O cliente precisa ter ao menos um responsável.", failed: true },
+  transferido: { text: "Cliente transferido. A ficha passa a aparecer só para quem recebeu.", failed: false },
   nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
   compartilhado: { text: "Compartilhamento criado.", failed: false },
   revogado: { text: "Compartilhamento revogado.", failed: false },
@@ -187,6 +188,32 @@ export function readResponsible(form: FormData): Responsible | null {
   const customer = form.get("customer");
   const membership = form.get("membership");
   return isUuid(tenant) && isUuid(customer) && isUuid(membership) ? { tenant, customer, membership } : null;
+}
+
+export const TRANSFER_REASONS = ["absence", "specialty", "workload", "request", "leaving", "other"] as const;
+export type TransferReason = (typeof TRANSFER_REASONS)[number];
+export const TRANSFER_REASON_LABELS: Record<TransferReason, Message> = {
+  absence: "Ausência (férias, licença)",
+  specialty: "Outra especialidade",
+  workload: "Equilíbrio de agenda",
+  request: "A pedido do cliente",
+  leaving: "Saída da pessoa",
+  other: "Outro motivo",
+};
+export type TransferInput = { tenant: string; customer: string; from: string; to: string; reason: TransferReason; note: string | null };
+
+/** Transferir o cliente de um responsável para outro: quatro ids, um motivo da lista e uma observação curta. */
+export function readTransfer(form: FormData): TransferInput | null {
+  const tenant = form.get("tenant");
+  const customer = form.get("customer");
+  const from = form.get("from");
+  const to = form.get("to");
+  const reason = TRANSFER_REASONS.find((allowed) => allowed === form.get("reason"));
+  const raw = form.get("note");
+  const note = typeof raw === "string" ? raw.trim() : "";
+  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(from) || !isUuid(to) || !reason || note.length > 300) return null;
+  if (from === to) return null;
+  return { tenant, customer, from, to, reason, note: note === "" ? null : note };
 }
 
 export type MergeInput = { tenant: string; survivor: string; duplicate: string };

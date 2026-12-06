@@ -326,6 +326,31 @@ def test_responsibles_names_and_the_departed_stay_readable(open_page, backend, w
     assert any("Dra. Ana (saiu)" in text for text in options) or any("(saiu)" in text for text in options)
 
 
+def test_a_customer_is_transferred_between_professionals_with_history(open_page, backend, world, newcomer):
+    doctor_page, colleague_page = open_page(), open_page()
+    tenant, _, people = clinic(backend, world, newcomer)
+    (doctor_email, doctor_member), (colleague_email, colleague_member) = people["medica"], people["colega"]
+    signed_in(doctor_page, world, doctor_email)
+    doctor_page.goto(f"/empresas/{tenant}/clientes")
+    form = doctor_page.locator("form", has=doctor_page.get_by_role("button", name="Cadastrar"))
+    form.get_by_label("Nome", exact=True).fill("Paciente Transferido")
+    press(doctor_page, form.get_by_role("button", name="Cadastrar"))
+    doctor_page.get_by_text(SAVED).wait_for()
+    customer = backend.sql("select id from public.customers where tenant_id = %s", [tenant])[0][0]
+    section = doctor_page.locator("section", has=doctor_page.get_by_role("heading", name="Profissionais responsáveis"))
+    section.locator("select[name=to]").select_option(colleague_member)
+    section.locator("select[name=reason]").select_option("absence")
+    section.get_by_label("Observação (opcional)").fill("férias")
+    press(doctor_page, section.get_by_role("button", name="Transferir"))
+    doctor_page.get_by_text("Cliente transferido.").wait_for()
+    assert backend.sql("select membership_id from public.customer_relationships where customer_id = %s", [customer]) == [(uuid.UUID(str(colleague_member)),)]
+    assert backend.sql("select reason, note from public.customer_transfers where customer_id = %s", [customer]) == [("absence", "férias")]
+    signed_in(colleague_page, world, colleague_email)
+    colleague_page.goto(f"/empresas/{tenant}/clientes/{customer}")
+    assert colleague_page.get_by_text("Transferências anteriores").is_visible()
+    assert colleague_page.locator("li", has_text="· férias").is_visible()
+
+
 CSV = (
     "Nome;Celular;E-mail;Observação\n"
     "Maria Souza;(11) 91234-5678;maria@exemplo.test;vip\n"
