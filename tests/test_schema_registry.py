@@ -78,7 +78,7 @@ def test_every_literal_web_rpc_is_registered_as_a_consumer():
         if path.suffix not in {".ts", ".tsx"}:
             continue
         source = path.read_text(encoding="utf-8")
-        used.update(re.findall(r"\\.rpc\\(\\s*[\"']([a-z][a-z0-9_]*)[\"']", source))
+        used.update(re.findall(r"\.rpc\(\s*[\"']([a-z][a-z0-9_]*)[\"']", source))
 
     declared = {
         function
