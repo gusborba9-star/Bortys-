@@ -16,7 +16,7 @@ function back(tenant: string, notice: string): never {
 }
 
 const noticeFor = (code: string | undefined) =>
-  code === "42501" ? "negado" : code === "53400" ? "limite" : code === "22023" || code === "23514" ? "invalido" : "falha";
+  code === "42501" ? "negado" : code === "0A000" ? "recurso" : code === "53400" ? "limite" : code === "22023" || code === "23514" ? "invalido" : "falha";
 
 function invalid(form: FormData): never {
   const tenant = form.get("tenant");

@@ -26,6 +26,39 @@ export type ModuleRow = {
   required_by: string[];
 };
 
+/** Um direito avulso visto pela empresa. */
+export type FeatureRow = {
+  feature_key: string;
+  name: string;
+  description: string;
+  module_key: string;
+  available: boolean;
+  source: "default" | "company" | "module";
+  valid_until: string | null;
+};
+
+/** Um direito avulso visto pela Bortys: padrão, exceção da empresa e motivo. */
+export type StaffFeatureRow = {
+  feature_key: string;
+  name: string;
+  module_key: string;
+  default_on: boolean;
+  available: boolean;
+  override_granted: boolean | null;
+  override_until: string | null;
+  override_reason: string | null;
+  changed_at: string | null;
+};
+
+/** Um direito avulso no catálogo da Bortys. */
+export type FeatureCatalogRow = {
+  feature_key: string;
+  name: string;
+  module_key: string;
+  default_on: boolean;
+  overrides: number;
+};
+
 export type CatalogModule = {
   module_key: string;
   name: string;
@@ -128,6 +161,37 @@ export function readToggle(form: FormData) {
   const key = moduleKey(form);
   const enabled = flag(text(form, "enabled"));
   return isUuid(tenant) && key !== null && enabled !== null ? { tenant, module: key, enabled } : null;
+}
+
+const END_OF_DAY = "T23:59:59-03:00";
+const FEATURE_KEY = /^[a-z][a-z_]*[.][a-z][a-z_]*$/;
+const featureKey = (form: FormData) => {
+  const key = text(form, "feature");
+  return key !== null && FEATURE_KEY.test(key) ? key : null;
+};
+
+/** Exceção de direito por empresa: ligar, desligar ou voltar ao padrão; validade só para ligar ou desligar. */
+export function readFeatureGrant(form: FormData, now = new Date()) {
+  const tenant = form.get("tenant");
+  const feature = featureKey(form);
+  const choice = among(["on", "off", "default"] as const, text(form, "choice"));
+  if (!isUuid(tenant) || feature === null || choice === null) return null;
+  if (choice === "default") return { tenant, feature, granted: null, until: null };
+  const granted = choice === "on";
+  const day = text(form, "until") ?? "";
+  if (day === "") return { tenant, feature, granted, until: null };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const parsed = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) return null;
+  if (day <= today(now) || day > "2100-12-31") return null;
+  return { tenant, feature, granted, until: `${day}${END_OF_DAY}` };
+}
+
+/** Padrão do recurso para as empresas sem exceção. */
+export function readFeatureDefault(form: FormData) {
+  const feature = featureKey(form);
+  const on = flag(text(form, "on"));
+  return feature !== null && on !== null ? { feature, on } : null;
 }
 
 export function readLifecycle(form: FormData) {

@@ -1,6 +1,6 @@
 "use server";
 
-import { readLifecycle, readRollout, readSuspension } from "@/lib/modules";
+import { readFeatureDefault, readLifecycle, readRollout, readSuspension } from "@/lib/modules";
 import { staffAct } from "../act";
 
 const page = () => "/plataforma/modulos";
@@ -32,6 +32,16 @@ export async function setSuspension(form: FormData): Promise<void> {
     supabase.rpc("platform_suspend_module", {
       p_module: request.module,
       p_suspended: request.suspended,
+      p_reason: reason,
+    }),
+  );
+}
+
+export async function setFeatureDefault(form: FormData): Promise<void> {
+  await staffAct(form, readFeatureDefault, page, (supabase, request, reason) =>
+    supabase.rpc("platform_set_feature_default", {
+      p_feature: request.feature,
+      p_default_on: request.on,
       p_reason: reason,
     }),
   );

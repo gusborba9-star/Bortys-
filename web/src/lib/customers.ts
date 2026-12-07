@@ -119,6 +119,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
   entregue: { text: "Clientes entregues.", failed: false },
   nome: { text: "Nome atualizado.", failed: false },
+  recurso: { text: "Este recurso não está incluído para a sua empresa. O que já foi registrado continua disponível.", failed: true },
   ultimo: { text: "O cliente precisa ter ao menos um responsável.", failed: true },
   transferido: { text: "Cliente transferido. A ficha passa a aparecer só para quem recebeu.", failed: false },
   nada: { text: "Não havia clientes para entregar a essa pessoa.", failed: true },
@@ -144,7 +145,7 @@ export const customerNotice = (code: unknown) =>
   typeof code === "string" && Object.hasOwn(NOTICES, code) ? NOTICES[code]! : null;
 
 export const customerNoticeFor = (code: string | undefined) =>
-  code === "42501" ? "negado" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";
+  code === "42501" ? "negado" : code === "0A000" ? "recurso" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";
 
 export type Handover = { tenant: string; from: string; to: string; reason: string };
 

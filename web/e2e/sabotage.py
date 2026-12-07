@@ -527,6 +527,16 @@ SABOTAGES = [
      'if (ip === null) back(input.link, "falha");', "", "guardian_declaration_with_the_ip"),
     ("privacidade: mensagem sem base legal não avisa o paciente", "src/app/canal/actions.ts",
      'error.code === "42501" ? "privacidade" : "falha") : "enviado");', 'false ? "privacidade" : "falha") : "enviado");', "needs_the_patient_consent"),
+    ("direitos: validade no passado aceita", "src/lib/modules.ts",
+     "  if (day <= today(now) || day > \"2100-12-31\") return null;", "  if (day > \"2100-12-31\") return null;", "unit"),
+    ("direitos: voltar ao padrão leva validade", "src/lib/modules.ts",
+     "  if (choice === \"default\") return { tenant, feature, granted: null, until: null };", "  if (choice === \"default\") return { tenant, feature, granted: null, until: text(form, \"until\") };", "unit"),
+    ("direitos: chave de recurso sem formato", "src/lib/modules.ts",
+     "return key !== null && FEATURE_KEY.test(key) ? key : null;", "return key;", "unit"),
+    ("direitos: dia da exceção no fuso errado", "src/lib/modules.ts",
+     'const END_OF_DAY = "T23:59:59-03:00";', 'const END_OF_DAY = "T23:59:59Z";', "unit"),
+    ("direitos: recurso negado vira falha comum", "src/lib/customers.ts",
+     "code === \"0A000\" ? \"recurso\" : ", "", "unit"),
 ]
 
 

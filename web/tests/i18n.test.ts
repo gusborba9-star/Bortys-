@@ -33,6 +33,16 @@ const seeded = ["permissions", "modules"].flatMap((table) =>
   ),
 );
 
+/** Nome e descrição dos recursos avulsos que a migração semeia (`chave`, `módulo`, `nome`, `descrição`). */
+const features = [
+  ...migrations.matchAll(/insert into public\.features \([^)]*\) values([\s\S]*?);\n/g),
+].flatMap((block) =>
+  [...block[1]!.matchAll(/\('[a-z_.]+',\s*'[a-z_]+',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'\)/g)].flatMap((row) => [
+    row[1]!,
+    row[2]!,
+  ]),
+);
+
 describe("tradução", () => {
   it("em português a frase é a própria chave; em inglês, a do dicionário", () => {
     expect(pt("Sair")).toBe("Sair");
@@ -58,6 +68,8 @@ describe("tradução", () => {
   it("todo texto que nasce no banco tem tradução", () => {
     expect(seeded.length).toBeGreaterThanOrEqual(34);
     expect(seeded.filter((text) => !Object.hasOwn(EN, text))).toEqual([]);
+    expect(features.length).toBeGreaterThanOrEqual(6);
+    expect(features.filter((text) => !Object.hasOwn(EN, text))).toEqual([]);
     expect(migrations).toContain(`'owner', '${OWNER_ROLE}', true`);
   });
 
@@ -78,7 +90,7 @@ describe("tradução", () => {
       .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(path.join("i18n", "en.ts")))
       .map((file) => readFileSync(file, "utf8"))
       .join("\n");
-    const unused = Object.keys(EN).filter((key) => !seeded.includes(key) && !source.includes(JSON.stringify(key)));
+    const unused = Object.keys(EN).filter((key) => !seeded.includes(key) && !features.includes(key) && !source.includes(JSON.stringify(key)));
     expect(unused).toEqual([]);
   });
 

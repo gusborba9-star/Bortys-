@@ -430,6 +430,7 @@ export const CHANNEL_NOTICE = {
   invalido: { text: "Confira os dados e tente de novo.", failed: true },
   negado: { text: "Você não tem permissão para isso.", failed: true },
   limite: { text: "Limite atingido. Encerre algum antes de criar outro.", failed: true },
+  recurso: { text: "Este recurso não está incluído para a sua empresa. O que já foi registrado continua disponível.", failed: true },
   escolha: { text: "Esta conta tem mais de uma empresa legal: escolha um cadastro existente ou use um QR de unidade.", failed: true },
   falha: { text: "Não foi possível concluir. Tente de novo.", failed: true },
 } as const satisfies Record<string, { text: Message; failed: boolean }>;

@@ -15,6 +15,9 @@ def prepare(db, c, hours=5, consent=True, on=True):
     resource = str(uuid.uuid4())
     db.admin("insert into public.resources (tenant_id, unit_id, id, name) values (%s, %s, %s, 'Sala')", [c["tenant"], unit, resource])
     c.update(unit=unit, entity=entity, resource=resource)
+    # o lembrete é um recurso do módulo de agenda: a empresa precisa tê-lo valendo
+    db.platform("select public.platform_set_entitlement(%s, 'scheduling', null, 'teste')", [c["tenant"]])
+    db.run(c["owner"], "select public.set_tenant_module(%s, 'scheduling', true)", [c["tenant"]])
     if consent:
         grant(db, c, True)
     if on:
