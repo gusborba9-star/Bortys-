@@ -167,6 +167,7 @@ begin
 end $$;
 
 -- A caixa de entrada passa a mostrar o que foi feito com o pedido aceito; só pedidos sem conversão ficam para sempre.
+-- risco: troca a assinatura (ganha customer_id, quote_id e matches); só a tela da equipe a chama e muda no mesmo envio.
 drop function public.public_contact_inbox(uuid, text);
 create function public.public_contact_inbox(p_tenant uuid, p_status text default 'new')
 returns table (id uuid, kind text, name text, phone text, email text, message text, service text, status text, reason text,
