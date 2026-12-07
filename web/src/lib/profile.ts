@@ -8,6 +8,12 @@ export const RESERVED_SLUGS = [
   "static", "assets", "public", "null", "undefined",
 ] as const;
 
+/** Cores de destaque aceitas (espelha o banco): a página nunca recebe CSS livre. */
+export const ACCENTS = ["azul", "verde", "grafite", "vinho", "laranja"] as const;
+export type Accent = (typeof ACCENTS)[number];
+export const readAccent = (value: unknown): Accent | null =>
+  value === null || value === undefined || value === "" ? "azul" : (ACCENTS as readonly unknown[]).includes(value) ? (value as Accent) : null;
+
 const SLUG = /^[a-z0-9](-?[a-z0-9])*$/;
 
 /** Endereço válido (3 a 40 letras minúsculas, números e hífen) ou `null`. Letras maiúsculas e espaços nas pontas são ajustados. */
@@ -53,6 +59,7 @@ export type ProfileInput = {
   policy: string | null;
   showPrices: boolean;
   searchable: boolean;
+  accent: Accent;
 };
 
 export function readProfile(form: FormData): ProfileInput | null {
@@ -70,7 +77,8 @@ export function readProfile(form: FormData): ProfileInput | null {
   const hours = text(form, "hours", 400);
   const policy = text(form, "policy", 500);
   if (!isUuid(tenant) || !slug || !name || name.length < 2) return null;
-  if (!phone.ok || !whatsapp.ok) return null;
+  const accent = readAccent(form.get("accent"));
+  if (!phone.ok || !whatsapp.ok || !accent) return null;
   if ([tagline, about, email, city, state, address, hours, policy].some((v) => v === undefined)) return null;
   if (email && !EMAIL.test(email)) return null;
   if (state && !/^[A-Za-z]{2}$/.test(state)) return null;
@@ -79,7 +87,7 @@ export function readProfile(form: FormData): ProfileInput | null {
     tagline: tagline ?? null, about: about ?? null, phone: phone.value, whatsapp: whatsapp.value,
     email: email ? email.toLowerCase() : null, city: city ?? null, state: state ? state.toUpperCase() : null,
     address: address ?? null, hours: hours ?? null, policy: policy ?? null,
-    showPrices: form.get("show_prices") === "on", searchable: form.get("searchable") === "on",
+    showPrices: form.get("show_prices") === "on", searchable: form.get("searchable") === "on", accent,
   };
 }
 
@@ -97,10 +105,39 @@ export function readPublish(form: FormData): { tenant: string; published: boolea
   return isUuid(tenant) && (to === "on" || to === "off") ? { tenant, published: to === "on" } : null;
 }
 
-/** Endereço público que o proxy deixa abrir sem login (só leitura). */
+/**
+ * Caminhos sob `/p/` que o proxy deixa abrir sem login (só leitura). Qualquer segmento único passa: quem decide se o
+ * endereço existe é a página, que responde 404 (sem mandar ninguém para o login). Mais de um segmento não é rota.
+ */
 export function isProfilePath(pathname: string): boolean {
-  const match = /^\/p\/([^/]+)$/.exec(pathname);
-  return match !== null && SLUG.test(match[1]!) && match[1]!.length >= 3 && match[1]!.length <= 40;
+  return /^\/p\/[^/]+$/.test(pathname);
+}
+
+/** Dados estruturados (schema.org) só para página que a empresa deixou indexável. `<` vira escape: nunca fecha o script. */
+export function structuredData(profile: {
+  display_name: string; tagline: string | null; about: string | null; phone: string | null; email: string | null;
+  city: string | null; state: string | null; address_line: string | null;
+}): string {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: profile.display_name,
+    description: profile.tagline ?? profile.about ?? undefined,
+    telephone: profile.phone ? `+${profile.phone}` : undefined,
+    email: profile.email ?? undefined,
+    address:
+      profile.address_line || profile.city || profile.state
+        ? { "@type": "PostalAddress", streetAddress: profile.address_line ?? undefined, addressLocality: profile.city ?? undefined, addressRegion: profile.state ?? undefined, addressCountry: "BR" }
+        : undefined,
+  };
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+/** Resumo curto para metadados e compartilhamento. */
+export function pageSummary(profile: { tagline: string | null; about: string | null }): string | undefined {
+  const text = (profile.tagline ?? profile.about ?? "").replace(/\s+/g, " ").trim();
+  if (!text) return undefined;
+  return text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
 }
 
 export const telLink = (digits: string) => `tel:+${digits}`;

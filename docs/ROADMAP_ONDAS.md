@@ -67,7 +67,7 @@ Empresas isoladas, autenticação, permissões, auditoria, painel admin, ativaç
 
 Clientes, catálogo, agenda, orçamento, ordem de serviço, estoque, financeiro operacional, importação, links seguros e perfil público básico.
 
-- Marcações do plano: 4 de 124 (histórico). Construídas e testadas as fatias 1–18 da [trilha da Onda 3](onda-3/README.md); perfil público (O3-11) e origem do dado construídos e testados; falta homologação (ver painel).
+- Marcações do plano: 4 de 124 (histórico). Construídas e testadas as fatias 1–18 da [trilha da Onda 3](onda-3/README.md); perfil público (O3-11, só a base) e origem do dado construídos e testados; **abertos:** leitura de `.xlsx` (O3-4), reconciliação de pagamentos (O3-9), evolução comercial do perfil e homologação, que segue bloqueada (ver painel).
 - Gate: fluxos dos dois nichos funcionam ponta a ponta em teste; nenhuma dupla reserva ou duplicidade de estoque/lançamento sob concorrência e repetição; estados e auditoria íntegros.
 - Esta onda entrega o núcleo operacional, não autoriza iniciar os pilotos externos.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPhone, isProfilePath, mapLink, readProfile, readPhone, readPublish, readServices, readSlug, whatsappLink } from "../src/lib/profile";
+import { ACCENTS, formatPhone, isProfilePath, mapLink, pageSummary, readAccent, readProfile, readPhone, readPublish, readServices, readSlug, structuredData, whatsappLink } from "../src/lib/profile";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const ITEM = "22222222-2222-4222-8222-222222222222";
@@ -68,11 +68,57 @@ describe("serviços e publicação", () => {
 });
 
 describe("rota pública e links", () => {
-  it.each(["/p/casa-azul", "/p/abc"])("abre %s", (p) => expect(isProfilePath(p)).toBe(true));
-  it.each(["/p", "/p/", "/p/Casa", "/p/ab", "/p/casa-azul/x", "/p/../login", "/p/casa azul", "/pp/casa", "/p/%2e%2e", "/p/-a-"])(
-    "fecha %s", (p) => expect(isProfilePath(p)).toBe(false));
+  // qualquer endereço de um segmento chega à página, que responde 404 sozinha (nunca o login)
+  it.each(["/p/casa-azul", "/p/abc", "/p/Casa", "/p/ab", "/p/%2e%2e", "/p/-a-", "/p/casa azul"])("abre %s", (p) => expect(isProfilePath(p)).toBe(true));
+  it.each(["/p", "/p/", "/p/casa-azul/x", "/p/../login", "/pp/casa", "/empresas/p/x"])("fecha %s", (p) => expect(isProfilePath(p)).toBe(false));
   it("monta links sem texto livre", () => {
     expect(whatsappLink("11988887777")).toBe("https://wa.me/11988887777");
     expect(mapLink(["Rua A, 1", null, "SP"])).toBe("https://www.google.com/maps/search/?api=1&query=Rua%20A%2C%201%2C%20SP");
+  });
+});
+
+describe("cor de destaque", () => {
+  it("só aceita a lista fechada", () => {
+    for (const a of ACCENTS) expect(readAccent(a)).toBe(a);
+    expect(readAccent("")).toBe("azul");
+    expect(readAccent(null)).toBe("azul");
+    for (const bad of ["red", "#fff", "AZUL", "azul; x", 3, {}]) expect(readAccent(bad)).toBeNull();
+  });
+  it("o formulário com cor inválida é recusado", () => {
+    const base = { tenant: TENANT, slug: "casa-azul", name: "Casa Azul", whatsapp: "11988887777" };
+    expect(readProfile(form({ ...base, accent: "vinho" }))?.accent).toBe("vinho");
+    expect(readProfile(form(base))?.accent).toBe("azul");
+    expect(readProfile(form({ ...base, accent: "url(x)" }))).toBeNull();
+  });
+});
+
+describe("metadados e dados estruturados", () => {
+  const base = { display_name: "Casa </script><b>", tagline: null, about: "Texto", phone: "11988887777", email: null, city: "São Paulo", state: "SP", address_line: null };
+  it("nunca fecha o script da página", () => {
+    const json = structuredData(base);
+    expect(json).not.toContain("<");
+    const parsed = JSON.parse(json);
+    expect(parsed["@type"]).toBe("LocalBusiness");
+    expect(parsed.name).toBe("Casa </script><b>");
+    expect(parsed.telephone).toBe("+11988887777");
+    expect(parsed.address.addressCountry).toBe("BR");
+  });
+  it("omite o que não existe", () => {
+    const parsed = JSON.parse(structuredData({ ...base, phone: null, city: null, state: null }));
+    expect(parsed.telephone).toBeUndefined();
+    expect(parsed.address).toBeUndefined();
+  });
+  it("resume em até 160 caracteres", () => {
+    expect(pageSummary({ tagline: "  Cuidado   perto  ", about: "x" })).toBe("Cuidado perto");
+    expect(pageSummary({ tagline: null, about: "a".repeat(400) })!.length).toBe(160);
+    expect(pageSummary({ tagline: null, about: null })).toBeUndefined();
+  });
+});
+
+describe("leitura única por pedido", () => {
+  it("a consulta pública é memoizada: metadados e página não vão duas vezes ao banco", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("../src/lib/data/profile.ts", import.meta.url), "utf8");
+    expect(source).toMatch(/export const publicProfile = cache\(/);
   });
 });

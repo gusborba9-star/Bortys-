@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { requireUser } from "@/lib/auth/session";
 import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -20,15 +22,16 @@ export type PublicProfile = {
   hours: string | null;
   policy: string | null;
   searchable: boolean;
+  accent: string;
   services: PublicService[];
 };
 
-/** A página no ar, ou `null` para qualquer coisa que não esteja (não existe, rascunho, suspensa, sem o direito). */
-export async function publicProfile(slug: string): Promise<PublicProfile | null> {
+/** A página no ar, ou `null` para qualquer coisa que não esteja (não existe, rascunho, suspensa, sem o direito). Uma consulta por pedido: os metadados e a página dividem o resultado. */
+export const publicProfile = cache(async (slug: string): Promise<PublicProfile | null> => {
   const { data, error } = await (await createAnonymousClient()).rpc("public_profile", { p_slug: slug });
   if (error) throw await readFailed("public_profile", error, "Não foi possível ler a página pública.");
   return (data as PublicProfile | null) ?? null;
-}
+});
 
 export type ProfileDraft = Omit<PublicProfile, "services"> & {
   show_prices: boolean;

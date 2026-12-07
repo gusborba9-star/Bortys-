@@ -1,5 +1,5 @@
 {
-  "registryVersion": 9,
+  "registryVersion": 10,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1038,7 +1038,7 @@
       }
     },
     "public_profile": {
-      "table": "public_profiles", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "table": "public_profiles", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "slug": {"type": "text", "required": true, "classification": "public"},
@@ -1055,6 +1055,7 @@
         "policy": {"type": "text", "required": false, "classification": "public"},
         "show_prices": {"type": "boolean", "required": false, "classification": "internal"},
         "searchable": {"type": "boolean", "required": false, "classification": "internal"},
+        "accent": {"type": "text", "required": false, "classification": "public"},
         "published": {"type": "boolean", "required": false, "classification": "internal"},
         "published_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},

@@ -31,7 +31,7 @@ export async function saveProfile(form: FormData): Promise<void> {
     p_tenant: input.tenant, p_slug: input.slug, p_display_name: input.name, p_tagline: input.tagline, p_about: input.about,
     p_phone: input.phone, p_whatsapp: input.whatsapp, p_email: input.email, p_city: input.city, p_state: input.state,
     p_address: input.address, p_hours: input.hours, p_policy: input.policy, p_show_prices: input.showPrices,
-    p_searchable: input.searchable,
+    p_searchable: input.searchable, p_accent: input.accent,
   });
   if (error && !expected(error.code)) await reportFailure("save_public_profile", error);
   back(input.tenant, error ? noticeFor(error.code) : "salvo");

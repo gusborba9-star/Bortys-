@@ -32,6 +32,7 @@ def test_company_publishes_a_page_that_anyone_opens_without_signing_in(open_page
     form.get_by_label("Endereço da página").fill(slug)
     form.get_by_label("Nome", exact=True).fill(f"Loja {marker}")
     form.get_by_label("WhatsApp (opcional)").fill("11 98888-7777")
+    form.get_by_label("Cor de destaque").select_option("vinho")
     form.get_by_label("Cidade (opcional)").fill("São Paulo")
     form.get_by_label("Estado, sigla (opcional)").fill("SP")
     with owner.expect_response(lambda r: r.request.method == "POST"):
@@ -62,7 +63,12 @@ def test_company_publishes_a_page_that_anyone_opens_without_signing_in(open_page
     page = visitor.get_by_role("main").inner_text()
     assert f"Loja {marker}" in page and "(11) 98888-7777" in page and f"Banho {marker}" in page
     assert "R$" not in page  # preço só aparece se a empresa marcar
-    assert "noindex" in visitor.locator("meta[name=robots]").get_attribute("content")
+    assert visitor.locator("main.vitrine").get_attribute("data-accent") == "vinho"
+    assert visitor.get_by_role("link", name="Chamar no WhatsApp").get_attribute("href") == "https://wa.me/11988887777"
+    assert visitor.get_by_role("button", name="Compartilhar").count() == 1
+    assert visitor.locator("script[type='application/ld+json']").count() == 0  # só quando a empresa libera a indexação
+    assert visitor.title() == f"Loja {marker}"
+    assert "noindex" in visitor.locator("meta[name=robots]").first.get_attribute("content")
 
     # quem tem conta vê a mesma página
     other = open_page()
@@ -72,6 +78,18 @@ def test_company_publishes_a_page_that_anyone_opens_without_signing_in(open_page
 
     # a empresa vizinha não administra esta página
     assert other.goto(admin).status == 404
+
+    # com a indexação liberada a página ganha dados estruturados e deixa de pedir noindex; ao sair do ar, some tudo
+    owner.goto(admin)
+    form = owner.locator("form", has=owner.get_by_role("button", name="Salvar rascunho"))
+    form.get_by_label("Permitir que buscadores como o Google indexem a página").check()
+    with owner.expect_response(lambda r: r.request.method == "POST"):
+        form.get_by_role("button", name="Salvar rascunho").click()
+    owner.wait_for_load_state("networkidle")
+    visitor.goto(f"/p/{slug}")
+    assert visitor.locator("script[type='application/ld+json']").count() == 1
+    assert "index" in visitor.locator("meta[name=robots]").first.get_attribute("content")
+    assert "noindex" not in visitor.locator("meta[name=robots]").first.get_attribute("content")
 
     # fora do ar e com o recurso retirado, a página some
     owner.goto(admin)
@@ -88,8 +106,10 @@ def test_company_publishes_a_page_that_anyone_opens_without_signing_in(open_page
                 user=world["ids"]["plataforma"], aal="aal2")
     assert visitor.goto(f"/p/{slug}").status == 404
     assert visitor.goto("/p/nao-existe-" + marker).status == 404
-    # endereço fora do formato nem chega à página: segue o caminho de quem não está logado
-    visitor.goto("/p/..%2Fadmin")
-    assert "/login" in visitor.url
+    # endereço fora do formato: 404 da página, nunca o login
+    for bad in ("..%2Fadmin", "Casa-Azul", "ab", "-x-", "a%20b"):
+        assert visitor.goto(f"/p/{bad}").status == 404, bad
+        assert "/login" not in visitor.url, bad
+    assert "noindex" in visitor.locator("meta[name=robots]").first.get_attribute("content")
     for p in (owner, visitor, other):
         assert p.problems == []

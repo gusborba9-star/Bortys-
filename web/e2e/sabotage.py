@@ -564,7 +564,9 @@ SABOTAGES = [
     ("perfil: telefone curto aceito", "src/lib/profile.ts", "digits.length >= 10 && digits.length <= 15", "digits.length >= 1", "unit"),
     ("perfil: serviços repetidos", "src/lib/profile.ts", "items: [...new Set(items)]", "items", "unit"),
     ("perfil: publicar e tirar do ar trocados", "src/lib/profile.ts", "published: to === \"on\"", "published: to === \"off\"", "unit"),
-    ("perfil: rota pública aceita qualquer coisa", "src/lib/profile.ts", "return match !== null && SLUG.test(match[1]!)", "return match !== null", "unit"),
+    ("perfil: rota pública aceita subcaminhos", "src/lib/profile.ts", "return /^\\/p\\/[^/]+$/.test(pathname);", "return /^\\/p\\/.+$/.test(pathname);", "unit"),
+    ("perfil: cor de destaque livre", "src/lib/profile.ts", "(ACCENTS as readonly unknown[]).includes(value) ? (value as Accent) : null", "(value as Accent)", "unit"),
+    ("perfil: dados estruturados fecham o script", "src/lib/profile.ts", ".replace(/</g, \"\\\\u003c\")", "", "unit"),
     ("perfil: página pública abre para rascunho", "src/app/p/[slug]/page.tsx", "if (!profile) notFound();", "if (!profile) return null;", "test_company_publishes_a_page"),
 ]
 
