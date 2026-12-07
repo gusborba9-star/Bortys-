@@ -151,7 +151,7 @@ Gate de saída:
 
 Entregas:
 - [ ] Business Identity Engine v1;
-- [ ] homepage/perfil público por empresa;
+- [x] homepage/perfil público por empresa (O3-11, [documento](onda-4/26-perfil-publico.md); construído e testado, sem homologação);
 - [ ] catálogo público sincronizado;
 - [ ] formulários e captação de leads;
 - [ ] páginas indexáveis com SSR/SSG/revalidação;

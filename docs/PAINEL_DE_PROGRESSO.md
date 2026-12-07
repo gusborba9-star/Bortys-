@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-07 (T-11 e T-12; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-07 (O3-11; T-11 e T-12; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,7 +25,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 51 migrations registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Banco hospedado `bortys-teste`:** 51 migrations (52ª, `20261207120000` perfil público, em O3-11: a aplicar na integração; única exceção `anon`: `public_profile`) registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
 - **Aplicação:** produção na Vercel está em `ce9fd4d` (T-10, #79), deploy `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
@@ -43,16 +43,16 @@ Leitura: o progresso **construído** das ondas já entregues é alto; o progress
 
 ## 2.1 Implantação em produção (registro)
 
-Implantação vigente (T-10); a anterior (T-9, `0eb9924`, `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1`) foi substituída e é o ponto de reversão.
+Implantação vigente (T-11 + T-12); a anterior (T-10, `ce9fd4d`, `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc`) é o ponto de reversão.
 
 | Item | Valor |
 |---|---|
-| Commit | `ce9fd4dd24454224c599fdc52196a3435b5e6dff` (`main`, PR #79) |
-| Implantação | `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc`, `bortys-kt1kpc4lo-gustavo-borba-s-projects.vercel.app` |
+| Commit | `fa64426b7864a113dd3e0f2ada0732d5282fb123` (`main`, PR #81) |
+| Implantação | `dpl_7ezBca7334k4jYs9KM6L3EEFg91y` (READY, promovida; 0 erros de runtime) |
 | Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; configuração e variáveis de produção existentes, nada alterado |
-| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; autorização expressa limitada ao commit `ce9fd4d` |
-| Validações | Metadados da implantação com o commit exato; build READY; `/` e `/plataforma/modulos` respondem 200 com a tela de login (acesso sem sessão é barrado, `next` preservado) e cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 49 migrations iguais às locais, 3 recursos, 3 gatilhos e 5 funções de direitos |
-| Não validado | Login, exceções por empresa e auditoria na implantação (exigiria criar usuários e empresas no banco hospedado); cobertos por 13 testes de banco, mutações, e2e e CI sobre as mesmas migrations |
+| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; autorização expressa limitada ao commit `fa64426` |
+| Validações | Build READY, promovida sem reconstruir, domínios atribuídos; 0 erros de runtime após a promoção; banco hospedado com as 51 migrations iguais às locais (anexos e visitas em campo conferidos) |
+| Não validado | Fluxos autenticados na implantação (exigiria criar usuários e empresas no banco hospedado); cobertos por testes de banco, mutações, e2e e CI sobre as mesmas migrations |
 | Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
 
 ## 3. Nomenclatura das ondas (resolução)
@@ -92,7 +92,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | O3-8 | Catálogo, agenda, orçamento→ordem de serviço, sem dupla reserva | 4 | #66; `test_operations`, `web/e2e/test_sales`, `test_operations` | Homologação nos dois nichos (6) |
 | O3-9 | Estoque e financeiro operacional | 4 | #66; `web/e2e/test_stock_finance` | Reconciliação com pagamentos (Onda 5); homologação (6) |
 | O3-10 | Menu por papel e casca da empresa | 4 | #63, #66; `test_my_menu`, `web/e2e/test_roles` | Homologação (6) |
-| O3-11 | Perfil público básico / site público | 1 | Roadmap; backlog TCC 4.1 | Especificação e implementação |
+| O3-11 | Perfil público básico / site público | 4 | `onda-4/26`; `test_public_profile` (15), `web/tests/profile.test.ts` (50), `web/e2e/test_z_profile`; m:20261207120000 | Formulário anônimo (captcha externo), SEO/cache (fila D); homologação (6) |
 | **TCC (rótulo histórico «Onda 4/4.1»)** | | | | |
 | T-1 | Canal do cliente C1–C4 (vínculo, convite de balcão, QR fixo, conversa em duas vias) | 4 | #43–#46; `test_customer_channel`, `test_channel_entry`, `test_channel_thread` | Homologação (6) |
 | T-2 | Fila com prazo, sentinela, check-in, indicadores e encerramento (C5–C7) | 4 | #47–#49; `test_channel_sla`, `test_channel_sentinel`, `test_channel_closure` | Homologação (6) |
@@ -127,10 +127,10 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 
 ### Onda 3 — Núcleo operacional
 - **Escopo aprovado:** clientes, catálogo, agenda, orçamento, ordem de serviço, estoque, financeiro operacional, importação, links seguros, perfil público básico.
-- **Concluídas (estado 4):** O3-1 a O3-10. **Parcial:** O3-4 (sem leitura de .xlsx), O3-9 (sem reconciliação de pagamentos). **Não iniciada:** O3-11 (perfil/site público).
+- **Concluídas (estado 4):** O3-1 a O3-11. **Parcial:** O3-4 (sem leitura de .xlsx), O3-9 (sem reconciliação de pagamentos).
 - **Gates abertos:** homologação dos fluxos dos dois nichos por quem opera; parecer jurídico sobre compartilhamento e contato pós-atendimento; decisões comerciais (tipos de assento).
 - **Evidência:** PRs #28–#42, #63, #66; testes de banco e e2e listados na matriz.
-- **Critério de fechamento:** gate do plano (fluxos dos dois nichos ponta a ponta sem dupla reserva ou duplicidade sob concorrência) homologado (6) e O3-11 entregue (a origem do dado, T-8, já está construída).
+- **Critério de fechamento:** gate do plano (fluxos dos dois nichos ponta a ponta sem dupla reserva ou duplicidade sob concorrência) homologado (6) e O3-11 entregue (construído e testado; a origem do dado, T-8, também).
 
 ### Onda 4 — Pilotos externos (37 itens)
 - **Escopo aprovado:** validar o produto completo com 1–2 empresas de dois perfis distintos.
@@ -166,7 +166,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 
 ## 7. Próximo marco de desenvolvimento
 
-1. **Imediato (sem dependência externa):** O3-11 perfil/site público, que fecha o escopo da Onda 3 (T-9 a T-12 construídas e testadas).
+1. **Imediato (sem dependência externa):** escopo da Onda 3 construído e testado (T-9 a T-12 e O3-11); próximo item do backlog 4.1 conforme dependências, mais pesquisa competitiva contínua. A experiência Solo/autônomo segue só especificada.
 2. **Depois:** próximas capacidades do backlog 4.1 conforme dependências.
 3. **Marco de homologação (depende do responsável):** rodada de homologação de O2-1 a O3-10 com dados sintéticos, operada por quem usa; é o que move a coluna 6 da matriz.
 4. **Só então:** abrir trilhas da Onda 5 conforme o plano.

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/auth/cookies";
 import { readSupabaseEnv } from "@/lib/env";
 import { CORRELATION_HEADER } from "@/lib/log";
+import { isProfilePath } from "@/lib/profile";
 import { contentSecurityPolicy } from "@/lib/security/headers";
 
 /** Caminhos abertos a quem não entrou. Tudo o mais é fechado por padrão. */
@@ -53,7 +54,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const open =
-    PUBLIC_PATHS.has(pathname) || WORKER_PATHS.has(pathname) || (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method));
+    PUBLIC_PATHS.has(pathname) || WORKER_PATHS.has(pathname) || ((PUBLIC_READ_PATHS.has(pathname) || isProfilePath(pathname)) && READ_METHODS.has(request.method));
   if (!signedIn && !open) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
