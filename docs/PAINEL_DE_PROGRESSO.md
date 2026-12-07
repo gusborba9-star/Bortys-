@@ -25,8 +25,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 48 migrations registradas, idênticas às do repositório (a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
-- **Aplicação:** produção na Vercel está em `0eb9924` (T-9, #77), deploy `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
+- **Banco hospedado `bortys-teste`:** 49 migrations registradas, idênticas às do repositório (a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Aplicação:** produção na Vercel está em `ce9fd4d` (T-10, #79), deploy `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
 
@@ -43,16 +43,16 @@ Leitura: o progresso **construído** das ondas já entregues é alto; o progress
 
 ## 2.1 Implantação em produção (registro)
 
-Implantação vigente (T-9); a anterior (T-8, `9963cd0`, `dpl_FCT6G4hEpWUC1fTczojfqZk34nA4`) foi substituída.
+Implantação vigente (T-10); a anterior (T-9, `0eb9924`, `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1`) foi substituída e é o ponto de reversão.
 
 | Item | Valor |
 |---|---|
-| Commit | `0eb99246e76f3f3909160fb02b960338c88cdefb` (`main`, PR #77) |
-| Implantação | `dpl_7TCnjPCxpKxg2UjjrYfAx5weaqm1`, `bortys-lggg37nme-gustavo-borba-s-projects.vercel.app` |
+| Commit | `ce9fd4dd24454224c599fdc52196a3435b5e6dff` (`main`, PR #79) |
+| Implantação | `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc`, `bortys-kt1kpc4lo-gustavo-borba-s-projects.vercel.app` |
 | Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; configuração e variáveis de produção existentes, nada alterado |
-| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; aliases `bortys.vercel.app` e `bortys-gustavo-borba-s-projects.vercel.app` conferidos na implantação |
-| Validações | Build READY; `/` e uma rota da ficha de cliente redirecionam ao login (200) com cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 48 migrations iguais às locais; `transfer_customer` executável só por `authenticated`, RLS ligada em `customer_transfers`, seção de exportação presente |
-| Não validado | Login e a transferência em si na implantação (exigiria criar usuários e clientes no banco hospedado); cobertas pelos testes de banco e e2e da CI sobre as mesmas migrations |
+| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; autorização expressa limitada ao commit `ce9fd4d` |
+| Validações | Metadados da implantação com o commit exato; build READY; `/` e `/plataforma/modulos` respondem 200 com a tela de login (acesso sem sessão é barrado, `next` preservado) e cabeçalhos de segurança e CSP; 0 erros de runtime; banco hospedado com 49 migrations iguais às locais, 3 recursos, 3 gatilhos e 5 funções de direitos |
+| Não validado | Login, exceções por empresa e auditoria na implantação (exigiria criar usuários e empresas no banco hospedado); cobertos por 13 testes de banco, mutações, e2e e CI sobre as mesmas migrations |
 | Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
 
 ## 3. Nomenclatura das ondas (resolução)
