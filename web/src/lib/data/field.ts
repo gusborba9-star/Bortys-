@@ -77,6 +77,8 @@ export type MyVisit = {
 export async function myFieldVisits(link: string): Promise<MyVisit[]> {
   await requireUser();
   const { data, error } = await (await createClient()).rpc("my_field_visits", { p_link: link });
+  // vínculo alheio, encerrado ou inexistente: sem visitas (a tela responde 404 pelas outras leituras)
+  if (error?.code === "22023") return [];
   if (error) throw await readFailed("my_field_visits", error, "Não foi possível ler as suas visitas.");
   return data as MyVisit[];
 }
