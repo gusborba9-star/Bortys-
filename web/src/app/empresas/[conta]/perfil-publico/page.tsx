@@ -6,12 +6,15 @@ import { myAccounts } from "@/lib/data/access";
 import { companyFeatures } from "@/lib/data/modules";
 import { catalogServices, myPublicProfile } from "@/lib/data/profile";
 import { isUuid } from "@/lib/invitations";
+import { ACCENTS } from "@/lib/profile";
 import { getT } from "@/lib/preferences.server";
 import { saveProfile, saveServices, setPublished } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Perfil público · Bortys") };
 }
+
+const ACCENT_NAMES = { azul: "Azul", verde: "Verde", grafite: "Grafite", vinho: "Vinho", laranja: "Laranja" } as const;
 
 const NOTICES = {
   salvo: ["Salvo. A página só muda para o público depois de publicada.", false],
@@ -145,6 +148,16 @@ export default async function PublicProfileAdmin({
             <label>
               {t("Política de cancelamento (opcional)")}
               <textarea name="policy" maxLength={500} defaultValue={v("policy")} />
+            </label>
+            <label>
+              {t("Cor de destaque")}
+              <select name="accent" defaultValue={draft?.accent ?? "azul"}>
+                {ACCENTS.map((accent) => (
+                  <option key={accent} value={accent}>
+                    {t(ACCENT_NAMES[accent])}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               <input type="checkbox" name="show_prices" defaultChecked={draft?.show_prices ?? false} /> {t("Mostrar os preços dos serviços")}

@@ -7,12 +7,12 @@ import pytest
 from test_customer_portfolio import clinic, provision  # noqa: F401
 
 FEATURE = "select public.platform_set_tenant_feature(%s, 'crm.public_profile', %s, null, 'motivo de teste')"
-SAVE = ("select public.save_public_profile(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)")
+SAVE = ("select public.save_public_profile(%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)")
 PUBLISH = "select public.publish_public_profile(%s, %s)"
 SERVICES = "select public.set_public_services(%s, %s::uuid[])"
 READ = "select public.public_profile(%s)"
 KEYS = {"slug", "display_name", "tagline", "about", "phone", "whatsapp", "email", "city", "state", "address_line", "hours",
-        "policy", "searchable", "services"}
+        "policy", "searchable", "accent", "services"}
 
 
 def enable(db, c, on=True):
@@ -20,9 +20,9 @@ def enable(db, c, on=True):
 
 
 def args(c, slug="casa-azul", name="Casa Azul", phone="(11) 98888-7777", whatsapp=None, email=None, show_prices=False,
-         searchable=False, about="Atendimento com hora marcada", state="sp"):
+         searchable=False, about="Atendimento com hora marcada", state="sp", accent="azul"):
     return [c["tenant"], slug, name, "Cuidado perto de você", about, phone, whatsapp, email, "São Paulo", state,
-            "Rua das Flores, 10", "Seg a sex, 9h às 18h", "Cancelamento até 24 h antes", show_prices, searchable]
+            "Rua das Flores, 10", "Seg a sex, 9h às 18h", "Cancelamento até 24 h antes", show_prices, searchable, accent]
 
 
 def save(db, c, who="owner", **kw):
@@ -228,3 +228,50 @@ def test_field_limits_are_enforced_in_the_database(db, clinic):
         with pytest.raises(psycopg.Error) as err:
             save(db, c, **bad)
         assert err.value.sqlstate == "23514", bad
+
+
+def test_the_accent_is_a_closed_list_and_reaches_the_public_page(db, clinic):
+    c = clinic
+    enable(db, c)
+    save(db, c)
+    db.run(c["owner"], PUBLISH, [c["tenant"], True])
+    assert public(db, "casa-azul")["accent"] == "azul"
+    save(db, c, accent="vinho")
+    assert public(db, "casa-azul")["accent"] == "vinho"
+    for bad in ["red; background:url(x)", "#ff0000", "VINHO", "<script>"]:
+        with pytest.raises(psycopg.Error) as err:
+            save(db, c, accent=bad)
+        assert err.value.sqlstate == "22023", bad
+    assert public(db, "casa-azul")["accent"] == "vinho"
+
+
+def test_the_anonymous_read_is_rate_limited_without_trusting_any_header(db, clinic):
+    c = clinic
+    live(db, c)
+    zero = "00000000-0000-0000-0000-000000000000"
+    db.admin("delete from app.rate_hits where actor = %s", [zero])
+    # uma varredura de endereços inexistentes divide um único balde: não cria uma linha por endereço
+    for n in range(40):
+        assert public(db, f"nao-existe-{n}") is None
+    buckets = {b for (b,) in db.admin("select bucket from app.rate_hits where actor = %s", [zero])}
+    assert buckets == {"public_profile:all", "public_profile:unknown"}
+    # o balde de uma empresa estoura sozinho e não derruba o das outras
+    db.admin("insert into app.rate_hits (actor, bucket, window_start, hits) values (%s, 'public_profile:casa-azul', date_trunc('minute', now()), 300) "
+             "on conflict (actor, bucket, window_start) do update set hits = 300", [zero])
+    with pytest.raises(psycopg.Error) as err:
+        public(db, "casa-azul")
+    assert err.value.sqlstate == "53400"
+    assert public(db, "outra-empresa") is None
+    # o teto global protege o banco inteiro
+    db.admin("update app.rate_hits set hits = 3000 where actor = %s and bucket = 'public_profile:all' and window_start = date_trunc('minute', now())", [zero])
+    with pytest.raises(psycopg.Error) as err:
+        public(db, "outra-empresa")
+    assert err.value.sqlstate == "53400"
+    db.admin("delete from app.rate_hits where actor = %s", [zero])
+    assert public(db, "casa-azul") is not None
+
+
+def test_nobody_but_the_database_can_touch_the_counters_of_the_public_read(db, clinic):
+    assert db.admin("select has_function_privilege('anon', 'app.public_read_guard(text, integer)', 'execute')")[0][0] is False
+    assert db.admin("select has_function_privilege('authenticated', 'app.public_read_guard(text, integer)', 'execute')")[0][0] is False
+    assert db.admin("select has_table_privilege('anon', 'app.rate_hits', 'insert')")[0][0] is False

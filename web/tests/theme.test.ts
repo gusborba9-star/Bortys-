@@ -77,15 +77,27 @@ describe("temas", () => {
     });
   });
 
-  it("nenhum componente usa cor fora dos nomes, salvo o fundo do código QR", () => {
+  it("nenhum componente usa cor fora dos nomes, salvo o fundo do código QR e as cores de destaque da página pública", () => {
     const outside = css
       .replace(/(:root(?:\[data-theme="dark"\]|:not\(\[data-theme="light"\]\))?) \{[^}]*\}/g, "")
-      .replace(/img\.qr \{[^}]*\}/, "");
+      .replace(/img\.qr \{[^}]*\}/, "")
+      // as cores de destaque da página pública têm contraste conferido abaixo
+      .replace(/[^\n{}]*\.vitrine\[data-accent="\w+"\] \{[^}]*\}/g, "");
     expect(outside).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     for (const [, name] of css.matchAll(/var\((--[\w-]+)\)/g)) expect(light).toHaveProperty([name!]);
   });
 
   it("os campos usam o contorno visível", () => {
     expect(css).toMatch(/input,\s*select,\s*textarea \{[^}]*border: 1px solid var\(--field-line\);/);
+  });
+});
+
+describe("cores de destaque da página pública", () => {
+  const rules = [...css.matchAll(/\.vitrine\[data-accent="(\w+)"\]\s*\{\s*--accent:\s*(#[0-9a-f]{6});\s*--accent-text:\s*(#[0-9a-f]{6});/g)];
+  it("há quatro cores em cada um dos três lugares (claro, escuro escolhido, escuro do aparelho)", () => {
+    expect(rules.length).toBe(12);
+  });
+  it.each(rules.map((r) => [r[1]!, r[2]!, r[3]!]))("%s: botão %s com texto %s tem contraste de pelo menos 4,5", (_name, back, text) => {
+    expect(contrast(back!, text!)).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -1,6 +1,6 @@
 # 4.1 — Perfil público da empresa (O3-11)
 
-Fecha o escopo da Onda 3 («perfil público básico»). Estado: **implementado e testado** (estado 4) no banco e no app; sem homologação. Dados sintéticos; nenhum piloto.
+Estado: **base implementada e testada** (estado 4); sem homologação. A **evolução comercial** (seção «Fila comercial») está planejada em tarefas próprias e não faz parte do estado 4 desta entrega. Isto não encerra a Onda 3 (ver painel: O3-4 `.xlsx`, O3-9 reconciliação e homologação externa seguem abertos). Dados sintéticos; nenhum piloto.
 
 ## Definição de pronto
 - A empresa tem **uma página pública** em `/p/<endereço>` com nome, apresentação, contato (telefone, WhatsApp, e-mail), cidade, endereço, horários, política de cancelamento e os **serviços que ela escolher** mostrar.
@@ -13,6 +13,7 @@ Fecha o escopo da Onda 3 («perfil público básico»). Estado: **implementado e
 - **Bortys:** página mínima e **segura por construção**: projeção fixa no banco (nunca identificador interno), seleção item a item dos serviços, preço só se pedido, não indexa por padrão, endereço trancado enquanto a página está no ar (um link divulgado não troca de dono), endereços de rota do produto reservados, cópia da empresa leva o perfil.
 
 ## Banco
+Migrations `20261207120000_public_profile.sql` e `20261207130000_public_profile_review.sql` (cor de destaque e limite de leitura).
 - Tabelas `public_profiles` e `public_profile_services` (RLS, sem privilégio para nenhum papel; só funções).
 - `save_public_profile` (rascunho), `publish_public_profile`, `set_public_services` (≤ 30, só serviços ativos do próprio catálogo, sem repetição), `my_public_profile` (permissão `access.manage`), `public_profile(slug)` (**única** função executável por `anon`).
 - Publicar exige ao menos um contato e a empresa ativa. Telefone guardado só com dígitos. Auditoria sem o texto da página.
@@ -32,5 +33,37 @@ Enumeração de empresas (mesma resposta 404); vazamento de dado interno (proje�
 ## Telas
 `/empresas/[conta]/perfil-publico` (situação, dados, serviços; só quem administra o acesso) e `/p/[endereço]` (pública). Tradução em inglês.
 
+## Revisão (segunda passada)
+- **404 uniforme:** o proxy abre `GET/HEAD` em qualquer `/p/<um segmento>`; a página decide e responde 404 (endereço malformado, inexistente, rascunho…). Nada de redirecionar a visitante para o login.
+- **Abuso da leitura anônima (chamada direta ao Supabase, fora da Vercel):** `public_profile` conta chamadas por minuto, **sem usar IP nem cabeçalho** (forjáveis): balde por empresa publicada (300/min), um balde único para endereços inexistentes (varredura não cria linhas) e teto global (3000/min); excesso devolve 53400. Sem CAPTCHA na leitura: não há ganho (a página é pública por desenho) e ele quebraria SEO e compartilhamento. Limite por visitante e WAF ficam na borda (dependência externa: autorização de regras de WAF na Vercel). Risco conhecido: quem esgotar o teto de uma empresa a deixa fora do ar por até um minuto; aceito frente a proteger o banco, e visível em log.
+- **Uma consulta por pedido:** `publicProfile` é memoizada (`cache`), os metadados e a página dividem o resultado.
+- **Cache e metadados:** a resposta é `private, no-store`; ao despublicar, suspender ou retirar o recurso a página responde 404 no pedido seguinte e os metadados voltam ao padrão sem indexar. Testado de ponta a ponta.
+- **Apresentação:** cabeçalho com nome, frase e cidade; botões de WhatsApp, ligar e e-mail (o principal é o primeiro disponível); compartilhar (menu do aparelho ou cópia do link); cartões de sobre, contato, serviços (preço só se pedido), onde e quando (com «como chegar») e política; cor de destaque em **lista fechada** (azul, verde, grafite, vinho, laranja; contraste ≥ 4,5 nos dois temas, testado); mobile-first, alvos de toque de 2,75 rem, sem JavaScript obrigatório (só o botão de compartilhar); Open Graph e `twitter:card`; dados estruturados `LocalBusiness` **só** se a empresa liberou a indexação (com `<` escapado).
+
+## Fila comercial (separada do que está entregue)
+Classificação: **R** = correção necessária agora (feita); **A** = aperfeiçoamento da O3-11 (feito); **C** = evolução comercial posterior (tarefa própria); **D** = diferencial competitivo futuro.
+| Item | Classe | Observação |
+|---|---|---|
+| 404 sem login, limite anti-abuso, consulta única, metadados | R | Feitos |
+| Cor, botões, compartilhar, Open Graph, dados estruturados | A | Feitos |
+| Captação protegida (pedido de contato, orçamento, agendamento) → registro operacional | C1 | Tarefa própria; especificação abaixo |
+| Logotipo e imagem de capa | C2 | Exige armazenamento privado/público e varredura (externos) |
+| Blocos por segmento (campos que cada nicho mostra) | C3 | Modelo de «blocos» configuráveis sobre os mesmos dados; sem página por nicho |
+| Mapa do site, cache de borda | C4 | Depende de domínio |
+| Métricas de visita e conversão | C5 | Contagem agregada sem identificar visitante |
+| Página por unidade, domínio próprio | D | Depende de domínio e do modelo de unidades |
+| Avaliações reais após o serviço, portfólio | D | Avaliação só de cliente com atendimento comprovado no Bortys |
+| Pagamento e sinal online | D | Depende de provedor de pagamento (Onda 5) |
+| Bortys Assistant respondendo na página | D | Depende do Assistant |
+| Marketplace | D | Quando ativado |
+
+### Especificação da captação protegida (C1, não implementada)
+- Uma função anônima nova (`request_public_contact`) que grava um **pedido** (nome, contato, mensagem curta, serviço de interesse opcional, tipo: contato, orçamento ou agendamento) na fila da empresa; nunca devolve dado interno.
+- Proteções em camadas (padrão que falta ao Jobber, onde há relato de spam): limite por empresa e por contato no banco (como na leitura); campo-isca e tempo mínimo de preenchimento; tamanho máximo e validação no banco; **confirmação do contato** (código por e-mail ou WhatsApp) antes de o pedido entrar na caixa da equipe; quarentena para pedidos suspeitos; consentimento explícito e base legal registrados (LGPD), com texto aprovado pelo jurídico; Turnstile (ou equivalente) só no envio, jamais na leitura, **depende de contas externas**.
+- Destino: o pedido vira `channel_request`/lead da empresa e, aceito, cliente + orçamento ou agendamento, sem digitação dupla. Recurso avulso próprio (desligado por padrão).
+
+## Pesquisa competitiva (resumo desta rodada)
+Fresha e Booksy ligam o perfil ao Reserve with Google e ao marketplace, mas a marca da empresa se dilui e o perfil é igual para todo segmento. A Jobber leva a solicitação de orçamento direto ao fluxo de trabalho (ponto a igualar), mas há relatos de spam no formulário (ponto a superar). Calendly serve a reuniões, não a serviço com preço. Doctoralia compara profissionais lado a lado. Parte dos itens (Trinks, Simples Agenda, Housecall Pro) não foi confirmada nas páginas oficiais e fica marcada «a confirmar». Oportunidades: perfil adaptativo por segmento sobre os mesmos dados; funil único visitante→cliente→orçamento→pagamento; marca da empresa em primeiro lugar; anti-abuso em camadas; conversão ativa (recompra, avaliação real).
+
 ## Testes
-`tests/test_public_profile.py` (15), `web/tests/profile.test.ts` (50), `web/e2e/test_z_profile.py` (visitante anônimo, rascunho, publicação, outra empresa, fora do ar, recurso retirado), 31 mutações e 7 sabotagens web.
+`tests/test_public_profile.py` (18), `web/tests/profile.test.ts`, `web/tests/theme.test.ts` (contraste das cores), `web/e2e/test_z_profile.py` (visitante anônimo, rascunho, publicação, cor, indexação, outra empresa, fora do ar, recurso retirado, endereços malformados), mutações e sabotagens web dedicadas.

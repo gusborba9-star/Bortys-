@@ -324,3 +324,88 @@ button.ghost {
   color: var(--accent);
   border: 1px solid var(--field-line);
 }
+
+/*
+ * Página pública da empresa (O3-11). A cor de destaque vem de uma lista fechada do banco; nunca de CSS livre.
+ * Cada par (fundo do botão, texto) tem contraste de pelo menos 4,5 nos dois temas: ver tests/theme.test.ts.
+ */
+.vitrine .hero {
+  padding: 1.5rem 0 0.5rem;
+}
+.vitrine .hero h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.9rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.vitrine .lead {
+  font-size: 1.15rem;
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+.vitrine .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.vitrine .button,
+.vitrine .ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.vitrine .button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.vitrine .services {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vitrine .services li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.vitrine .services li:first-child {
+  border-top: 0;
+}
+.vitrine .services .price {
+  margin-left: auto;
+  font-weight: 600;
+}
+@media (max-width: 30rem) {
+  .vitrine .actions > .button {
+    flex: 1 1 100%;
+  }
+}
+.vitrine[data-accent="verde"] { --accent: #1b6b3a; --accent-text: #ffffff; }
+.vitrine[data-accent="grafite"] { --accent: #2e3238; --accent-text: #ffffff; }
+.vitrine[data-accent="vinho"] { --accent: #8a1c3c; --accent-text: #ffffff; }
+.vitrine[data-accent="laranja"] { --accent: #b3470a; --accent-text: #ffffff; }
+:root[data-theme="dark"] .vitrine[data-accent="verde"] { --accent: #7fd19b; --accent-text: #06180e; }
+:root[data-theme="dark"] .vitrine[data-accent="grafite"] { --accent: #c3c8d0; --accent-text: #101214; }
+:root[data-theme="dark"] .vitrine[data-accent="vinho"] { --accent: #f0a0b8; --accent-text: #2a0612; }
+:root[data-theme="dark"] .vitrine[data-accent="laranja"] { --accent: #ffb27a; --accent-text: #2a1200; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vitrine[data-accent="verde"] { --accent: #7fd19b; --accent-text: #06180e; }
+  :root:not([data-theme="light"]) .vitrine[data-accent="grafite"] { --accent: #c3c8d0; --accent-text: #101214; }
+  :root:not([data-theme="light"]) .vitrine[data-accent="vinho"] { --accent: #f0a0b8; --accent-text: #2a0612; }
+  :root:not([data-theme="light"]) .vitrine[data-accent="laranja"] { --accent: #ffb27a; --accent-text: #2a1200; }
+}
