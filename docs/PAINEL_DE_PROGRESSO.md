@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-07 (O3-11; T-11 e T-12; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-07 (O3-11 integrado em #82; T-11 e T-12 em produção; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,7 +25,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 51 migrations (52ª, `20261207120000` perfil público, em O3-11: a aplicar na integração; única exceção `anon`: `public_profile`) registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Banco hospedado `bortys-teste`:** 52 migrations, idênticas às do repositório (a 52ª, `20261207120000` perfil público, em O3-11/#82 (`3f09f42`): 2 tabelas com RLS e sem privilégio direto, 5 funções, recurso `crm.public_profile` desligado por padrão; `anon` executa só `public_profile`, conferido no banco) registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
 - **Aplicação:** produção na Vercel está em `ce9fd4d` (T-10, #79), deploy `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
