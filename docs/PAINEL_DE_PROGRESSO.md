@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-07 (O3-11 integrado em #82, revisão comercial/segurança em andamento; T-11 e T-12 em produção; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-07 (O3-11 e sua revisão (#82, #84, `78ce76b`) em produção; T-11 e T-12 em produção; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,8 +25,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 52 migrations aplicadas, idênticas às do repositório até a 52ª; a 53ª (`20261207130000`, revisão do perfil público: cor e limite de leitura) entra com a integração da revisão (a 52ª, `20261207120000` perfil público, em O3-11/#82 (`3f09f42`): 2 tabelas com RLS e sem privilégio direto, 5 funções, recurso `crm.public_profile` desligado por padrão; `anon` executa só `public_profile`, conferido no banco) registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
-- **Aplicação:** produção na Vercel está em `ce9fd4d` (T-10, #79), deploy `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
+- **Banco hospedado `bortys-teste`:** 53 migrations aplicadas, idênticas às do repositório; a 53ª (`20261207130000`, revisão do perfil público: coluna de cor e limite de leitura anônima; `anon` executa só `public_profile`, guarda não executável por `anon`, conferido no banco) vem de O3-11/#84 (a 52ª, `20261207120000` perfil público, em O3-11/#82 (`3f09f42`): 2 tabelas com RLS e sem privilégio direto, 5 funções, recurso `crm.public_profile` desligado por padrão; `anon` executa só `public_profile`, conferido no banco) registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Aplicação:** produção na Vercel está em `78ce76b` (O3-11 e revisão, #84), deploy `dpl_EWJUskDE5j7D9DYxRbUojjXfjhwe` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
 
@@ -43,16 +43,16 @@ Leitura: o progresso **construído** das ondas já entregues é alto; o progress
 
 ## 2.1 Implantação em produção (registro)
 
-Implantação vigente (T-11 + T-12); a anterior (T-10, `ce9fd4d`, `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc`) é o ponto de reversão.
+Implantação vigente (O3-11 e revisão); a anterior (T-11 + T-12, `fa64426`, `dpl_7ezBca7334k4jYs9KM6L3EEFg91y`) é o ponto de reversão.
 
 | Item | Valor |
 |---|---|
-| Commit | `fa64426b7864a113dd3e0f2ada0732d5282fb123` (`main`, PR #81) |
-| Implantação | `dpl_7ezBca7334k4jYs9KM6L3EEFg91y` (READY, promovida; 0 erros de runtime) |
-| Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; configuração e variáveis de produção existentes, nada alterado |
-| Procedimento | Gerada sem atribuir domínio (atribuição automática desligada só durante a janela), validada, promovida sem reconstruir, atribuição automática restaurada; autorização expressa limitada ao commit `fa64426` |
-| Validações | Build READY, promovida sem reconstruir, domínios atribuídos; 0 erros de runtime após a promoção; banco hospedado com as 51 migrations iguais às locais (anexos e visitas em campo conferidos) |
-| Não validado | Fluxos autenticados na implantação (exigiria criar usuários e empresas no banco hospedado); cobertos por testes de banco, mutações, e2e e CI sobre as mesmas migrations |
+| Commit | `78ce76b64ae49917f5953442f16d6844dc8b236e` (`main`, PR #84; HEAD da `main` idêntico ao commit autorizado) |
+| Implantação | `dpl_EWJUskDE5j7D9DYxRbUojjXfjhwe` (READY, promovida; 0 erros de runtime) |
+| Ambiente | Vercel, projeto `bortys`, alvo production, região gru1; variáveis existentes, nada alterado. Preview e Production apontam para o **mesmo** projeto Supabase (sem isolamento; a validação foi só de leitura) |
+| Procedimento | Gerada sem atribuir domínio, validada só com leituras, promovida sem reconstruir, atribuição automática restaurada; autorização expressa limitada ao commit `78ce76b` |
+| Validações | tsc, eslint, vitest (451), build e `npm audit` (0) sobre a `main`; CI `app` verde; 53 migrations hospedadas = repositório; `/p/<inexistente>` e slug malformado respondem 404 sem login; `/empresas` leva ao login; cabeçalhos de segurança e CSP presentes; 0 erros de runtime após a promoção |
+| Não validado | Perfil publicado e fluxos autenticados na implantação (exigiria escrever no banco hospedado); cobertos por testes de banco, mutações, e2e e CI. A auditoria completa pós-merge estourou o tempo (limite de CI, corrigido com 8 partes) |
 | Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
 
 ## 3. Nomenclatura das ondas (resolução)
@@ -92,7 +92,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | O3-8 | Catálogo, agenda, orçamento→ordem de serviço, sem dupla reserva | 4 | #66; `test_operations`, `web/e2e/test_sales`, `test_operations` | Homologação nos dois nichos (6) |
 | O3-9 | Estoque e financeiro operacional | 4 | #66; `web/e2e/test_stock_finance` | Reconciliação com pagamentos (Onda 5); homologação (6) |
 | O3-10 | Menu por papel e casca da empresa | 4 | #63, #66; `test_my_menu`, `web/e2e/test_roles` | Homologação (6) |
-| O3-11 | Perfil público básico / site público (base: página, contato, serviços, cor, compartilhar, SEO opcional) | 4 (base) | `onda-4/26`; `test_public_profile` (15), `web/tests/profile.test.ts` (50), `web/e2e/test_z_profile`; m:20261207120000 | Captação protegida, orçamento/agendamento online, logotipo, avaliações, métricas, domínio próprio: ver fila comercial em `onda-4/26`; homologação (6) |
+| O3-11 | Perfil público básico / site público (base: página, contato, serviços, cor, compartilhar, SEO opcional) | 4 (base) | `onda-4/26`; `test_public_profile` (18), `web/tests/profile.test.ts` (50), `web/e2e/test_z_profile`; m:20261207120000 | Captação protegida, orçamento/agendamento online, logotipo, avaliações, métricas, domínio próprio: ver fila comercial em `onda-4/26`; homologação (6) |
 | **TCC (rótulo histórico «Onda 4/4.1»)** | | | | |
 | T-1 | Canal do cliente C1–C4 (vínculo, convite de balcão, QR fixo, conversa em duas vias) | 4 | #43–#46; `test_customer_channel`, `test_channel_entry`, `test_channel_thread` | Homologação (6) |
 | T-2 | Fila com prazo, sentinela, check-in, indicadores e encerramento (C5–C7) | 4 | #47–#49; `test_channel_sla`, `test_channel_sentinel`, `test_channel_closure` | Homologação (6) |
