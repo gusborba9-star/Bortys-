@@ -91,6 +91,16 @@
         "run_adulthood"
       ],
       "status": "static_reviewed_guarded"
+    },
+    {
+      "category": "attachments_pending_storage",
+      "reason": "RPCs de anexos que aguardam o armazenamento privado e a varredura de arquivos (dependência externa); exigem permissão de clientes, visibilidade da ficha, recurso da empresa e anexo verificado, e registram auditoria.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
+      "names": [
+        "open_attachment",
+        "register_attachment"
+      ],
+      "status": "static_reviewed_guarded"
     }
   ]
 }

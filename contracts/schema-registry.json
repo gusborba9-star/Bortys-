@@ -1,5 +1,5 @@
 {
-  "registryVersion": 7,
+  "registryVersion": 8,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -859,6 +859,73 @@
         "changed_by": {"type": "uuid", "required": false, "classification": "confidential"}
       }
     },
+    "attachment_kind": {
+      "table": "attachment_kinds", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "key": {"type": "text", "required": true, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "internal"},
+        "mimes": {"type": "text[]", "required": true, "classification": "internal"},
+        "max_bytes": {"type": "integer", "required": true, "classification": "internal"},
+        "retention_years": {"type": "integer", "required": true, "classification": "internal"}
+      }
+    },
+    "attachment": {
+      "table": "attachments", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "subject_type": {"type": "text", "required": true, "classification": "confidential"},
+        "subject_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "file_name": {"type": "text", "required": true, "classification": "sensitive"},
+        "mime": {"type": "text", "required": true, "classification": "confidential"},
+        "size_bytes": {"type": "integer", "required": true, "classification": "confidential"},
+        "sha256": {"type": "text", "required": true, "classification": "sensitive"},
+        "storage_key": {"type": "text", "required": true, "classification": "sensitive"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "scanned_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "retain_until": {"type": "date", "required": true, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": true, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "removed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "removed_by": {"type": "uuid", "required": false, "classification": "confidential"},
+        "removed_reason": {"type": "text", "required": false, "classification": "sensitive"},
+        "purged_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "field_visit": {
+      "table": "field_visits", "owner": "scheduling", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "booking_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "professional_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "scheduled_for": {"type": "timestamp with time zone", "required": true, "classification": "confidential"},
+        "address_note": {"type": "text", "required": false, "classification": "sensitive"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "customer_answer": {"type": "text", "required": false, "classification": "confidential"},
+        "customer_answered_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "location_consent": {"type": "boolean", "required": false, "classification": "sensitive"},
+        "checkin_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "checkin_lat": {"type": "numeric(6,3)", "required": false, "classification": "sensitive"},
+        "checkin_lng": {"type": "numeric(6,3)", "required": false, "classification": "sensitive"},
+        "checkout_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "checkout_lat": {"type": "numeric(6,3)", "required": false, "classification": "sensitive"},
+        "checkout_lng": {"type": "numeric(6,3)", "required": false, "classification": "sensitive"},
+        "outcome": {"type": "text", "required": false, "classification": "sensitive"},
+        "outcome_note": {"type": "text", "required": false, "classification": "sensitive"},
+        "guidance": {"type": "text", "required": false, "classification": "sensitive"},
+        "guidance_confirmed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "followup_due": {"type": "date", "required": false, "classification": "confidential"},
+        "followup_done_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "followup_note": {"type": "text", "required": false, "classification": "sensitive"},
+        "cancel_reason": {"type": "text", "required": false, "classification": "sensitive"},
+        "created_by": {"type": "uuid", "required": true, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
     "entitlement": {
       "table": "tenant_entitlements", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -1088,6 +1155,11 @@
     {"name": "stock_items_tenant_id_unit_id_fkey", "from": "stock_item", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "stock_movements_tenant_id_unit_id_stock_item_id_fkey", "from": "stock_movement", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "features_module_key_fkey", "from": "feature", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "field_visits_tenant_id_customer_id_fkey", "from": "field_visit", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "field_visits_tenant_id_booking_id_fkey", "from": "field_visit", "to": "booking", "columns": ["tenant_id", "booking_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "attachments_kind_fkey", "from": "attachment", "to": "attachment_kind", "columns": ["kind"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "attachments_tenant_id_customer_id_fkey", "from": "attachment", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "field_visits_tenant_id_professional_id_fkey", "from": "field_visit", "to": "membership", "columns": ["tenant_id", "professional_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "tenant_features_feature_key_fkey", "from": "tenant_feature", "to": "feature", "columns": ["feature_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "tenant_features_tenant_id_fkey", "from": "tenant_feature", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "tenant_entitlements_module_key_fkey", "from": "entitlement", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -1128,7 +1200,7 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/modulos", "fields": [], "functions": ["tenant_module_status", "set_tenant_module", "tenant_features_status"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/clientes", "fields": ["customer.id", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.tenant_id", "legal_entity.id", "legal_entity.name", "legal_entity.tenant_id", "legal_entity.active"], "functions": ["member_names", "set_my_display_name", "customer_match"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/importar", "fields": ["customer_import.id", "customer_import.source_name", "customer_import.rows_total", "customer_import.rows_skipped", "customer_import.at", "customer_import.finished_at", "customer_import.undone_at", "customer_import.tenant_id", "legal_entity.id", "legal_entity.name", "legal_entity.tenant_id", "legal_entity.active"], "functions": ["customer_match", "start_customer_import", "import_customers", "finish_customer_import", "undo_customer_import"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]", "fields": ["customer.id", "customer.source_system", "customer.source_code", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.merged_into", "customer.tenant_id", "customer.legal_entity_id", "customer.birth_date", "customer.legal_representation", "customer_asset.id", "customer_asset.kind", "customer_asset.label", "customer_asset.tenant_id", "customer_asset.customer_id", "consent.id", "consent.purpose", "consent.channel", "consent.granted", "consent.recorded_at", "consent.tenant_id", "consent.customer_id", "customer_relationship.tenant_id", "customer_relationship.customer_id", "customer_relationship.membership_id", "customer_transfer.tenant_id", "customer_transfer.customer_id", "customer_transfer.from_membership", "customer_transfer.to_membership", "customer_transfer.reason", "customer_transfer.note", "customer_transfer.tasks_moved", "customer_transfer.created_at", "tenant.team_term"], "functions": ["record_customer_view", "customer_access_log", "member_names", "customer_workers", "transfer_customer", "add_customer_professional", "remove_customer_professional", "customer_timeline", "create_customer_share", "revoke_customer_share", "customer_share_list", "customer_followups", "care_templates", "start_care_plan", "add_care_task", "finish_care_task", "cancel_care_plan", "customer_merged_records", "unmerge_customer", "customer_links", "channel_thread", "reply_channel", "channel_checkins", "send_channel_checkin", "customer_closures", "announce_care_closure", "cancel_care_closure", "complete_care_closure", "create_customer_link", "create_counter_link", "revoke_customer_link", "customer_guardians_list", "set_customer_birth_date", "mark_legal_representation", "confirm_guardian_document", "end_guardianship", "register_data_request"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]", "fields": ["customer.id", "customer.source_system", "customer.source_code", "customer.name", "customer.phone", "customer.email", "customer.status", "customer.merged_into", "customer.tenant_id", "customer.legal_entity_id", "customer.birth_date", "customer.legal_representation", "customer_asset.id", "customer_asset.kind", "customer_asset.label", "customer_asset.tenant_id", "customer_asset.customer_id", "consent.id", "consent.purpose", "consent.channel", "consent.granted", "consent.recorded_at", "consent.tenant_id", "consent.customer_id", "customer_relationship.tenant_id", "customer_relationship.customer_id", "customer_relationship.membership_id", "customer_transfer.tenant_id", "customer_transfer.customer_id", "customer_transfer.from_membership", "customer_transfer.to_membership", "customer_transfer.reason", "customer_transfer.note", "customer_transfer.tasks_moved", "customer_transfer.created_at", "tenant.team_term"], "functions": ["record_customer_view", "customer_access_log", "member_names", "customer_workers", "transfer_customer", "add_customer_professional", "remove_customer_professional", "customer_timeline", "create_customer_share", "revoke_customer_share", "customer_share_list", "customer_followups", "care_templates", "start_care_plan", "add_care_task", "finish_care_task", "cancel_care_plan", "customer_merged_records", "unmerge_customer", "customer_links", "channel_thread", "reply_channel", "channel_checkins", "send_channel_checkin", "customer_closures", "announce_care_closure", "cancel_care_closure", "complete_care_closure", "create_customer_link", "create_counter_link", "revoke_customer_link", "customer_guardians_list", "set_customer_birth_date", "mark_legal_representation", "confirm_guardian_document", "end_guardianship", "register_data_request", "customer_attachments", "remove_attachment", "customer_field_visits", "schedule_field_visit", "field_visit_checkin", "field_visit_finish", "cancel_field_visit", "resolve_field_visit_followup", "tenant_features_status"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo", "fields": ["catalog_item.id", "catalog_item.tenant_id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/agenda", "fields": ["tenant.id", "tenant.timezone", "catalog_item.id", "catalog_item.tenant_id", "catalog_item.kind", "catalog_item.name", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active", "resource.id", "resource.tenant_id", "resource.unit_id", "resource.name", "resource.active", "booking.id", "booking.tenant_id", "booking.unit_id", "booking.resource_id", "booking.customer_id", "booking.starts_at", "booking.ends_at", "booking.status", "booking.hold_expires_at", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/solicitacoes", "fields": ["service_request.id", "service_request.tenant_id", "service_request.unit_id", "service_request.customer_id", "service_request.summary", "service_request.status", "service_request.created_at", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
@@ -1149,12 +1221,13 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/canal/sentinela", "fields": [], "functions": ["channel_sentinel", "resolve_sentinel", "send_channel_checkin", "sentinel_policy", "due_care_closures"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/canal/indicadores", "fields": [], "functions": ["channel_indicators", "channel_capacity", "member_names"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/canal/fila", "fields": [], "functions": ["channel_queue", "channel_policy", "set_channel_mute", "hold_channel", "transfer_channel", "member_names"]},
-    {"kind": "screen", "ref": "web:/canal/[link]", "fields": [], "functions": ["my_channel_companies", "my_channel_thread", "mark_channel_read", "my_channel_consents", "my_channel_events", "my_channel_accesses", "my_channel_shares", "my_channel_sla", "confirm_channel_guidance", "my_channel_checkins", "answer_channel_checkin", "my_channel_closure", "send_channel_report", "set_my_consent", "unlink_channel"]},
+    {"kind": "screen", "ref": "web:/canal/[link]", "fields": [], "functions": ["my_channel_companies", "my_channel_thread", "mark_channel_read", "my_channel_consents", "my_channel_events", "my_channel_accesses", "my_channel_shares", "my_channel_sla", "confirm_channel_guidance", "my_channel_checkins", "answer_channel_checkin", "my_channel_closure", "send_channel_report", "set_my_consent", "unlink_channel", "my_field_visits", "answer_field_visit", "confirm_field_visit_guidance"]},
     {"kind": "screen", "ref": "web:/compartilhados/[share]", "fields": [], "functions": ["shared_customer_timeline"]},
     {"kind": "screen", "ref": "web:/minhas-empresas", "fields": [], "functions": ["advisor_companies"]},
     {"kind": "screen", "ref": "web:/plataforma/empresas/[conta]", "fields": [], "functions": ["my_platform_role", "platform_tenants", "platform_tenant_modules", "platform_set_entitlement", "platform_allow_module", "platform_set_tenant_module", "platform_tenant_features", "platform_set_tenant_feature"]},
     {"kind": "screen", "ref": "web:/canal/[link]/privacidade", "fields": [], "functions": ["my_channel_basis", "my_channel_retention", "my_channel_guardianship", "my_privacy_requests", "set_my_channel_basis", "request_my_data_right", "reiterate_my_data_request", "declare_guardian"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/suporte", "fields": [], "functions": ["my_support_access", "grant_support_access", "deny_support_request", "revoke_support_access"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/campo", "fields": [], "functions": ["field_visits_pending"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/exportar", "fields": [], "functions": ["my_support_access", "company_export_plan", "company_export_page", "company_export_check"]},
     {"kind": "workflow", "ref": "web:/empresas/[conta]/exportar/baixar", "fields": [], "functions": ["company_export_plan", "company_export_page", "company_export_check"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/privacidade", "fields": [], "functions": ["company_privacy", "retention_rules", "data_requests_list", "incident_notices_list", "adulthood_notices", "set_company_sector", "set_company_privacy_contact", "resolve_data_request", "execute_erasure", "acknowledge_incident_notice", "customer_data_export"]},

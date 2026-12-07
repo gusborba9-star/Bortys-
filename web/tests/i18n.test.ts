@@ -37,7 +37,7 @@ const seeded = ["permissions", "modules"].flatMap((table) =>
 const features = [
   ...migrations.matchAll(/insert into public\.features \([^)]*\) values([\s\S]*?);\n/g),
 ].flatMap((block) =>
-  [...block[1]!.matchAll(/\('[a-z_.]+',\s*'[a-z_]+',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'\)/g)].flatMap((row) => [
+  [...block[1]!.matchAll(/\('[a-z_.]+',\s*'[a-z_]+',\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'(?:,\s*(?:true|false))?\)/g)].flatMap((row) => [
     row[1]!,
     row[2]!,
   ]),

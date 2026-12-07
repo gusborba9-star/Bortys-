@@ -138,6 +138,13 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   concluido: { text: "Vínculo encerrado. A conversa fica no histórico da empresa.", failed: false },
   aviso: { text: "O aviso ainda não terminou: aguarde a data para concluir.", failed: true },
   jaaberto: { text: "Já existe um check-in aberto desse tipo para esta pessoa.", failed: true },
+  visita_agendada: { text: "Visita agendada.", failed: false },
+  chegada: { text: "Chegada registrada.", failed: false },
+  visita_encerrada: { text: "Visita encerrada.", failed: false },
+  visita_cancelada: { text: "Visita cancelada.", failed: false },
+  pendencia_resolvida: { text: "Pendência da visita resolvida.", failed: false },
+  anexo_removido: { text: "Anexo removido. O arquivo sai do armazenamento em seguida.", failed: false },
+  limite_ficha: { text: "Esta ficha atingiu o limite de registros abertos. Conclua ou remova algum antes de incluir outro.", failed: true },
   limite_plano: { text: "Limite atingido: conclua ou cancele planos e tarefas abertos antes.", failed: true },
 };
 
@@ -145,7 +152,7 @@ export const customerNotice = (code: unknown) =>
   typeof code === "string" && Object.hasOwn(NOTICES, code) ? NOTICES[code]! : null;
 
 export const customerNoticeFor = (code: string | undefined) =>
-  code === "42501" ? "negado" : code === "0A000" ? "recurso" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";
+  code === "42501" ? "negado" : code === "0A000" ? "recurso" : code === "53400" ? "limite_ficha" : code === "23514" || code === "22023" || code === "23502" ? "invalido" : "falha";
 
 export type Handover = { tenant: string; from: string; to: string; reason: string };
 

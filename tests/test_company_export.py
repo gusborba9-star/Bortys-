@@ -276,6 +276,7 @@ NO_TENANT = {
     "app.state_transitions": "catálogo técnico de estados",
     "app.worker_heartbeat": "controle técnico do trabalhador",
     "app.write_grants": "controle técnico de escrita",
+    "public.attachment_kinds": "catálogo global de tipos de anexo (formato, tamanho e retenção por tipo)",
     "public.features": "catálogo global de direitos (a exceção de cada empresa, tenant_features, sai na cópia)",
     "public.module_dependencies": "catálogo global de módulos",
     "public.modules": "catálogo global de módulos",
