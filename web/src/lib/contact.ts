@@ -1,4 +1,5 @@
 /** Pedido de contato pelo perfil público: leitura do formulário. Quem decide o que vale é o banco; aqui só o que evita ida inútil. */
+import { isUuid } from "./invitations";
 import { readPhone } from "./profile";
 
 export const CONTACT_KINDS = ["contact", "quote", "booking"] as const;
@@ -68,3 +69,24 @@ export const readContactNotice = (value: unknown): ContactNotice | null => {
 
 /** A hora em que o formulário foi montado, guardada num campo escondido (o servidor compara na hora do envio). */
 export const openedStamp = (): string => String(Date.now());
+
+export type Conversion = { tenant: string; id: string; unit: string; customer: string | null; isNew: boolean; quote: boolean };
+
+/** A conversão do pedido: o cadastro existente escolhido, ou «novo» dito de propósito, ou nada (o banco recusa se houver parecido). */
+export function readConversion(form: FormData): Conversion | null {
+  const tenant = form.get("tenant");
+  const id = form.get("id");
+  const unit = form.get("unit");
+  const pick = form.get("customer") ?? "";
+  if (!isUuid(tenant) || !isUuid(id) || !isUuid(unit) || typeof pick !== "string") return null;
+  if (pick !== "" && pick !== "new" && !isUuid(pick)) return null;
+  return { tenant, id, unit, customer: isUuid(pick) ? pick : null, isNew: pick === "new", quote: form.get("quote") === "on" };
+}
+
+export type ConversionNotice = "convertido" | "escolha" | "invalido" | "sem_permissao";
+/** Código do banco → aviso: 42501 sem acesso; 22023 com cadastro parecido pede escolha; o resto é pedido que não vale. */
+export function conversionNotice(code: string | undefined, message: string | undefined): ConversionNotice {
+  if (!code) return "convertido";
+  if (code === "42501") return "sem_permissao";
+  return code === "22023" && /matching customers exist/.test(message ?? "") ? "escolha" : "invalido";
+}

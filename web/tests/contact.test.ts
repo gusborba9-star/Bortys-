@@ -55,3 +55,35 @@ describe("pedido de contato do perfil público", () => {
     expect(readContactNotice(undefined)).toBeNull();
   });
 });
+
+import { conversionNotice, readConversion } from "../src/lib/contact";
+
+describe("conversão do pedido", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const C = "33333333-3333-4333-8333-333333333333";
+  const make = (patch: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ tenant: A, id: B, unit: C, ...patch })) f.set(k, v);
+    return f;
+  };
+
+  it("lê o cadastro escolhido, o «novo» dito de propósito e o orçamento", () => {
+    expect(readConversion(make({}))).toEqual({ tenant: A, id: B, unit: C, customer: null, isNew: false, quote: false });
+    expect(readConversion(make({ customer: A, quote: "on" }))).toMatchObject({ customer: A, isNew: false, quote: true });
+    expect(readConversion(make({ customer: "new" }))).toMatchObject({ customer: null, isNew: true });
+  });
+
+  it("recusa o que não é identificador", () => {
+    for (const patch of <Record<string, string>[]>[{ tenant: "x" }, { id: "" }, { unit: "1" }, { customer: "qualquer" }, { customer: "NEW" }])
+      expect(readConversion(make(patch)), JSON.stringify(patch)).toBeNull();
+  });
+
+  it("traduz os erros do banco em avisos", () => {
+    expect(conversionNotice(undefined, undefined)).toBe("convertido");
+    expect(conversionNotice("42501", "x")).toBe("sem_permissao");
+    expect(conversionNotice("22023", "matching customers exist: choose one or confirm a new one")).toBe("escolha");
+    expect(conversionNotice("22023", "the request expired")).toBe("invalido");
+    expect(conversionNotice("XX000", "boom")).toBe("invalido");
+  });
+});

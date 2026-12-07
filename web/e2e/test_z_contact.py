@@ -88,12 +88,25 @@ def test_visitor_asks_for_contact_and_the_team_handles_it(open_page, backend, wo
     owner.wait_for_load_state("networkidle")
     owner.get_by_text("Pedido descartado.").wait_for()
     owner.goto(inbox)
+    card = owner.locator("li", has_text=f"Ana {marker}")
+    # a equipe converte: cliente + solicitação + orçamento em rascunho, sem digitar de novo; cadastro parecido pede escolha
+    if card.get_by_label("É outra pessoa: criar cadastro novo").count():
+        card.get_by_label("É outra pessoa: criar cadastro novo").check()
+    card.get_by_label("Gerar orçamento em rascunho").check()
     with owner.expect_response(lambda r: r.request.method == "POST"):
-        owner.get_by_role("button", name="Aceitar").first.click()
+        card.get_by_role("button", name="Converter em cliente").click()
     owner.wait_for_load_state("networkidle")
-    owner.get_by_text("Pedido aceito.").wait_for(timeout=5000)
+    owner.get_by_text("Pedido convertido em cliente e solicitação.").wait_for(timeout=5000)
     owner.goto(f"{inbox}?aba=aceitos")
+    done = owner.locator("li", has_text=f"Ana {marker}")
     assert f"Ana {marker}" in owner.get_by_role("main").inner_text()
+    done.get_by_role("link", name="Abrir orçamento").click()
+    owner.wait_for_load_state("networkidle")
+    assert "/orcamentos/" in owner.url and f"Corte {marker}" in owner.get_by_role("main").inner_text()
+    assert backend.sql("select count(*) from public.customers where tenant_id = %s and source_system = 'perfil_publico' "
+                       "and name = %s", [company, f"Ana {marker}"])[0][0] == 1
+    assert backend.sql("select count(*) from public.service_requests where tenant_id = %s and source_channel = 'public_profile' "
+                       "and status = 'converted'", [company])[0][0] >= 1
 
     # a empresa vizinha não vê a caixa, e quem está de fora não chega nela
     other = open_page()

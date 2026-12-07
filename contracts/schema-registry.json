@@ -1,5 +1,5 @@
 {
-  "registryVersion": 11,
+  "registryVersion": 12,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1063,7 +1063,7 @@
       }
     },
     "public_contact_request": {
-      "table": "public_contact_requests", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "table": "public_contact_requests", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -1081,7 +1081,11 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "expires_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "handled_by": {"type": "uuid", "required": false, "classification": "confidential"},
-        "handled_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+        "handled_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "converted_customer_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "converted_request_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "converted_quote_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "converted_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
     "public_profile_service": {
@@ -1234,7 +1238,10 @@
     {"name": "public_profile_services_tenant_id_fkey", "from": "public_profile_service", "to": "public_profile", "columns": ["tenant_id"], "references": ["tenant_id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "public_profile_services_tenant_id_item_id_fkey", "from": "public_profile_service", "to": "catalog_item", "columns": ["tenant_id", "item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "public_contact_requests_tenant_id_fkey", "from": "public_contact_request", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
-    {"name": "public_contact_requests_tenant_id_item_id_fkey", "from": "public_contact_request", "to": "catalog_item", "columns": ["tenant_id", "item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"}
+    {"name": "public_contact_requests_tenant_id_item_id_fkey", "from": "public_contact_request", "to": "catalog_item", "columns": ["tenant_id", "item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "public_contact_requests_customer_fkey", "from": "public_contact_request", "to": "customer", "columns": ["tenant_id", "converted_customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "public_contact_requests_request_fkey", "from": "public_contact_request", "to": "service_request", "columns": ["tenant_id", "converted_request_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "public_contact_requests_quote_fkey", "from": "public_contact_request", "to": "quote", "columns": ["tenant_id", "converted_quote_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
@@ -1298,6 +1305,6 @@
     {"kind": "workflow", "ref":"web:/empresas/[conta]/privacidade/exportar/[cliente]", "fields":["customer.id","customer.tenant_id","data_request.id","data_request.tenant_id","data_request.customer_id","data_request.kind","data_request.status","data_request.resolved_at","data_request.resolution"], "functions":["customer_data_export"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/perfil-publico", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.price_cents", "catalog_item.active"], "functions": ["my_public_profile", "save_public_profile", "publish_public_profile", "set_public_services", "tenant_features_status"]},
     {"kind": "screen", "ref": "web:/p/[slug]", "fields": [], "functions": [], "anonymousFunctions": ["public_profile", "request_public_contact"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending"]}
+    {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending", "public_contact_matches", "convert_public_contact"]}
   ]
 }

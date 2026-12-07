@@ -79,7 +79,21 @@ export type ContactRequest = {
   reason: "link" | "repeat" | null;
   created_at: string;
   handled_at: string | null;
+  customer_id: string | null;
+  quote_id: string | null;
+  matches: number;
 };
+
+export type ContactMatch = { customer_id: string; name: string; phone: string | null; email: string | null; matched_by: "phone" | "email" };
+
+/** Os cadastros que já batem com o pedido (só os que quem consulta pode ver). */
+export async function contactMatches(tenant: string, id: string): Promise<ContactMatch[]> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("public_contact_matches", { p_tenant: tenant, p_id: id });
+  if (error && (error.code === "42501" || error.code === "22023")) return [];
+  if (error) throw await readFailed("public_contact_matches", error, "Não foi possível ler os cadastros parecidos.");
+  return data as ContactMatch[];
+}
 
 /** A caixa de entrada dos pedidos do perfil público. `undefined`: sem permissão. */
 export async function contactInbox(tenant: string, status: ContactStatus): Promise<ContactRequest[] | undefined> {
