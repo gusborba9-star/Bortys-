@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const registry = JSON.parse(readFileSync(path.join(web, "../contracts/schema-registry.json"), "utf8")) as {
   entities: Record<string, { table: string }>;
-  consumers: { kind: string; ref: string; fields: string[]; functions?: string[] }[];
+  consumers: { kind: string; ref: string; fields: string[]; functions?: string[]; anonymousFunctions?: string[] }[];
 };
 const screens = registry.consumers.filter((c) => c.kind === "screen" && c.ref.startsWith("web:"));
 
@@ -71,7 +71,7 @@ describe("registro de telas", () => {
 
   it("as funções chamadas são exatamente as declaradas, e existem no banco", () => {
     const used = [...new Set(sources().flatMap(functionsCalled))].sort();
-    const declared = [...new Set(screens.flatMap((s) => s.functions ?? []))].sort();
+    const declared = [...new Set(screens.flatMap((s) => [...(s.functions ?? []), ...(s.anonymousFunctions ?? [])]))].sort();
     expect(used).toEqual(declared);
     const migrations = files(path.join(web, "../supabase/migrations"))
       .map((file) => readFileSync(file, "utf8"))

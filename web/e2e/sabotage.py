@@ -208,7 +208,7 @@ SABOTAGES = [
      "secret_key"),
     ("configuração: aceita http de fora", "src/lib/env.ts", "LOCAL_HOSTS.has(url.hostname)", "true", "unit"),
     ("convite: aberto a envio sem sessão", "src/proxy.ts",
-     "(PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method))", "PUBLIC_READ_PATHS.has(pathname)",
+     "((PUBLIC_READ_PATHS.has(pathname) || isProfilePath(pathname)) && READ_METHODS.has(request.method))", "(PUBLIC_READ_PATHS.has(pathname) || isProfilePath(pathname))",
      "invitation_page_stop_at_the_door"),
     ("login: aceita envio repassado de outro endereço", "src/app/login/actions.ts",
      'if ((await headers()).has("x-action-forwarded")) return { error: LOGIN_REFUSED, email };', "await headers();",
@@ -559,6 +559,13 @@ SABOTAGES = [
      "const showVisits = visits !== null && (visits.length > 0 || fieldOn);", "const showVisits = visits !== null;", "test_field_visit_from_scheduling"),
     ("campo: agendar sem o recurso da empresa", "src/app/empresas/[conta]/clientes/[cliente]/field-sections.tsx",
      "          {fieldOn ? (\n            <form action={scheduleVisit}", "          {true ? (\n            <form action={scheduleVisit}", "test_field_visit_from_scheduling"),
+    ("perfil: endereços do produto viram de empresa", "src/lib/profile.ts", "\"admin\", \"api\", \"app\", \"login\"", "\"api\", \"app\", \"login\"", "unit"),
+    ("perfil: endereço sem formato", "src/lib/profile.ts", "if (slug.length < 3 || slug.length > 40 || !SLUG.test(slug)) return null;", "if (slug.length < 3 || slug.length > 40) return null;", "unit"),
+    ("perfil: telefone curto aceito", "src/lib/profile.ts", "digits.length >= 10 && digits.length <= 15", "digits.length >= 1", "unit"),
+    ("perfil: serviços repetidos", "src/lib/profile.ts", "items: [...new Set(items)]", "items", "unit"),
+    ("perfil: publicar e tirar do ar trocados", "src/lib/profile.ts", "published: to === \"on\"", "published: to === \"off\"", "unit"),
+    ("perfil: rota pública aceita qualquer coisa", "src/lib/profile.ts", "return match !== null && SLUG.test(match[1]!)", "return match !== null", "unit"),
+    ("perfil: página pública abre para rascunho", "src/app/p/[slug]/page.tsx", "if (!profile) notFound();", "if (!profile) return null;", "test_company_publishes_a_page"),
 ]
 
 

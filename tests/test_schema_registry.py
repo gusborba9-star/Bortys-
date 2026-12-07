@@ -84,7 +84,7 @@ def test_every_literal_web_rpc_is_registered_as_a_consumer():
     declared = {
         function
         for consumer in REG["consumers"]
-        for function in consumer.get("functions", [])
+        for function in consumer.get("functions", []) + consumer.get("anonymousFunctions", [])
     }
     assert used <= declared, f"RPCs missing from Schema Registry: {sorted(used - declared)}"
 
@@ -181,8 +181,11 @@ def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_
         where p.pronamespace = 'public'::regnamespace""")
     definers = [row for row in rows if row[1]]
     assert definers, "expected public SECURITY DEFINER functions"
+    # a única exceção é a leitura pública declarada no registro (anonymousFunctions); tudo o mais é fechado a anon
+    anonymous = {fn for c in REG["consumers"] for fn in c.get("anonymousFunctions", [])}
+    assert anonymous == {"public_profile"}
     for name, _, anon_exec, config in definers:
-        assert not anon_exec, f"{name} is executable by anon"
+        assert anon_exec == (name in anonymous), f"{name}: anon execution does not match the declared anonymous surface"
         assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"
 
 
