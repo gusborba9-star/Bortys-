@@ -13,7 +13,7 @@ Registro de decisão técnica (2026-12-03). Origem: leitura do planejamento púb
 | 5 | Vínculo em camadas (clínica↔paciente, profissional↔paciente, programa, permissão de comunicação); transferência e encerramento com motivo | Onda 4, C7 |
 | 6 | Origem de cada dado na ficha (profissional, autorrelatado, importado) | onda seguinte |
 | 7 | Importação com prévia, quarentena e relatório | onda seguinte |
-| 8 | Anexos como documento tipado (varredura, URL temporária, trilha) | onda seguinte |
+| 8 | Anexos como documento tipado (varredura, URL temporária, trilha) | metadados, varredura e trilha construídos e testados (T-11, [25](25-anexos-e-atendimento-em-campo.md)); URL temporária depende do bucket privado (externo) |
 | 9 | Atendimento em campo (visita domiciliar, home care, UBS) | onda própria |
 | 10 | Programas versionados e clonáveis; conteúdo clínico só após parecer jurídico | depois |
 
