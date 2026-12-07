@@ -1297,6 +1297,7 @@ m('incidente: gravidade livre', YM24, "check (severity in ('low', 'medium', 'hig
 YM25 = "supabase/migrations/20261204000034_physical_purge.sql"
 YM36 = "supabase/migrations/20261207100000_attachments.sql"
 YM37 = "supabase/migrations/20261207110000_field_visits.sql"
+YM38 = "supabase/migrations/20261207120000_public_profile.sql"
 m('limpeza: antes do fim da guarda', YM37, ' or c.retain_until > now() then\n    return null;', ' then\n    return null;')
 m('limpeza: repete o que já foi limpo', YM37, 'if not found or c.erased_at is null or c.purged_at is not null or', 'if not found or c.erased_at is null or')
 m('limpeza: respostas ficam', YM37, '  delete from public.channel_replies     where tenant_id = p_tenant and customer_id = p_customer;\n', '')
@@ -1424,8 +1425,8 @@ m('exportação: seção desconhecida aceita', YM32, "  if not found then raise 
 m('exportação: página sem teto de linhas', YM32, 'p_limit > 1000 then', 'p_limit > 100000 then')
 YM34 = "supabase/migrations/20261206160000_customer_transfer.sql"
 YM35 = "supabase/migrations/20261206170000_company_features.sql"
-m('exportação: expõe o hash do token', YM37, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
-m('exportação: expõe o CPF do responsável', YM37, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: expõe o hash do token', YM38, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', YM38, "'{cpf,declared_ip}'", "'{declared_ip}'")
 m('exportação: página lê de todas as empresas', YM32, 'where t.tenant_id = $1 and %s order by %s limit', 'where (t.tenant_id = $1 or true) and %s order by %s limit')
 m('exportação: cursor repete a última linha', YM32, 't.id > $4::uuid)', 't.id >= $4::uuid)')
 m('exportação: cursor de linha repete a última', YM32, '(to_jsonb(t)::text collate "C") > $4::text', '(to_jsonb(t)::text collate "C") >= $4::text')
@@ -1433,7 +1434,7 @@ m('exportação: última página perdida', YM32, 'if jsonb_array_length(v_a) > p
 m('exportação: plano sem auditoria', YM32, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", '')
 m('exportação: seção sem auditoria', YM32, '  if p_after is null then\n    perform app.audit(', '  if false then\n    perform app.audit(')
 m('exportação: audita cada página', YM32, '  if p_after is null then\n    perform app.audit(', '  if true then\n    perform app.audit(')
-m('exportação: credencial do convite na cópia', YM37, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: credencial do convite na cópia', YM38, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
 m('exportação: plano conta todas as empresas', YM32, "select count(*) from public.%I t where t.tenant_id = $1 %s', s.section,", "select count(*) from public.%I t where $1 is not null %s', s.section,")
 m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")
 
@@ -1508,7 +1509,7 @@ m('direitos: padrão sem motivo', YM35, "  perform app.require_reason(p_reason);
 m('direitos: padrão sem auditoria', YM35, "perform app.audit(null, 'platform_feature_default', ", "perform app.audit(null, 'platform_feature_default_x', ")
 m('direitos: execução aberta ao anônimo', YM35, "public.platform_set_feature_default(text, boolean, text) to authenticated;", "public.platform_set_feature_default(text, boolean, text) to authenticated, anon;")
 m('direitos: tabela de exceções legível pela empresa', YM35, "revoke all on public.features, public.tenant_features from public, anon, authenticated, bortys_worker;", "revoke all on public.features, public.tenant_features from public, anon, bortys_worker;")
-m('direitos: exceção some da cópia da empresa', YM37, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
+m('direitos: exceção some da cópia da empresa', YM38, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
 
 # T-11: anexos tipados
 m('anexos: formato fora do tipo aceito', YM36, "if not found or p_mime is null or not (p_mime = any (k.mimes)) then", "if not found then")
@@ -1556,7 +1557,7 @@ m('anexos: trabalhador sem trava de execução', YM36, "public.worker_attachment
 m('anexos: tabela legível pela empresa', YM36, "revoke all on public.attachments from public, anon, authenticated, bortys_worker;", "revoke all on public.attachments from public, anon, bortys_worker;")
 m('anexos: catálogo de tipos legível pela empresa', YM36, "revoke all on public.attachment_kinds from public, anon, authenticated, bortys_worker;", "revoke all on public.attachment_kinds from public, anon, bortys_worker;")
 m('anexos: anônimo registra', YM36, "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated;", "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated, anon;")
-m('anexos: chave de armazenamento na cópia', YM37, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
+m('anexos: chave de armazenamento na cópia', YM38, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
 m('anexos: purga mantém arquivos já apagados', YM37, "  delete from public.attachments         where tenant_id = p_tenant and customer_id = p_customer and purged_at is not null;\n", "")
 
 # T-12: atendimento em campo
@@ -1608,10 +1609,9 @@ m('campo: confirmação repetida', YM37, "and guidance is not null and guidance_
 m('campo: lista do cliente mostra canceladas', YM37, "and v.status <> 'canceled'\n    order by v.scheduled_for desc, v.id limit 50;", "\n    order by v.scheduled_for desc, v.id limit 50;")
 m('campo: tabela legível pela empresa', YM37, "revoke all on public.field_visits from public, anon, authenticated, bortys_worker;", "revoke all on public.field_visits from public, anon, bortys_worker;")
 m('campo: anônimo agenda', YM37, "public.confirm_field_visit_guidance(uuid, uuid) from public, anon;", "public.confirm_field_visit_guidance(uuid, uuid) from public;")
-m('campo: visitas fora da cópia da empresa', YM37, "    ('field_visits', 'uuid', '{}'),\n", "")
+m('campo: visitas fora da cópia da empresa', YM38, "    ('field_visits', 'uuid', '{}'),\n", "")
 m('campo: purga mantém as visitas', YM37, "  delete from public.field_visits        where tenant_id = p_tenant and customer_id = p_customer;\n", "")
 
-YM38 = "supabase/migrations/20261207120000_public_profile.sql"
 m('perfil: leitura anônima de qualquer estado', YM38, "where p.slug = p_slug and p.published and t.status = 'active'", "where p.slug = p_slug and t.status = 'active'")
 m('perfil: leitura de empresa suspensa', YM38, "where p.slug = p_slug and p.published and t.status = 'active'", "where p.slug = p_slug and p.published")
 m('perfil: leitura sem o recurso', YM38, "\n    and app.feature_effective(p.tenant_id, 'crm.public_profile')\n$$;", "\n$$;")
