@@ -7,7 +7,7 @@ import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 import { createAnonymousClient } from "@/lib/supabase/anon";
 
-export type PublicService = { name: string; duration_min: number | null; price_cents: number | null };
+export type PublicService = { position: number; name: string; duration_min: number | null; price_cents: number | null };
 export type PublicProfile = {
   slug: string;
   display_name: string;
@@ -23,6 +23,7 @@ export type PublicProfile = {
   policy: string | null;
   searchable: boolean;
   accent: string;
+  contact_form: boolean;
   services: PublicService[];
 };
 
@@ -33,7 +34,7 @@ export const publicProfile = cache(async (slug: string): Promise<PublicProfile |
   return (data as PublicProfile | null) ?? null;
 });
 
-export type ProfileDraft = Omit<PublicProfile, "services"> & {
+export type ProfileDraft = Omit<PublicProfile, "services" | "contact_form"> & {
   show_prices: boolean;
   published: boolean;
   published_at: string | null;
@@ -63,4 +64,37 @@ export async function catalogServices(tenant: string): Promise<CatalogService[]>
     .limit(200);
   if (error) throw await readFailed("catalog_items", error, "Não foi possível ler os serviços.");
   return data as CatalogService[];
+}
+
+export type ContactStatus = "new" | "quarantine" | "accepted" | "dismissed";
+export type ContactRequest = {
+  id: string;
+  kind: "contact" | "quote" | "booking";
+  name: string;
+  phone: string | null;
+  email: string | null;
+  message: string;
+  service: string | null;
+  status: ContactStatus;
+  reason: "link" | "repeat" | null;
+  created_at: string;
+  handled_at: string | null;
+};
+
+/** A caixa de entrada dos pedidos do perfil público. `undefined`: sem permissão. */
+export async function contactInbox(tenant: string, status: ContactStatus): Promise<ContactRequest[] | undefined> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("public_contact_inbox", { p_tenant: tenant, p_status: status });
+  if (error && error.code === "42501") return undefined;
+  if (error) throw await readFailed("public_contact_inbox", error, "Não foi possível ler os pedidos de contato.");
+  return data as ContactRequest[];
+}
+
+/** Quantos pedidos esperam resposta; `0` se não há permissão (o aviso é só um atalho). */
+export async function contactPending(tenant: string): Promise<number> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("public_contact_pending", { p_tenant: tenant });
+  if (error && error.code === "42501") return 0;
+  if (error) throw await readFailed("public_contact_pending", error, "Não foi possível contar os pedidos de contato.");
+  return typeof data === "number" ? data : 0;
 }

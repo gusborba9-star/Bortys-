@@ -409,3 +409,12 @@ button.ghost {
   :root:not([data-theme="light"]) .vitrine[data-accent="vinho"] { --accent: #f0a0b8; --accent-text: #2a0612; }
   :root:not([data-theme="light"]) .vitrine[data-accent="laranja"] { --accent: #ffb27a; --accent-text: #2a1200; }
 }
+
+/* campo-isca do formulário público: fora da tela e fora do alcance do teclado (a política de segurança não aceita estilo inline) */
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
