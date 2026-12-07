@@ -46,7 +46,7 @@ Classificação: **R** = correção necessária agora (feita); **A** = aperfeiç
 |---|---|---|
 | 404 sem login, limite anti-abuso, consulta única, metadados | R | Feitos |
 | Cor, botões, compartilhar, Open Graph, dados estruturados | A | Feitos |
-| Captação protegida (pedido de contato, orçamento, agendamento) → registro operacional | C1 | Tarefa própria; especificação abaixo |
+| Captação protegida (pedido de contato, orçamento, agendamento) → registro operacional | C1 | **C1a feita** (pedido protegido + caixa de entrada); C1b (virar cliente + orçamento/agendamento sem digitar de novo, confirmação do contato, Turnstile) pendente; ver abaixo |
 | Logotipo e imagem de capa | C2 | Exige armazenamento privado/público e varredura (externos) |
 | Blocos por segmento (campos que cada nicho mostra) | C3 | Modelo de «blocos» configuráveis sobre os mesmos dados; sem página por nicho |
 | Mapa do site, cache de borda | C4 | Depende de domínio |
@@ -57,7 +57,14 @@ Classificação: **R** = correção necessária agora (feita); **A** = aperfeiç
 | Bortys Assistant respondendo na página | D | Depende do Assistant |
 | Marketplace | D | Quando ativado |
 
-### Especificação da captação protegida (C1, não implementada)
+### C1a entregue (construída e testada; sem homologação)
+- `request_public_contact` (única outra função de `anon`) grava o pedido em `public_contact_requests` (recurso `crm.public_contact`, desligado por padrão; tabela com RLS, sem privilégio direto, expira em 90 dias, aceito não expira). Resposta só `{ok}`/`invalid`/`unavailable`; formato é validado **antes** de qualquer consulta, então um erro não revela se o endereço existe.
+- Camadas: limite global, por empresa (20/min, 60/h), por contato (3/dia) e por endereço desconhecido; campo-isca e tempo mínimo de preenchimento (descartados em silêncio, com resposta igual); reenvio idêntico não duplica; link na mensagem ou mesma mensagem de contatos diferentes na hora → **quarentena** (aba à parte, liberar ou descartar); consentimento obrigatório e versionado (`contato-v1`, texto-rascunho a aprovar pelo jurídico).
+- Equipe (permissão `customers.write`): caixa de entrada com abas, aceitar/descartar/liberar, contador de pendentes; auditoria sem dado pessoal; exportação da empresa inclui a tabela (sem a chave de contato).
+- Limites honestos: aceitar só marca o pedido (C1b o converte em cliente + orçamento/agendamento); sem confirmação por e-mail/WhatsApp (precisa de provedor); sem Turnstile (precisa de conta externa); Preview e Produção compartilham o mesmo Supabase.
+- Testes: `tests/test_public_contact.py`, `web/tests/contact.test.ts`, `web/e2e/test_z_contact.py`, 31 sabotagens de banco e 7 de web.
+
+### Especificação original da captação protegida (C1)
 - Uma função anônima nova (`request_public_contact`) que grava um **pedido** (nome, contato, mensagem curta, serviço de interesse opcional, tipo: contato, orçamento ou agendamento) na fila da empresa; nunca devolve dado interno.
 - Proteções em camadas (padrão que falta ao Jobber, onde há relato de spam): limite por empresa e por contato no banco (como na leitura); campo-isca e tempo mínimo de preenchimento; tamanho máximo e validação no banco; **confirmação do contato** (código por e-mail ou WhatsApp) antes de o pedido entrar na caixa da equipe; quarentena para pedidos suspeitos; consentimento explícito e base legal registrados (LGPD), com texto aprovado pelo jurídico; Turnstile (ou equivalente) só no envio, jamais na leitura, **depende de contas externas**.
 - Destino: o pedido vira `channel_request`/lead da empresa e, aceito, cliente + orçamento ou agendamento, sem digitação dupla. Recurso avulso próprio (desligado por padrão).

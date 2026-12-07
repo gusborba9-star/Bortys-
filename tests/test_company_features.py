@@ -27,7 +27,7 @@ def status(db, c, who="boss"):
 def test_every_feature_is_on_by_default_so_nothing_changes_until_the_platform_decides(db, case):
     c = case
     assert {k: v[4] for k, v in status(db, c).items()} == {"channel.checkin": True, "channel.sentinel": True, "scheduling.reminders": False,
-                                                                              "crm.attachments": True, "scheduling.field_visits": False, "crm.public_profile": False}
+                                                                              "crm.attachments": True, "scheduling.field_visits": False, "crm.public_profile": False, "crm.public_contact": False}
     # os lembretes dependem do módulo de agenda, que esta empresa não ligou: a origem diz isso
     assert status(db, c)["scheduling.reminders"][5] == "module"
     assert status(db, c)["channel.checkin"][5] == "default"
@@ -84,7 +84,7 @@ def test_the_patient_rights_the_urgent_notice_and_the_queue_deadline_never_sit_b
     assert db.admin("select count(*) from public.email_queue where tenant_id = %s and kind = 'privacy_due'", [c["tenant"]])[0][0] == 1
     # nenhum gatilho de bloqueio existe fora das três tabelas de registro novo
     gated = {r[0] for r in db.admin("select tgrelid::regclass::text from pg_trigger where tgname = 'a_feature_gate'")}
-    assert gated == {"channel_checkins", "sentinel_decisions", "email_queue", "attachments", "field_visits", "public_profiles"}
+    assert gated == {"channel_checkins", "sentinel_decisions", "email_queue", "attachments", "field_visits", "public_profiles", "public_contact_requests"}
 
 
 def test_the_exception_has_validity_and_falls_back_to_the_default_when_it_ends(db, case):

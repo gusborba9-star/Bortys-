@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { companyFeatures } from "@/lib/data/modules";
-import { catalogServices, myPublicProfile } from "@/lib/data/profile";
+import { catalogServices, contactPending, myPublicProfile } from "@/lib/data/profile";
 import { isUuid } from "@/lib/invitations";
 import { ACCENTS } from "@/lib/profile";
 import { getT } from "@/lib/preferences.server";
@@ -40,7 +40,7 @@ export default async function PublicProfileAdmin({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((a) => a.id === conta) : undefined;
   if (!account) notFound();
-  const [draft, features, services] = await Promise.all([myPublicProfile(account.id), companyFeatures(account.id), catalogServices(account.id)]);
+  const [draft, features, services, pending] = await Promise.all([myPublicProfile(account.id), companyFeatures(account.id), catalogServices(account.id), contactPending(account.id)]);
   // só quem administra o acesso da empresa vê esta página
   if (draft === undefined) notFound();
   const enabled = features?.some((f) => f.feature_key === "crm.public_profile" && f.available) ?? false;
@@ -60,6 +60,12 @@ export default async function PublicProfileAdmin({
       {notice ? (
         <p role={notice[1] ? "alert" : "status"} className={notice[1] ? "error" : "muted"}>
           {t(notice[0])}
+        </p>
+      ) : null}
+      {draft ? (
+        <p>
+          <Link href={`/empresas/${account.id}/pedidos-de-contato`}>{t("Ver pedidos de contato")}</Link>
+          {pending > 0 ? <span className="muted"> · {t("Pedidos aguardando")}: {pending}</span> : null}
         </p>
       ) : null}
       {!enabled ? (

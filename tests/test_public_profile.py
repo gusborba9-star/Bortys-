@@ -12,7 +12,7 @@ PUBLISH = "select public.publish_public_profile(%s, %s)"
 SERVICES = "select public.set_public_services(%s, %s::uuid[])"
 READ = "select public.public_profile(%s)"
 KEYS = {"slug", "display_name", "tagline", "about", "phone", "whatsapp", "email", "city", "state", "address_line", "hours",
-        "policy", "searchable", "accent", "services"}
+        "policy", "searchable", "accent", "contact_form", "services"}
 
 
 def enable(db, c, on=True):
@@ -122,8 +122,8 @@ def test_services_are_chosen_one_by_one_and_prices_show_only_when_asked(db, clin
     assert public(db, "casa-azul")["services"] == []  # nada entra sozinho
     db.run(c["owner"], SERVICES, [c["tenant"], [b, a]])
     page = public(db, "casa-azul")
-    assert page["services"] == [{"name": "Retorno", "duration_min": 30, "price_cents": None},
-                                {"name": "Consulta", "duration_min": 30, "price_cents": None}]
+    assert page["services"] == [{"position": 1, "name": "Retorno", "duration_min": 30, "price_cents": None},
+                                {"position": 2, "name": "Consulta", "duration_min": 30, "price_cents": None}]
     save(db, c, show_prices=True)
     assert [s["price_cents"] for s in public(db, "casa-azul")["services"]] == [8000, 15000]
     db.admin("update public.catalog_items set active = false where id = %s", [a])
@@ -165,13 +165,13 @@ def test_hostile_input_to_the_public_read_finds_nothing_and_breaks_nothing(db, c
     assert public(db, "casa-azul") is not None
 
 
-def test_anonymous_reaches_exactly_one_function_and_no_table(db, clinic):
+def test_anonymous_reaches_exactly_two_functions_and_no_table(db, clinic):
     tables = db.admin("""select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'S')
                          and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert')
                               or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))""")
     assert tables == []
     assert db.admin("""select p.oid::regprocedure::text from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
-                       and has_function_privilege('anon', p.oid, 'execute')""") == [("public_profile(text)",)]
+                       and has_function_privilege('anon', p.oid, 'execute') order by 1""") == [("public_profile(text)",), ("request_public_contact(text,text,text,text,text,text,integer,boolean,text)",)]
     assert db.admin("select has_function_privilege('authenticated', 'public.public_profile(text)', 'execute')")[0][0] is False
     for table in ("public_profiles", "public_profile_services"):
         for role in ("authenticated", "service_role", "bortys_worker"):

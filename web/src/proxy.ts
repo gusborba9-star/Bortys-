@@ -54,7 +54,11 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   const open =
-    PUBLIC_PATHS.has(pathname) || WORKER_PATHS.has(pathname) || ((PUBLIC_READ_PATHS.has(pathname) || isProfilePath(pathname)) && READ_METHODS.has(request.method));
+    PUBLIC_PATHS.has(pathname) ||
+    WORKER_PATHS.has(pathname) ||
+    (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method)) ||
+    // a página pública é de leitura, e o único envio sem sessão é o pedido de contato dela (protegido no banco)
+    (isProfilePath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST"));
   if (!signedIn && !open) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";

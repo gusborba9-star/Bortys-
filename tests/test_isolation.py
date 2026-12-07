@@ -41,7 +41,9 @@ def test_anon_and_public_have_nothing(db):
     functions = db.admin("""select p.oid::regprocedure::text from pg_proc p
         where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
           and has_function_privilege('anon', p.oid, 'execute')""")
-    assert functions == [("public_profile(text)",)]  # a única leitura pública, declarada no registro de contratos
+    # a leitura pública e o envio do formulário de contato: as duas únicas, declaradas no registro de contratos
+    assert sorted(f for (f,) in functions) == sorted(
+        ["public_profile(text)", "request_public_contact(text,text,text,text,text,text,integer,boolean,text)"])
     assert db.admin("select has_schema_privilege('anon', 'app', 'usage')")[0][0] is False
 
 
@@ -65,7 +67,8 @@ def privileges(db, role):
 @pytest.mark.parametrize("role", ["anon", "service_role"])
 def test_roles_outside_the_model_have_no_privilege_at_all(db, role):
     """`service_role` ignora RLS: sem concessão, uma chave vazada não alcança o modelo."""
-    assert privileges(db, role) == ([], [], [("public_profile",)] if role == "anon" else [])
+    tables, sequences, functions = privileges(db, role)
+    assert (tables, sequences, sorted(functions)) == ([], [], [("public_profile",), ("request_public_contact",)] if role == "anon" else [])
     assert db.admin("select has_schema_privilege(%s, 'app', 'usage')", [role])[0][0] is False
 
 
@@ -172,8 +175,9 @@ def test_function_surface_is_exactly_the_expected(db):
         "register_attachment", "customer_attachments", "open_attachment", "remove_attachment", "schedule_field_visit", "field_visit_checkin",
         "field_visit_finish", "cancel_field_visit", "resolve_field_visit_followup", "customer_field_visits", "field_visits_pending",
         "my_field_visits", "answer_field_visit", "confirm_field_visit_guidance",
-        "save_public_profile", "publish_public_profile", "set_public_services", "my_public_profile"]}
-    assert callable_by("anon") == {"public.public_profile"}
+        "save_public_profile", "publish_public_profile", "set_public_services", "my_public_profile",
+        "public_contact_inbox", "handle_public_contact", "public_contact_pending"]}
+    assert callable_by("anon") == {"public.public_profile", "public.request_public_contact"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email",

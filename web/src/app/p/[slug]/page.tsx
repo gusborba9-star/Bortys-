@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShareButton } from "@/components/share-button";
+import { openedStamp, readContactNotice } from "@/lib/contact";
 import { publicProfile } from "@/lib/data/profile";
 import { formatPhone, mailLink, mapLink, pageSummary, readSlug, structuredData, telLink, whatsappLink } from "@/lib/profile";
 import { getT } from "@/lib/preferences.server";
+import { sendContact } from "./actions";
 
-type Params = { params: Promise<{ slug: string }> };
+type Params = { params: Promise<{ slug: string }>; searchParams: Promise<{ contato?: string | string[] }> };
 
 /** Página sem login: só o que a empresa escolheu publicar. Não indexa por padrão; a empresa liga a opção. */
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -23,12 +25,22 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-export default async function PublicProfilePage({ params }: Params) {
+const CONTACT_MESSAGES = {
+  ok: "Recebemos seu pedido. A empresa responde pelo contato informado.",
+  invalido: "Confira os dados e aceite o uso do contato para enviar.",
+  indisponivel: "Esta empresa não está recebendo pedidos agora. Use os contatos desta página.",
+  muitos: "Muitos pedidos em pouco tempo. Tente novamente mais tarde.",
+  falha: "Não foi possível enviar agora. Tente novamente em instantes.",
+} as const;
+
+export default async function PublicProfilePage({ params, searchParams }: Params) {
   const slug = readSlug((await params).slug);
   // endereço malformado, inexistente, rascunho, suspenso ou sem o direito: a mesma resposta
   const profile = slug ? await publicProfile(slug) : null;
   if (!profile) notFound();
   const t = await getT();
+  const notice = readContactNotice((await searchParams).contato);
+  const opened = openedStamp();
   const money = (cents: number) => new Intl.NumberFormat(t.locale, { style: "currency", currency: "BRL" }).format(cents / 100);
   const place = [profile.city, profile.state].filter(Boolean).join(" / ");
   const where = [profile.address_line, place].filter(Boolean).join(" · ");
@@ -58,6 +70,73 @@ export default async function PublicProfilePage({ params }: Params) {
           <ShareButton title={profile.display_name} />
         </div>
       </header>
+
+      {profile.contact_form ? (
+        <section className="card" id="contato" aria-label={t("Pedir contato")}>
+          <h2>{t("Pedir contato")}</h2>
+          {notice ? (
+            <p role={notice === "ok" ? "status" : "alert"} className={notice === "ok" ? "muted" : "error"}>
+              {t(CONTACT_MESSAGES[notice])}
+            </p>
+          ) : null}
+          <form action={sendContact} className="stack">
+            <input type="hidden" name="slug" value={profile.slug} />
+            <input type="hidden" name="opened" value={opened} />
+            <label>
+              {t("O que você precisa?")}
+              <select name="kind" defaultValue="contact" required>
+                <option value="contact">{t("Falar com a empresa")}</option>
+                <option value="quote">{t("Pedir um orçamento")}</option>
+                <option value="booking">{t("Pedir um horário")}</option>
+              </select>
+            </label>
+            {profile.services.length > 0 ? (
+              <label>
+                {t("Serviço de interesse")}
+                <select name="service" defaultValue="">
+                  <option value="">{t("Ainda não sei")}</option>
+                  {profile.services.map((service) => (
+                    <option key={service.position} value={service.position}>
+                      {service.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <label>
+              {t("Seu nome")}
+              <input name="name" required minLength={2} maxLength={80} autoComplete="name" />
+            </label>
+            <label>
+              {t("Telefone ou WhatsApp")}
+              <input name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="tel" />
+            </label>
+            <label>
+              {t("E-mail")}
+              <input name="email" type="email" maxLength={254} autoComplete="email" />
+            </label>
+            <p className="muted">{t("Informe o telefone ou o e-mail para a empresa responder.")}</p>
+            <label>
+              {t("Mensagem")}
+              <textarea name="message" required minLength={2} maxLength={600} rows={4} />
+            </label>
+            {/* campo-isca: escondido de quem usa a tela e o leitor de tela; robôs costumam preencher */}
+            <div aria-hidden="true" className="trap">
+              <label>
+                {t("Website")}
+                <input name="website" tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
+            <label className="check">
+              <input type="checkbox" name="consent" required />
+              <span>{t("Concordo que a empresa use meu nome e meu contato apenas para responder a este pedido.")}</span>
+            </label>
+            <button type="submit" className="button primary">
+              {t("Enviar pedido")}
+            </button>
+          </form>
+        </section>
+      ) : null}
 
       {profile.about ? (
         <section className="card" aria-label={t("Sobre")}>
