@@ -168,10 +168,14 @@ def test_function_surface_is_exactly_the_expected(db):
         "channel_sentinel", "sentinel_policy", "set_sentinel_policy", "resolve_sentinel", "send_channel_checkin", "channel_checkins",
         "my_channel_checkins", "answer_channel_checkin", "announce_care_closure", "cancel_care_closure", "complete_care_closure",
         "customer_closures", "my_channel_closure", "due_care_closures", "channel_indicators", "channel_capacity", "set_company_sector", "set_company_booking_reminders", "retention_rules", "my_channel_basis", "my_channel_retention", "set_my_channel_basis", "set_company_privacy_contact", "request_my_data_right", "register_data_request", "data_requests_list", "resolve_data_request", "customer_data_export", "company_export_plan", "company_export_page", "company_export_check", "execute_erasure", "my_privacy_requests", "reiterate_my_data_request", "platform_open_incident", "platform_incident_add_tenant", "platform_send_incident_notice", "platform_close_incident", "platform_incidents", "platform_incident_tenants", "incident_notices_list", "acknowledge_incident_notice", "incident_notices_pending", "company_privacy", "run_adulthood", "set_customer_birth_date", "mark_legal_representation", "confirm_guardian_document", "end_guardianship", "customer_guardians_list", "adulthood_notices", "declare_guardian", "my_channel_guardianship", "channel_policy", "set_channel_policy", "channel_queue", "transfer_channel", "hold_channel", "set_channel_mute",
-        "confirm_channel_guidance", "my_channel_sla"]}
+        "confirm_channel_guidance", "my_channel_sla",
+        "register_attachment", "customer_attachments", "open_attachment", "remove_attachment", "schedule_field_visit", "field_visit_checkin",
+        "field_visit_finish", "cancel_field_visit", "resolve_field_visit_followup", "customer_field_visits", "field_visits_pending",
+        "my_field_visits", "answer_field_visit", "confirm_field_visit_guidance"]}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
-                                            ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email"]}
+                                            ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email",
+                                             "attachment_scan", "attachment_purge_queue", "attachment_purged"]}
 
 
 def test_security_definer_functions_pin_search_path(db):

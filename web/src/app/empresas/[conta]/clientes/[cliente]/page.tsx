@@ -24,6 +24,7 @@ import { channelThread, customerCheckins, customerClosures, customerLinks } from
 import { CHECKIN_PURPOSE_LABEL, CLOSURE_DAYS, CLOSURE_REASON_LABEL, CLOSURE_REASONS, closureReasonLabel, CHECKIN_PURPOSES, checkinAnswerLabel, checkinPurposeLabel, kindLabel as reportKindLabel, REPLY_KINDS, replyKindLabel } from "@/lib/channel";
 import { ChannelForm } from "./channel-form";
 import { Dependents } from "./dependents";
+import { FieldSections } from "./field-sections";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
 import { kindLabel as eventLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
@@ -782,6 +783,7 @@ export default async function CustomerPage({
           ) : null}
         </section>
       ) : null}
+      <FieldSections tenant={account.id} customer={customer.id} />
       {log ? (
         <section className="card" aria-label={t("Quem consultou")}>
           <h2>{t("Quem consultou")}</h2>

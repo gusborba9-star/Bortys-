@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-06 (reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-07 (T-11 e T-12; reconciliação sobre a `main` em `9c7359c`, PR #73; T-8 em #75). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,7 +25,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 49 migrations registradas, idênticas às do repositório (a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
+- **Banco hospedado `bortys-teste`:** 51 migrations registradas, idênticas às do repositório (a 50ª, `20261207100000` anexos, e a 51ª, `20261207110000` visitas em campo, em T-11/T-12: tabelas, funções, gatilhos e 2 recursos conferidos no banco; a 49ª, `20261206170000` direitos por empresa, em #79: catálogo com 3 recursos, 5 funções e 3 gatilhos conferidos no banco; a 47ª, `20261206150000`, em #75; a 48ª, `20261206160000` transferência entre profissionais, em #77, conferida no banco: tabela, função e 4 gatilhos). Destinado a dados sintéticos.
 - **Aplicação:** produção na Vercel está em `ce9fd4d` (T-10, #79), deploy `dpl_Bs78xYJX4QHAnV8ZfWH6771NwZrc` autorizado e promovido em etapas (ver 2.1); sem liberação para uso externo.
 
 ### Contagem (matriz da seção 4)
@@ -33,8 +33,8 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 | Medida | Resultado |
 |---|---|
 | Capacidades na matriz | 35 |
-| No estado 3 ou acima (implementadas) | 30 de 35 (86%) |
-| No estado 4 ou acima (testadas) | 29 de 35 (83%) |
+| No estado 3 ou acima (implementadas) | 32 de 35 (91%) |
+| No estado 4 ou acima (testadas) | 31 de 35 (89%) |
 | No estado 5 ou acima (revisão independente) | 0 de 35 (0%) |
 | No estado 6 ou acima (homologadas) | 0 de 35 (0%) |
 | Liberadas / operacionais | 0 / 0 |
@@ -104,8 +104,8 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | T-8 | Origem do dado e importação com prévia (proveniência) | 4 | #75; `test_customer_origin`, `web/tests/import.test.ts`, `web/e2e/test_customers`; m:20261206150000 | Homologação (6); leitura de .xlsx |
 | T-9 | Transferência entre profissionais | 4 | `onda-4/23`; `test_customer_transfer`, `web/tests/customers.test.ts`, `web/e2e/test_customers`; m:20261206160000 | Homologação (6); transferência em lote |
 | T-10 | Trilha de direitos por empresa | 4 | `onda-4/24`; `test_company_features`, `web/tests/modules.test.ts`, `web/e2e/test_team_panels`; m:20261206170000 | Homologação (6); mais recursos no catálogo |
-| T-11 | Anexos tipados | 1 | `onda-4/17` | Idem |
-| T-12 | Atendimento em campo | 1 | `onda-4/17`, `onda-4/06` | Idem |
+| T-11 | Anexos tipados (infraestrutura genérica, só metadados) | 4 | `onda-4/25`; `test_attachments` (16), `web/e2e/test_z_field`; m:20261207100000 | Armazenamento privado e varredura de malware (externos) antes de aceitar arquivo; homologação (6) |
+| T-12 | Atendimento em campo (visita, check-in, desfecho, retorno, orientação ao cliente) | 4 | `onda-4/25`; `test_field_visits` (21), `web/tests/field.test.ts`, `web/e2e/test_z_field`; m:20261207110000 | Captura de coordenadas na interface; homologação (6) |
 
 ## 5. Relatório por onda
 
@@ -161,12 +161,13 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | Autorização para regra WAF e decisão sobre o Preview | responsável | O2-8 e P2 |
 | Política de MFA, tipos de assento, preço | responsável | Decisões comerciais |
 | Parecer jurídico (compartilhamento, contato pós-atendimento, exportação) | advogado | Gate de dados reais |
+| Bucket privado e varredura de malware (envio real de arquivos); sem eles anexos guardam só metadados | responsável (infra) | T-11 não aceita bytes |
 | Remoção dos ramos `docs/roadmap-em-ondas` e `catalogo-agenda` | responsável | Higiene |
 
 ## 7. Próximo marco de desenvolvimento
 
-1. **Imediato (sem dependência externa):** T-11 anexos tipados e T-12 atendimento em campo, na ordem do backlog 4.1 (T-9 e T-10 construídas).
-2. **Em seguida:** O3-11 perfil/site público, que fecha o escopo da Onda 3.
+1. **Imediato (sem dependência externa):** O3-11 perfil/site público, que fecha o escopo da Onda 3 (T-9 a T-12 construídas e testadas).
+2. **Depois:** próximas capacidades do backlog 4.1 conforme dependências.
 3. **Marco de homologação (depende do responsável):** rodada de homologação de O2-1 a O3-10 com dados sintéticos, operada por quem usa; é o que move a coluna 6 da matriz.
 4. **Só então:** abrir trilhas da Onda 5 conforme o plano.
 

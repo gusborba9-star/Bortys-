@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { CHECKIN_ANSWERS, checkinAnswerLabel, checkinPurposeLabel, closureReasonLabel, CONSENT_PURPOSES, eventLabel, kindLabel, purposeLabel, replyKindLabel, REPORT_KINDS, REPORT_MAX } from "@/lib/channel";
 import { myChannel, myChannelCompanies } from "@/lib/data/channel";
+import { myFieldVisits } from "@/lib/data/field";
+import { VISIT_ANSWERS, VISIT_ANSWER_LABEL, outcomeLabel, visitAnswerLabel, visitStatusLabel } from "@/lib/field";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
-import { answerCheckin, confirmGuidance, leaveChannel, sendReport, setConsent } from "../actions";
+import { answerCheckin, answerVisit, confirmGuidance, confirmVisitGuidance, leaveChannel, sendReport, setConsent } from "../actions";
 import { MarkRead } from "./mark-read";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +19,7 @@ const NOTICE = {
   enviado: "Mensagem enviada. A empresa já recebeu.",
   confirmado: "Obrigado. A empresa viu que você entendeu.",
   respondido: "Obrigado. A empresa recebeu sua resposta.",
+  visita_respondida: "Obrigado. A equipe viu a sua resposta sobre a visita.",
   salvo: "Permissão salva.",
   invalido: "Confira o texto: ele precisa ter de 1 a 1000 caracteres.",
   limite: "Você enviou muitas mensagens hoje. Tente de novo amanhã.",
@@ -35,7 +38,7 @@ export default async function ChannelHome({
   const { link } = await params;
   if (!isUuid(link)) notFound();
   const t = await getT();
-  const [data, companies] = await Promise.all([myChannel(link), myChannelCompanies()]);
+  const [data, companies, visits] = await Promise.all([myChannel(link), myChannelCompanies(), myFieldVisits(link)]);
   const company = companies.find((row) => row.link_id === link);
   // vínculo alheio, encerrado e inexistente respondem igual
   if (!data || !company) notFound();
@@ -120,6 +123,60 @@ export default async function ChannelHome({
             </p>
           ) : null}
           <p className="muted">{t("Até lá você continua falando com a empresa por aqui.")}</p>
+        </section>
+      )}
+      {visits.length === 0 ? null : (
+        <section className="card" aria-label={t("Visitas")}>
+          <h2>{t("Visitas")}</h2>
+          <ul>
+            {visits.map((visit) => {
+              const outcome = outcomeLabel(visit.outcome);
+              const answer = visitAnswerLabel(visit.customer_answer);
+              return (
+                <li key={visit.id}>
+                  <strong>{formatDate(t.locale, visit.scheduled_for)}</strong>{" "}
+                  <span className="muted">
+                    · {t(visitStatusLabel(visit.status))}
+                    {outcome ? ` · ${t(outcome)}` : ""}
+                    {answer ? ` · ${t(answer)}` : ""}
+                  </span>
+                  {visit.status === "scheduled" ? (
+                    <form action={answerVisit} className="stack">
+                      <input type="hidden" name="link" value={link} />
+                      <input type="hidden" name="visit" value={visit.id} />
+                      <label>
+                        {t("Você estará no local?")}
+                        <select name="answer" defaultValue={visit.customer_answer ?? VISIT_ANSWERS[0]}>
+                          {VISIT_ANSWERS.map((value) => (
+                            <option key={value} value={value}>
+                              {t(VISIT_ANSWER_LABEL[value])}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="submit">{t("Responder")}</button>
+                    </form>
+                  ) : null}
+                  {visit.guidance ? (
+                    <>
+                      <p>
+                        {t("Orientação da equipe")}: {visit.guidance}
+                      </p>
+                      {visit.guidance_confirmed_at ? (
+                        <p className="muted">{t("Você confirmou que entendeu.")}</p>
+                      ) : (
+                        <form action={confirmVisitGuidance} className="stack">
+                          <input type="hidden" name="link" value={link} />
+                          <input type="hidden" name="visit" value={visit.id} />
+                          <button type="submit">{t("Entendi a orientação")}</button>
+                        </form>
+                      )}
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
       {data.checkins.length === 0 ? null : (

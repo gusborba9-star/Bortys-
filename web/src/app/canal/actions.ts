@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { previewLink } from "@/lib/data/channel";
 import { readConsentToggle, readCheckinAnswer, readGuidanceConfirm, readLinkId, readLinkToken, readReport } from "@/lib/channel";
+import { readVisitAnswer, readVisitConfirm } from "@/lib/field";
 import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -73,6 +74,28 @@ export async function answerCheckin(form: FormData): Promise<void> {
   const { error } = await supabase.rpc("answer_channel_checkin", { p_link: input.link, p_checkin: input.checkin, p_answer: input.answer, p_note: input.note });
   if (error && error.code !== "22023") await reportFailure("answer_channel_checkin", error);
   back(input.link, error ? (error.code === "22023" ? "invalido" : error.code === "53400" ? "limite" : error.code === "42501" ? "privacidade" : "falha") : "respondido");
+}
+
+export async function answerVisit(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readVisitAnswer(form);
+  const link = readLinkId(form);
+  if (!input) return redirect(link ? `/canal/${link}?aviso=invalido` : "/canal");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("answer_field_visit", { p_link: input.link, p_visit: input.visit, p_answer: input.answer });
+  if (error && error.code !== "22023") await reportFailure("answer_field_visit", error);
+  back(input.link, error ? (error.code === "22023" ? "invalido" : "falha") : "visita_respondida");
+}
+
+export async function confirmVisitGuidance(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readVisitConfirm(form);
+  const link = readLinkId(form);
+  if (!input) return redirect(link ? `/canal/${link}?aviso=invalido` : "/canal");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("confirm_field_visit_guidance", { p_link: input.link, p_visit: input.visit });
+  if (error && error.code !== "22023") await reportFailure("confirm_field_visit_guidance", error);
+  back(input.link, error ? (error.code === "22023" ? "invalido" : "falha") : "confirmado");
 }
 
 export async function setConsent(form: FormData): Promise<void> {
