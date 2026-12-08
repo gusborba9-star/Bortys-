@@ -156,7 +156,7 @@ def test_followup_is_resolved_by_the_professional_or_custody_only(db, field):
     db.fails("22023", c["doc"], "select public.resolve_field_visit_followup(%s, %s)", [t, v])
     late = schedule(db, c)
     db.run(c["doc"], "select public.field_visit_finish(%s, %s, 'refused')", [t, late])
-    setvisit(db, late, followup_due=db.admin("select current_date - 1")[0][0])
+    setvisit(db, late, followup_due=db.admin("select (now() at time zone 'America/Sao_Paulo')::date - 1")[0][0])
     assert db.run(c["doc"], "select * from public.field_visits_pending(%s)", [t])[0][5] is True
 
 
