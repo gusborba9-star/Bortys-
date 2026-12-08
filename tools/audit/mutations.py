@@ -8,6 +8,7 @@ F = "supabase/migrations/20261201000001_foundation.sql"
 B = "supabase/migrations/20261201000002_operations_contracts.sql"
 W = "supabase/migrations/20261201000007_event_worker.sql"
 YM42 = "supabase/migrations/20261207160000_public_booking.sql"  # C2 (as mutações antigas das funções recriadas apontam para cá)
+R1 = "supabase/migrations/20261208120000_receivables.sql"  # A1 (recria app.export_sections e as guardas do ledger)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={
@@ -402,23 +403,23 @@ m('migrações: renomeação liberada', G, '\\b(?:drop|rename)\\b", re.S)', '\\b
 m('revisão: saldo muda antes de gravar', B, "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  return new;", "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  update public.stock_items set on_hand = on_hand + new.delta where tenant_id = new.tenant_id and id = new.stock_item_id;\n  return new;")
 m('revisão: origem de lançamento única na conta', B, '  unique (tenant_id, unit_id, source_type, source_id),', '  unique (tenant_id, source_type, source_id),')
 m('revisão: referência de pagamento única na conta', B, '  unique (tenant_id, unit_id, provider, external_id),', '  unique (tenant_id, provider, external_id),')
-m('revisão: origem reservada liberada', B, "  if starts_with(new.source_type, 'post_closure_') and not exists", '  if false and not exists')
-m('revisão: recebimento de ordem estorna', B, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", "(new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w")
-m('revisão: recebimento de ordem em saída', B, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", '(new.reverses_id is not null or not exists (\n       select 1 from public.work_orders w')
-m('revisão: recebimento de ordem de outra unidade', B, '       where w.tenant_id = new.tenant_id and w.unit_id = new.unit_id and w.id::text = new.source_id', '       where w.tenant_id = new.tenant_id and w.id::text = new.source_id')
-m('revisão: recebimento de ordem não concluída', B, "         and w.status = 'done' and (w.quote_id is null or exists (", '         and (w.quote_id is null or exists (')
-m('revisão: recebimento de orçamento não aprovado', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents", '             and q.total_cents = new.amount_cents')
-m('revisão: recebimento com outro valor', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.currency = new.currency")
-m('revisão: recebimento em outra moeda', B, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.total_cents = new.amount_cents")
-m('revisão: contestação sem permissão de estorno', B, "  if new.source_type = 'dispute_won' then\n    perform app.require_write(new.tenant_id, 'finance.reverse', new.unit_id);", "  if new.source_type = 'dispute_won' then")
-m('revisão: contestação como estorno', B, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", "    if new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l")
-m('revisão: contestação em saída', B, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", '    if new.reverses_id is not null or not exists (\n         select 1 from public.ledger_entries l')
-m('revisão: contestação de outra unidade', B, '         where l.tenant_id = new.tenant_id and l.unit_id = new.unit_id and l.id::text = new.source_id', '         where l.tenant_id = new.tenant_id and l.id::text = new.source_id')
-m('revisão: contestação sem estorno de origem', B, "           and l.reverses_id is not null and l.direction = 'out'", "           and l.direction = 'out'")
-m('revisão: contestação de entrada', B, "           and l.reverses_id is not null and l.direction = 'out'", '           and l.reverses_id is not null')
-m('revisão: contestação de qualquer estorno', B, "           and l.source_type in ('chargeback', 'post_closure_chargeback')\n", '')
-m('revisão: contestação com outro valor', B, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.currency = new.currency) then')
-m('revisão: contestação em outra moeda', B, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.amount_cents = new.amount_cents) then')
+m('revisão: origem reservada liberada', R1, "  if (starts_with(new.source_type, 'post_closure_') or", "  if (false and starts_with(new.source_type, 'post_closure_') or")
+m('revisão: recebimento de ordem estorna', R1, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", "(new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w")
+m('revisão: recebimento de ordem em saída', R1, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", '(new.reverses_id is not null or not exists (\n       select 1 from public.work_orders w')
+m('revisão: recebimento de ordem de outra unidade', R1, '       where w.tenant_id = new.tenant_id and w.unit_id = new.unit_id and w.id::text = new.source_id', '       where w.tenant_id = new.tenant_id and w.id::text = new.source_id')
+m('revisão: recebimento de ordem não concluída', R1, "         and w.status = 'done' and (w.quote_id is null or exists (", '         and (w.quote_id is null or exists (')
+m('revisão: recebimento de orçamento não aprovado', R1, "             and q.status = 'approved' and q.total_cents = new.amount_cents", '             and q.total_cents = new.amount_cents')
+m('revisão: recebimento com outro valor', R1, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.currency = new.currency")
+m('revisão: recebimento em outra moeda', R1, "             and q.status = 'approved' and q.total_cents = new.amount_cents and q.currency = new.currency", "             and q.status = 'approved' and q.total_cents = new.amount_cents")
+m('revisão: contestação sem permissão de estorno', R1, "  if new.source_type = 'dispute_won' then\n    perform app.require_write(new.tenant_id, 'finance.reverse', new.unit_id);", "  if new.source_type = 'dispute_won' then")
+m('revisão: contestação como estorno', R1, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", "    if new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l")
+m('revisão: contestação em saída', R1, "    if new.reverses_id is not null or new.direction <> 'in' or not exists (\n         select 1 from public.ledger_entries l", '    if new.reverses_id is not null or not exists (\n         select 1 from public.ledger_entries l')
+m('revisão: contestação de outra unidade', R1, '         where l.tenant_id = new.tenant_id and l.unit_id = new.unit_id and l.id::text = new.source_id', '         where l.tenant_id = new.tenant_id and l.id::text = new.source_id')
+m('revisão: contestação sem estorno de origem', R1, "           and l.reverses_id is not null and l.direction = 'out'", "           and l.direction = 'out'")
+m('revisão: contestação de entrada', R1, "           and l.reverses_id is not null and l.direction = 'out'", '           and l.reverses_id is not null')
+m('revisão: contestação de qualquer estorno', R1, "           and l.source_type in ('chargeback', 'post_closure_chargeback')\n", '')
+m('revisão: contestação com outro valor', R1, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.currency = new.currency) then')
+m('revisão: contestação em outra moeda', R1, '           and l.amount_cents = new.amount_cents and l.currency = new.currency) then', '           and l.amount_cents = new.amount_cents) then')
 m('revisão: origem não conferida', B, 'create trigger r_source after insert on public.ledger_entries\n  for each row execute function app.guard_ledger_source();\n', '')
 m('revisão: pendência quitada por outra unidade', B, "                      and l.unit_id = w.unit_id and l.source_type = 'work_order'", "                      and l.source_type = 'work_order'")
 m('revisão: conjunto sem permissão da conta', F, 'from unnest(app.my_tenants()) t where app.has_perm(t, p_code) $$', 'from unnest(app.my_tenants()) t $$')
@@ -1429,8 +1430,8 @@ m('exportação: seção desconhecida aceita', YM32, "  if not found then raise 
 m('exportação: página sem teto de linhas', YM32, 'p_limit > 1000 then', 'p_limit > 100000 then')
 YM34 = "supabase/migrations/20261206160000_customer_transfer.sql"
 YM35 = "supabase/migrations/20261206170000_company_features.sql"
-m('exportação: expõe o hash do token', YM42, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
-m('exportação: expõe o CPF do responsável', YM42, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: expõe o hash do token', R1, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', R1, "'{cpf,declared_ip}'", "'{declared_ip}'")
 m('exportação: página lê de todas as empresas', YM32, 'where t.tenant_id = $1 and %s order by %s limit', 'where (t.tenant_id = $1 or true) and %s order by %s limit')
 m('exportação: cursor repete a última linha', YM32, 't.id > $4::uuid)', 't.id >= $4::uuid)')
 m('exportação: cursor de linha repete a última', YM32, '(to_jsonb(t)::text collate "C") > $4::text', '(to_jsonb(t)::text collate "C") >= $4::text')
@@ -1438,7 +1439,7 @@ m('exportação: última página perdida', YM32, 'if jsonb_array_length(v_a) > p
 m('exportação: plano sem auditoria', YM32, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", '')
 m('exportação: seção sem auditoria', YM32, '  if p_after is null then\n    perform app.audit(', '  if false then\n    perform app.audit(')
 m('exportação: audita cada página', YM32, '  if p_after is null then\n    perform app.audit(', '  if true then\n    perform app.audit(')
-m('exportação: credencial do convite na cópia', YM42, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: credencial do convite na cópia', R1, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
 m('exportação: plano conta todas as empresas', YM32, "select count(*) from public.%I t where t.tenant_id = $1 %s', s.section,", "select count(*) from public.%I t where $1 is not null %s', s.section,")
 m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")
 
@@ -1513,7 +1514,7 @@ m('direitos: padrão sem motivo', YM35, "  perform app.require_reason(p_reason);
 m('direitos: padrão sem auditoria', YM35, "perform app.audit(null, 'platform_feature_default', ", "perform app.audit(null, 'platform_feature_default_x', ")
 m('direitos: execução aberta ao anônimo', YM35, "public.platform_set_feature_default(text, boolean, text) to authenticated;", "public.platform_set_feature_default(text, boolean, text) to authenticated, anon;")
 m('direitos: tabela de exceções legível pela empresa', YM35, "revoke all on public.features, public.tenant_features from public, anon, authenticated, bortys_worker;", "revoke all on public.features, public.tenant_features from public, anon, bortys_worker;")
-m('direitos: exceção some da cópia da empresa', YM42, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
+m('direitos: exceção some da cópia da empresa', R1, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
 
 # T-11: anexos tipados
 m('anexos: formato fora do tipo aceito', YM36, "if not found or p_mime is null or not (p_mime = any (k.mimes)) then", "if not found then")
@@ -1561,7 +1562,7 @@ m('anexos: trabalhador sem trava de execução', YM36, "public.worker_attachment
 m('anexos: tabela legível pela empresa', YM36, "revoke all on public.attachments from public, anon, authenticated, bortys_worker;", "revoke all on public.attachments from public, anon, bortys_worker;")
 m('anexos: catálogo de tipos legível pela empresa', YM36, "revoke all on public.attachment_kinds from public, anon, authenticated, bortys_worker;", "revoke all on public.attachment_kinds from public, anon, bortys_worker;")
 m('anexos: anônimo registra', YM36, "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated;", "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated, anon;")
-m('anexos: chave de armazenamento na cópia', YM42, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
+m('anexos: chave de armazenamento na cópia', R1, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
 m('anexos: purga mantém arquivos já apagados', YM41, "  delete from public.attachments         where tenant_id = p_tenant and customer_id = p_customer and purged_at is not null;\n", "")
 
 # T-12: atendimento em campo
@@ -1613,7 +1614,7 @@ m('campo: confirmação repetida', YM37, "and guidance is not null and guidance_
 m('campo: lista do cliente mostra canceladas', YM37, "and v.status <> 'canceled'\n    order by v.scheduled_for desc, v.id limit 50;", "\n    order by v.scheduled_for desc, v.id limit 50;")
 m('campo: tabela legível pela empresa', YM37, "revoke all on public.field_visits from public, anon, authenticated, bortys_worker;", "revoke all on public.field_visits from public, anon, bortys_worker;")
 m('campo: anônimo agenda', YM37, "public.confirm_field_visit_guidance(uuid, uuid) from public, anon;", "public.confirm_field_visit_guidance(uuid, uuid) from public;")
-m('campo: visitas fora da cópia da empresa', YM42, "    ('field_visits', 'uuid', '{}'),\n", "")
+m('campo: visitas fora da cópia da empresa', R1, "    ('field_visits', 'uuid', '{}'),\n", "")
 m('campo: purga mantém as visitas', YM41, "  delete from public.field_visits        where tenant_id = p_tenant and customer_id = p_customer;\n", "")
 
 m('perfil: anônimo executa a edição', YM38, "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated;", "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated, anon;")
@@ -1633,9 +1634,9 @@ m('perfil: serviços sem teto', YM38, "if cardinality(v_items) > 30 or", "if car
 m('perfil: serviços repetidos', YM38, "or cardinality(v_items) <> (select count(distinct x) from unnest(v_items) x)", "")
 m('perfil: sem trava de truncate', YM38, "create trigger no_truncate before truncate on public.public_profiles\n  for each statement execute function app.forbid_change();", "")
 m('perfil: sem auditoria ao publicar', YM38, "case when p_published then 'public_profile_published' else 'public_profile_unpublished' end", "'public_profile_saved'")
-m('perfil: perfil fora da cópia da empresa', YM42, "    ('public_profiles', 'row', '{}'),\n", "")
+m('perfil: perfil fora da cópia da empresa', R1, "    ('public_profiles', 'row', '{}'),\n", "")
 m('perfil: publicar sem contato', YM38, "  check (not published or phone is not null or whatsapp is not null or email is not null),\n", "")
-m('perfil: serviços fora da cópia da empresa', YM42, "    ('public_profile_services', 'row', '{}'),\n", "")
+m('perfil: serviços fora da cópia da empresa', R1, "    ('public_profile_services', 'row', '{}'),\n", "")
 m('perfil: cor fora da lista no banco', YM39, "  if v_accent not in ('azul', 'verde', 'grafite', 'vinho', 'laranja') then\n    raise exception 'invalid accent' using errcode = '22023';\n  end if;\n", "")
 m('perfil: cor fora da lista na tabela', YM39, "check (accent in ('azul', 'verde', 'grafite', 'vinho', 'laranja'))", "")
 m('perfil: cor não chega à página', YM40, "'searchable', p.searchable, 'accent', p.accent,", "'searchable', p.searchable,")
@@ -1765,7 +1766,6 @@ m('reserva: lista de pedidos de outra empresa', YM42, "    where r.tenant_id = p
 m('reserva: configuração de outra unidade', YM42, "    raise exception 'permission schedule.read required' using errcode = '42501';\n  end if;", "    null;\n  end if;")
 
 # --- A1: contas a receber, sinal, baixa parcial e estorno ---
-R1 = "supabase/migrations/20261208120000_receivables.sql"
 m('recebível: chave de repetição reaproveitada para outro valor', R1, "    if v_old.unit_id <> p_unit or v_old.receivable_id <> p_receivable or v_old.kind <> 'payment' or v_old.amount_cents <> p_amount then", "    if false then")
 m('recebível: baixa sem travar o recebível', R1, "x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  -- outra", "x.id = p_receivable;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  -- outra")
 m('recebível: baixa estornável duas vezes', R1, "  if exists (select 1 from public.receivable_payments x where x.tenant_id = p_tenant and x.reverses_id = p.id) then", "  if false then")
