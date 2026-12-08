@@ -10,7 +10,7 @@ import pytest
 OPEN = "select public.open_receivable(%s, %s, %s, %s, %s, %s, %s, %s, %s)"
 PAY = "select public.receive_receivable(%s, %s, %s, %s, %s, %s, %s, %s)"
 REV = "select public.reverse_receivable_payment(%s, %s, %s, %s, %s)"
-CANCEL = "select public.cancel_receivable(%s, %s, %s)"
+CANCEL = "select public.cancel_receivable(%s, %s, %s, %s)"
 TODAY = datetime.date.today()
 FUTURE = TODAY + datetime.timedelta(days=10)
 
@@ -61,7 +61,7 @@ def test_deposit_then_balance_never_exceeds_the_quote(db, a):
     bal = open_quote(db, a, "charge")
     assert row(db, bal)[2] == 7000
     db.fails("23514", a["owner"], OPEN, [a["tenant"], a["unit"], "quote", a["quote"], "deposit", "Outro sinal", 1, FUTURE, None])
-    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], dep])
+    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], dep, "motivo de teste"])
     open_quote(db, a, "deposit", 10000 - 7000)  # cancelado libera o valor
 
 
@@ -119,9 +119,9 @@ def test_ledger_reserved_sources_and_direct_reversal_are_refused(db, a):
 def test_cancel_only_without_payments(db, a):
     rec = open_manual(db, a, 5000)
     p = pay(db, a, rec, 100)["payment"]
-    db.fails("23514", a["owner"], CANCEL, [a["tenant"], a["unit"], rec])
+    db.fails("23514", a["owner"], CANCEL, [a["tenant"], a["unit"], rec, "motivo de teste"])
     db.one(a["owner"], REV, [a["tenant"], a["unit"], p, key(), None])
-    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], rec])
+    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], rec, "motivo de teste"])
     assert row(db, rec)[0] == "cancelled"
     db.fails("23514", a["owner"], PAY, [a["tenant"], a["unit"], rec, 1, "pix", TODAY, key(), None])
 
@@ -136,7 +136,7 @@ def test_old_receipt_path_and_receivable_do_not_double_count(db, a):
     old = """insert into public.ledger_entries (tenant_id, unit_id, direction, amount_cents, source_type, source_id)
              values (%s, %s, 'in', 10000, 'work_order', %s)"""
     db.fails("23514", a["owner"], old, [a["tenant"], a["unit"], str(wo)])
-    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], rec])
+    db.run(a["owner"], CANCEL, [a["tenant"], a["unit"], rec, "motivo de teste"])
     db.run(a["owner"], old, [a["tenant"], a["unit"], str(wo)])
     db.fails("23514", a["owner"], OPEN, [a["tenant"], a["unit"], "quote", a["quote"], "charge", "Cobrança", None, FUTURE, None])
 
@@ -161,7 +161,7 @@ def test_permissions_module_and_isolation(db, a, b):
     writer, _, _ = db.member(a["tenant"], a["owner"], 182, ["finance.read", "finance.write"])
     db.fails("42501", reader, PAY, [a["tenant"], a["unit"], rec, 1, "pix", TODAY, key(), None])
     db.fails("42501", reader, OPEN, [a["tenant"], a["unit"], "manual", None, "charge", "Avulso", 5, FUTURE, None])
-    db.fails("42501", reader, CANCEL, [a["tenant"], a["unit"], rec])
+    db.fails("42501", reader, CANCEL, [a["tenant"], a["unit"], rec, "motivo de teste"])
     p = pay(db, a, rec, 100, user=writer)["payment"]
     db.fails("42501", writer, REV, [a["tenant"], a["unit"], p, key(), None])
     assert db.one(reader, "select public.receivables_overview(%s, %s)", [a["tenant"], a["unit"]])["summary"]["to_receive_cents"] == 4900

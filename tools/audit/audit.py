@@ -26,6 +26,9 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 COPIED = ("db", "supabase", "tests", "tools", "contracts")
+# Testes de contrato leem o código das telas (rotas e RPCs literais). Sem isto, o isolamento reprovava esses testes em
+# qualquer sabotagem e a “detecção” era falsa. Só `web/src`: node_modules e builds não entram.
+COPIED_WEB = (("web", "src"),)
 DETECTORS = HERE / "detectors.json"
 # mudança aqui altera o resultado de qualquer proteção: confere todas
 GLOBAL_FILES = ("tests/conftest.py", "tests/remote.py", "tests/pytest.ini", "tools/test_db.sh",
@@ -172,14 +175,36 @@ def run_tests(copy, targets):
     return done.returncode, failed, errors, done.stdout[-1500:] + done.stderr[-500:]
 
 
+def populate(copy):
+    """Copia para o isolamento tudo o que os testes leem; um lugar só, para a conferência usar o mesmo."""
+    for folder in COPIED:
+        shutil.copytree(ROOT / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    for parts in COPIED_WEB:
+        shutil.copytree(ROOT.joinpath(*parts), copy.joinpath(*parts), ignore=shutil.ignore_patterns("__pycache__"))
+
+
+def sandbox_sanity():
+    """Sem sabotagem alguma, os testes de contrato têm de passar no isolamento, como passam no repositório.
+    Se não passarem, o isolamento não reproduz o ambiente e qualquer “detecção” seria falsa."""
+    copy = pathlib.Path(tempfile.mkdtemp(prefix="bortys-audit-"))
+    try:
+        copy.chmod(0o755)
+        populate(copy)
+        code, failed, errors, tail = run_tests(copy, ["test_schema_registry.py"])
+        if code:
+            sys.exit("o isolamento da auditoria não reproduz o ambiente (testes de contrato reprovam sem sabotagem):\n"
+                     + "\n".join(failed + errors or [tail]))
+    finally:
+        shutil.rmtree(copy, ignore_errors=True)
+
+
 def check(name, mutation, detector, first=()):
     path, old, new = mutation
     started = time.time()
     copy = pathlib.Path(tempfile.mkdtemp(prefix="bortys-audit-"))
     try:
         copy.chmod(0o755)
-        for folder in COPIED:
-            shutil.copytree(ROOT / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        populate(copy)
         target = copy / path
         text = target.read_text(encoding="utf-8")
         if text.count(old) != 1:
@@ -268,6 +293,7 @@ def main():
         first = sorted({pathlib.Path(f).name for f in args.first if (ROOT / "tests" / pathlib.Path(f).name).exists()})
     started, results = time.time(), []
     checked = known(names)
+    sandbox_sanity()
     baseline(checked)
     with futures.ThreadPoolExecutor(args.workers) as pool:
         jobs = [pool.submit(check, n, mutations[n], detectors.get(n), first) for n in names]

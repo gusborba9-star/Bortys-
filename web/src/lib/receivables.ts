@@ -33,6 +33,29 @@ export function parseDate(value: unknown): string | null {
   return at.getUTCFullYear() === y && at.getUTCMonth() === mo - 1 && at.getUTCDate() === d ? value.trim() : null;
 }
 
+export const MAX_INSTALLMENTS = 60;
+export const STEPS = ["monthly", "weekly", "biweekly"] as const;
+export type Step = (typeof STEPS)[number];
+
+/** Vencimentos de um plano: a primeira data e as seguintes de mês em mês (dia limitado ao fim do mês) ou de 7 em 7 / 15 em 15 dias. */
+export function planDues(first: string, count: number, step: Step): string[] | null {
+  const start = parseDate(first);
+  if (!start || !Number.isInteger(count) || count < 1 || count > MAX_INSTALLMENTS) return null;
+  const [y, m, d] = start.split("-").map(Number) as [number, number, number];
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    let at: Date;
+    if (step === "monthly") {
+      const last = new Date(Date.UTC(y, m - 1 + i + 1, 0)).getUTCDate();
+      at = new Date(Date.UTC(y, m - 1 + i, Math.min(d, last)));
+    } else {
+      at = new Date(Date.UTC(y, m - 1, d + i * (step === "weekly" ? 7 : 15)));
+    }
+    out.push(at.toISOString().slice(0, 10));
+  }
+  return out;
+}
+
 const base = (form: FormData) => {
   const tenant = form.get("tenant");
   const unit = form.get("unit");
@@ -47,7 +70,7 @@ export type OpenInput = {
   kind: "charge" | "deposit";
   title: string;
   cents: number | null;
-  due: string;
+  dues: string[];
 };
 export function readOpen(form: FormData): OpenInput | null {
   const b = base(form);
@@ -56,14 +79,20 @@ export function readOpen(form: FormData): OpenInput | null {
   const title = typeof form.get("title") === "string" ? (form.get("title") as string).trim() : "";
   const amountRaw = typeof form.get("amount") === "string" ? (form.get("amount") as string).trim() : "";
   const cents = amountRaw ? parseMoney(amountRaw) : null;
-  if (!b || !due || !kind || title.length < 2 || title.length > 120) return null;
+  const countRaw = typeof form.get("installments") === "string" ? (form.get("installments") as string).trim() : "1";
+  const count = /^\d{1,2}$/.test(countRaw) ? Number(countRaw) : NaN;
+  const step = STEPS.find((x) => x === form.get("step")) ?? "monthly";
+  const dues = due ? planDues(due, count, step) : null;
+  if (!b || !dues || !kind || title.length < 2 || title.length > 120) return null;
   if (amountRaw && (cents === null || cents < 1)) return null;
+  // o total precisa caber em uma parcela de pelo menos um centavo
+  if (cents !== null && cents < dues.length) return null;
   const quote = form.get("quote");
   if (quote) {
     // cobrança do orçamento: o valor, se não vier, é o que falta cobrar
-    return isUuid(quote) ? { ...b, sourceType: "quote", source: quote, kind, title, cents, due } : null;
+    return isUuid(quote) ? { ...b, sourceType: "quote", source: quote, kind, title, cents, dues } : null;
   }
-  return cents === null ? null : { ...b, sourceType: "manual", source: null, kind, title, cents, due };
+  return cents === null ? null : { ...b, sourceType: "manual", source: null, kind, title, cents, dues };
 }
 
 export type PayInput = { tenant: string; unit: string; receivable: string; cents: number; method: string; on: string; key: string; note: string | null };
@@ -87,12 +116,54 @@ export function readReverse(form: FormData): ReverseInput | null {
   return b && isUuid(payment) && isUuid(key) ? { ...b, payment, key } : null;
 }
 
-export type CancelInput = { tenant: string; unit: string; receivable: string };
+const reasonOf = (form: FormData): string | null => {
+  const raw = form.get("reason");
+  const reason = typeof raw === "string" ? raw.trim() : "";
+  return reason.length >= 3 && reason.length <= 200 ? reason : null;
+};
+
+export type CancelInput = { tenant: string; unit: string; receivable: string; plan: string | null; reason: string };
+/** Cancelamento sempre com motivo; com `plan` cancela todas as parcelas do plano, senão só a parcela. */
 export function readCancel(form: FormData): CancelInput | null {
   const b = base(form);
   const receivable = form.get("receivable");
-  return b && isUuid(receivable) ? { ...b, receivable } : null;
+  const plan = form.get("plan");
+  const reason = reasonOf(form);
+  if (!b || !reason) return null;
+  if (plan) return isUuid(plan) ? { ...b, receivable: "", plan, reason } : null;
+  return isUuid(receivable) ? { ...b, receivable, plan: null, reason } : null;
 }
+
+export type RescheduleInput = { tenant: string; unit: string; receivable: string; due: string; reason: string };
+export function readReschedule(form: FormData): RescheduleInput | null {
+  const b = base(form);
+  const receivable = form.get("receivable");
+  const due = parseDate(form.get("due"));
+  const reason = reasonOf(form);
+  return b && isUuid(receivable) && due && reason ? { ...b, receivable, due, reason } : null;
+}
+
+export const eventLabel = (k: string): Message =>
+  pick(
+    { opened: "Aberta", paid: "Recebimento", payment_reversed: "Baixa estornada", rescheduled: "Vencimento alterado", cancelled: "Cancelada" },
+    k,
+    "Aberta",
+  );
+
+/** Faixas do envelhecimento, na ordem em que aparecem no relatório. */
+export const AGING = ["current", "d1_30", "d31_60", "d61_90", "d90_plus"] as const;
+export const agingLabel = (k: string): Message =>
+  pick(
+    { current: "A vencer", d1_30: "1 a 30 dias", d31_60: "31 a 60 dias", d61_90: "61 a 90 dias", d90_plus: "Mais de 90 dias" },
+    k,
+    "A vencer",
+  );
+
+/** Pontos-base como percentual legível: 4625 → "46,25%". */
+export const bpsPercent = (bps: unknown): string => {
+  const n = typeof bps === "number" && Number.isFinite(bps) ? Math.max(0, Math.round(bps)) : 0;
+  return `${Math.floor(n / 100)},${String(n % 100).padStart(2, "0")}%`;
+};
 
 const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   salvo: { text: "Salvo.", failed: false },
@@ -100,7 +171,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   invalido: { text: "Confira os dados informados.", failed: true },
   falha: { text: "Não foi possível salvar. Tente de novo.", failed: true },
   recusado: {
-    text: "O banco recusou: o valor passa do saldo ou do total do orçamento, ou o recebível já está encerrado.",
+    text: "O banco recusou: o valor passa do saldo ou do total do orçamento, o recebível já está encerrado ou ainda há baixas a estornar.",
     failed: true,
   },
   desligado: { text: "O financeiro não está ligado para esta empresa.", failed: true },
