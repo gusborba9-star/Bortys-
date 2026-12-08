@@ -1650,7 +1650,7 @@ def test_every_operational_table_goes_through_the_account_queue(db):
     guarded, gated = (
         {r[0] for r in db.admin("select tgrelid::regclass::text from pg_trigger where tgname = %s", [name])}
         for name in ("q_unit_state", "a0_account_gate"))
-    assert guarded == gated and len(gated) == 16
+    assert guarded == gated and len(gated) == 18
 
 
 def twins(db, a, b):

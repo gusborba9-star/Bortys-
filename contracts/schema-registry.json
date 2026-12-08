@@ -1,5 +1,5 @@
 {
-  "registryVersion": 13,
+  "registryVersion": 14,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -503,6 +503,47 @@
         "source_type": {"type": "text", "required": true, "classification": "confidential"},
         "source_id": {"type": "text", "required": true, "classification": "confidential"},
         "reverses_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "receivable": {
+      "table": "receivables", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "legal_entity_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "customer_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "source_type": {"type": "text", "required": true, "classification": "confidential"},
+        "source_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "kind": {"type": "text", "required": false, "classification": "confidential"},
+        "title": {"type": "text", "required": true, "classification": "confidential"},
+        "total_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "currency": {"type": "text", "required": false, "classification": "confidential"},
+        "due_on": {"type": "date", "required": true, "classification": "confidential"},
+        "paid_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "cancelled_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "receivable_payment": {
+      "table": "receivable_payments", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "receivable_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "amount_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "method": {"type": "text", "required": true, "classification": "confidential"},
+        "received_on": {"type": "date", "required": true, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "ledger_entry_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "reverses_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
       }
@@ -1238,6 +1279,11 @@
     {"name": "idempotency_keys_tenant_id_fkey", "from": "idempotency_key", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "inbox_events_event_id_fkey", "from": "processed_event", "to": "domain_event", "columns": ["event_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "ledger_entries_tenant_id_legal_entity_id_unit_id_fkey", "from": "ledger_entry", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivables_tenant_id_legal_entity_id_unit_id_fkey", "from": "receivable", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivables_tenant_id_legal_entity_id_customer_id_fkey", "from": "receivable", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivable_payments_tenant_id_unit_id_receivable_id_fkey", "from": "receivable_payment", "to": "receivable", "columns": ["tenant_id", "unit_id", "receivable_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivable_payments_tenant_id_unit_id_ledger_entry_id_fkey", "from": "receivable_payment", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "ledger_entry_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivable_payments_tenant_id_reverses_id_fkey", "from": "receivable_payment", "to": "receivable_payment", "columns": ["tenant_id", "reverses_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "ledger_entries_tenant_id_unit_id_reverses_id_fkey", "from": "ledger_entry", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "reverses_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "legal_entities_tenant_id_fkey", "from": "legal_entity", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "limit_changes_tenant_id_fkey", "from": "limit_change", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -1380,6 +1426,7 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/perfil-publico", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.price_cents", "catalog_item.active"], "functions": ["my_public_profile", "save_public_profile", "publish_public_profile", "set_public_services", "tenant_features_status"]},
     {"kind": "screen", "ref": "web:/p/[slug]", "fields": [], "functions": [], "anonymousFunctions": ["public_profile", "request_public_contact", "public_booking_slots", "public_booking_status", "request_public_booking"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/agenda/disponibilidade", "fields": ["tenant.id", "tenant.timezone"], "functions": ["agenda_setup", "set_public_booking_policy", "set_public_booking_mode", "set_resource_booking", "set_agenda_hours", "add_agenda_absence", "remove_agenda_absence"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending", "public_contact_matches", "convert_public_contact", "public_booking_requests", "decide_public_booking"]}
+    {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending", "public_contact_matches", "convert_public_contact", "public_booking_requests", "decide_public_booking"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/recebiveis", "fields": ["quote.id", "quote.customer_id", "quote.total_cents", "quote.status", "quote.unit_id", "quote.tenant_id"], "functions": ["receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable"]}
   ]
 }
