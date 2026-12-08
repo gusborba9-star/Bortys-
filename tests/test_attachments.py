@@ -149,7 +149,7 @@ def test_removed_files_go_to_the_purge_queue_once_and_expired_ones_are_removed_f
     old, key_old = register(db, c, customer, kind="photo", name="a.png", mime="image/png")
     keep, key_keep = register(db, c, customer, name="b.pdf")
     db.run(c["d1"], "select public.remove_attachment(%s, %s, 'motivo ok')", [c["tenant"], gone])
-    db.admin(f"do $$ begin alter table public.attachments disable trigger attachments_guard; update public.attachments set retain_until = current_date - 1 where id = '{old}'; alter table public.attachments enable trigger attachments_guard; end $$")
+    db.admin(f"do $$ begin alter table public.attachments disable trigger attachments_guard; update public.attachments set retain_until = (now() at time zone 'America/Sao_Paulo')::date - 1 where id = '{old}'; alter table public.attachments enable trigger attachments_guard; end $$")
     queue = db.run(None, "select * from public.worker_attachment_purge_queue(10)", role=WORKER)
     assert {(str(r[0]), str(r[1]), r[2]) for r in queue if str(r[1]) in (gone, old, keep)} == {
         (c["tenant"], gone, key_gone), (c["tenant"], old, key_old)}

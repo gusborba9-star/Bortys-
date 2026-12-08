@@ -3,6 +3,17 @@
  * precisam ser os mesmos. As permissões e os módulos nascem no banco e também têm tradução aqui.
  */
 export const EN = {
+  "Pedido convertido em cliente e solicitação. Nada foi confirmado: o orçamento é rascunho e o horário se marca na agenda.": "Request converted into a customer and a service request. Nothing is confirmed: the quote is a draft and the time is set in the agenda.",
+  "Já existe cadastro parecido: escolha usar um deles ou confirme que é outra pessoa.": "A similar customer already exists: pick one or confirm this is someone else.",
+  "Já existe cadastro parecido": "A similar customer already exists",
+  "Usar": "Use",
+  "mesmo telefone": "same phone",
+  "É outra pessoa: criar cadastro novo": "Someone else: create a new customer",
+  "Gerar orçamento em rascunho": "Create a draft quote",
+  "Converter em cliente": "Convert into a customer",
+  "Só marcar como aceito": "Only mark as accepted",
+  "Abrir cliente": "Open customer",
+  "Abrir orçamento": "Open quote",
   "Abrir a empresa": "Open the company",
   "Exibir o que digitei": "Show what I typed",
   "Ocultar": "Hide",
@@ -1527,7 +1538,6 @@ export const EN = {
   "Seu acesso não permite tratar pedidos.": "Your access does not allow handling requests.",
   "Estes pedidos pareciam lixo e não entram na caixa. Libere os que forem de pessoas reais.": "These requests looked like junk and stay out of the inbox. Release the ones from real people.",
   "Nenhum pedido aqui.": "No requests here.",
-  "Aceitar": "Accept",
   "Descartar": "Dismiss",
   "Liberar": "Release",
   "Ver pedidos de contato": "See contact requests",

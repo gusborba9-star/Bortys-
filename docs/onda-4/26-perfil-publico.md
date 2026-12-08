@@ -46,7 +46,7 @@ Classificação: **R** = correção necessária agora (feita); **A** = aperfeiç
 |---|---|---|
 | 404 sem login, limite anti-abuso, consulta única, metadados | R | Feitos |
 | Cor, botões, compartilhar, Open Graph, dados estruturados | A | Feitos |
-| Captação protegida (pedido de contato, orçamento, agendamento) → registro operacional | C1 | **C1a feita** (pedido protegido + caixa de entrada); C1b (virar cliente + orçamento/agendamento sem digitar de novo, confirmação do contato, Turnstile) pendente; ver abaixo |
+| Captação protegida (pedido de contato, orçamento, agendamento) → registro operacional | C1 | **C1a e C1b feitas** (pedido protegido, caixa de entrada, conversão em cliente + solicitação + orçamento rascunho); confirmação do contato e Turnstile pendentes (dependem de terceiros); ver abaixo |
 | Logotipo e imagem de capa | C2 | Exige armazenamento privado/público e varredura (externos) |
 | Blocos por segmento (campos que cada nicho mostra) | C3 | Modelo de «blocos» configuráveis sobre os mesmos dados; sem página por nicho |
 | Mapa do site, cache de borda | C4 | Depende de domínio |
@@ -62,7 +62,15 @@ Classificação: **R** = correção necessária agora (feita); **A** = aperfeiç
 - Camadas: limite global, por empresa (20/min, 60/h), por contato (3/dia) e por endereço desconhecido; campo-isca e tempo mínimo de preenchimento (descartados em silêncio, com resposta igual); reenvio idêntico não duplica; link na mensagem ou mesma mensagem de contatos diferentes na hora → **quarentena** (aba à parte, liberar ou descartar); consentimento obrigatório e versionado (`contato-v1`, texto-rascunho a aprovar pelo jurídico).
 - Equipe (permissão `customers.write`): caixa de entrada com abas, aceitar/descartar/liberar, contador de pendentes; auditoria sem dado pessoal; exportação da empresa inclui a tabela (sem a chave de contato).
 - Limites honestos: aceitar só marca o pedido (C1b o converte em cliente + orçamento/agendamento); sem confirmação por e-mail/WhatsApp (precisa de provedor); sem Turnstile (precisa de conta externa); Preview e Produção compartilham o mesmo Supabase.
-- Testes: `tests/test_public_contact.py`, `web/tests/contact.test.ts`, `web/e2e/test_z_contact.py`, 31 sabotagens de banco e 7 de web.
+- Testes: `tests/test_public_contact.py`, `web/tests/contact.test.ts`, `web/e2e/test_z_contact.py`, 31 sabotagens de banco e 7 de web (C1a); `tests/test_public_contact_convert.py` (9), 23 sabotagens de banco e 6 de web (C1b).
+
+### C1b entregue: do pedido ao cliente, sem digitar de novo (construída e testada; sem homologação)
+- `convert_public_contact`: **um passo, atômico e idempotente**. Cria (ou reaproveita) o cliente, grava a solicitação no funil comum com a origem `public_profile` e, se a equipe marcar, o orçamento **em rascunho** já com o serviço pedido (preço do catálogo). Converter de novo devolve o mesmo resultado e não cria nada; o vínculo (cliente, solicitação, orçamento) fica no pedido e não muda.
+- **Ambiguidade resolvida por gente**: se o telefone ou o e-mail já batem com um cadastro **que quem converte pode ver** (a carteira de outro profissional não aparece nem conta), o banco recusa até a equipe escolher usar o existente ou confirmar «é outra pessoa». Cadastro novo guarda `perfil_publico` + o código do pedido como origem (a mesma lógica da importação).
+- **Nada vira compromisso**: orçamento nasce rascunho; agendamento continua sendo escolher o horário na agenda; cliente de outra pessoa jurídica que a unidade, pedido em quarentena, descartado ou vencido não convertem.
+- Permissões: `customers.write` + `requests.write` na unidade (+ `quotes.write` se gerar orçamento). Auditoria sem dado pessoal. Eliminação física do cliente apaga os pedidos que viraram o cadastro dele; convertidos vencem em 90 dias (os dados já vivem no cadastro).
+- Pesquisa desta rodada (fatos verificados nas páginas oficiais da Jobber): a conversão de pedido em orçamento abre a tela de criação com os dados do pedido numa gaveta lateral, e a informação **não** passa para as linhas do orçamento. Relatos de usuários (fórum da Jobber, não generalizáveis): cadastros e endereços duplicados criados por formulários de pedido, e o aviso «cliente já existe» chegando ao visitante. Inferência: o ponto fraco é a conversão não ser decisão da equipe com o cadastro existente à vista. Não houve coleta nova sobre Omie/Conta Azul/Bling para este fluxo (as reclamações recentes do Reclame Aqui sobre Conta Azul tratam de importação de vendas e cobrança, não de formulário público).
+- Limites: sem confirmação do contato por e-mail/WhatsApp (provedor) e sem Turnstile (conta externa); consentimento do formulário vale só para responder ao pedido (não é consentimento de marketing, que continua sendo registrado à parte); agendamento direto com disponibilidade é a próxima etapa da jornada.
 
 ### Especificação original da captação protegida (C1)
 - Uma função anônima nova (`request_public_contact`) que grava um **pedido** (nome, contato, mensagem curta, serviço de interesse opcional, tipo: contato, orçamento ou agendamento) na fila da empresa; nunca devolve dado interno.

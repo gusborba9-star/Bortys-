@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
+import { conversionNotice, readConversion } from "@/lib/contact";
 import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -22,4 +23,20 @@ export async function handleContact(form: FormData): Promise<void> {
   if (error && !expected) await reportFailure("handle_public_contact", error);
   revalidatePath(page(tenant));
   redirect(`${page(tenant)}?aviso=${error ? (error.code === "42501" ? "sem_permissao" : "invalido") : action}`);
+}
+
+/** Converte o pedido em cliente + solicitação (+ orçamento em rascunho). Repetir devolve o mesmo resultado. */
+export async function convertContact(form: FormData): Promise<void> {
+  await requireUser();
+  const tenant = form.get("tenant");
+  if (!isUuid(tenant)) return redirect("/");
+  const input = readConversion(form);
+  if (!input) return redirect(`${page(tenant)}?aviso=invalido`);
+  const { error } = await (await createClient()).rpc("convert_public_contact", {
+    p_tenant: input.tenant, p_id: input.id, p_unit: input.unit, p_customer: input.customer, p_new: input.isNew, p_quote: input.quote,
+  });
+  const notice = conversionNotice(error?.code, error?.message);
+  if (error && notice === "invalido" && error.code !== "22023") await reportFailure("convert_public_contact", error);
+  revalidatePath(page(tenant));
+  redirect(`${page(tenant)}?aba=${notice === "convertido" ? "aceitos" : "novos"}&aviso=${notice}`);
 }
