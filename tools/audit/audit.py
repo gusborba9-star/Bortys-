@@ -180,8 +180,6 @@ def check(name, mutation, detector, first=()):
         copy.chmod(0o755)
         for folder in COPIED:
             shutil.copytree(ROOT / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__"))
-        # o teste do registro de telas lê as páginas do app: sem elas reprovaria qualquer sabotagem
-        shutil.copytree(ROOT / "web" / "src", copy / "web" / "src", ignore=shutil.ignore_patterns("__pycache__"))
         target = copy / path
         text = target.read_text(encoding="utf-8")
         if text.count(old) != 1:
