@@ -18,6 +18,10 @@ Onda 1 → Onda 2 → Onda 3 → Ondas 5 e 6 em trilhas paralelas conforme depen
 - Ondas 5 e 6 completam presença digital, relacionamento, inteligência, integrações, marketplace e capacidades de escala/ecossistema, com paralelização somente quando contratos e dependências estiverem estáveis.
 - Onda 4 é a validação externa final do escopo completo; não é o gatilho para decidir se funcionalidades já especificadas serão construídas.
 
+## Diretriz permanente de paridade competitiva (2026-12-08)
+
+Vincula todas as ondas: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Nenhum segmento é considerado competitivo sem fluxos essenciais implementados, testados e integrados com profundidade equivalente ou superior à das alternativas consolidadas; lacunas têm registro e decisão (§7 do documento). **Sequência dentro das Ondas 5 e 6** (sem criar onda nova): (1) «Receber e faturar» (pagamentos, conector fiscal, conciliação mínima); (2) «Serviço comercial» (comissão/repasse, pacotes e assinaturas, lista de espera, sinal, recorrência, avisos); (3) «Campo e evidência» (app/offline, checklist e foto, veículo/ativo tipado); (4) pacotes verticais sobre o Core (saúde, vet/pet, lavanderia); API/conectores e Assistant em paralelo quando os contratos de eventos estiverem estáveis. Piloto (Onda 4) só em segmento sem bloqueador no §5 do documento.
+
 ## Regra de ativação de módulos
 
 Seguindo a seção 44.4 do Blueprint, cada módulo percorre estados próprios: projetado → implementado → testado → revisado em segurança → homologado → liberado comercialmente → contratado → ativado no tenant → operacional (ou degradado/suspenso). O painel admin só ativa o que foi liberado. Feature flag, tela oculta ou registro no banco não comprovam prontidão.

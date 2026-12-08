@@ -3136,3 +3136,9 @@ The Control Center is accepted only when:
 **Architecture decision:** the Control Center is the internal operational surface; the Policy Engine is the shared enforcement/configuration capability; the Business Admin Panel remains tenant-scoped. They must reuse identity, entitlements, audit, billing, module registry, observability and domain services rather than create parallel sources of truth.
 
 **Status:** target architecture and governance requirements specified. Internal console, policy engine, financial workflows, operational integrations and security controls require staged implementation, penetration testing and operational validation.
+
+---
+
+## 45. Paridade competitiva como princípio permanente
+
+O Bortys combina a amplitude de uma plataforma horizontal com a profundidade operacional de soluções verticais, sobre um único Core adaptativo (sem produtos, bancos ou motores por nicho). Em cada segmento atendido, os fluxos essenciais devem ter profundidade equivalente ou superior às alternativas consolidadas, comprovada por implementação, teste e integração; paridade e superioridade nunca são declaradas a partir de documentação ou plano. Lacunas são registradas com impacto, gravidade, dependências, esforço, prioridade e decisão (implementar, integrar, melhorar, adiar ou excluir com justificativa); ausência que impede a operação fundamental de um segmento-alvo é bloqueador. Matriz, critérios de aceitação e registro vivo: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Esta seção não altera decisões anteriores nem amplia as seis ondas; define critério de aceitação e prioridade dentro delas.

@@ -7,7 +7,8 @@ Antes de analisar, planejar ou alterar código, leia nesta ordem:
 3. [Roadmap](docs/ROADMAP.md) — backlog completo, prioridades, dependências e gates.
 4. [Plano de Ondas](docs/ROADMAP_ONDAS.md) — sequência efetiva de construção.
 5. [Matriz de capacidades e execução](docs/EXECUTION_REDUCTION_MATRIX.md) — profundidade, dependências e sequência.
-6. [Índice da Onda 1](docs/onda-1/README.md) e os contratos/ADRs relevantes para a tarefa.
+6. [Paridade competitiva](docs/PARIDADE_COMPETITIVA.md) — diretriz permanente, critério de aceitação por segmento e registro de lacunas.
+7. [Índice da Onda 1](docs/onda-1/README.md) e os contratos/ADRs relevantes para a tarefa.
 
 ## Decisões que não podem ser reinterpretadas
 
