@@ -149,3 +149,65 @@ Gravidade: **B** bloqueador de segmento · **A** alta · **M** média. Esforço:
 2. Iniciar a trilha «Serviço comercial» (G5 lista de espera e sinal sem gateway real; G3 comissão; G4 pacotes), por não depender de contas externas, começando pelo que reutiliza a reserva (lista de espera).
 3. Preparar o contrato do conector fiscal e de pagamento (interfaces, estados, simulador de sandbox) sem simular conclusão: marcado «especificado, não integrado».
 4. Atualizar esta matriz a cada capacidade entregue, com o fluxo testado como evidência.
+
+---
+
+## 11. Consolidação para execução (2026-12-08, segunda diretriz)
+
+Reaproveita as evidências das seções 2–8 (sem nova pesquisa genérica). Vocabulário de cobertura pedido: **IT** implementada e testada ponta a ponta · **IP** implementada parcialmente · **EE** estruturalmente existente, sem fluxo completo · **AUS** ausente · **DEP** dependente de integração externa · **NA** não aplicável · **NV** não verificada.
+
+### 11.1 Requisitos competitivos com evidência (amostra dos que decidem a sequência)
+
+Formato: concorrente · funcionalidade · fonte (data de coleta 2026-12-08) · fluxo identificado · correspondência no Bortys · diferenças · confiança. Confiança: **alta** = fonte oficial; **média** = fornecedor + terceiro coerentes; **baixa** = só terceiro/relato/inferência.
+
+| Requisito | Concorrente e fonte | Fluxo identificado | Correspondência no Bortys | Diferença principal | Conf. |
+|---|---|---|---|---|---|
+| Recebimento parcial/sinal e conciliação | Jobber (preços oficiais: cobrança automática, pagamento online), Housecall Pro (oficial), Gendo/Belasis (terceiro: sinal por Pix/cartão) | orçamento aprovado → cobrança total ou parcial → baixa → conciliação | **EE**: `ledger_entries` e `payment_references` existem; a regra do banco só aceita **um** recebimento integral de OS concluída («sinal ou parcela usam outra origem») | sem contas a receber, sem parcelas, sem baixa parcial, sem estorno de baixa por fluxo | alta (Jobber/Housecall), baixa (sinal em beleza) |
+| Fiscal BR em todos os planos | Conta Azul (oficial: NF ilimitada), Bling (oficial: NF ilimitada, certificado à parte), Omie (oficial), Ultracar (oficial) | venda/OS → emissão → estado → cancelamento | **AUS** + **DEP** | nenhum documento fiscal, nenhum adaptador | alta |
+| Comissão por profissional/serviço/produto | iClinic (oficial: repasse no plano Pro), Housecall Pro (oficial: comissões no Essentials), Belasis/Gendo (terceiro: só em tier) | regra → apuração por atendimento/venda → fechamento | **AUS** (`membership` e equipe existem, sem regra de comissão) | regras por pacote, descontos, taxas, adiantamento, estorno e rateio **não verificados** nos concorrentes (exigem demo) | alta (existência), baixa (profundidade) |
+| Pacotes/assinaturas com saldo | Fresha (oficial: memberships, vales), Booksy/Belasis (terceiro: pacotes), Trinks (terceiro: clube) | venda → saldo → consumo por atendimento → validade → renovação/estorno | **AUS** | sem saldo/consumo/validade | média |
+| Lista de espera e recuperação de horário | Fresha (documentação de lista de espera), Vagaro (suporte oficial), Trinks (terceiro: fila de espera) | cancelamento → oferta a quem espera → aceite em prazo | **EE**: retenções públicas com validade e árbitro de banco (C2); sem fila nem prioridade | sem fila, notificação e oferta | alta (Fresha/Vagaro), média |
+| Aviso por WhatsApp/e-mail | iClinic (oficial: add-on), Avec (oficial parcial: IA recepcionista), Codental (terceiro: tarifa por mensagem) | evento → mensagem → confirmação/resposta | **DEP**: fila e consentimento testados, envio desligado (sem provedor) | sem canal ativo | alta |
+| App com checklist/foto/assinatura e offline | Housecall Pro (oficial: offline, relatório de foto), Produttivo (oficial: offline, assinatura), Auvo (relato: sincronização de foto/assinatura falha) | OS no app → checklist → foto → assinatura → sync | **EE**: `field_visits` (check-in, desfecho, retorno) e `attachments` (só metadados); sem app/offline/armazenamento | sem evidência real e sem offline | alta / relato |
+| Prontuário e documentos clínicos | iClinic (oficial), Feegow (oficial), SimplesVet (ajuda oficial: Atendimento Clínico, vacinas) | atendimento → evolução → prescrição/atestado → assinatura | **AUS** | nenhum registro clínico | alta |
+| Placa/veículo, checklist e peças | Ultracar (oficial: busca por placa, checklist com foto, NF-e), Oficina Integrada (terceiro) | placa → OS → orçamento → aprovação por WhatsApp → entrega | **EE**: `customer_asset` genérico + OS; sem placa/quilometragem/peças | sem tipos de ativo nem peças/mão de obra | alta / média |
+| Peça individual e etapas na lavanderia | CleanCloud (oficial: etiqueta por peça, etapas), Presence Laundry (release de lançamento, marketing) | recebimento → etiqueta → etapas → pronto → entrega | **AUS** | nenhum | média (global), baixa (BR) |
+
+### 11.2 Matriz consolidada cruzada com G1–G20 (cobertura real na `main`, prioridade, sequência)
+
+Prioridade: **P0** segurança, integridade e dependência bloqueadora · **P1** essencial nos segmentos prioritários · **P2** importante · **P3** diferencial/futuro. Letra = bloco da sequência de referência (A ciclo comercial e financeiro · B comissões e repasses · C pacotes, créditos e assinaturas · D agenda comercial · E operação externa e evidências · F especializações verticais · T transversal).
+
+| G | Capacidade | Cobertura real hoje | Prior. | Bloco | Dependências técnicas | Dependência externa |
+|---|---|---|---|---|---|---|
+| G2 | Contas a receber, parcelas, sinal, baixa, estorno, conciliação manual | **EE** (ledger imutável + `payment_references`; só recebimento integral de OS) | **P0** (integridade financeira: base de B, C, D e fiscal) | A | guarda do ledger, estados de orçamento/OS | gateway só para baixa automática (**DEP**) |
+| G1 | Fiscal BR | **AUS** | P1 | A (adaptador) | A1 (documento ligado ao recebível/OS) | emissor fiscal, certificado (**DEP**) |
+| G3 | Comissão e repasse | **AUS** | P1 | B | A1 (base apurável: baixas) | — |
+| G4 | Pacotes, créditos, assinaturas | **AUS** | P1 | C | A1, G3 | — (cobrança automática: **DEP**) |
+| G5 | Lista de espera, sinal na reserva, recorrência, multi-serviço | **EE** (C2 retenções) | P1 | D | A1 (sinal), G6 | — |
+| G6 | Avisos por canal | **DEP** | P1 | D/T | provedor, domínio | provedor (**DEP**) |
+| G11 | App operacional, offline, sync | **AUS** | P1 | E | armazenamento privado | armazenamento/varredura (**DEP**) |
+| G12 | Evidência de OS (checklist, foto, assinatura, custeio) | **IP** (visita e metadados) | P1 | E | G11 | armazenamento (**DEP**) |
+| G13 | Ativo tipado: veículo/equipamento/animal | **EE** (`customer_asset`) | P1 | E/F | — | — |
+| G7 | Prontuário e documentos clínicos | **AUS** | P1 (saúde, vet) | F | G13, anexos com armazenamento, retenção | assinatura ICP-Brasil, parecer jurídico (**DEP**) |
+| G9 | Vet/pet: paciente, vacinação, preço por porte | **AUS** (acompanhamentos existem) | P1 (pet shop) | F | G13, G7, A | — |
+| G10 | Compras, lote, validade, variações | **AUS** (estoque básico **IP**) | P2 | A/F | — | XML de compra (**DEP** parcial) |
+| G15 | Funil, metas, DRE e painel | **IP** (indicadores do canal) | P2 | T | A | — |
+| G16 | API pública, webhooks, conectores | **AUS** | P2 | T | contratos de evento | contas de terceiros (**DEP**) |
+| G17 | Bortys Assistant executando operações | **AUS** | P2 (diferencial) | T | G5, A, políticas de IA | — |
+| G8 | Convênios/TISS | **AUS** | P3 | F | G7, G1, G3 | operadoras (**DEP**) |
+| G14 | Lavanderia: peça, etiqueta, etapas, lotes | **AUS** | P2 (depende de validação) | F | G13, OS e modelos de etapa | validação com operadores |
+| G18 | Multiunidade consolidada | **IP** | P3 | T | G15 | — |
+| G19 | Varejo completo | **AUS** | P3 | — (integrar via G16) | — | — |
+| G20 | Profundidade da agenda dos concorrentes | **NV** | P2 (pesquisa) | D | trial/demo | trials (**DEP**) |
+
+**Duplicidades eliminadas:** comissão, pacote e repasse compartilham o mesmo mecanismo de «direito a serviço + regra de repasse» sobre baixas (A1); vacina, retorno e manutenção preventiva são o mesmo mecanismo de acompanhamento já existente; veículo, equipamento e animal são **tipos de ativo** com atributos próprios e regras específicas (não cadastro genérico, não tabela por vertical): G13 entrega o mecanismo e G7/G9/G14 as regras.
+
+### 11.3 Sequência definitiva (e justificativa da mudança)
+
+A → B → C → D (paralelo: G6 e G20) → E → F; T em paralelo quando contratos de evento estiverem estáveis. **Mudança em relação à sequência de referência:** o item «Sinais e pagamentos parciais / contas a receber / baixas / estornos» é antecipado como **A1 (P0)** porque a guarda do ledger hoje só aceita um recebimento integral de OS concluída; comissões, pacotes, sinal de agenda e fiscal dependem de um recebível com baixas parciais e estorno. «Orçamento e proposta» e «aprovação» já existem (estado `approved` com carimbo imutável e orçamento expirado recusado) e entram só como ligação ao recebível; aprovação digital pelo cliente fica em A3.
+
+Blocos de A: **A1** contas a receber, baixa parcial, sinal e estorno (sem gateway) · **A2** adaptador de recebimento e fiscal (contratos e estados, sem provedor) · **A3** aprovação digital e conversão automática · **A4** relatórios financeiros (carteira a receber, atraso).
+
+### 11.4 Próximo bloco executável: A1
+
+Conteúdo: tabela `receivables` (origem orçamento aprovado, OS ou avulso; total, vencimento, estado aberto/parcial/pago/cancelado derivado das baixas) e `receivable_payments` (baixas parciais com meio, chave de idempotência, vínculo ao lançamento do ledger e estorno espelhado); nova origem `receivable_payment` aceita pela guarda do ledger; tela de contas a receber e baixa; testes de concorrência (duas baixas simultâneas não excedem o total), idempotência, estorno, isolamento por empresa/unidade, permissões, unidade encerrada, exportação e esquema. Sem gateway real: a baixa é registrada pela equipe; `payment_references` continua sendo o ponto de ligação futuro (A2).
