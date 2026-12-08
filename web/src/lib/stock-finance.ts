@@ -45,6 +45,8 @@ export const sourceLabel = (source: string): Message =>
       reversal: "Estorno",
       chargeback: "Contestação",
       dispute_won: "Contestação ganha",
+      receivable_payment: "Baixa de conta a receber",
+      receivable_reversal: "Estorno de baixa",
     },
     source,
     "Outra origem",

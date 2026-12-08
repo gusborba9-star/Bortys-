@@ -181,7 +181,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "my_field_visits", "answer_field_visit", "confirm_field_visit_guidance",
         "save_public_profile", "publish_public_profile", "set_public_services", "my_public_profile",
         "public_contact_inbox", "handle_public_contact", "public_contact_pending",
-        "public_contact_matches", "convert_public_contact"]}
+        "public_contact_matches", "convert_public_contact",
+        "receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable"]}
     assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in

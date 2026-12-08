@@ -18,6 +18,19 @@ ROOT = WEB.parent
 
 # (nome, arquivo, trecho, troca, como conferir: "unit" ou filtro do pytest)
 SABOTAGES = [
+    ("recebíveis: data impossível aceita", "src/lib/receivables.ts",
+     "  return at.getUTCFullYear() === y && at.getUTCMonth() === mo - 1 && at.getUTCDate() === d ? value.trim() : null;",
+     "  return value.trim();", "unit"),
+    ("recebíveis: meio de pagamento livre", "src/lib/receivables.ts",
+     "  const method = METHODS.find((m) => m === form.get(\"method\"));\n  const cents = parseMoney(form.get(\"amount\"));",
+     "  const method = String(form.get(\"method\"));\n  const cents = parseMoney(form.get(\"amount\"));", "unit"),
+    ("recebíveis: baixa de valor zero", "src/lib/receivables.ts",
+     "!isUuid(key) || !method || cents === null || cents < 1 || !on) return null;",
+     "!isUuid(key) || !method || cents === null || !on) return null;", "unit"),
+    ("recebíveis: recusa do banco vira falha genérica", "src/lib/receivables.ts",
+     "  if (code === \"23514\") return \"recusado\";", "  if (code === \"23514\") return \"falha\";", "unit"),
+    ("recebíveis: baixa estornável direto no lançamento", "src/app/empresas/[conta]/financeiro/page.tsx",
+     " && !e.source_type.startsWith(\"receivable_\") ? (", " ? (", "test_receivable_flow"),
     ("clientes: cadastro pede a linha de volta", "src/app/empresas/[conta]/clientes/actions.ts",
      "    name: input.name,\n    phone: input.phone,\n    email: input.email,\n  });",
      "    name: input.name,\n    phone: input.phone,\n    email: input.email,\n  }).select(\"id\");", "clinic_mode_registers"),

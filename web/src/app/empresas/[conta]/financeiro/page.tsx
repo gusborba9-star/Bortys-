@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { customerNames } from "@/lib/data/operations";
 import { doneOrders, ledger, quoteTotals } from "@/lib/data/stock-finance";
+import { receivablesView } from "@/lib/data/receivables";
 import { isUuid } from "@/lib/invitations";
 import { formatMoney } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
@@ -43,7 +45,13 @@ export default async function FinancePage({
   const [entries, done] = await Promise.all([ledger(account.id, unit.id), doneOrders(account.id, unit.id)]);
   const received = new Set(entries.filter((e) => e.source_type === "work_order").map((e) => e.source_id));
   const reversed = new Set(entries.filter((e) => e.reverses_id).map((e) => e.reverses_id));
-  const pending = done.filter((o) => !received.has(o.id));
+  // ordem cujo orçamento já virou conta a receber é recebida por lá: não se recebe duas vezes
+  const billed = new Set(
+    ((await receivablesView(account.id, unit.id, null))?.items ?? [])
+      .filter((i) => i.source_type === "quote" && i.status !== "cancelled")
+      .map((i) => i.source_id),
+  );
+  const pending = done.filter((o) => !received.has(o.id) && !(o.quote_id && billed.has(o.quote_id)));
   const [totals, names] = await Promise.all([
     quoteTotals(account.id, pending.flatMap((o) => (o.quote_id ? [o.quote_id] : []))),
     customerNames(account.id, pending.map((o) => o.customer_id)),
@@ -74,6 +82,9 @@ export default async function FinancePage({
           <button type="submit">{t("Ver")}</button>
         </form>
       ) : null}
+      <p>
+        <Link href={`/empresas/${account.id}/financeiro/recebiveis?unidade=${unit.id}`}>{t("Contas a receber")}</Link>
+      </p>
       <p>
         <strong>{t("Saldo da unidade")}: {formatMoney(balance)}</strong>
       </p>
@@ -108,7 +119,7 @@ export default async function FinancePage({
               <li key={e.id}>
                 {when.format(new Date(e.created_at))} · {e.direction === "in" ? t("Entrada") : t("Saída")} ·{" "}
                 {formatMoney(e.amount_cents)} · {t(sourceLabel(e.source_type))}
-                {!e.reverses_id && !reversed.has(e.id) ? (
+                {!e.reverses_id && !reversed.has(e.id) && !e.source_type.startsWith("receivable_") ? (
                   <form action={reverseEntry} className="inline">
                     <input type="hidden" name="tenant" value={account.id} />
                     <input type="hidden" name="unit" value={unit.id} />
