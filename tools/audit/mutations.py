@@ -7,6 +7,7 @@ Proteção nova no modelo entra com a sua sabotagem no mesmo envio.
 F = "supabase/migrations/20261201000001_foundation.sql"
 B = "supabase/migrations/20261201000002_operations_contracts.sql"
 W = "supabase/migrations/20261201000007_event_worker.sql"
+YM42 = "supabase/migrations/20261207160000_public_booking.sql"  # C2 (as mutações antigas das funções recriadas apontam para cá)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={
@@ -21,9 +22,9 @@ M={
  'sem anti-dupla reserva': (B,"    where (status in ('held', 'confirmed', 'in_progress'))\n","    where (false)\n"),
  'estoque negativo': (B,"check (on_hand >= 0),","check (true),"),
  'orçamento editável': (B,"  if old.status <> 'draft' and\n","  if false and\n"),
- 'transições livres': (B,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
+ 'transições livres': (YM42,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
  'oráculo em linha de orçamento': (B,"  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
- 'agenda de outra unidade': (B,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
+ 'agenda de outra unidade': (YM42,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
  'leitura aberta': (B,"    v_read := format(v_base, r.read_perm);\n","    v_read := case when r.tbl = 'messages' then 'true' else format(v_base, r.read_perm) end;\n"),
  'total do cliente': (B,"  if old.status = 'draft' then\n    --","  if false then\n    --"),
  'estorno repetível': (B,"  unique (tenant_id, reverses_id),\n",""),
@@ -199,7 +200,7 @@ m('orçamento: cancela no encerramento comum', B, "  if v_state <> 'closing' or 
 m('orçamento: cancela com ordem', B, "  if v_status is distinct from 'approved' or exists (select 1 from public.work_orders\n       where tenant_id = p_tenant and quote_id = p_quote) then", "  if v_status is distinct from 'approved' then")
 m('orçamento: cancela o não aprovado', B, "  if v_status is distinct from 'approved' or exists (", "  if v_status is null or exists (")
 m('orçamento: sem registro do cancelamento', B, "  insert into public.quote_cancellations (tenant_id, unit_id, quote_id, reason, actor_id)\n  values (p_tenant, p_unit, p_quote, p_reason, app.uid()) returning id into v_id;\n", "  v_id := p_quote;\n")
-m('orçamento: aprovado cancelável por atualização direta', B, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
+m('orçamento: aprovado cancelável por atualização direta', YM42, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
 m('orçamento: aprovação forjável', B, "    new.approved_at := old.approved_at; new.approved_by := old.approved_by;", "    null;")
 m('orçamento: nasce com aprovação', B, "    new.approved_at := null; new.approved_by := null;\n", "    null;\n")
 m('orçamento: aprovação sem autor', B, "    new.approved_at := clock_timestamp(); new.approved_by := app.uid();", "    new.approved_at := clock_timestamp();")
@@ -356,7 +357,7 @@ m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks',
 
 m('administração do banco: qualquer papel', F, "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')", "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER') or true")
 m('administração do banco: conexão direta isenta', F, "session_user::text)::name,", "current_user::text)::name,")
-m('estado: papel novo dispensa identidade', B, "  if app.uid() is null and not app.is_db_admin() then\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon') then\n")
+m('estado: papel novo dispensa identidade', YM42, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
 m('escrita: papel novo dispensa identidade', B, "    if not app.is_db_admin() then\n", "    if current_setting('role', true) in ('authenticated', 'anon') then\n")
 m('chave estrangeira sem índice no modelo base', F, "create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);\n", "")
 m('chave estrangeira sem índice nas operações', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "")
@@ -1428,8 +1429,8 @@ m('exportação: seção desconhecida aceita', YM32, "  if not found then raise 
 m('exportação: página sem teto de linhas', YM32, 'p_limit > 1000 then', 'p_limit > 100000 then')
 YM34 = "supabase/migrations/20261206160000_customer_transfer.sql"
 YM35 = "supabase/migrations/20261206170000_company_features.sql"
-m('exportação: expõe o hash do token', YM40, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
-m('exportação: expõe o CPF do responsável', YM40, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: expõe o hash do token', YM42, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', YM42, "'{cpf,declared_ip}'", "'{declared_ip}'")
 m('exportação: página lê de todas as empresas', YM32, 'where t.tenant_id = $1 and %s order by %s limit', 'where (t.tenant_id = $1 or true) and %s order by %s limit')
 m('exportação: cursor repete a última linha', YM32, 't.id > $4::uuid)', 't.id >= $4::uuid)')
 m('exportação: cursor de linha repete a última', YM32, '(to_jsonb(t)::text collate "C") > $4::text', '(to_jsonb(t)::text collate "C") >= $4::text')
@@ -1437,7 +1438,7 @@ m('exportação: última página perdida', YM32, 'if jsonb_array_length(v_a) > p
 m('exportação: plano sem auditoria', YM32, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", '')
 m('exportação: seção sem auditoria', YM32, '  if p_after is null then\n    perform app.audit(', '  if false then\n    perform app.audit(')
 m('exportação: audita cada página', YM32, '  if p_after is null then\n    perform app.audit(', '  if true then\n    perform app.audit(')
-m('exportação: credencial do convite na cópia', YM40, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: credencial do convite na cópia', YM42, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
 m('exportação: plano conta todas as empresas', YM32, "select count(*) from public.%I t where t.tenant_id = $1 %s', s.section,", "select count(*) from public.%I t where $1 is not null %s', s.section,")
 m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")
 
@@ -1512,7 +1513,7 @@ m('direitos: padrão sem motivo', YM35, "  perform app.require_reason(p_reason);
 m('direitos: padrão sem auditoria', YM35, "perform app.audit(null, 'platform_feature_default', ", "perform app.audit(null, 'platform_feature_default_x', ")
 m('direitos: execução aberta ao anônimo', YM35, "public.platform_set_feature_default(text, boolean, text) to authenticated;", "public.platform_set_feature_default(text, boolean, text) to authenticated, anon;")
 m('direitos: tabela de exceções legível pela empresa', YM35, "revoke all on public.features, public.tenant_features from public, anon, authenticated, bortys_worker;", "revoke all on public.features, public.tenant_features from public, anon, bortys_worker;")
-m('direitos: exceção some da cópia da empresa', YM40, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
+m('direitos: exceção some da cópia da empresa', YM42, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
 
 # T-11: anexos tipados
 m('anexos: formato fora do tipo aceito', YM36, "if not found or p_mime is null or not (p_mime = any (k.mimes)) then", "if not found then")
@@ -1560,7 +1561,7 @@ m('anexos: trabalhador sem trava de execução', YM36, "public.worker_attachment
 m('anexos: tabela legível pela empresa', YM36, "revoke all on public.attachments from public, anon, authenticated, bortys_worker;", "revoke all on public.attachments from public, anon, bortys_worker;")
 m('anexos: catálogo de tipos legível pela empresa', YM36, "revoke all on public.attachment_kinds from public, anon, authenticated, bortys_worker;", "revoke all on public.attachment_kinds from public, anon, bortys_worker;")
 m('anexos: anônimo registra', YM36, "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated;", "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated, anon;")
-m('anexos: chave de armazenamento na cópia', YM40, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
+m('anexos: chave de armazenamento na cópia', YM42, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
 m('anexos: purga mantém arquivos já apagados', YM41, "  delete from public.attachments         where tenant_id = p_tenant and customer_id = p_customer and purged_at is not null;\n", "")
 
 # T-12: atendimento em campo
@@ -1612,7 +1613,7 @@ m('campo: confirmação repetida', YM37, "and guidance is not null and guidance_
 m('campo: lista do cliente mostra canceladas', YM37, "and v.status <> 'canceled'\n    order by v.scheduled_for desc, v.id limit 50;", "\n    order by v.scheduled_for desc, v.id limit 50;")
 m('campo: tabela legível pela empresa', YM37, "revoke all on public.field_visits from public, anon, authenticated, bortys_worker;", "revoke all on public.field_visits from public, anon, bortys_worker;")
 m('campo: anônimo agenda', YM37, "public.confirm_field_visit_guidance(uuid, uuid) from public, anon;", "public.confirm_field_visit_guidance(uuid, uuid) from public;")
-m('campo: visitas fora da cópia da empresa', YM40, "    ('field_visits', 'uuid', '{}'),\n", "")
+m('campo: visitas fora da cópia da empresa', YM42, "    ('field_visits', 'uuid', '{}'),\n", "")
 m('campo: purga mantém as visitas', YM41, "  delete from public.field_visits        where tenant_id = p_tenant and customer_id = p_customer;\n", "")
 
 m('perfil: anônimo executa a edição', YM38, "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated;", "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated, anon;")
@@ -1632,9 +1633,9 @@ m('perfil: serviços sem teto', YM38, "if cardinality(v_items) > 30 or", "if car
 m('perfil: serviços repetidos', YM38, "or cardinality(v_items) <> (select count(distinct x) from unnest(v_items) x)", "")
 m('perfil: sem trava de truncate', YM38, "create trigger no_truncate before truncate on public.public_profiles\n  for each statement execute function app.forbid_change();", "")
 m('perfil: sem auditoria ao publicar', YM38, "case when p_published then 'public_profile_published' else 'public_profile_unpublished' end", "'public_profile_saved'")
-m('perfil: perfil fora da cópia da empresa', YM40, "    ('public_profiles', 'row', '{}'),\n", "")
+m('perfil: perfil fora da cópia da empresa', YM42, "    ('public_profiles', 'row', '{}'),\n", "")
 m('perfil: publicar sem contato', YM38, "  check (not published or phone is not null or whatsapp is not null or email is not null),\n", "")
-m('perfil: serviços fora da cópia da empresa', YM40, "    ('public_profile_services', 'row', '{}'),\n", "")
+m('perfil: serviços fora da cópia da empresa', YM42, "    ('public_profile_services', 'row', '{}'),\n", "")
 m('perfil: cor fora da lista no banco', YM39, "  if v_accent not in ('azul', 'verde', 'grafite', 'vinho', 'laranja') then\n    raise exception 'invalid accent' using errcode = '22023';\n  end if;\n", "")
 m('perfil: cor fora da lista na tabela', YM39, "check (accent in ('azul', 'verde', 'grafite', 'vinho', 'laranja'))", "")
 m('perfil: cor não chega à página', YM40, "'searchable', p.searchable, 'accent', p.accent,", "'searchable', p.searchable,")
@@ -1654,8 +1655,8 @@ m('perfil: salvar com endereço inválido', YM39, "  if not app.public_slug_ok(v
 m('perfil: telefone sem normalizar', YM39, "app.digits(p_phone), app.digits(p_whatsapp)", "p_phone, p_whatsapp")
 m('perfil: projeção expõe a empresa', YM40, "'slug', p.slug, 'display_name', p.display_name,", "'slug', p.slug, 'tenant_id', p.tenant_id, 'display_name', p.display_name,")
 # --- C1: captação protegida (pedidos de contato da página pública) ---
-m('contato: pedido editável depois de criado', YM41, "      old.consent_version, old.consent_at, old.contact_key, old.created_at, old.expires_at) then\n    raise exception 'a contact request is immutable", "      old.consent_version, old.consent_at, old.contact_key, old.created_at, old.expires_at) and false then\n    raise exception 'a contact request is immutable")
-m('contato: pedido tratado deixa de ser final', YM41, "  if old.status in ('accepted', 'dismissed') and new.status <> old.status then", "  if false and old.status in ('accepted', 'dismissed') and new.status <> old.status then")
+m('contato: pedido editável depois de criado', YM42, "old.expires_at, old.booking_id, old.idempotency_key) then\n    raise exception 'a contact request is immutable", "old.expires_at, old.booking_id, old.idempotency_key) and false then\n    raise exception 'a contact request is immutable")
+m('contato: pedido tratado deixa de ser final', YM42, "  if old.status in ('accepted', 'dismissed') and new.status <> old.status then", "  if false and old.status in ('accepted', 'dismissed') and new.status <> old.status then")
 m('contato: envio sem o recurso', YM40, "  perform app.require_feature(new.tenant_id, 'crm.public_contact');", "  null;")
 m('contato: limite global desligado', YM41, "  perform app.public_write_guard('public_contact:all', 600);", "  null;")
 m('contato: formato depois da consulta (revela o endereço)', YM41, "     or coalesce(p_consent, false) is not true then", "     or false then")
@@ -1701,9 +1702,64 @@ m('conversão: orçamento nasce sem a solicitação', YM41, "values (p_tenant, p
 m('conversão: solicitação do orçamento não converte', YM41, "    update public.service_requests set status = 'converted' where tenant_id = p_tenant and id = v_request;\n", "")
 m('conversão: pedido não registra o vínculo', YM41, "converted_quote_id = v_quote, converted_at = now()", "converted_quote_id = null, converted_at = null")
 m('conversão: sem auditoria', YM41, "  perform app.audit(p_tenant, 'public_contact_converted',", "  perform app.audit(p_tenant, 'public_contact_noop',")
-m('conversão: vínculo reescrito', YM41, "     or (old.converted_at is not null and new.converted_at is distinct from old.converted_at) then", "     or false then")
+m('conversão: vínculo reescrito', YM42, "     or (old.converted_at is not null and new.converted_at is distinct from old.converted_at) then", "     or false then")
 m('conversão: casamento mostra carteira alheia', YM41, "      and app.contact_customer_visible(p_tenant, c.id)\n      and ((app.phone_key(r.phone)", "      and ((app.phone_key(r.phone)")
 m('conversão: casamento sem permissão', YM41, "  perform app.require_perm(p_tenant, 'customers.write');\n  select * into r from public.public_contact_requests x where x.tenant_id = p_tenant and x.id = p_id;", "  select * into r from public.public_contact_requests x where x.tenant_id = p_tenant and x.id = p_id;")
 m('conversão: casamento por nome parecido ou qualquer', YM41, "app.phone_key(c.phone) = app.phone_key(r.phone))\n           or (app.email_key(r.email)", "app.phone_key(c.phone) is not null)\n           or (app.email_key(r.email)")
 m('conversão: eliminação do cliente deixa o pedido', YM41, "  delete from public.public_contact_requests where tenant_id = p_tenant and converted_customer_id = p_customer;\n", "")
 m('conversão: vencido convertido não é limpo', YM41, "and (x.status in ('new', 'quarantine', 'dismissed') or x.converted_at is not null)", "and x.status in ('new', 'quarantine', 'dismissed')")
+
+# --- C2: agendamento público com disponibilidade real ---
+m('reserva: horário fora da escala', YM42, "                 and h.resource_id = p_resource and h.weekday = v_dow\n                 and h.opens <= v_ls::time and v_le::time <= h.closes) then", "                 and h.resource_id = p_resource and h.weekday = v_dow\n                 and true) then")
+m('reserva: funcionamento da unidade ignorado', YM42, "  if exists (select 1 from public.agenda_hours h where h.tenant_id = p_tenant and h.unit_id = p_unit and h.resource_id is null)\n     and not exists", "  if false\n     and not exists")
+m('reserva: ausência ignorada', YM42, "  if exists (select 1 from public.agenda_absences a where a.tenant_id = p_tenant and a.unit_id = p_unit\n             and (a.resource_id = p_resource or a.resource_id is null)", "  if false and exists (select 1 from public.agenda_absences a where a.tenant_id = p_tenant and a.unit_id = p_unit\n             and (a.resource_id = p_resource or a.resource_id is null)")
+m('reserva: feriado da unidade só vale para um profissional', YM42, "and (a.resource_id = p_resource or a.resource_id is null)", "and a.resource_id = p_resource")
+m('reserva: sem habilitação atende', YM42, "                 and s.resource_id = p_resource and s.item_id = p_item) then\n    return false;", "                 and s.resource_id = p_resource and s.item_id = p_item) or true then\n    return false;")
+m('reserva: recurso inativo atende', YM42, "                 and r.id = p_resource and r.active) then\n    return false;", "                 and r.id = p_resource) then\n    return false;")
+m('reserva: unidade encerrada atende', YM42, "u.state = 'active') then\n    return false;", "true) then\n    return false;")
+m('reserva: atendimento atravessa a meia-noite', YM42, "  if v_le::date <> v_ls::date then return false; end if;", "")
+m('reserva: provisória vencida ainda bloqueia', YM42, "(b.status = 'held' and b.hold_expires_at > now())", "(b.status = 'held')")
+m('reserva: provisória válida não bloqueia', YM42, "(b.status in ('confirmed', 'in_progress') or (b.status = 'held' and b.hold_expires_at > now()))", "(b.status in ('confirmed', 'in_progress'))")
+m('reserva: folga do serviço ignorada', YM42, "b.busy && tstzrange(p_start - make_interval(mins => v_item.buffer_before),\n                                       v_end + make_interval(mins => v_item.buffer_after), '[)')", "b.busy && tstzrange(p_start, v_end, '[)')")
+m('reserva: a própria reserva atrapalha a confirmação', YM42, "and (p_exclude is null or b.id <> p_exclude)", "")
+m('reserva: serviço sem duração atende', YM42, "and i.active and i.kind = 'service' and i.duration_min is not null;", "and i.active and i.kind = 'service';")
+m('reserva: antecedência mínima ignorada', YM42, "if v_ts >= now() + make_interval(mins => v_pol.min_notice_min)", "if true")
+m('reserva: antecedência máxima ignorada', YM42, "and v_ts <= now() + make_interval(days => v_pol.max_advance_days)", "")
+m('reserva: recurso sem nome público é oferecido', YM42, "and r.active and r.public_label is not null and (p_resource is null", "and r.active and (p_resource is null")
+m('reserva: grade da política ignorada', YM42, "make_interval(mins => v_pol.slot_step_min)) g", "make_interval(mins => 1)) g")
+m('reserva: sem política o canal abre', YM42, "  select * into v_pol from public.public_booking_policy where tenant_id = v_tenant;\n  select c.* into v_item", "  select * into v_pol from public.public_booking_policy where tenant_id = v_tenant;\n  v_pol.tenant_id := coalesce(v_pol.tenant_id, v_tenant);\n  select c.* into v_item")
+m('reserva: modo solicitar reserva horário', YM42, "or app.public_booking_mode(v_tenant, v_item.id) <> 'book' then", "then")
+m('reserva: serviço desligado aparece', YM42, "        and app.public_booking_mode(v_tenant, s.item_id) <> 'off'), '[]'::jsonb));", "        ), '[]'::jsonb));")
+m('reserva: exceção do serviço ignorada', YM42, "  select coalesce((select s.mode from public.public_booking_services s where s.tenant_id = p_tenant and s.item_id = p_item),\n                  (select p.default_mode", "  select coalesce(null,\n                  (select p.default_mode")
+m('reserva: recurso do outro modo de seleção', YM42, "    select s.slot_resource from app.public_slots(v_tenant, v_item.id, p_resource,", "    select s.slot_resource from app.public_slots(v_tenant, v_item.id, null,")
+m('reserva: horário não oferecido é aceito', YM42, "    where s.slot_start = p_starts_at\n    order by s.slot_resource", "    order by s.slot_resource")
+m('reserva: conflito não vira recusa', YM42, "    exception when exclusion_violation then", "    exception when no_data_found then")
+m('reserva: sem tentar o próximo profissional', YM42, "      v_booking := null;\n      v_taken := true;", "      v_booking := null;\n      v_taken := true;\n      exit;")
+m('reserva: validade ilimitada', YM42, "v_hold := now() + make_interval(mins => v_pol.hold_minutes);", "v_hold := now() + interval '23 hours';")
+m('reserva: idempotência ignorada', YM42, "  select * into v_existing from public.public_contact_requests x where x.tenant_id = v_tenant and x.idempotency_key = p_key;\n  if found then", "  select * into v_existing from public.public_contact_requests x where x.tenant_id = v_tenant and x.idempotency_key = p_key;\n  if false then")
+m('reserva: chave frouxa', YM42, "     or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$'\n     or coalesce(p_consent", "     or p_key is null\n     or coalesce(p_consent")
+m('reserva: consentimento dispensado', YM42, "     or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$'\n     or coalesce(p_consent, false) is not true then", "     or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$'\n     then")
+m('reserva: isca ignorada', YM42, "  if btrim(coalesce(p_trap, '')) <> '' then\n    perform app.public_write_guard('public_booking:trap', 300);\n    return pg_catalog.jsonb_build_object('ok', true, 'state', 'review');", "  if false then\n    perform app.public_write_guard('public_booking:trap', 300);\n    return pg_catalog.jsonb_build_object('ok', true, 'state', 'review');")
+m('reserva: suspeito segura o horário', YM42, "  if v_reason is not null then\n    insert into public.public_contact_requests (tenant_id, kind, name, phone, email, message, item_id, status, reason,\n        consent_version, contact_key, idempotency_key)", "  if false then\n    insert into public.public_contact_requests (tenant_id, kind, name, phone, email, message, item_id, status, reason,\n        consent_version, contact_key, idempotency_key)")
+m('reserva: sem teto de provisórias abertas', YM42, "and b.source_channel = 'public_profile' and b.hold_expires_at > now()) >= 50 then", "and b.source_channel = 'public_profile' and b.hold_expires_at > now()) >= 5000 then")
+m('reserva: sem limite por contato', YM42, "      where r.tenant_id = v_tenant and r.contact_key = v_ckey and r.booking_id is not null\n        and r.created_at > now() - interval '1 day') >= 3 then", "      where r.tenant_id = v_tenant and r.contact_key = v_ckey and r.booking_id is not null\n        and r.created_at > now() - interval '1 day') >= 3000 then")
+m('reserva: canal sem o direito', YM42, "    and app.feature_effective(p.tenant_id, 'scheduling.public_booking');\n  if v_tenant is null then\n    perform app.public_write_guard('public_booking:unknown', 60);", "    and true;\n  if v_tenant is null then\n    perform app.public_write_guard('public_booking:unknown', 60);")
+m('reserva: consulta de estado sem a chave', YM42, "  select * into r from public.public_contact_requests x where x.tenant_id = v_tenant and x.idempotency_key = p_key;\n  if not found then", "  select * into r from public.public_contact_requests x where x.tenant_id = v_tenant;\n  if not found then")
+m('reserva: vencida aparece como pendente', YM42, "case when b.status = 'held' and b.hold_expires_at <= now() then 'expired'", "case when false then 'expired'")
+m('reserva: guarda libera inserção sem condição', YM42, "(tg_op = 'INSERT' and new.status = 'held' and new.customer_id is null and new.source_channel = 'public_profile')", "(tg_op = 'INSERT')")
+m('reserva: guarda libera qualquer vencimento', YM42, "or (tg_op = 'UPDATE' and old.status = 'held' and old.source_channel = 'public_profile' and new.status = 'expired'", "or (tg_op = 'UPDATE' and new.status = 'expired'")
+m('reserva: confirmar não revalida', YM42, "    if not app.slot_fits(p_tenant, b.unit_id, r.item_id, b.resource_id, b.starts_at, b.id) then", "    if false then")
+m('reserva: confirmar vencida', YM42, "    if b.hold_expires_at <= now() then raise exception 'hold has expired' using errcode = '23514'; end if;", "")
+m('reserva: confirmar cancelada', YM42, "    if b.status <> 'held' then raise exception 'the booking is no longer pending' using errcode = '22023'; end if;", "")
+m('reserva: confirmar repetida cria de novo', YM42, "    if b.status = 'confirmed' then\n      return pg_catalog.jsonb_build_object('booking_id', b.id, 'customer_id', b.customer_id, 'repeated', true);\n    end if;", "")
+m('reserva: confirmar não vincula o cliente', YM42, "    update public.bookings set customer_id = v_customer where tenant_id = p_tenant and id = b.id;\n", "")
+m('reserva: decidir sem permissão de clientes', YM42, "  perform app.require_perm(p_tenant, 'customers.write');\n  if p_decision is null", "  if p_decision is null")
+m('reserva: decidir sem permissão de agenda', YM42, "  perform app.require_write(p_tenant, 'schedule.write', b.unit_id);\n  if p_decision = 'confirm' then", "  if p_decision = 'confirm' then")
+m('reserva: recusar confirmada', YM42, "  if b.status = 'confirmed' then\n    raise exception 'a confirmed booking is cancelled in the agenda' using errcode = '22023';\n  end if;", "")
+m('reserva: recusar não libera o horário', YM42, "    update public.bookings set status = 'cancelled' where tenant_id = p_tenant and id = b.id;\n  elsif", "    null;\n  elsif")
+m('reserva: horários sobrepostos aceitos', YM42, "  if v_n > 0 then raise exception 'overlapping hours' using errcode = '22023'; end if;", "")
+m('reserva: horário invertido aceito', YM42, "       or (v_row ->> 'opens')::time >= (v_row ->> 'closes')::time\n", "")
+m('reserva: escala sem permissão de agenda', YM42, "  perform app.require_write(p_tenant, 'schedule.write', p_unit);\n  perform app.lock_tenant(p_tenant);\n  if p_rows is null", "  perform app.lock_tenant(p_tenant);\n  if p_rows is null")
+m('reserva: política sem permissão de acesso', YM42, "  perform app.require_perm(p_tenant, 'access.manage');\n  perform app.require_feature(p_tenant, 'scheduling.public_booking');\n  perform app.lock_tenant(p_tenant);", "  perform app.require_feature(p_tenant, 'scheduling.public_booking');\n  perform app.lock_tenant(p_tenant);")
+m('reserva: lista de pedidos de outra empresa', YM42, "    where r.tenant_id = p_tenant and app.has_perm(p_tenant, 'schedule.read', b.unit_id)", "    where app.has_perm(p_tenant, 'schedule.read', b.unit_id)")
+m('reserva: configuração de outra unidade', YM42, "    raise exception 'permission schedule.read required' using errcode = '42501';\n  end if;", "    null;\n  end if;")

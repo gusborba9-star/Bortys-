@@ -171,7 +171,8 @@ def test_anonymous_reaches_exactly_two_functions_and_no_table(db, clinic):
                               or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete'))""")
     assert tables == []
     assert db.admin("""select p.oid::regprocedure::text from pg_proc p where p.pronamespace in ('public'::regnamespace, 'app'::regnamespace)
-                       and has_function_privilege('anon', p.oid, 'execute') order by 1""") == [("public_profile(text)",), ("request_public_contact(text,text,text,text,text,text,integer,boolean,text)",)]
+                       and has_function_privilege('anon', p.oid, 'execute') order by 1""") == [("public_booking_slots(text,integer,uuid,date,integer)",), ("public_booking_status(text,text)",), ("public_profile(text)",),
+        ("request_public_booking(text,integer,uuid,timestamp with time zone,text,text,text,text,boolean,text,text)",), ("request_public_contact(text,text,text,text,text,text,integer,boolean,text)",)]
     assert db.admin("select has_function_privilege('authenticated', 'public.public_profile(text)', 'execute')")[0][0] is False
     for table in ("public_profiles", "public_profile_services"):
         for role in ("authenticated", "service_role", "bortys_worker"):
