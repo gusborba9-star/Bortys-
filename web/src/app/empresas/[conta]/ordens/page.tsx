@@ -55,7 +55,7 @@ export default async function OrdersPage({
                 </>
               ) : null}
               {(ORDER_STEPS[r.status] ?? []).map((step) => (
-                <form key={step.to} action={moveOrder} style={{ display: "inline" }}>
+                <form key={step.to} action={moveOrder} className="inline">
                   <input type="hidden" name="tenant" value={account.id} />
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="to" value={step.to} />

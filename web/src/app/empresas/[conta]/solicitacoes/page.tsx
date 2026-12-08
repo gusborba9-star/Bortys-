@@ -50,7 +50,7 @@ export default async function RequestsPage({
               <br />
               <span className="muted">{r.summary}</span>
               {(REQUEST_STEPS[r.status] ?? []).map((step) => (
-                <form key={step.to} action={step.to === "converted" ? convertRequest : moveRequest} style={{ display: "inline" }}>
+                <form key={step.to} action={step.to === "converted" ? convertRequest : moveRequest} className="inline">
                   <input type="hidden" name="tenant" value={account.id} />
                   <input type="hidden" name="id" value={r.id} />
                   <input type="hidden" name="to" value={step.to} />

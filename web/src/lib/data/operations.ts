@@ -19,7 +19,7 @@ export type Resource = { id: string; unit_id: string; name: string; active: bool
 export type Booking = {
   id: string;
   resource_id: string;
-  customer_id: string;
+  customer_id: string | null;
   starts_at: string;
   ends_at: string;
   status: string;

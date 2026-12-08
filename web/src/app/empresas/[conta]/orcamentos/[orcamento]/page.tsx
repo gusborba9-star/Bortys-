@@ -67,7 +67,7 @@ export default async function QuotePage({
                 {l.description} · {Number(l.quantity)} × {formatMoney(l.unit_price_cents)} ={" "}
                 {formatMoney(Math.round(Number(l.quantity) * Number(l.unit_price_cents)))}
                 {q.status === "draft" ? (
-                  <form action={removeLine} style={{ display: "inline" }}>
+                  <form action={removeLine} className="inline">
                     <input type="hidden" name="tenant" value={account.id} />
                     <input type="hidden" name="quote" value={q.id} />
                     <input type="hidden" name="line" value={l.id} />
@@ -130,7 +130,7 @@ export default async function QuotePage({
       <section className="card" aria-label={t("Andamento")}>
         <h2>{t("Andamento")}</h2>
         {(QUOTE_STEPS[q.status] ?? []).map((step) => (
-          <form key={step.to} action={moveQuote} style={{ display: "inline" }}>
+          <form key={step.to} action={moveQuote} className="inline">
             {hidden}
             <input type="hidden" name="to" value={step.to} />
             <button type="submit">{t(step.label)}</button>

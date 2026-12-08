@@ -183,7 +183,7 @@ def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_
     assert definers, "expected public SECURITY DEFINER functions"
     # a única exceção é a leitura pública declarada no registro (anonymousFunctions); tudo o mais é fechado a anon
     anonymous = {fn for c in REG["consumers"] for fn in c.get("anonymousFunctions", [])}
-    assert anonymous == {"public_profile", "request_public_contact"}
+    assert anonymous == {"public_profile", "request_public_contact", "public_booking_slots", "public_booking_status", "request_public_booking"}
     for name, _, anon_exec, config in definers:
         assert anon_exec == (name in anonymous), f"{name}: anon execution does not match the declared anonymous surface"
         assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"

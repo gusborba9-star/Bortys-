@@ -86,7 +86,7 @@ export default async function FinancePage({
                 {names.get(o.customer_id) ?? t("Cliente")} ·{" "}
                 {o.quote_id && totals.has(o.quote_id) ? formatMoney(totals.get(o.quote_id)!) : t("sem valor aprovado")}
                 {o.quote_id && totals.has(o.quote_id) ? (
-                  <form action={receiveOrder} style={{ display: "inline" }}>
+                  <form action={receiveOrder} className="inline">
                     <input type="hidden" name="tenant" value={account.id} />
                     <input type="hidden" name="unit" value={unit.id} />
                     <input type="hidden" name="order" value={o.id} />
@@ -109,7 +109,7 @@ export default async function FinancePage({
                 {when.format(new Date(e.created_at))} · {e.direction === "in" ? t("Entrada") : t("Saída")} ·{" "}
                 {formatMoney(e.amount_cents)} · {t(sourceLabel(e.source_type))}
                 {!e.reverses_id && !reversed.has(e.id) ? (
-                  <form action={reverseEntry} style={{ display: "inline" }}>
+                  <form action={reverseEntry} className="inline">
                     <input type="hidden" name="tenant" value={account.id} />
                     <input type="hidden" name="unit" value={unit.id} />
                     <input type="hidden" name="entry" value={e.id} />

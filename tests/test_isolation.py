@@ -43,7 +43,9 @@ def test_anon_and_public_have_nothing(db):
           and has_function_privilege('anon', p.oid, 'execute')""")
     # a leitura pública e o envio do formulário de contato: as duas únicas, declaradas no registro de contratos
     assert sorted(f for (f,) in functions) == sorted(
-        ["public_profile(text)", "request_public_contact(text,text,text,text,text,text,integer,boolean,text)"])
+        ["public_profile(text)", "request_public_contact(text,text,text,text,text,text,integer,boolean,text)",
+         "public_booking_slots(text,integer,uuid,date,integer)", "public_booking_status(text,text)",
+         "request_public_booking(text,integer,uuid,timestamp with time zone,text,text,text,text,boolean,text,text)"])
     assert db.admin("select has_schema_privilege('anon', 'app', 'usage')")[0][0] is False
 
 
@@ -68,7 +70,7 @@ def privileges(db, role):
 def test_roles_outside_the_model_have_no_privilege_at_all(db, role):
     """`service_role` ignora RLS: sem concessão, uma chave vazada não alcança o modelo."""
     tables, sequences, functions = privileges(db, role)
-    assert (tables, sequences, sorted(functions)) == ([], [], [("public_profile",), ("request_public_contact",)] if role == "anon" else [])
+    assert (tables, sequences, sorted(functions)) == ([], [], [("public_booking_slots",), ("public_booking_status",), ("public_profile",), ("request_public_booking",), ("request_public_contact",)] if role == "anon" else [])
     assert db.admin("select has_schema_privilege(%s, 'app', 'usage')", [role])[0][0] is False
 
 
@@ -145,6 +147,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_close_unit", "platform_extend_unit_closing", "platform_release_unit_slot",
         "platform_release_unit_operation", "platform_revoke_unit_operation_release", "cancel_approved_quote",
         "platform_release_operation_block", "platform_revoke_operation_block_release", "platform_operation_blocks",
+        "set_agenda_hours", "add_agenda_absence", "remove_agenda_absence", "set_resource_booking", "set_public_booking_policy",
+        "set_public_booking_mode", "agenda_setup", "public_booking_requests", "decide_public_booking",
         "regularize_self_employed", "platform_set_entity_kind", "platform_correct_unit_tax_id",
         "platform_correct_tax_root", "post_closure_reverse", "post_closure_restore",
         "post_closure_record_receipt", "post_closure_register_payment", "post_closure_settle_payment",
@@ -178,7 +182,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "save_public_profile", "publish_public_profile", "set_public_services", "my_public_profile",
         "public_contact_inbox", "handle_public_contact", "public_contact_pending",
         "public_contact_matches", "convert_public_contact"]}
-    assert callable_by("anon") == {"public.public_profile", "public.request_public_contact"}
+    assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email",

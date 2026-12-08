@@ -418,3 +418,8 @@ button.ghost {
   height: 1px;
   overflow: hidden;
 }
+
+/* formulário de um botão ao lado do texto (sem estilo inline: a política de segurança o bloqueia) */
+form.inline {
+  display: inline;
+}

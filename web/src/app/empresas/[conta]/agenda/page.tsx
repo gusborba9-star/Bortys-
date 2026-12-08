@@ -51,7 +51,7 @@ export default async function SchedulePage({
     catalogItems(account.id),
     pickableCustomers(account.id),
   ]);
-  const names = await customerNames(account.id, bookings.map((b) => b.customer_id));
+  const names = await customerNames(account.id, bookings.flatMap((b) => (b.customer_id ? [b.customer_id] : [])));
   const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   const link = (d: string) => `/empresas/${account.id}/agenda?unidade=${unit.id}&dia=${d}`;
   const services = items.filter((i) => i.kind === "service" && i.active);
@@ -84,6 +84,9 @@ export default async function SchedulePage({
         </form>
       ) : null}
       <p>
+        <Link href={`/empresas/${account.id}/agenda/disponibilidade?unidade=${unit.id}`}>{t("Horários, equipe e reserva pública")}</Link>
+      </p>
+      <p>
         <Link href={link(shift(day, -1))} prefetch={false}>{t("Dia anterior")}</Link> · <strong>{day}</strong> ·{" "}
         <Link href={link(shift(day, 1))} prefetch={false}>{t("Dia seguinte")}</Link>
       </p>
@@ -102,9 +105,18 @@ export default async function SchedulePage({
                   {mine.map((b) => (
                     <li key={b.id}>
                       {clock.format(new Date(b.starts_at))}–{clock.format(new Date(b.ends_at))} ·{" "}
-                      {names.get(b.customer_id) ?? t("Cliente")} · {t(bookingStatusLabel(b.status))}
-                      {(NEXT_STATUS[b.status] ?? []).map((next) => (
-                        <form key={next.to} action={moveBooking} style={{ display: "inline" }}>
+                      {b.customer_id ? (names.get(b.customer_id) ?? t("Cliente")) : t("Reserva pelo perfil público")} ·{" "}
+                      {t(bookingStatusLabel(b.status))}
+                      {b.customer_id === null && b.status === "held" ? (
+                        <>
+                          {" "}
+                          <Link href={`/empresas/${account.id}/pedidos-de-contato`}>{t("Tratar nos pedidos de contato")}</Link>
+                        </>
+                      ) : null}
+                      {(NEXT_STATUS[b.status] ?? [])
+                        .filter((next) => b.customer_id !== null || next.to !== "confirmed")
+                        .map((next) => (
+                        <form key={next.to} action={moveBooking} className="inline">
                           <input type="hidden" name="tenant" value={account.id} />
                           <input type="hidden" name="unit" value={unit.id} />
                           <input type="hidden" name="day" value={day} />
