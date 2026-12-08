@@ -22,7 +22,8 @@
       }
     },
     "booking": {
-      "table": "bookings", "owner": "scheduling", "version": 1, "sourceOfTruth": "bortys",
+      "table": "bookings", "owner": "scheduling", "version": 2, "sourceOfTruth": "bortys",
+      "migration": {"up": "supabase/migrations/20261207160000_public_booking.sql: customer_id passa a poder ser nulo apenas enquanto a reserva pública está retida (held), cancelada ou expirada; a restrição bookings_customer_required exige cliente nos demais estados", "rollback": "apagar as reservas públicas retidas sem cliente, voltar customer_id a not null e remover bookings_customer_required numa migração nova"},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "unit_id": {"type": "uuid", "required": true, "classification": "internal"},
@@ -758,7 +759,7 @@
       }
     },
     "resource": {
-      "table": "resources", "owner": "scheduling", "version": 1, "sourceOfTruth": "bortys",
+      "table": "resources", "owner": "scheduling", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "unit_id": {"type": "uuid", "required": true, "classification": "internal"},
@@ -1064,7 +1065,7 @@
       }
     },
     "public_contact_request": {
-      "table": "public_contact_requests", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
+      "table": "public_contact_requests", "owner": "crm", "version": 3, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},

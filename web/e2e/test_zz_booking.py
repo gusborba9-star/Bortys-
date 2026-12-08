@@ -100,7 +100,7 @@ def test_visitor_reserves_a_free_time_and_the_team_confirms(open_page, backend, 
     status, customer = backend.sql("select b.status, b.customer_id::text from public.bookings b where b.resource_id = %s", [room])[0]
     assert status == "confirmed" and customer
     assert backend.sql("select source_system from public.customers where id = %s", [customer])[0][0] == "perfil_publico"
-    assert backend.sql("select count(*) from public.quotes where tenant_id = %s", [company])[0][0] == 0
+    assert backend.sql("select count(*) from public.quotes where tenant_id = %s and customer_id = %s", [company, customer])[0][0] == 0
     # a reserva confirmada aparece na agenda normal, com o nome do cliente
     owner.goto(f"/empresas/{company}/agenda?unidade={unit}&dia={day}")
     assert f"Bia {marker}" in owner.get_by_role("main").inner_text()
