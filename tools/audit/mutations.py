@@ -11,7 +11,7 @@ YM42 = "supabase/migrations/20261207160000_public_booking.sql"  # C2 (as mutaç�
 R1 = "supabase/migrations/20261208120000_receivables.sql"  # A1 (recria app.export_sections e as guardas do ledger)
 R2 = "supabase/migrations/20261208200000_receivables_installments.sql"  # A1b (recria as funções de recebíveis e app.export_sections)
 A2 = "supabase/migrations/20261209100000_payments_a2.sql"  # A2 (recria app.guard_ledger e app.export_sections)
-A5 = "supabase/migrations/20261209400000_purchasing_payables.sql"  # A5 (recria app.export_sections e cash_report)
+A5 = "supabase/migrations/20261209212652_purchasing_payables.sql"  # A5 (recria app.export_sections e cash_report)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),

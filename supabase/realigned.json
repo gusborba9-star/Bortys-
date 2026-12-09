@@ -1,0 +1,5 @@
+{
+  "20261209200000_payments_simulator_gate.sql": "20261209153855_payments_simulator_gate.sql",
+  "20261209300000_finance_customer_cash.sql": "20261209162042_finance_customer_cash.sql",
+  "20261209400000_purchasing_payables.sql": "20261209212652_purchasing_payables.sql"
+}

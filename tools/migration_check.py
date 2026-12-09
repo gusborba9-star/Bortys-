@@ -7,16 +7,20 @@
 Regras:
 - só arquivos `AAAAMMDDHHMMSS_nome.sql`, com versões que não se repetem;
 - migração que já existe em BASE não muda nem sai: já foi, ou será, aplicada;
+- exceção única, só de nome: `supabase/realigned.json` ({"antigo.sql": "novo.sql"}) autoriza trocar a versão do arquivo
+  para a que o banco hospedado registrou, desde que o conteúdo seja idêntico byte a byte ao de BASE (nada é reaplicado);
 - migração nova vem com versão maior que todas as de BASE (senão o Supabase a recusa ou pula);
 - migração que apaga, renomeia ou desliga proteção precisa dizer, num comentário
   `-- risco: ...`, o que se perde e como desfazer.
 """
+import json
 import pathlib
 import re
 import subprocess
 import sys
 
 FOLDER = "supabase/migrations"
+REALIGNED = "supabase/realigned.json"
 NAME = re.compile(r"(\d{14})_[a-z0-9_]+\.sql")
 RISK = re.compile(r"^--[ \t]*risco:[ \t]*\S.{19,}$", re.M)
 # comentário, texto entre aspas ou corpo entre cifrões: o que dentro deles houver não separa comandos
@@ -77,14 +81,32 @@ def folder_errors(root):
     return errors
 
 
+def realigned(root):
+    file = root / REALIGNED
+    if not file.is_file():
+        return {}
+    data = json.loads(file.read_text(encoding="utf-8"))
+    ok = isinstance(data, dict) and all(NAME.fullmatch(k) and NAME.fullmatch(v) for k, v in data.items())
+    return data if ok else {}
+
+
 def gate_errors(root, base):
     _git("rev-parse", "--verify", "--quiet", f"{base}^{{commit}}")  # base desconhecida reprova
     listed = _git("ls-tree", "-r", "--name-only", "-z", base, "--", FOLDER).decode("utf-8")
     old = [p for p in listed.split("\0") if p]
     errors = []
+    mapping = realigned(root)
+    moved = set()
     for path in old:
         file = root / path
-        if not file.is_file():
+        target = mapping.get(pathlib.PurePosixPath(path).name)
+        if not file.is_file() and target:
+            new = root / FOLDER / target
+            if new.is_file() and new.read_bytes() == _git("show", f"{base}:{path}") and f"{FOLDER}/{target}" not in old:
+                moved.add(f"{FOLDER}/{target}")
+            else:
+                errors.append(f"{path}: só pode mudar de nome para {target} com o conteúdo idêntico")
+        elif not file.is_file():
             errors.append(f"{path}: migração removida ou renomeada")
         elif file.read_bytes() != _git("show", f"{base}:{path}"):
             errors.append(f"{path}: migração já integrada foi alterada; crie um arquivo novo")
@@ -93,7 +115,7 @@ def gate_errors(root, base):
     folder = root / FOLDER
     for file in sorted(folder.glob("*.sql")) if folder.is_dir() else []:
         path = f"{FOLDER}/{file.name}"
-        if path in old:
+        if path in old or path in moved:
             continue
         if file.name[:14] <= newest:
             errors.append(f"{path}: versão anterior à última integrada ({newest})")
