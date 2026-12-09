@@ -81,7 +81,12 @@ def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
         award = page.get_by_label("Comparar e adjudicar").get_by_role("button", name="Gerar pedidos")
         if award.count() == 0:
             break
-        press(page, award)
+        with page.expect_response(lambda r: r.request.method == "POST") as posted:
+            award.click()
+        answer = posted.value
+        page.wait_for_load_state("networkidle")
+        print("DIAG award", answer.status, answer.url, dict(answer.headers).get("x-action-redirect"), page.url,
+              page.locator("main p[role=status], main p[role=alert]").all_inner_texts())
         saved(page)
         if order.count() > 0:
             break
