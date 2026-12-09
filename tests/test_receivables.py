@@ -3,6 +3,7 @@ import datetime
 import secrets
 import threading
 import uuid
+import zoneinfo
 
 import psycopg
 import pytest
@@ -11,7 +12,8 @@ OPEN = "select public.open_receivable(%s, %s, %s, %s, %s, %s, %s, %s, %s)"
 PAY = "select public.receive_receivable(%s, %s, %s, %s, %s, %s, %s, %s)"
 REV = "select public.reverse_receivable_payment(%s, %s, %s, %s, %s)"
 CANCEL = "select public.cancel_receivable(%s, %s, %s, %s)"
-TODAY = datetime.date.today()
+# data civil da empresa (America/Sao_Paulo), a mesma que o banco usa; a data do servidor em UTC erra depois das 21h
+TODAY = datetime.datetime.now(zoneinfo.ZoneInfo("America/Sao_Paulo")).date()
 FUTURE = TODAY + datetime.timedelta(days=10)
 
 
