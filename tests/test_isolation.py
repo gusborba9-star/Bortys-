@@ -187,7 +187,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "receivables_integrity",
         "register_provider_account", "disable_provider_account", "create_payment_attempt", "cancel_payment_attempt", "payment_attempts_list",
         "provider_accounts_list", "payments_reconciliation", "payments_simulator_gate", "customer_finance", "cash_report", "resolve_reconciliation_issue", "request_fiscal_document",
-        "request_fiscal_cancellation", "fiscal_documents_list"]}
+        "request_fiscal_cancellation", "fiscal_documents_list",
+        "upsert_supplier", "set_supplier_price", "set_stock_rule", "set_purchase_settings", "purchase_needs", "create_purchase_request", "add_purchase_quote", "compare_purchase_quotes", "create_purchase_order", "award_purchase_request", "cancel_purchase_request", "approve_purchase_order", "send_purchase_order", "close_purchase_order", "receive_purchase_order", "bill_purchase_receipt", "open_payable", "pay_payable", "reverse_payable_payment", "cancel_payable", "purchasing_overview", "payables_overview", "payables_report", "payables_integrity"]}
     assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in

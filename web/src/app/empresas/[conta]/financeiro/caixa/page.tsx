@@ -81,7 +81,9 @@ export default async function CashPage({
             <p>{t("Estornado")}: <strong>{formatMoney(report.reversed_cents)}</strong></p>
             <p>{t("Taxas do provedor")}: <strong>{formatMoney(report.fees_cents)}</strong></p>
             <p>{t("Líquido do período")}: <strong>{formatMoney(Number(report.received_cents) - Number(report.reversed_cents) - Number(report.fees_cents))}</strong></p>
-            <p>{t("Em atraso hoje")}: <strong>{formatMoney(report.overdue_cents)}</strong></p>
+            <p>{t("Pago a fornecedores e contas")}: <strong>{formatMoney(Number(report.paid_cents) - Number(report.paid_reversed_cents))}</strong></p>
+            <p>{t("Saldo do período (entradas menos saídas)")}: <strong>{formatMoney(report.net_cents)}</strong></p>
+            <p>{t("Em atraso hoje")}: <strong>{formatMoney(report.overdue_cents)}</strong> · {t("Contas a pagar em atraso")}: <strong>{formatMoney(report.payables_overdue_cents)}</strong></p>
             <a href={`${base}/caixa/csv?unidade=${unit.id}&de=${report.period.from}&ate=${report.period.to}`}>{t("Baixar CSV")}</a>
           </section>
           <section className="card" aria-label={t("Por forma de pagamento")}>
@@ -109,6 +111,16 @@ export default async function CashPage({
             {report.forecast.length === 0 ? <p className="muted">{t("Nada a receber nas próximas semanas.")}</p> : (
               <ul>
                 {report.forecast.map((w) => (
+                  <li key={w.week_start}>{t("Semana de")} {fmt(w.week_start)} · {formatMoney(w.cents)} · {w.installments} {t("parcela(s)")}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="card" aria-label={t("Saídas previstas nas próximas 8 semanas")}>
+            <h2>{t("Saídas previstas nas próximas 8 semanas")}</h2>
+            {report.outflow_forecast.length === 0 ? <p className="muted">{t("Nada a pagar nas próximas semanas.")}</p> : (
+              <ul>
+                {report.outflow_forecast.map((w) => (
                   <li key={w.week_start}>{t("Semana de")} {fmt(w.week_start)} · {formatMoney(w.cents)} · {w.installments} {t("parcela(s)")}</li>
                 ))}
               </ul>

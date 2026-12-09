@@ -167,7 +167,7 @@ def test_every_authenticated_public_security_definer_has_an_identity_or_domain_g
         "app.my_active_link", "app.my_membership", "app.uid()", "auth.uid()",
         "app.is_platform", "app.perm_tenants", "app.post_closure_begin",
         "app.is_responsible", "app.open_entry",
-        "app.set_block_release", "app.set_operation_release", "app.export_guard", "app.finance_gate",
+        "app.set_block_release", "app.set_operation_release", "app.export_guard", "app.finance_gate", "app.stock_gate",
     )
     missing = [name for name, body in rows if not any(token in body for token in guard_calls)]
     assert not missing, f"SECURITY DEFINER sem guarda reconhecida: {sorted(missing)}"
