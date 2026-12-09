@@ -1,5 +1,5 @@
 {
-  "registryVersion": 18,
+  "registryVersion": 19,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1397,6 +1397,219 @@
         "resolved_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "resolved_by": {"type": "uuid", "required": false, "classification": "confidential"}
       }
+    },
+    "supplier": {
+      "table": "suppliers", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "legal_entity_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "name": {"type": "text", "required": true, "classification": "confidential"},
+        "document": {"type": "text", "required": false, "classification": "personal"},
+        "contact": {"type": "text", "required": false, "classification": "personal"},
+        "payment_terms_days": {"type": "integer", "required": false, "classification": "confidential"},
+        "lead_time_days": {"type": "integer", "required": false, "classification": "confidential"},
+        "active": {"type": "boolean", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "stock_rule": {
+      "table": "stock_rules", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "min_qty": {"type": "numeric(14,3)", "required": false, "classification": "confidential"},
+        "max_qty": {"type": "numeric(14,3)", "required": false, "classification": "confidential"},
+        "avg_cost_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "last_cost_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "supplier_item": {
+      "table": "supplier_items", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "supplier_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "min_order_qty": {"type": "numeric(14,3)", "required": false, "classification": "confidential"},
+        "lead_time_days": {"type": "integer", "required": false, "classification": "confidential"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_setting": {
+      "table": "purchase_settings", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "approval_threshold_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_request": {
+      "table": "purchase_requests", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_request_item": {
+      "table": "purchase_request_items", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "request_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "qty": {"type": "numeric(14,3)", "required": true, "classification": "confidential"}
+      }
+    },
+    "purchase_quote": {
+      "table": "purchase_quotes", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "request_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "supplier_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "lead_time_days": {"type": "integer", "required": false, "classification": "confidential"},
+        "valid_until": {"type": "date", "required": false, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_quote_item": {
+      "table": "purchase_quote_items", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "quote_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "request_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"}
+      }
+    },
+    "purchase_order": {
+      "table": "purchase_orders", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "supplier_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "request_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "total_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "currency": {"type": "text", "required": false, "classification": "confidential"},
+        "expected_on": {"type": "date", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": false, "classification": "confidential"},
+        "approved_by": {"type": "uuid", "required": false, "classification": "confidential"},
+        "approved_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "sent_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "close_reason": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_order_item": {
+      "table": "purchase_order_items", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "order_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "qty": {"type": "numeric(14,3)", "required": true, "classification": "confidential"},
+        "received_qty": {"type": "numeric(14,3)", "required": false, "classification": "confidential"},
+        "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "reference_cost_cents": {"type": "bigint", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_receipt": {
+      "table": "purchase_receipts", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "order_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "received_on": {"type": "date", "required": true, "classification": "confidential"},
+        "invoice_number": {"type": "text", "required": false, "classification": "confidential"},
+        "invoice_total_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "goods_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "variance_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "purchase_receipt_item": {
+      "table": "purchase_receipt_items", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "receipt_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "order_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "qty": {"type": "numeric(14,3)", "required": true, "classification": "confidential"},
+        "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"}
+      }
+    },
+    "payable": {
+      "table": "payables", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "legal_entity_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "supplier_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "receipt_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "source_type": {"type": "text", "required": true, "classification": "confidential"},
+        "title": {"type": "text", "required": true, "classification": "confidential"},
+        "total_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "currency": {"type": "text", "required": false, "classification": "confidential"},
+        "due_on": {"type": "date", "required": true, "classification": "confidential"},
+        "installment_no": {"type": "integer", "required": false, "classification": "confidential"},
+        "installments": {"type": "integer", "required": false, "classification": "confidential"},
+        "paid_cents": {"type": "bigint", "required": false, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "cancelled_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "cancel_reason": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "payable_payment": {
+      "table": "payable_payments", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "payable_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "amount_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "method": {"type": "text", "required": true, "classification": "confidential"},
+        "paid_on": {"type": "date", "required": true, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "ledger_entry_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "reverses_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
     }
   },
   "relations": [
@@ -1585,7 +1798,33 @@
     {"name": "work_orders_tenant_id_legal_entity_id_customer_id_fkey", "from": "work_order", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "work_orders_tenant_id_legal_entity_id_unit_id_fkey", "from": "work_order", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "work_orders_tenant_id_unit_id_customer_id_booking_id_fkey", "from": "work_order", "to": "booking", "columns": ["tenant_id", "unit_id", "customer_id", "booking_id"], "references": ["tenant_id", "unit_id", "customer_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
-    {"name": "work_orders_tenant_id_unit_id_customer_id_quote_id_fkey", "from": "work_order", "to": "quote", "columns": ["tenant_id", "unit_id", "customer_id", "quote_id"], "references": ["tenant_id", "unit_id", "customer_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"}
+    {"name": "work_orders_tenant_id_unit_id_customer_id_quote_id_fkey", "from": "work_order", "to": "quote", "columns": ["tenant_id", "unit_id", "customer_id", "quote_id"], "references": ["tenant_id", "unit_id", "customer_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payable_payments_tenant_id_reverses_id_fkey", "from": "payable_payment", "to": "payable_payment", "columns": ["tenant_id", "reverses_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payable_payments_tenant_id_unit_id_ledger_entry_id_fkey", "from": "payable_payment", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "ledger_entry_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payable_payments_tenant_id_unit_id_payable_id_fkey", "from": "payable_payment", "to": "payable", "columns": ["tenant_id", "unit_id", "payable_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payables_tenant_id_legal_entity_id_unit_id_fkey", "from": "payable", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payables_tenant_id_unit_id_receipt_id_fkey", "from": "payable", "to": "purchase_receipt", "columns": ["tenant_id", "unit_id", "receipt_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "payables_tenant_id_unit_id_supplier_id_fkey", "from": "payable", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_order_items_tenant_id_unit_id_order_id_fkey", "from": "purchase_order_item", "to": "purchase_order", "columns": ["tenant_id", "unit_id", "order_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_order_items_tenant_id_unit_id_stock_item_id_fkey", "from": "purchase_order_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_orders_tenant_id_unit_id_request_id_fkey", "from": "purchase_order", "to": "purchase_request", "columns": ["tenant_id", "unit_id", "request_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_orders_tenant_id_unit_id_supplier_id_fkey", "from": "purchase_order", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_quote_items_tenant_id_unit_id_quote_id_fkey", "from": "purchase_quote_item", "to": "purchase_quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_quote_items_tenant_id_unit_id_request_item_id_fkey", "from": "purchase_quote_item", "to": "purchase_request_item", "columns": ["tenant_id", "unit_id", "request_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_quotes_tenant_id_unit_id_request_id_fkey", "from": "purchase_quote", "to": "purchase_request", "columns": ["tenant_id", "unit_id", "request_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_quotes_tenant_id_unit_id_supplier_id_fkey", "from": "purchase_quote", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_receipt_items_tenant_id_unit_id_order_item_id_fkey", "from": "purchase_receipt_item", "to": "purchase_order_item", "columns": ["tenant_id", "unit_id", "order_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_receipt_items_tenant_id_unit_id_receipt_id_fkey", "from": "purchase_receipt_item", "to": "purchase_receipt", "columns": ["tenant_id", "unit_id", "receipt_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_receipt_items_tenant_id_unit_id_stock_item_id_fkey", "from": "purchase_receipt_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_receipts_tenant_id_unit_id_order_id_fkey", "from": "purchase_receipt", "to": "purchase_order", "columns": ["tenant_id", "unit_id", "order_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_request_items_tenant_id_unit_id_request_id_fkey", "from": "purchase_request_item", "to": "purchase_request", "columns": ["tenant_id", "unit_id", "request_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_request_items_tenant_id_unit_id_stock_item_id_fkey", "from": "purchase_request_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_requests_tenant_id_unit_id_fkey", "from": "purchase_request", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "purchase_settings_tenant_id_unit_id_fkey", "from": "purchase_setting", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "stock_rules_tenant_id_unit_id_stock_item_id_fkey", "from": "stock_rule", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "supplier_items_tenant_id_unit_id_stock_item_id_fkey", "from": "supplier_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "supplier_items_tenant_id_unit_id_supplier_id_fkey", "from": "supplier_item", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "suppliers_tenant_id_legal_entity_id_unit_id_fkey", "from": "supplier", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
@@ -1656,6 +1895,8 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/recebiveis", "fields": ["quote.id", "quote.customer_id", "quote.total_cents", "quote.status", "quote.unit_id", "quote.tenant_id"], "functions": ["receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable", "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report", "receivables_integrity"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/cobranca", "fields": [], "functions": ["provider_accounts_list", "register_provider_account", "disable_provider_account", "payment_attempts_list", "create_payment_attempt", "cancel_payment_attempt", "payments_reconciliation", "resolve_reconciliation_issue", "fiscal_documents_list", "request_fiscal_document", "request_fiscal_cancellation", "payments_simulator_gate"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/caixa", "fields": [], "functions": ["cash_report"]},
-    {"kind": "workflow", "ref": "web:/empresas/[conta]/financeiro/caixa/csv", "fields": [], "functions": ["cash_report"]}
+    {"kind": "workflow", "ref": "web:/empresas/[conta]/financeiro/caixa/csv", "fields": [], "functions": ["cash_report"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/estoque/compras", "fields": [], "functions": ["purchasing_overview", "purchase_needs", "compare_purchase_quotes", "upsert_supplier", "set_supplier_price", "set_stock_rule", "set_purchase_settings", "create_purchase_request", "add_purchase_quote", "award_purchase_request", "cancel_purchase_request", "create_purchase_order", "approve_purchase_order", "send_purchase_order", "close_purchase_order", "receive_purchase_order"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/pagar", "fields": [], "functions": ["payables_overview", "payables_report", "payables_integrity", "purchasing_overview", "bill_purchase_receipt", "open_payable", "pay_payable", "reverse_payable_payment", "cancel_payable"]}
   ]
 }

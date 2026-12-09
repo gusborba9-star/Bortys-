@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
@@ -53,7 +54,7 @@ export default async function StockPage({
     <main>
       <h1>{t("Estoque")}</h1>
       <p className="muted">
-        {account.name} · {unit.name}
+        {account.name} · {unit.name} · <Link href={`/empresas/${account.id}/estoque/compras?unidade=${unit.id}`}>{t("Compras")}</Link>
       </p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>

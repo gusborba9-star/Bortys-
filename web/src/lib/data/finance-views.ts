@@ -18,6 +18,12 @@ export type CashReport = {
   reversed_cents: number | string;
   fees_cents: number | string;
   overdue_cents: number | string;
+  paid_cents: number | string;
+  paid_reversed_cents: number | string;
+  net_cents: number | string;
+  payables_overdue_cents: number | string;
+  paid_by_day: { day: string; paid_cents: number | string; reversed_cents: number | string }[];
+  outflow_forecast: { week_start: string; cents: number | string; installments: number }[];
   by_day: { day: string; received_cents: number | string; reversed_cents: number | string }[];
   by_method: { method: string; received_cents: number | string; reversed_cents: number | string }[];
   forecast: { week_start: string; cents: number | string; installments: number }[];
