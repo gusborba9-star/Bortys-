@@ -1118,6 +1118,8 @@ Aprofundar o financeiro operacional com:
 - integração com sistemas bancários, contábeis e fiscais;
 - separação clara entre controle gerencial e escrituração/obrigações legais.
 
+**Estado (2026-12-08).** O núcleo interno de contas a receber (parcelas com vencimentos próprios, baixa parcial/total, estorno espelhado no ledger, histórico, cancelamento com motivo, relatório de envelhecimento/inadimplência e conferência) está implementado e testado; recebível, baixa, tentativa de pagamento, transação, liquidação e documento fiscal são conceitos separados — ver [MODELO_RECEBIVEIS.md](MODELO_RECEBIVEIS.md). Conciliação com PSPs, Pix, taxas, estornos do provedor e integração fiscal seguem **pendentes** (A2).
+
 ### 30.6 Business Intelligence & Decision Support
 Evoluir analytics para coortes, retenção, LTV, margem, CAC/ROI, ocupação, produtividade, previsão de caixa/demanda e alertas acionáveis com explicação, impacto estimado e próxima ação. Benchmarks só poderão usar dados agregados e protegidos contra reidentificação, com base legal e governança adequadas.
 

@@ -6,6 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 
 export type ReceivableRow = {
   id: string;
+  plan_id: string;
+  installment_no: number;
+  installments: number;
+  cancel_reason: string | null;
   source_type: string;
   source_id: string | null;
   kind: string;
@@ -72,4 +76,50 @@ export async function approvedQuotes(tenant: string, unit: string): Promise<Appr
     .limit(100);
   if (error) throw await readFailed("quotes", error, "Não foi possível ler os orçamentos aprovados.");
   return data as ApprovedQuote[];
+}
+
+export type HistoryEvent = {
+  kind: string;
+  amount_cents: number | string | null;
+  due_before: string | null;
+  due_after: string | null;
+  reason: string | null;
+  created_at: string;
+};
+export async function receivableHistory(tenant: string, unit: string, receivable: string): Promise<HistoryEvent[]> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("receivable_history", {
+    p_tenant: tenant,
+    p_unit: unit,
+    p_receivable: receivable,
+  });
+  if (error) throw await readFailed("receivable_history", error, "Não foi possível ler o histórico.");
+  return data as HistoryEvent[];
+}
+
+export type ReceivablesReport = {
+  period: { from: string; to: string };
+  open_cents: number | string;
+  overdue_cents: number | string;
+  overdue_bps: number;
+  aging: Record<string, number | string>;
+  due_in_period_cents: number | string;
+  received_cents: number | string;
+  received_by_method: Record<string, number | string>;
+  top_overdue: { customer_id: string; cents: number | string; installments: number }[];
+};
+export async function receivablesReport(tenant: string, unit: string): Promise<ReceivablesReport> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("receivables_report", { p_tenant: tenant, p_unit: unit });
+  if (error) throw await readFailed("receivables_report", error, "Não foi possível ler o relatório de recebíveis.");
+  return data as ReceivablesReport;
+}
+
+export type ReceivablesIntegrity = { checked: number; inconsistent: string[] };
+/** Conferência interna: valor recebido de cada parcela × baixas − estornos × lançamentos do ledger. */
+export async function receivablesIntegrity(tenant: string, unit: string): Promise<ReceivablesIntegrity> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("receivables_integrity", { p_tenant: tenant, p_unit: unit });
+  if (error) throw await readFailed("receivables_integrity", error, "Não foi possível conferir os recebíveis.");
+  return data as ReceivablesIntegrity;
 }

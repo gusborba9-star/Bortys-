@@ -336,3 +336,15 @@ def test_handling_is_audited_without_the_personal_data_and_the_export_carries_th
     assert "Maria" not in events[0][1] and "sigiloso" not in events[0][1] and "11977776666" not in events[0][1]
     sections = {r[0]: r for r in db.admin("select section, kind, omit from app.export_sections()")}
     assert sections["public_contact_requests"] == ("public_contact_requests", "uuid", ["contact_key"])
+
+
+def test_the_inbox_lists_only_the_requests_of_its_own_company(db, clinic):
+    c = clinic
+    open_form(db, c)
+    other, other_owner, _ = provision(db, "by_professional")
+    o = {"tenant": other, "owner": other_owner}
+    open_form(db, o, slug="casa-verde", name="Casa Verde")
+    ask(db, name="Pessoa da casa azul")
+    ask(db, slug="casa-verde", name="Pessoa da casa verde", phone="(21) 98888-7777")
+    assert [r[2] for r in inbox(db, c)] == ["Pessoa da casa azul"]
+    assert [r[2] for r in inbox(db, o)] == ["Pessoa da casa verde"]

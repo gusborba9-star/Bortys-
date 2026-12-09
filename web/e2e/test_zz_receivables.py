@@ -83,6 +83,49 @@ def test_receivable_flow_from_quote_to_reversal(backend, world, page):
     assert backend.sql("select count(*) from public.receivables where tenant_id = %s and source_type = 'quote' and status <> 'cancelled'", [tenant])[0][0] >= 1
 
 
+def test_installments_reschedule_cancel_with_reason_and_report(backend, world, page):
+    prepare(backend, world)
+    signed_in(page, world, "dona-a")
+    tenant = world["accounts"]["a"]["id"]
+    marker = uuid.uuid4().hex[:6]
+    page.goto(url(world, "financeiro/recebiveis"))
+    page.get_by_role("heading", name="Contas a receber", exact=True).wait_for()
+    form = page.locator("form", has=page.get_by_role("button", name="Criar conta"))
+    form.get_by_label("Descrição").fill(f"Plano {marker}")
+    form.get_by_label("Valor (R$)").fill("100,00")
+    form.get_by_label("Parcelas").fill("3")
+    press(page, form.get_by_role("button", name="Criar conta"))
+    page.get_by_text(SAVED).wait_for()
+    rows = backend.sql("""select installment_no, installments, total_cents from public.receivables
+                          where tenant_id = %s and title = %s order by installment_no""", [tenant, f"Plano {marker}"])
+    assert rows == [(1, 3, 3333), (2, 3, 3333), (3, 3, 3334)]
+    second = page.locator("li", has_text="Parcela 2/3").filter(has_text=f"Plano {marker}").first
+    expect(second).to_contain_text("R$ 0,00 / R$ 33,33")
+    # reagendar pede motivo (o campo é obrigatório na tela) e fica no histórico
+    resched = page.locator("li", has_text="Parcela 2/3").filter(has_text=f"Plano {marker}").first.locator(
+        "form", has=page.get_by_role("button", name="Alterar vencimento")).first
+    resched.get_by_label("Novo vencimento").fill("2027-03-10")
+    resched.get_by_label("Motivo").fill("cliente pediu")
+    press(page, resched.get_by_role("button", name="Alterar vencimento"))
+    page.get_by_text(SAVED).wait_for()
+    assert backend.sql("""select due_on::text from public.receivables where tenant_id = %s and title = %s and installment_no = 2""",
+                       [tenant, f"Plano {marker}"]) == [("2027-03-10",)]
+    second = page.locator("li", has_text="Parcela 2/3").filter(has_text=f"Plano {marker}").first
+    second.get_by_text("Histórico").click()
+    expect(second).to_contain_text("Vencimento alterado")
+    expect(second).to_contain_text("cliente pediu")
+    # cancelar todas as parcelas, com motivo
+    first = page.locator("li", has_text="Parcela 1/3").filter(has_text=f"Plano {marker}").first
+    cancel = first.locator("form", has=page.get_by_role("button", name="Cancelar todas as parcelas")).first
+    cancel.get_by_label("Motivo").fill("cliente desistiu")
+    press(page, cancel.get_by_role("button", name="Cancelar todas as parcelas"))
+    page.get_by_text(SAVED).wait_for()
+    assert backend.sql("select distinct status, cancel_reason from public.receivables where tenant_id = %s and title = %s",
+                       [tenant, f"Plano {marker}"]) == [("cancelled", "cliente desistiu")]
+    page.get_by_role("heading", name="Relatório de recebíveis").wait_for()
+    expect(page.get_by_text("Conferência interna: tudo confere")).to_be_visible()
+
+
 def test_another_company_cannot_open_receivables(backend, world, page):
     prepare(backend, world)
     signed_in(page, world, "dono-b")

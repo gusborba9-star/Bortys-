@@ -26,7 +26,14 @@ import time
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 COPIED = ("db", "supabase", "tests", "tools", "contracts")
+# Testes de contrato leem o código das telas (rotas e RPCs literais). Sem isto, o isolamento reprovava esses testes em
+# qualquer sabotagem e a “detecção” era falsa. Só `web/src`: node_modules e builds não entram.
+COPIED_WEB = (("web", "src"),)
 DETECTORS = HERE / "detectors.json"
+# Sabotagens que nenhum teste pega hoje (dívida registrada, com motivo). Sobrevivente fora da lista reprova; sobrevivente da
+# lista que passa a ser detectado também reprova, para a lista só diminuir. Nasceu quando o isolamento ganhou `web/src`:
+# antes, o sobrevivente era "detectado" por um teste de rota que sempre reprovava no isolamento, e a falha ficava escondida.
+SURVIVORS = HERE / "known_survivors.json"
 # mudança aqui altera o resultado de qualquer proteção: confere todas
 GLOBAL_FILES = ("tests/conftest.py", "tests/remote.py", "tests/pytest.ini", "tools/test_db.sh",
                 "tools/schema_check.py", "tools/secret_scan.py", "tools/migration_check.py", "tools/audit/audit.py", "tools/requirements-test.txt",
@@ -172,14 +179,36 @@ def run_tests(copy, targets):
     return done.returncode, failed, errors, done.stdout[-1500:] + done.stderr[-500:]
 
 
-def check(name, mutation, detector, first=()):
+def populate(copy):
+    """Copia para o isolamento tudo o que os testes leem; um lugar só, para a conferência usar o mesmo."""
+    for folder in COPIED:
+        shutil.copytree(ROOT / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__"))
+    for parts in COPIED_WEB:
+        shutil.copytree(ROOT.joinpath(*parts), copy.joinpath(*parts), ignore=shutil.ignore_patterns("__pycache__"))
+
+
+def sandbox_sanity():
+    """Sem sabotagem alguma, os testes de contrato têm de passar no isolamento, como passam no repositório.
+    Se não passarem, o isolamento não reproduz o ambiente e qualquer “detecção” seria falsa."""
+    copy = pathlib.Path(tempfile.mkdtemp(prefix="bortys-audit-"))
+    try:
+        copy.chmod(0o755)
+        populate(copy)
+        code, failed, errors, tail = run_tests(copy, ["test_schema_registry.py"])
+        if code:
+            sys.exit("o isolamento da auditoria não reproduz o ambiente (testes de contrato reprovam sem sabotagem):\n"
+                     + "\n".join(failed + errors or [tail]))
+    finally:
+        shutil.rmtree(copy, ignore_errors=True)
+
+
+def check(name, mutation, detector, first=(), known=False):
     path, old, new = mutation
     started = time.time()
     copy = pathlib.Path(tempfile.mkdtemp(prefix="bortys-audit-"))
     try:
         copy.chmod(0o755)
-        for folder in COPIED:
-            shutil.copytree(ROOT / folder, copy / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        populate(copy)
         target = copy / path
         text = target.read_text(encoding="utf-8")
         if text.count(old) != 1:
@@ -194,7 +223,8 @@ def check(name, mutation, detector, first=()):
                 if function in test_spans((copy / "tests" / file).read_text(encoding="utf-8")):
                     stages.append([f"{file}::{function}"])
                 stages.append([file])
-        stages.append([""])  # suíte inteira
+        if not known:  # dívida registrada não repete a suíte inteira (7 a 14 min cada); o detector e o arquivo bastam para saber se melhorou
+            stages.append([""])  # suíte inteira
         for targets in stages:
             code, failed, errors, tail = run_tests(copy, targets)
             if code and failed:
@@ -205,7 +235,7 @@ def check(name, mutation, detector, first=()):
         if code:
             kind = "INVÁLIDA" if errors else "FALHA DE EXECUÇÃO"
             return name, kind, (errors[0] if errors else tail), None, time.time() - started
-        return name, "NÃO DETECTADA", "todos os testes passaram", None, time.time() - started
+        return name, "NÃO DETECTADA", ("detector e arquivo passaram" if known else "todos os testes passaram"), None, time.time() - started
     finally:
         shutil.rmtree(copy, ignore_errors=True)
 
@@ -266,11 +296,13 @@ def main():
                        if re.fullmatch(r"tests/test_\w+\.py", p) and (ROOT / p).exists())
     if args.first:
         first = sorted({pathlib.Path(f).name for f in args.first if (ROOT / "tests" / pathlib.Path(f).name).exists()})
+    survivors = json.loads(SURVIVORS.read_text(encoding="utf-8")) if SURVIVORS.exists() else {}
     started, results = time.time(), []
     checked = known(names)
+    sandbox_sanity()
     baseline(checked)
     with futures.ThreadPoolExecutor(args.workers) as pool:
-        jobs = [pool.submit(check, n, mutations[n], detectors.get(n), first) for n in names]
+        jobs = [pool.submit(check, n, mutations[n], detectors.get(n), first, n in survivors) for n in names]
         for job in futures.as_completed(jobs):
             name, outcome, detail, found, seconds = job.result()
             results.append((name, outcome, detail, found))
@@ -283,9 +315,13 @@ def main():
         detectors.update({n: f for n, o, _d, f in results if o == "DETECTADA" and f})
         kept = {n: d for n, d in sorted(detectors.items()) if n in mutations}
         DETECTORS.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    bad = [(n, o) for n, o, _d, _f in results if o != "DETECTADA"]
-    summary = [f"**Auditoria {args.shard}:** {len(results) - len(bad)} de {len(results)} detectadas em "
-               f"{time.time() - started:.0f}s ({why})."] + [f"- {o}: {n}" for n, o in bad]
+    debt = [n for n, o, _d, _f in results if o == "NÃO DETECTADA" and n in survivors]
+    cured = [n for n, o, _d, _f in results if o == "DETECTADA" and n in survivors]
+    bad = [(n, o) for n, o, _d, _f in results if o != "DETECTADA" and n not in debt] + \
+          [(n, "REMOVA DA LISTA DE SOBREVIVENTES (já é detectada)") for n in cured]
+    summary = [f"**Auditoria {args.shard}:** {sum(o == 'DETECTADA' for _n, o, _d, _f in results)} de {len(results)} detectadas, "
+               f"{len(debt)} sobreviventes registrados, em {time.time() - started:.0f}s ({why})."] + [f"- {o}: {n}" for n, o in bad]
+    summary += [f"- sobrevivente registrado: {n} ({survivors[n]})" for n in debt]
     moved = [(n, f) for n, o, _d, f in results if o == "DETECTADA" and f and detectors.get(n) != f]
     if moved and not args.update_detectors:
         summary += [f"- detectada por outro teste (atualize detectors.json): {n} → {f}" for n, f in moved]

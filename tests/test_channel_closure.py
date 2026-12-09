@@ -1,4 +1,5 @@
 """Canal do cliente, fatia C7: indicadores de resposta, abandono e carga; encerramento do vínculo com aviso."""
+import time
 import uuid
 
 from conftest import uid
@@ -321,6 +322,11 @@ def test_a_merged_customer_cannot_receive_a_closure(db, case):
 def test_rate_guard_limits_creation_per_person_per_minute(db, case):
     c = case
     lid = started(db, c)
+    # o limite conta por minuto: se as 20 chamadas atravessassem a virada do minuto, a contagem recomeçava e a 21ª passava
+    # (reprovava ao acaso em máquina lenta). Começa cedo no minuto para caber nele.
+    seconds = float(db.admin("select extract(second from clock_timestamp())")[0][0])
+    if seconds > 20:
+        time.sleep(61 - seconds)
     before = db.admin("select coalesce(sum(hits), 0) from app.rate_hits")[0][0]
     for _ in range(20):
         cl = announce(db, c, lid, "care_completed", 0)
