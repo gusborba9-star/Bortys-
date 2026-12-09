@@ -1686,6 +1686,8 @@ export const EN = {
   "Registrar baixa": "Register payment",
   "Resumo": "Summary",
   "Sem cliente": "No customer",
+  "Buscar cliente": "Search customer",
+  "Há mais clientes; refine a busca.": "There are more customers; refine the search.",
   "Sinal": "Deposit",
   "Transferência": "Bank transfer",
   "Vence": "Due",

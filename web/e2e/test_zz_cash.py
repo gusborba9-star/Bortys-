@@ -18,6 +18,12 @@ def test_customer_finance_and_cash_report(backend, world, page):
     name = f"Cliente caixa {marker}"
     register(page, world, name)
     page.goto(url(world, "financeiro/recebiveis"))
+    # a conta avulsa acha o cliente pela busca (não só entre os primeiros da lista)
+    page.get_by_placeholder("Buscar cliente").fill(marker)
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    page.wait_for_url("**cliente=*")
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_placeholder("Buscar cliente")).to_have_value(marker)
     form = page.locator("form", has=page.get_by_role("button", name="Criar conta"))
     form.get_by_label("Descrição").fill(f"Caixa {marker}")
     form.get_by_label("Cliente (opcional)").select_option(label=name)

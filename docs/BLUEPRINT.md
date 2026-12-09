@@ -78,6 +78,8 @@ A plataforma será horizontal e deverá atender diferentes atividades e portes. 
 9. **Automação com governança:** automações não podem executar ações críticas sem autorização, limites e histórico.
 10. **Evolução mensurável:** roadmap guiado por uso, retenção, custo de servir e resultado do cliente.
 
+**Princípios de execução e diferenciação (2026-12-09, sem alterar decisões arquiteturais):** (a) cada capacidade é entregue completa e integrada (Definition of Done em [EXECUTION_GOVERNANCE.md §8](EXECUTION_GOVERNANCE.md)); (b) paridade é o piso e a vantagem operacional mensurável é o objetivo, com evidência ([PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md)); (c) uma operação deve alimentar as demais nativamente (venda, serviço, financeiro, estoque, agenda, histórico), sem redigitação; (d) simulação nunca é apresentada como integração real.
+
 ## 5. Os seis pilares do ecossistema
 
 ### 5.1 Universal Business Core

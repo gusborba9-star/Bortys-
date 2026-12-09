@@ -353,6 +353,13 @@ A estratégia comercial pode começar por segmentos ou regiões com maior potenc
 
 
 
+## 10-A. Diretrizes permanentes de execução e diferenciação (2026-12-09)
+
+Todo item deste Roadmap segue, ao ser construído: o **Definition of Done, a classificação A/B/C de pendências, os níveis L1–L5 com três maturidades e a regra de deploy** de [EXECUTION_GOVERNANCE.md §8](EXECUTION_GOVERNANCE.md), e a avaliação competitiva em quatro dimensões de [PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md). Itens classe **C** (melhoria não essencial) e **B** (dependência externa) são registrados aqui, com justificativa e prioridade, em vez de ficarem soltos.
+
+- [ ] Para cada capacidade selecionada: levantamento competitivo direcionado → solução superior justificada → entrega completa → registro em DIFERENCIAIS.md.
+- [ ] A cada marco coerente de produto/segurança: relatório da distância `main` × Supabase × produção e recomendação de checkpoint de deploy (sempre sujeito à autorização específica).
+
 ## 11. Trilha técnica transversal — agente local e CDC
 
 Esta trilha complementa a Fase 7 e só deve avançar após a camada central de conectividade, segurança e sincronização estar estável. O agente local não é requisito para o MVP nem para empresas que adotarem a Bortys como sistema principal.

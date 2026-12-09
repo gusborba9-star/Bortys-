@@ -138,3 +138,30 @@ Cada documento normativo novo ou alterado deve registrar status, versão/data, a
 ## Painel de progresso
 
 [PAINEL_DE_PROGRESSO.md](PAINEL_DE_PROGRESSO.md) é o registro oficial de status por capacidade e por onda, usando os estados 1 a 8 (planejada, especificada, implementada, testada, revisada em segurança, homologada, liberada, operacional). É atualizado a cada entrega integrada. Teste automatizado não equivale a homologação; revisão independente é pré-requisito do estado 5.
+
+## 8. Diretrizes permanentes de execução (2026-12-09)
+
+Vigentes até revogação expressa do responsável. Não alteram decisões arquiteturais; orientam *como* cada capacidade é entregue. A diretriz de superioridade competitiva está em [PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md).
+
+### 8.1 Entrega completa por capacidade (Definition of Done)
+
+Planejar **todos** os requisitos antes de implementar e não fragmentar a entrega. Uma capacidade só é «concluída» com: regras e backend; dados consistentes; segurança, permissões e isolamento por tenant; interface funcional integrada; fluxos completos (inclusive erro e exceção); integrações com os demais módulos; histórico e auditoria; indicadores e relatórios; responsividade; testes automatizados e de ponta a ponta; verificação de regressão; documentação atualizada; critérios de aceitação demonstrados. Banco e testes de banco verdes **não** bastam. Não abrir nova auditoria geral sem motivo concreto; reaproveitar evidência; corrigir causa raiz com teste, regressão e documentação. Capacidade concluída só reabre por defeito real, regressão, risco de segurança/integridade ou requisito essencial não atendido.
+
+### 8.2 Classificação das pendências
+
+- **A — interna:** resolver na própria entrega.
+- **B — dependência externa real** (provedor, conta, chave, certificado, autorização): preparar infraestrutura, adaptadores, simuladores, testes e documentação; reportar o que está pronto, o que depende de terceiros, qual ação/chave/conta/autorização é necessária e os próximos passos. **Simulação nunca é apresentada como integração real.**
+- **C — melhoria não essencial:** vai ao Roadmap com justificativa e prioridade.
+
+### 8.3 Níveis e três maturidades
+
+Cada capacidade é medida em **maturidade técnica, de produto e de integração**, e situada em: **L1 Fundação · L2 Operacional · L3 Integrada · L4 Competitiva · L5 Diferencial** (escalas e pontuação em [MATRIZ_CAPACIDADES.md](MATRIZ_CAPACIDADES.md); a matriz usa 0–4 e é recalibrada para L1–L5 na próxima revisão, sem perder o histórico). Preservar o núcleo horizontal e a especialização vertical real. Benchmark competitivo é **permanente e direcionado** (documentação, demonstrações, preços, G2/Capterra/B2B Stack/Reclame Aqui/fóruns), distinguindo fato documentado, relato de usuário, inferência e hipótese, sem pesquisa interminável.
+
+### 8.4 Sincronização GitHub × Supabase × Vercel e deploy
+
+Monitorar continuamente a distância entre `main`, Supabase hospedado e produção e **avisar proativamente** quando houver marco coerente de deploy (marcos de produto/segurança, não contagem de PRs; nunca automático). **Nenhum deploy de produção sem autorização específica**; autorizações anteriores não se estendem. Autorizado o deploy, validar SHA, deployment, migrations, testes e runtime. Antes, uma verificação direcionada de compatibilidade (SHA de produção × `main`, migrations aplicadas × pendentes, código antigo × schema atual, rollback). Sem teste mutável no Supabase compartilhado; sem upgrade de plano, contratação ou infraestrutura nova sem autorização; sem operação destrutiva sem recuperação comprovada.
+
+### 8.5 Assistant
+
+O Bortys Assistant evolui para motor de execução (ações autorizadas, auditoria, aprovação) sobre as capacidades concluídas; não antecipa módulos incompletos.
+

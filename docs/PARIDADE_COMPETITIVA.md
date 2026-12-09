@@ -13,6 +13,22 @@
 6. **Critério de aceitação.** Um segmento só é «comercialmente competitivo» quando seus fluxos essenciais (§5) estiverem **implementados, testados e integrados** com profundidade equivalente ou superior, com evidência. Estados usados: *implementado e testado · implementado parcialmente · especificado, não implementado · planejado · ausente*. Paridade/superioridade nunca é marcada a partir de documentação ou plano.
 7. **Sem desvio da sequência técnica.** Esta diretriz reordena prioridades dentro das ondas; não força redesenho arquitetural nem aumenta indiscriminadamente as seis ondas.
 
+## 1A. Superioridade, otimização e diferenciação (diretriz permanente, 2026-12-09)
+
+Complementa o §1: paridade é o piso; o Bortys deve oferecer **vantagem operacional perceptível, mensurável e relevante**, não só funcionalidade correta e comum. Identificar as oportunidades é responsabilidade de quem constrói, sem esperar o proprietário.
+
+1. **Antes de implementar cada capacidade:** investigar como os concorrentes resolvem; padrões indispensáveis; reclamações, limitações, retrabalho e processos manuais; como aperfeiçoar; oportunidades de automação, inteligência, integração e simplificação; projetar a melhor solução dentro da arquitetura e do custo justificável.
+2. **Quatro dimensões por funcionalidade:** (1) paridade competitiva; (2) excelência operacional (menos etapas, cliques, erros, retrabalho, controles paralelos); (3) inteligência e automação (dados, regras, previsões, agentes que antecipam problemas e executam operações autorizadas); (4) integração e diferenciação pelo núcleo compartilhado.
+3. **Diferencial funciona de verdade.** Não basta anunciar IA, automação ou integração. Direções de investigação (não lista obrigatória): CRM que aponta oportunidades e riscos; financeiro que antecipa caixa e inadimplência; estoque que antecipa reposição; agenda que considera recursos e regras; gestão com recomendações acionáveis; Assistant que executa operações autorizadas entre módulos; integrações sem lançamento duplicado; especialização vertical real; experiência adaptada a porte e função.
+4. **Efeitos além do módulo.** Venda → estoque, financeiro, comissões, relacionamento, indicadores. Serviço → agenda, equipe, materiais, custos, ordem de serviço, recebíveis, histórico do cliente. Evitar duplicidade e redigitação.
+5. **Adaptabilidade sem superficialidade.** Especialização = regras, fluxos, entidades, indicadores, automações, experiência e permissões contextuais, sobre um só núcleo horizontal.
+6. **Experiência do usuário:** número de etapas, localização das funções, clareza, menos preenchimento repetido, ações em lote, atalhos contextuais, mobile, acessibilidade, desempenho, consistência.
+7. **Justificativa e evidência.** Cada melhoria relevante registra: problema, vantagem ao cliente, comparação com alternativas, impacto esperado, custo e complexidade, reutilização entre segmentos e como será validada. Sem complexidade só para parecer inovador; prioridade para o que reduz trabalho, evita perda, melhora decisão ou gera resultado econômico.
+8. **Completude primeiro.** Funcionalidade básica incompleta não fica competitiva com IA: entregar operação confiável e completa e incorporar, na mesma entrega, os diferenciais essenciais viáveis; não adiar diferencial essencial indefinidamente.
+9. **Proatividade com limites.** Adotar a solução claramente superior quando respeita arquitetura, segurança, decisões fundamentais e autorizações; autonomia não é expansão indiscriminada de escopo.
+
+Resultado esperado: cada capacidade completa, confiável, fácil de usar, integrada, adaptável, competitiva e otimizada. O registro de diferenciais vive em [DIFERENCIAIS.md](DIFERENCIAIS.md). Esta diretriz não declara superioridade: ela segue sujeita à regra do §1.4 (evidência).
+
 ## 2. Método e qualidade da evidência
 
 - Pesquisa de 2026-12-08 sobre ~40 produtos (evidência bruta em [`pesquisa-competitiva/`](pesquisa-competitiva/)), somada à auditoria de 2026-11-28 ([COMPETITIVE_AUDIT.md](COMPETITIVE_AUDIT.md)) e à de agendamento (C2, `onda-4/26`).

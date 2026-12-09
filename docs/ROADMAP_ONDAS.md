@@ -26,6 +26,10 @@ Vincula todas as ondas: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Nenh
 
 **A3 (2026-12-09): ciclo de dinheiro como produto (simulador) implementado e testado localmente** — tela de cobrança, conciliação e notas com fluxo ponta a ponta em navegador; provedor/emissor reais, lembretes, link ao cliente, ficha do cliente e relatórios continuam pendentes (ver `MATRIZ_CAPACIDADES.md`). **A4 (2026-12-09): financeiro ligado ao cliente e caixa** implementado e testado localmente (empilhado sobre o A3). Próximo: A5 contas a pagar, compras e estoque; depois comissão/repasse e DRE.
 
+## Diretrizes permanentes de execução e diferenciação (2026-12-09)
+
+Vinculam todas as ondas: entrega completa por capacidade, pendências A/B/C, níveis L1–L5 com três maturidades e regra de deploy em [EXECUTION_GOVERNANCE.md §8](EXECUTION_GOVERNANCE.md); superioridade e otimização em [PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md). Não criam onda nova nem alteram a sequência.
+
 ## Regra de ativação de módulos
 
 Seguindo a seção 44.4 do Blueprint, cada módulo percorre estados próprios: projetado → implementado → testado → revisado em segurança → homologado → liberado comercialmente → contratado → ativado no tenant → operacional (ou degradado/suspenso). O painel admin só ativa o que foi liberado. Feature flag, tela oculta ou registro no banco não comprovam prontidão.
