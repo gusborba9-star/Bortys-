@@ -279,6 +279,35 @@ def test_an_integrated_migration_cannot_be_removed_or_renamed(repo):
     assert code == 1 and "removida ou renomeada" in out
 
 
+REALIGN = "supabase/migrations/20260101000001_inicio.sql"
+
+
+def realign(repo, text):
+    """Troca a versão do arquivo integrado pela que o banco hospedado registrou."""
+    (repo.path / FIRST).unlink()
+    repo.write(REALIGN, text)
+    repo.write("supabase/realigned.json", '{"20260101000000_inicio.sql": "20260101000001_inicio.sql"}\n')
+
+
+def test_a_listed_rename_with_identical_content_is_accepted(repo):
+    realign(migrated(repo), "create table public.a (id int);\n")
+    assert gate(repo)[0] == 0
+
+
+def test_a_listed_rename_cannot_change_the_content(repo):
+    realign(migrated(repo), "create table public.a (id bigint);\n")
+    code, out = gate(repo)
+    assert code == 1 and "conteúdo idêntico" in out
+
+
+def test_a_rename_not_listed_is_still_refused(repo):
+    migrated(repo)
+    (repo.path / FIRST).unlink()
+    repo.write(REALIGN, "create table public.a (id int);\n")
+    code, out = gate(repo)
+    assert code == 1 and "removida ou renomeada" in out
+
+
 def test_a_new_migration_cannot_come_before_an_integrated_one(repo):
     migrated(repo).write("supabase/migrations/20251231000000_antes.sql", "create table public.b (id int);\n")
     code, out = gate(repo)
