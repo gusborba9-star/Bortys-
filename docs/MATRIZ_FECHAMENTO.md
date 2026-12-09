@@ -29,7 +29,10 @@
 | F1-1 | Revisão independente de segurança/LGPD de O1-1 a O1-3 | EXT | Não | Relatório externo e achados tratados |
 | F1-2 | O1-4 ICP/comprador e hipótese de preço | EXT | Não (decisão do responsável com dados) | Documento aprovado; reclassificado como gate pré-piloto |
 | F1-3 | Regressão e ciclo de vida: suspensão, encerramento, revogação, limites de ocupação (verificar cobertura real nos testes) | LACUNA (a confirmar) | Sim | Teste que cobre cada transição ou lacuna registrada |
-| F1-4 | Auth: proteção contra senha vazada, política MFA de proprietárias/gestoras, confirmação de cadastro público, limite de login por IP compartilhado | EXT (configuração no painel Supabase e decisão) | Parte: política e testes de aplicação | Configuração aplicada e conferida em leitura |
+| F1-4a | **Proteção contra senha vazada (HaveIBeenPwned): DESATIVADA** no projeto hospedado (advisor `auth_leaked_password_protection`, WARN). Recurso exclusivo do plano Pro; a organização está no plano Free. **Não é item concluído.** Risco: contas aceitam senhas já expostas em vazamentos (credential stuffing). A aplicação só valida tamanho (≤72 bytes) e nunca define nem troca senha (login e convite), então não há ponto interno para controle compensatório; a mitigação parcial é o limite de tentativas do Auth. Não pode ser corrigido internamente | EXT (pago: exige upgrade de plano) | Não | Upgrade autorizado expressamente + ativação no painel; **prova de conclusão:** advisor deixa de reportar `auth_leaked_password_protection` |
+| F1-4b | Política de segundo fator para proprietárias/gestoras | EXT (decisão do responsável) | Parte: aplicação e teste da regra após a decisão | Decisão registrada; teste de aplicação |
+| F1-4c | Cadastro público do Auth (o endpoint de cadastro do Supabase existe independentemente da interface; a aplicação não tem tela de cadastro). Estado hospedado **não verificado por leitura** nesta sessão (sem ferramenta de leitura da configuração de Auth; testar o cadastro mutaria o banco compartilhado, proibido). Risco limitado: usuário sem vínculo de empresa não lê dado (RLS e funções checam vínculo; `test_isolation`) | EXT (configuração no painel) | Parte: teste de que usuário sem vínculo não acessa nada | Responsável confirma/desativa no painel; conferência por captura ou leitura autorizada |
+| F1-4d | Limite de login por IP compartilhado (clínicas/lojas atrás do mesmo IP) | EXT (configuração) + decisão | Não | Valor definido pelo responsável e conferido no painel |
 | F1-5 | Alerta proativo de incidentes e credenciais/worker de e-mail | EXT | Parte: contrato e simulação | Canal e credenciais do responsável |
 
 ### Onda 2 (fechamento: Etapa 2)
@@ -72,3 +75,23 @@ Ondas 5 e 6 inteiras (portal e site completos, assinaturas, comissões e repasse
 3. **Etapa 3 (Onda 3):** F3-9 e F3-4 (integração real), depois F3-1, F3-3, F3-2, F3-5/F3-6 e F3-7 (XML), por impacto e dependência.
 
 Cada item só muda de classe com evidência; a coluna «a confirmar» significa que a lacuna foi inferida e será verificada no código e nos testes antes de qualquer implementação.
+
+## 6. Registro único: capacidade ↔ entrega ↔ pendência ↔ critério de encerramento
+
+**Dono de cada número (nenhum outro documento repete o valor, só aponta):** estado 1–8, evidências e contagens → [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) §4 (41 capacidades; máximo atingido: estado 4); notas de maturidade % → [MATRIZ_CAPACIDADES](MATRIZ_CAPACIDADES.md); pendências, classes e critérios → este documento; ordem e gates → [ROADMAP_ONDAS](ROADMAP_ONDAS.md); escopo e direção → [BLUEPRINT](BLUEPRINT.md) e [ROADMAP](ROADMAP.md) (os banners de progresso desses dois são **históricos**).
+
+| Onda | Capacidades (IDs do painel) | Estado real | Pendências abertas | Encerra quando |
+|---|---|---|---|---|
+| 1 | O1-1, O1-2, O1-3 | 4 testada, em produção (sem uso externo) | F1-3 (interna), F1-1 (EXT) | F1-3 coberta ou lacuna registrada; F1-1 é externa e não bloqueia o fechamento técnico |
+| 1 | O1-4 | 1 (gate pré-piloto) | F1-2 (EXT) | Fora do fechamento técnico |
+| 1/2 | Auth: O2-1, O2-3 | 4 | F1-4a (desativada, Pro), F1-4b, F1-4c, F1-4d | Cada item com a própria prova; **F1-4a não está concluída** |
+| 2 | O2-2, O2-5, O2-7 | 4 | F2-2, F2-3, F2-5, F2-6 | F2-5/F2-6 internos fechados; demais registrados como EXT |
+| 2 | O2-8 | 2 (não aplicada) | F2-1 | Autorização + verificação em produção |
+| 2 | O2-4, O2-6 | 4 | F2-4 (parcial) | Homologação (EXT) |
+| 3 | O3-1 a O3-3, O3-5 a O3-7, O3-10 | 4 | F3-3, F3-12, F3-13 | F3-3 interno; demais EXT |
+| 3 | O3-4 | 4 | F3-1 | Leitura `.xlsx` |
+| 3 | O3-8, O3-9 | 4 | F3-4, F3-9, F3-2, F3-5 | Ciclo ponta a ponta e consumo→estoque→custo |
+| 3 | O3-11 | 4 (base) | F3-10 | Fila de `onda-4/26` |
+| 3 | A1, A1b, A2, A3, A4 | 4 (simulador, sem integração real) | F3-8 (EXT), F3-2 | Integração real é externa |
+| 3 | A5 | 4 | F3-4, F3-5, F3-6, F3-7, F3-9 | Itens internos fechados |
+| (antecipadas) | T-1 a T-12 | 3–4 (T-5 desligado) | F3-11, F2-4, F3-12 | Mantidas; homologação EXT |

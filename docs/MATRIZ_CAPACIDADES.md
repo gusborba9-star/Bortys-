@@ -1,5 +1,7 @@
 # Matriz real de capacidades e maturidade (técnica × produto)
 
+> **Papel neste conjunto:** este documento é dono apenas das **notas de maturidade e do nível (0–4)** por capacidade. Estado 1–8, evidências e contagens: [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md). Pendências, classes e critérios de encerramento: [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Ordem e gates: [ROADMAP_ONDAS](ROADMAP_ONDAS.md).
+
 Criada em 2026-12-09 por diretriz do responsável. Substitui a leitura única de «% pronto»: **um módulo pode estar tecnicamente completo e ser apenas uma fundação como produto.** Esta matriz parte da pesquisa de 2026-12-08 ([PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md), ~40 produtos, evidência em [pesquisa-competitiva/](pesquisa-competitiva/)) e do estado real do repositório; **não foi refeita uma pesquisa de mercado**, porque a existente cobre os concorrentes pedidos (limites de evidência em PARIDADE_COMPETITIVA §2: Reclame Aqui bloqueado, Doctoralia/Feegow/SimplesVet/Auvo sem acesso oficial). Nenhuma superioridade é declarada.
 
 ## 1. As duas escalas
@@ -14,10 +16,10 @@ Pontuação feita por julgamento do autor sobre o código e os testes; é audit�
 
 ## 2. Resultado
 
-| Indicador | Média nas 21 capacidades |
+| Indicador | Média nas 21 capacidades (recalculada em 2026-12-09, após remover a linha duplicada «Contas a pagar… Ausente», que contradizia a linha do A5) |
 |---|---|
-| **Maturidade técnica** | **58%** |
-| **Maturidade de produto** | **32%** |
+| **Maturidade técnica** | **62%** |
+| **Maturidade de produto** | **35%** |
 
 A distância entre os dois números é o retrato da etapa: a base técnica é ampla, o produto operável ainda é estreito. Nada aqui é «liberado», «homologado» ou «operacional» (estados 6–8 do painel).
 
@@ -38,7 +40,6 @@ Prioridade: A (essencial ao segmento/ERP), B (essencial e já iniciada), M (méd
 | Cobrança integrada (Pix, boleto, cartão) e reembolso/chargeback (A2) | Conta Azul/Omie (boleto/Pix integrados), Asaas | 5.5/6 | 2.5/6 | 2 Funcional | A3: tela de cobrança (gerar, cancelar, acompanhar, reembolso, contestação) exercida em navegador com o simulador; sem provedor real, sem lembretes/reenvio automático, sem link ao cliente, sem relatório próprio | B |
 | Conciliação de repasses e pendências (A2) | Conta Azul (conciliação automática), Nibo, Omie | 4.5/6 | 2/6 | 2 Funcional | A3: resumo, pendências e resolução com justificativa na tela; sem conciliação bancária por extrato, sem filtros/período, sem exportação | B |
 | Documento fiscal NFS-e/NF-e/NFC-e (A2) | Bling, Conta Azul, Omie, Tiny, SimplesVet | 4.5/6 | 2/6 | 2 Funcional | A3: pedir, acompanhar histórico e cancelar com motivo na tela, com emissor simulado; sem emissor real, sem certificado, sem impressão/envio da nota | B |
-| Contas a pagar, compras e fornecedores | Omie, Conta Azul, Bling, Tiny | 0/6 | 0/6 | 0 Ausente | Ausente | A |
 | Comissão e repasse por profissional | Trinks, SimplesVet, sistemas de oficina, Conta Azul (plano alto) | 0/6 | 0/6 | 0 Ausente | Ausente | A |
 | Atendimento em campo (visita, check-in, desfecho, retorno) | Auvo, Jobber | 5/6 | 2.5/6 | 2 Funcional | Sem app móvel/offline, foto/assinatura, roteirização, despacho | A |
 | Perfil público, captação e página de contato | Trinks, Doctoralia, Booksy/Fresha | 5/6 | 3/6 | 2 Funcional | Sem pagamento/sinal, avaliações, marketplace | M |
@@ -65,7 +66,7 @@ Prioridade: A (essencial ao segmento/ERP), B (essencial e já iniciada), M (méd
 | Lead → atendimento → orçamento → aprovação → OS → recebível | **Existe até o recebível** (pedido de contato → solicitação → orçamento → OS → recebível com parcelas), com telas; falta aprovação pelo cliente por link e contrato recorrente |
 | Recebível → pagamento → liquidação → documento fiscal | **Só no banco** (A2, simulador). Sem tela; é o elo mais valioso já construído e ainda invisível ao usuário |
 | Agenda → atendimento → cobrança | Agenda e cobrança existem separadas; falta gerar o recebível ao concluir o atendimento e o sinal na reserva |
-| Venda/consumo → estoque → reposição → compra → financeiro | **Interrompido:** estoque existe; compras e contas a pagar não |
+| Necessidade → cotação → aprovação → pedido → recebimento → estoque → contas a pagar → caixa | **Existe (A5)**, com dados sintéticos. Falta o consumo por venda/serviço alimentar o estoque (F3-4 na [matriz de fechamento](MATRIZ_FECHAMENTO.md)) |
 | Cliente → histórico unificado | Existe (linha do tempo, canal, visitas, ordens); falta incluir recebíveis e pagamentos na ficha |
 | Pet / clínica (animal, vacina, prontuário) | Fundação genérica apenas |
 | Equipes externas (despacho, materiais, custos, avaliação) | Visita e retorno existem; despacho, material e custo não |
@@ -81,7 +82,7 @@ Cruzamento: Blueprint/Roadmap, A1/A2, a matriz acima e as dependências. A maior
 **A3 = Ciclo de dinheiro como produto (simulado, sem provedor real).**
 Escopo: (1) cobrança na tela do recebível: gerar Pix/boleto/cartão simulados, acompanhar tentativa, vencimento e reenvio; (2) visão de pagamentos, reembolso e contestação; (3) tela de pendências de conciliação e de repasses; (4) tela de documentos fiscais (emitir, acompanhar, rejeição com motivo, substituir, cancelar); (5) recebíveis e pagamentos na ficha 360 do cliente; (6) painel financeiro gerencial básico (a receber por período, recebido, atrasado, taxas, pendências), com PT/EN e responsivo; (7) simulador operável em ambiente de teste para exercer o fluxo inteiro.
 **Aceite:** um usuário autorizado percorre, só pela interface e em teste de navegador, orçamento aprovado → recebível → cobrança → pagamento confirmado → (reembolso parcial) → repasse conciliado → nota emitida, com permissões por papel, isolamento entre empresas, histórico e estados de erro; indicadores batem com o banco. **Encerra** quando o aceite passa na CI; fica fora: provedor/emissor reais, conciliação por extrato, comissão.
-**Depois (ordem proposta):** A4 contas a pagar + compras + estoque (fecha o fluxo de reposição); A5 comissão/repasse e pacotes; A6 relatórios gerenciais e DRE; em paralelo ao A5, pacotes verticais por demanda de piloto; Assistant (leitura e preparação) após A3/A6; mobile/offline com campo.
+**Depois (ordem proposta em 2026-12-09, reconciliada em 2026-12-09: A4 virou «financeiro na ficha e caixa» e A5 «compras e contas a pagar», ambos entregues; o restante segue na [matriz de fechamento](MATRIZ_FECHAMENTO.md)):** A4 contas a pagar + compras + estoque (fecha o fluxo de reposição); A5 comissão/repasse e pacotes; A6 relatórios gerenciais e DRE; em paralelo ao A5, pacotes verticais por demanda de piloto; Assistant (leitura e preparação) após A3/A6; mobile/offline com campo.
 
 ## 8. Dependências do responsável (sem elas o produto não chega a «liberado»)
 

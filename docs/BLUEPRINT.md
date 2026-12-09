@@ -2,6 +2,9 @@
 **Versão:** 1.1  
 **Data:** 2026-11-30  
 **Status:** Documento mestre vigente — direção estratégica e funcional  
+
+> **Dono do status (2026-12-09):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
+
 **Repositório:** `gusborba9-star/Bortys-`
 
 > Este documento define o que a Bortys pretende ser, para quem existe, como deve ser estruturada e quais princípios não podem ser violados durante sua evolução. É uma especificação de direção, não uma afirmação de que funcionalidades já estejam implementadas.
