@@ -16,8 +16,8 @@ Pontuação feita por julgamento do autor sobre o código e os testes; é audit�
 
 | Indicador | Média nas 21 capacidades |
 |---|---|
-| **Maturidade técnica** | **56%** |
-| **Maturidade de produto** | **26%** |
+| **Maturidade técnica** | **57%** |
+| **Maturidade de produto** | **31%** |
 
 A distância entre os dois números é o retrato da etapa: a base técnica é ampla, o produto operável ainda é estreito. Nada aqui é «liberado», «homologado» ou «operacional» (estados 6–8 do painel).
 
@@ -34,9 +34,9 @@ Prioridade: A (essencial ao segmento/ERP), B (essencial e já iniciada), M (méd
 | Orçamento → ordem de serviço | Jobber, Auvo, sistemas de oficina, Bling/Tiny | 5/6 | 2.5/6 | 2 Funcional | Sem opcionais/aprovação do cliente por link, checklist, peças e mão de obra com custo | A |
 | Catálogo e estoque | Bling, Tiny, Omie, Conta Azul | 4.5/6 | 2/6 | 2 Funcional | Sem mínimo/sugestão de compra, lote/validade, consumo por serviço, multi-local | A |
 | Contas a receber (A1/A1b: parcelas, baixa, histórico, conferência) | Conta Azul, Omie, Nibo, Granatum | 5.5/6 | 3/6 | 2 Funcional | Sem fluxo de caixa, DRE, relatório por período, conciliação com extrato | B |
-| Cobrança integrada (Pix, boleto, cartão) e reembolso/chargeback (A2) | Conta Azul/Omie (boleto/Pix integrados), Asaas | 5/6 | 0.5/6 | 1 Fundação | Banco e processamento prontos com simulador; sem tela, sem provedor real, sem fluxo ponta a ponta | B |
-| Conciliação de repasses e pendências (A2) | Conta Azul (conciliação automática), Nibo, Omie | 4/6 | 0/6 | 1 Fundação | Regra pronta; sem tela de pendências; conciliação bancária por extrato inexistente | B |
-| Documento fiscal NFS-e/NF-e/NFC-e (A2) | Bling, Conta Azul, Omie, Tiny, SimplesVet | 4/6 | 0/6 | 1 Fundação | Máquina de estados pronta; sem tela, sem emissor, sem certificado | B |
+| Cobrança integrada (Pix, boleto, cartão) e reembolso/chargeback (A2) | Conta Azul/Omie (boleto/Pix integrados), Asaas | 5.5/6 | 2.5/6 | 2 Funcional | A3: tela de cobrança (gerar, cancelar, acompanhar, reembolso, contestação) exercida em navegador com o simulador; sem provedor real, sem lembretes/reenvio automático, sem link ao cliente, sem relatório próprio | B |
+| Conciliação de repasses e pendências (A2) | Conta Azul (conciliação automática), Nibo, Omie | 4.5/6 | 2/6 | 2 Funcional | A3: resumo, pendências e resolução com justificativa na tela; sem conciliação bancária por extrato, sem filtros/período, sem exportação | B |
+| Documento fiscal NFS-e/NF-e/NFC-e (A2) | Bling, Conta Azul, Omie, Tiny, SimplesVet | 4.5/6 | 2/6 | 2 Funcional | A3: pedir, acompanhar histórico e cancelar com motivo na tela, com emissor simulado; sem emissor real, sem certificado, sem impressão/envio da nota | B |
 | Contas a pagar, compras e fornecedores | Omie, Conta Azul, Bling, Tiny | 0/6 | 0/6 | 0 Ausente | Ausente | A |
 | Comissão e repasse por profissional | Trinks, SimplesVet, sistemas de oficina, Conta Azul (plano alto) | 0/6 | 0/6 | 0 Ausente | Ausente | A |
 | Atendimento em campo (visita, check-in, desfecho, retorno) | Auvo, Jobber | 5/6 | 2.5/6 | 2 Funcional | Sem app móvel/offline, foto/assinatura, roteirização, despacho | A |

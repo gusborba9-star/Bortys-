@@ -107,17 +107,6 @@
       "reason": "RPCs do A2 (tentativas de pagamento, conciliação e fiscal) que aguardam a tela e a decisão de provedor (dependência externa); todas passam por app.finance_gate ou pela leitura de finance.read com módulo ligado, só operam em modo simulador ou sandbox e registram auditoria.",
       "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
-        "register_provider_account",
-        "disable_provider_account",
-        "create_payment_attempt",
-        "cancel_payment_attempt",
-        "payment_attempts_list",
-        "provider_accounts_list",
-        "payments_reconciliation",
-        "resolve_reconciliation_issue",
-        "request_fiscal_document",
-        "request_fiscal_cancellation",
-        "fiscal_documents_list"
       ],
       "status": "static_reviewed_guarded"
     }

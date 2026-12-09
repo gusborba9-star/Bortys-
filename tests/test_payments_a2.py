@@ -537,3 +537,16 @@ def test_the_system_write_needs_the_mark_and_a_named_grant_of_that_row(db):
     sql = "select set_config('app.a2_system', %s, true)::text, app.a2_system_write('payment_references', " + row + "::uuid)"
     assert db.admin(sql, ["off"])[0][1] is False
     assert db.admin(sql, ["on"])[0][1] is False  # marca sem gravação nomeada
+
+
+def test_the_simulator_gate_only_opens_for_a_writer_on_an_active_simulator_account(db, a, b):
+    acc = account(db, a)
+    sql = "select public.payments_simulator_gate(%s, %s, %s)"
+    assert db.one(a["owner"], sql, [a["tenant"], a["unit"], acc]) == "simulador"
+    db.fails("42501", b["owner"], sql, [a["tenant"], a["unit"], acc])  # outra empresa
+    reader, _, _ = db.member(a["tenant"], a["owner"], 192, ["finance.read"])
+    db.fails("42501", reader, sql, [a["tenant"], a["unit"], acc])  # só leitura não abre
+    sandbox = account(db, a, mode="sandbox", provider="outro")
+    db.fails("22023", a["owner"], sql, [a["tenant"], a["unit"], sandbox])  # só o modo simulador
+    db.run(a["owner"], "select public.disable_provider_account(%s, %s, %s)", [a["tenant"], a["unit"], acc])
+    db.fails("22023", a["owner"], sql, [a["tenant"], a["unit"], acc])  # conta desligada

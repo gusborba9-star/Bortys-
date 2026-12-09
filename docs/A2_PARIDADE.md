@@ -56,7 +56,7 @@ Estado: o que existe hoje (A1) × o que o A2 entrega agora (estrutura + simulado
 | Contas, tentativas, caixa de eventos, baixa, reembolso, chargeback, liquidação, conciliação | sim | sim (banco) | sim | não | não |
 | Ciclo fiscal (estados, eventos, rejeição, substituição, cancelamento) | sim | sim (banco) | sim | não | não |
 | Adaptadores TS, simulador, rota de aviso, rota do trabalhador | sim | sim | sim | não (só simulador) | não |
-| Tela de cobrança Pix/boleto e lista de notas | sim | não | não | não | não |
+| Tela de cobrança Pix/boleto, conciliação e lista de notas (A3, só simulador) | sim | sim | sim | não | não |
 | Antecipação, split, assinaturas recorrentes (D/C) | registrado | não | não | não | não |
 
 Pendências do responsável: provedor de pagamento, provedor fiscal, credenciais, certificado, política de taxas e prazos, agendamento do trabalhador (`PAYMENTS_PROCESSING=on` e `PAYMENTS_SIMULATOR_SECRET` só em ambiente de teste).

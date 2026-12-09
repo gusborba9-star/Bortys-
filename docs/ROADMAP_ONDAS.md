@@ -24,6 +24,8 @@ Vincula todas as ondas: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Nenh
 
 **Estado do bloco A (2026-12-08):** A1 (contas a receber sem gateway) e A1b (parcelas, histórico, reagendamento, cancelamento com motivo, relatório, conferência e estrutura para o A2) estão **implementados e testados localmente**, sem integração externa, sem homologação e sem deploy de produção; modelo em [MODELO_RECEBIVEIS.md](MODELO_RECEBIVEIS.md). A2 (pagamento integrado, caixa de webhooks, conciliação, reembolsos/chargebacks e ciclo fiscal com adaptadores e simulador) está **implementado e testado localmente** em 2026-12-09, sem provedor real. **Pendente:** provedor de pagamento e fiscal, credenciais, certificado e homologação (responsável); tela de cobrança e de notas; A3, A4 e blocos B–F.
 
+**A3 (2026-12-09): ciclo de dinheiro como produto (simulador) implementado e testado localmente** — tela de cobrança, conciliação e notas com fluxo ponta a ponta em navegador; provedor/emissor reais, lembretes, link ao cliente, ficha do cliente e relatórios continuam pendentes (ver `MATRIZ_CAPACIDADES.md`). Próximo: A4 (contas a pagar, compras, estoque).
+
 ## Regra de ativação de módulos
 
 Seguindo a seção 44.4 do Blueprint, cada módulo percorre estados próprios: projetado → implementado → testado → revisado em segurança → homologado → liberado comercialmente → contratado → ativado no tenant → operacional (ou degradado/suspenso). O painel admin só ativa o que foi liberado. Feature flag, tela oculta ou registro no banco não comprovam prontidão.
