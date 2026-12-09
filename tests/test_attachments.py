@@ -1,12 +1,13 @@
 """Anexos tipados (T-11): tipo, formato e tamanho no banco; varredura antes do acesso; chave nunca exposta; retenção; apagamento."""
 import hashlib
+import re
 import uuid
 
 import psycopg
 import pytest
 
-from conftest import uid
-from test_customer_portfolio import WORK, clinic, count, patient  # noqa: F401
+from conftest import sql_text, uid
+from test_customer_portfolio import WORK, clinic, count, patient, provision  # noqa: F401
 
 SHA = hashlib.sha256(b"conteudo").hexdigest()
 REGISTER = "select * from public.register_attachment(%s, %s, 'customer', %s, %s, %s, %s, %s, %s)"
@@ -249,3 +250,70 @@ def test_a_merged_customer_receives_no_attachment(db, clinic):
     with pytest.raises(psycopg.Error) as err:
         register(db, c, gone)
     assert err.value.sqlstate == "22023"
+
+
+def explicit_revoke_holds(db, migration, target, roles, function=False):
+    """A revogação escrita na migração fecha o acesso sozinha, sem depender do privilégio padrão do banco.
+
+    Os privilégios padrão do esquema já negam anon e authenticated; esta é a segunda camada. Sem este teste, tirar a
+    revogação explícita passaria despercebido. O privilégio é concedido de volta (como um padrão errado faria), o comando
+    da migração é executado e o acesso tem de sumir. Tudo numa transação que volta atrás."""
+    statements = [x for x in re.findall(r"^revoke all on [^;]*;", sql_text(migration), re.M) if target in x]
+    assert statements, (migration, target)
+    kind, right = ("function", "execute") if function else ("table", "select")
+    with db.owner() as conn:
+        with conn.transaction(force_rollback=True):
+            conn.execute(f"grant {'execute' if function else 'all'} on {kind} {target} to public, anon, authenticated, bortys_worker")
+            for statement in statements:
+                conn.execute(statement)
+            for role in roles:
+                assert conn.execute(f"select has_{kind}_privilege(%s, %s, %s)", [role, target, right]).fetchone()[0] is False, (target, role)
+
+
+def test_the_explicit_revokes_close_the_attachment_tables_on_their_own(db):
+    migration = "20261207100000_attachments.sql"
+    explicit_revoke_holds(db, migration, "public.attachments", ("anon", "authenticated", WORKER))
+    explicit_revoke_holds(db, migration, "public.attachment_kinds", ("anon", "authenticated", WORKER))
+
+
+def test_each_attachment_function_asks_for_its_own_permission_before_anything_else(db):
+    tenant, owner, _ = provision(db, "shared")
+    writer, _, _ = db.member(tenant, owner, 790001, ["customers.read", "customers.write"], role_key="escreve")
+    reader, _, _ = db.member(tenant, owner, 790002, ["customers.read"], role_key="le")
+    blind, _, _ = db.member(tenant, owner, 790003, ["customers.write"], role_key="cego")
+    c = {"tenant": tenant, "d1": writer}
+    customer = patient(db, c)
+    att, _ = register(db, c, customer)
+    scan(db, c, att)
+    # quem só lê vê a ficha e abre o arquivo limpo, mas não registra nem remove
+    assert db.run(reader, "select * from public.open_attachment(%s, %s)", [tenant, att])[0][1] == "exame.pdf"
+    db.fails("42501", reader, REGISTER, [tenant, customer, customer, "document", "x.pdf", "application/pdf", 10, SHA])
+    db.fails("42501", reader, "select public.remove_attachment(%s, %s, 'motivo ok')", [tenant, att])
+    # quem só escreve não lê: a recusa é de permissão, não "anexo desconhecido"
+    db.fails("42501", blind, "select * from public.open_attachment(%s, %s)", [tenant, att])
+    db.fails("42501", blind, "select * from public.customer_attachments(%s, %s)", [tenant, customer])
+    assert status(db, att) == "clean"
+    assert db.admin("select count(*) from public.attachments where customer_id = %s", [customer])[0][0] == 1
+
+
+def test_registering_is_audited_by_row_and_the_trail_names_columns_not_values(db, clinic):
+    c = clinic
+    customer = patient(db, c)
+    att, _ = register(db, c, customer)
+    row = db.admin("select actor_user_id::text, after::text from public.audit_events where action = 'insert' "
+                   "and entity_type = 'attachments' and entity_id = %s", [att])
+    assert len(row) == 1 and row[0][0] == c["d1"] and "storage_key" in row[0][1] and "exame.pdf" not in row[0][1]
+
+
+def test_even_through_the_functions_key_name_and_retention_never_change(db, clinic):
+    c = clinic
+    customer = patient(db, c)
+    att, _ = register(db, c, customer)
+    for column, value in (("storage_key", f"{c['tenant']}/{uuid.uuid4()}"), ("file_name", "outro.pdf"),
+                          ("retain_until", "2099-01-01"), ("sha256", "a" * 64), ("kind", "photo")):
+        with pytest.raises(psycopg.Error) as err:  # a chave que as funções ligam: só o gatilho de identidade barra
+            db.admin(f"do $$ begin perform set_config('app.attachment_op', 'on', true); "
+                     f"update public.attachments set {column} = '{value}' where id = '{att}'; end $$")
+        assert err.value.sqlstate == "42501", column
+    row = db.admin("select file_name, retain_until, kind from public.attachments where id = %s", [att])[0]
+    assert row[0] == "exame.pdf" and str(row[1]) != "2099-01-01" and row[2] == "document"

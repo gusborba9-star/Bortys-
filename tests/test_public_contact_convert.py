@@ -1,6 +1,9 @@
 """O3-11/C1b: do pedido de contato ao cliente, à solicitação e ao orçamento. Atômico, idempotente, sem duplicar cadastro."""
 import uuid
 
+import psycopg
+import pytest
+
 from test_customer_portfolio import clinic, patient, provision  # noqa: F401
 from test_public_contact import ask, contact_on, open_form, inbox, HANDLE  # noqa: F401
 from test_public_profile import SERVICES, service  # noqa: F401
@@ -171,3 +174,87 @@ def test_the_physical_purge_of_the_customer_also_removes_the_contact_requests_th
     assert db.admin("select app.purge_customer(%s, %s)", [c["tenant"], done["customer_id"]]) == [({},)]
     assert db.admin("select count(*) from public.public_contact_requests where id = %s", [request])[0][0] == 0
     assert db.admin("select count(*) from public.public_contact_requests where id = %s", [other])[0][0] == 1
+
+
+def test_conversion_asks_for_each_permission_it_uses_before_creating_anything(db, clinic):
+    c = clinic
+    open_form(db, c)
+    t = c["tenant"]
+    only_customers, _, _ = db.member(t, c["owner"], 791001, ["customers.write"], role_key="so_clientes")
+    no_customers, _, _ = db.member(t, c["owner"], 791002, ["requests.write", "quotes.write"], role_key="sem_clientes")
+    no_quotes, _, _ = db.member(t, c["owner"], 791003, ["customers.write", "requests.write"], role_key="sem_orcamento")
+    request = pending(db, c)
+    args = [t, request, c["unit"], None, False]
+    db.fails("42501", only_customers, CONVERT, [*args, False])  # sem permissão de solicitações na unidade
+    db.fails("42501", no_customers, CONVERT, [t, request, c["unit"], None, True, False])  # sem permissão de clientes (cliente novo, sem passar pelo casamento)
+    db.fails("42501", no_quotes, CONVERT, [*args, True])  # pediu orçamento sem poder criá-lo
+    for table in ("customers", "service_requests", "quotes"):
+        assert db.admin(f"select count(*) from public.{table} where tenant_id = %s and source_system is not distinct from source_system", [t])[0][0] == 0 \
+            if table == "customers" else db.admin(f"select count(*) from public.{table} where tenant_id = %s", [t])[0][0] == 0
+    assert db.admin("select status from public.public_contact_requests where id = %s", [request])[0][0] == "new"
+    done = db.run(no_quotes, CONVERT, [*args, False])[0][0]  # sem pedir orçamento, a mesma pessoa converte
+    assert done["quote_id"] is None and done["repeated"] is False
+
+
+def test_a_customer_of_another_legal_entity_cannot_be_attached_to_a_unit_of_this_one(db, clinic):
+    c = clinic
+    open_form(db, c)
+    t = c["tenant"]
+    existing = patient(db, c, "owner", "Maria S.")  # nasce na única empresa legal que existe
+    entity2 = str(db.one(c["owner"], "select public.create_legal_entity(%s, 'Segunda empresa', null)", [t]))
+    unit2 = db.new_unit(t, c["owner"], "Filial", entity=entity2)
+    request = pending(db, c)
+    db.fails("22023", c["owner"], CONVERT, [t, request, unit2, existing, False, False])
+    assert db.admin("select count(*) from public.service_requests where tenant_id = %s", [t])[0][0] == 0
+    done = db.run(c["owner"], CONVERT, [t, request, c["unit"], existing, False, False])[0][0]
+    assert done["customer_id"] == existing
+
+
+def test_a_dismissed_or_expired_request_is_refused_by_the_conversion_itself(db, clinic):
+    c = clinic
+    open_form(db, c)
+    t = c["tenant"]
+    good = pending(db, c, phone="(11) 91111-0000", message="para descartar")
+    db.run(c["owner"], HANDLE, [t, good, "dismiss"])
+    assert "dismissed request" in db.fails("22023", c["owner"], CONVERT, [t, good, c["unit"], None, False, False])
+    old = pending(db, c, phone="(11) 92222-0000", message="vai vencer")
+    db.admin("alter table public.public_contact_requests disable trigger a_guard")
+    db.admin("update public.public_contact_requests set expires_at = now() - interval '1 minute', created_at = now() - interval '2 days' where id = %s", [old])
+    db.admin("alter table public.public_contact_requests enable trigger a_guard")
+    assert "expired" in db.fails("22023", c["owner"], CONVERT, [t, old, c["unit"], None, False, False])
+    assert db.admin("select count(*) from public.customers where tenant_id = %s and source_system = 'perfil_publico'", [t])[0][0] == 0
+
+
+def test_a_match_needs_the_same_phone_not_just_any_phone(db, clinic):
+    c = clinic
+    open_form(db, c)
+    other = patient(db, c, "owner", "Outra Pessoa")
+    db.run(c["owner"], "update public.customers set phone = '(21) 98888-1111' where id = %s", [other])
+    request = pending(db, c)  # o telefone do pedido é outro
+    assert db.run(c["owner"], MATCHES, [c["tenant"], request]) == []
+    assert db.run(c["owner"], CONVERT, [c["tenant"], request, c["unit"], None, False, False])[0][0]["customer_id"] != other
+
+
+def test_the_conversion_link_and_its_time_cannot_be_rewritten(db, clinic):
+    c = clinic
+    open_form(db, c)
+    request = pending(db, c)
+    done = convert(db, c, request, quote=True)
+    for column, value in (("converted_at", "now() + interval '1 day'"), ("converted_request_id", f"'{uuid.uuid4()}'"),
+                          ("converted_quote_id", f"'{uuid.uuid4()}'")):
+        with pytest.raises(psycopg.Error) as err:
+            db.admin(f"update public.public_contact_requests set {column} = {value} where id = %s", [request])
+        assert err.value.sqlstate == "22023", column
+    assert db.admin("select converted_request_id::text from public.public_contact_requests where id = %s", [request])[0][0] == done["request_id"]
+
+
+def test_the_cleanup_removes_converted_requests_but_keeps_the_accepted_ones_that_never_became_anything(db, clinic):
+    c = clinic
+    open_form(db, c)
+    kept = pending(db, c, phone="(11) 91111-0000", message="aceito sem conversão")
+    db.run(c["owner"], HANDLE, [c["tenant"], kept, "accept"])
+    db.admin("alter table public.public_contact_requests disable trigger a_guard")
+    db.admin("update public.public_contact_requests set expires_at = now() - interval '1 minute', created_at = now() - interval '91 days' where id = %s", [kept])
+    db.admin("alter table public.public_contact_requests enable trigger a_guard")
+    ask(db, phone="(11) 95555-4444", message="dispara a limpeza")
+    assert db.admin("select status from public.public_contact_requests where id = %s", [kept])[0][0] == "accepted"

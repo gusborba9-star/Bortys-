@@ -11,7 +11,9 @@ const PUBLIC_PATHS = new Set(["/login"]);
 /** Abertos a quem não entrou só para leitura: nenhum envio sem sessão passa daqui. */
 const PUBLIC_READ_PATHS = new Set(["/convite", "/canal", "/canal/entrada"]);
 /** Rota do trabalhador de envio: o cron da hospedagem não tem sessão; a própria rota exige o segredo (Bearer). */
-const WORKER_PATHS = new Set(["/api/worker/email"]);
+const WORKER_PATHS = new Set(["/api/worker/email", "/api/worker/payments"]);
+/** Aviso do provedor de cobrança/nota: sem sessão; a rota confere a assinatura do corpo e responde igual a quem não é válido. */
+const WEBHOOK_PREFIX = "/api/webhooks/payments/";
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export async function proxy(request: NextRequest) {
@@ -56,6 +58,7 @@ export async function proxy(request: NextRequest) {
   const open =
     PUBLIC_PATHS.has(pathname) ||
     WORKER_PATHS.has(pathname) ||
+    (pathname.startsWith(WEBHOOK_PREFIX) && request.method === "POST") ||
     (PUBLIC_READ_PATHS.has(pathname) && READ_METHODS.has(request.method)) ||
     // a página pública é de leitura, e o único envio sem sessão é o pedido de contato dela (protegido no banco)
     (isProfilePath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST"));

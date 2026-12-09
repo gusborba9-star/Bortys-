@@ -6,6 +6,7 @@ import psycopg
 import pytest
 
 from conftest import uid
+from test_attachments import explicit_revoke_holds  # noqa: F401
 from test_customer_channel import accept, as_email, case, link  # noqa: F401
 
 SHA = hashlib.sha256(b"foto").hexdigest()
@@ -367,3 +368,55 @@ def test_the_customer_answers_only_future_visits_and_confirms_only_real_guidance
     with pytest.raises(psycopg.Error) as err:  # sem orientação não há o que confirmar
         as_email(db, c["client"], c["email"], "select public.confirm_field_visit_guidance(%s, %s)", [lid, v])
     assert err.value.sqlstate == "22023"
+
+
+def test_the_explicit_revokes_close_the_visit_table_and_the_anonymous_confirmation(db):
+    migration = "20261207110000_field_visits.sql"
+    explicit_revoke_holds(db, migration, "public.field_visits", ("anon", "authenticated", "bortys_worker"))
+    explicit_revoke_holds(db, migration, "public.confirm_field_visit_guidance(uuid, uuid)", ("anon",), function=True)
+
+
+def test_scheduling_is_audited_by_row_and_the_customer_list_hides_cancelled_visits(db, field):
+    c = field
+    t = c["tenant"]
+    v = schedule(db, c)
+    assert db.admin("select count(*) from public.audit_events where action = 'insert' and entity_type = 'field_visits' and entity_id = %s", [v])[0][0] == 1
+    gone = schedule(db, c, hours=3)
+    db.run(c["doc"], "select public.cancel_field_visit(%s, %s, 'cliente pediu outro dia')", [t, gone])
+    lid, token = link(db, c)
+    accept(db, c, token)
+    assert [str(r[0]) for r in as_email(db, c["client"], c["email"], "select * from public.my_field_visits(%s)", [lid])] == [v]
+
+
+def test_a_customer_confirms_only_the_guidance_of_their_own_visit(db, field):
+    c = field
+    t = c["tenant"]
+    other = str(__import__("uuid").uuid4())
+    db.run(c["doc"], "insert into public.customers (tenant_id, id, name) values (%s, %s, 'Outra')", [t, other])
+    v_other = schedule(db, c, customer=other)
+    db.run(c["doc"], "select public.field_visit_checkin(%s, %s)", [t, v_other])
+    db.run(c["doc"], "select public.field_visit_finish(%s, %s, 'done', null, 'Orientação da outra cliente')", [t, v_other])
+    lid, token = link(db, c)
+    accept(db, c, token)
+    with pytest.raises(psycopg.Error) as err:  # a orientação existe e está pendente: só a dona pode confirmar
+        as_email(db, c["client"], c["email"], "select public.confirm_field_visit_guidance(%s, %s)", [lid, v_other])
+    assert err.value.sqlstate == "22023"
+    assert row(db, v_other, "guidance_confirmed_at is null") == (True,)
+
+
+def test_the_pending_queue_never_shows_a_customer_outside_the_callers_portfolio(db):
+    import test_customer_portfolio as tp
+    tenant, owner, _ = tp.provision(db, "by_professional")
+    db.platform("select public.platform_set_entitlement(%s, 'scheduling', null, 'teste')", [tenant])
+    db.run(owner, "select public.set_tenant_module(%s, 'scheduling', true)", [tenant])
+    db.platform(SET, [tenant, "scheduling.field_visits", True, None])
+    perms = tp.WORK + ["schedule.read", "schedule.write"]
+    d1, m1, _ = db.member(tenant, owner, 784001, perms, role_key="campo_c")
+    keeper, _, _ = db.member(tenant, owner, 784002, perms + ["customers.custody"], role_key="guarda_c")
+    customer = str(__import__("uuid").uuid4())
+    db.run(d1, "insert into public.customers (tenant_id, id, name) values (%s, %s, 'Da carteira de outro')", [tenant, customer])
+    v = str(db.one(d1, "select public.schedule_field_visit(%s, %s, %s, now() + interval '2 hours')", [tenant, customer, m1]))
+    db.run(d1, "select public.field_visit_finish(%s, %s, 'absent')", [tenant, v])
+    assert len(db.run(d1, "select * from public.field_visits_pending(%s)", [tenant])) == 1
+    # quem tem a guarda lista as pendências de todos, mas só dos clientes que enxerga: este não é dele
+    assert db.run(keeper, "select * from public.field_visits_pending(%s)", [tenant]) == []

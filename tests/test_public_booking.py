@@ -60,14 +60,14 @@ def add_resource(db, c, name, label, hours=ALL_DAYS, items=None):
     return rid
 
 
-def slots(db, c, resource=None, d=None, days=1, service_pos=1):
-    return db.run(None, SLOTS, ["casa-azul", service_pos, resource, d or day(), days], role="anon")[0][0]
+def slots(db, c, resource=None, d=None, days=1, service_pos=1, slug="casa-azul"):
+    return db.run(None, SLOTS, [slug, service_pos, resource, d or day(), days], role="anon")[0][0]
 
 
-def book(db, c, start, resource=None, k=None, **kw):
+def book(db, c, start, resource=None, k=None, slug="casa-azul", **kw):
     a = dict(name="Maria Souza", phone="(11) 97777-6666", email=None, message="Primeira consulta", consent=True, trap=None)
     a.update(kw)
-    return db.run(None, BOOK, ["casa-azul", 1, resource, start, a["name"], a["phone"], a["email"], a["message"],
+    return db.run(None, BOOK, [slug, 1, resource, start, a["name"], a["phone"], a["email"], a["message"],
                                a["consent"], a["trap"], k or key()], role="anon")[0][0]
 
 
@@ -223,6 +223,9 @@ def test_confirmation_is_revalidated_against_a_new_absence(db, shop):
     assert db.admin("select count(*) from public.customers where tenant_id = %s", [c["tenant"]])[0][0] == 0
 
 
+FULL_DAY_HOURS = [{"weekday": d, "opens": "00:00", "closes": "23:59"} for d in range(7)]
+
+
 def test_absences_unit_hours_buffers_notice_and_habilitation_shape_the_offer(db, shop):
     c = shop
     d = day()
@@ -242,10 +245,16 @@ def test_absences_unit_hours_buffers_notice_and_habilitation_shape_the_offer(db,
     db.admin("update public.catalog_items set buffer_after = 30 where id = %s", [c["item"]])
     assert book(db, c, at(day(4), 10), resource=c["res"])["ok"]
     assert starts(slots(db, c, resource=c["res"], d=day(4))) == []
-    # antecedência mínima: hoje, dentro de 60 min, nada é oferecido
-    db.run(c["owner"], "select public.set_agenda_hours(%s, %s, null, '[]')", [c["tenant"], c["unit"]])
-    assert slots(db, c, d=dt.datetime.now(TZ).date())["slots"] == [] or all(
-        dt.datetime.fromisoformat(s["starts_at"]) > dt.datetime.now(dt.timezone.utc) for s in slots(db, c, d=dt.datetime.now(TZ).date())["slots"])
+    # antecedência mínima (60 min por padrão): com a escala aberta o dia todo, nenhum horário oferecido começa antes dela,
+    # a qualquer hora do dia em que o teste rode (dois dias de janela garantem candidatos na próxima hora)
+    db.run(c["owner"], "select public.set_agenda_hours(%s, %s, null, %s)", [c["tenant"], c["unit"], json.dumps(FULL_DAY_HOURS)])
+    for r in (c["res"], c["res2"]):
+        db.run(c["owner"], "select public.set_agenda_hours(%s, %s, %s, %s)", [c["tenant"], c["unit"], r, json.dumps(FULL_DAY_HOURS)])
+    db.admin("update public.catalog_items set buffer_after = 0, buffer_before = 0 where id = %s", [c["item"]])
+    offered = slots(db, c, d=dt.datetime.now(TZ).date(), days=2)["slots"]
+    assert offered, "a janela de dois dias precisa ter horários"
+    limit = dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=55)
+    assert all(dt.datetime.fromisoformat(s["starts_at"]) > limit for s in offered)
 
 
 def test_a_time_that_was_not_offered_is_refused(db, shop):
@@ -337,3 +346,238 @@ def test_the_setup_screen_reads_policy_services_resources_hours_and_absences(db,
     assert len(got["absences"]) == 1 and got["absences"][0]["reason"] == "férias"
     outsider = provision(db, "by_professional")
     db.fails("42501", outsider[1], "select public.agenda_setup(%s, %s)", [c["tenant"], c["unit"]])
+
+
+FULL_DAY = [{"weekday": d, "opens": "00:00", "closes": "23:59"} for d in range(7)]
+
+
+def fits(db, c, start, resource, unit=None):
+    """A definição única de horário livre, chamada direto: oferta, reserva e confirmação dependem dela."""
+    return db.admin("select app.slot_fits(%s, %s, %s, %s, %s)", [c["tenant"], unit or c["unit"], c["item"], resource, start])[0][0]
+
+
+def test_the_single_definition_of_a_free_time_refuses_what_the_grid_would_never_offer(db, shop):
+    c = shop
+    d = day()
+    assert fits(db, c, at(d, 9), c["res"]) is True
+    for start in (at(d, 8, 30), at(d, 11, 45), at(d, 13), at(d, 12)):  # fora da escala, ou terminando depois do fechamento
+        assert fits(db, c, start, c["res"]) is False, start
+    # o atendimento nunca atravessa a meia-noite, mesmo que a escala vá até o fim do dia
+    night = add_resource(db, c, "Sala 3", "Plantão", hours=FULL_DAY)
+    assert fits(db, c, at(d, 23, 15), night) is True and fits(db, c, at(d, 23, 45), night) is False
+    # recurso desativado e serviço sem duração não atendem
+    db.admin("update public.resources set active = false where id = %s", [c["res2"]])
+    assert fits(db, c, at(d, 9), c["res2"]) is False
+    db.admin("update public.catalog_items set duration_min = null where id = %s", [c["item"]])
+    assert fits(db, c, at(d, 9), c["res"]) is False
+
+
+def test_a_closed_unit_serves_nobody_even_with_hours_and_a_professional(db, shop):
+    c = shop
+    other = db.new_unit(c["tenant"], c["owner"], "Filial")
+    rid = str(uuid.uuid4())
+    db.admin("insert into public.resources (tenant_id, unit_id, id, name) values (%s, %s, %s, 'Sala F')", [c["tenant"], other, rid])
+    db.run(c["owner"], "select public.set_resource_booking(%s, %s, %s, %s, 'Dra. Filial')", [c["tenant"], other, rid, [c["item"]]])
+    db.run(c["owner"], "select public.set_agenda_hours(%s, %s, %s, %s)", [c["tenant"], other, rid, json.dumps(ALL_DAYS)])
+    assert fits(db, c, at(day(), 9), rid, unit=other) is True
+    db.admin("update public.units set state = 'closed' where id = %s", [other])
+    assert fits(db, c, at(day(), 9), rid, unit=other) is False
+
+
+def test_the_buffer_of_the_requested_service_counts_against_what_is_already_booked(db, shop):
+    c = shop
+    d = day()
+    assert book(db, c, at(d, 10), resource=c["res"])["ok"]  # nasce sem folga alguma
+    db.admin("update public.catalog_items set buffer_before = 30 where id = %s", [c["item"]])
+    assert fits(db, c, at(d, 10, 30), c["res"]) is False  # a folga do novo serviço invade o horário anterior
+    assert fits(db, c, at(d, 11), c["res"]) is True
+    assert "10:30" not in starts(slots(db, c, resource=c["res"], d=d))
+
+
+def test_only_professionals_with_a_public_name_and_services_that_are_on_are_offered(db, shop):
+    c = shop
+    d = day()
+    assert book(db, c, at(d, 10), resource=c["res"])["ok"]
+    db.run(c["owner"], "select public.set_resource_booking(%s, %s, %s, %s, null)", [c["tenant"], c["unit"], c["res2"], [c["item"]]])  # sem nome público
+    assert "10:00" not in starts(slots(db, c, d=d))
+    assert book(db, c, at(d, 10), phone="(11) 95555-4444", message="Outra consulta")["ok"] is False
+    listing = db.run(None, SLOTS, ["casa-azul", None, None, None, 7], role="anon")[0][0]
+    assert listing == {"ok": True, "services": [{"position": 1, "mode": "book"}]}
+    db.run(c["owner"], "select public.set_public_booking_mode(%s, %s, 'off')", [c["tenant"], c["item"]])
+    assert db.run(None, SLOTS, ["casa-azul", None, None, None, 7], role="anon")[0][0] == {"ok": True, "services": []}
+
+
+def test_the_offer_stops_at_the_maximum_advance_to_the_minute(db, shop):
+    c = shop
+    db.run(c["owner"], "select public.set_agenda_hours(%s, %s, %s, %s)", [c["tenant"], c["unit"], c["res"], json.dumps(FULL_DAY)])
+    db.run(c["owner"], "select public.set_public_booking_policy(%s, %s, 'book', 60, 0, 1, 5)", [c["tenant"], c["unit"]])
+    limit = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)
+    offered = slots(db, c, resource=c["res"], d=day(1))["slots"]
+    assert offered and all(dt.datetime.fromisoformat(x["starts_at"]) <= limit for x in offered)
+    assert slots(db, c, resource=c["res"], d=day(2))["slots"] == []
+
+
+def test_the_key_must_be_long_and_plain_and_the_hold_follows_the_policy(db, shop):
+    c = shop
+    for weak in ("curta", "a" * 21, "a" * 22 + "!", "a b" * 10):
+        assert book(db, c, at(day(), 9), resource=c["res"], k=weak) == {"ok": False, "error": "invalid"}
+    assert bookings(db, c) == []
+    got = book(db, c, at(day(), 9), resource=c["res"])
+    left = dt.datetime.fromisoformat(got["hold_expires_at"]) - dt.datetime.now(dt.timezone.utc)
+    assert dt.timedelta(minutes=115) < left <= dt.timedelta(minutes=120)  # a política manda: 120 minutos
+
+
+def test_a_company_cannot_be_filled_with_open_provisional_bookings(db, shop):
+    c = shop
+    entity = db.admin("select legal_entity_id::text from public.units where id = %s", [c["unit"]])[0][0]
+    db.admin(f"""do $$ begin perform set_config('app.public_booking', 'on', true);
+      for i in 1..50 loop
+        insert into public.bookings (tenant_id, unit_id, legal_entity_id, resource_id, customer_id, starts_at, ends_at, status,
+                                     hold_expires_at, source_channel)
+        values ('{c['tenant']}', '{c['unit']}', '{entity}', '{c['res']}', null, now() + interval '40 days' + i * interval '1 hour',
+                now() + interval '40 days' + i * interval '1 hour' + interval '30 minutes', 'held', now() + interval '1 hour', 'public_profile');
+      end loop; end $$""")
+    assert book(db, c, at(day(), 9), resource=c["res"]) == {"ok": False, "error": "busy"}
+
+
+def hold_elsewhere(db, c, resource, start):
+    """Outra transação, ainda não confirmada, segura o horário do profissional: quem chega agora espera e perde a disputa."""
+    entity = db.admin("select legal_entity_id::text from public.units where id = %s", [c["unit"]])[0][0]
+    conn = db.owner(autocommit=False)
+    conn.execute("select set_config('app.public_booking', 'on', true)")
+    conn.execute("insert into public.bookings (tenant_id, unit_id, legal_entity_id, resource_id, customer_id, starts_at, ends_at, status, "
+                 "hold_expires_at, source_channel) values (%s, %s, %s, %s, null, %s, %s, 'held', now() + interval '1 hour', 'public_profile')",
+                 [c["tenant"], c["unit"], entity, resource, start, start + dt.timedelta(minutes=30)])
+    return conn
+
+
+def race(db, c, start, resource):
+    reset_counters(db)
+    holder = hold_elsewhere(db, c, resource if resource else min(c["res"], c["res2"]), start)
+    out = []
+    worker = threading.Thread(target=lambda: out.append(book(db, c, start, resource=resource)))
+    worker.start()
+    worker.join(1.5)
+    assert worker.is_alive() and not out  # está esperando a outra transação
+    holder.commit()
+    holder.close()
+    worker.join(20)
+    return out[0]
+
+
+def test_losing_the_race_for_a_chosen_professional_is_a_polite_refusal_not_an_error(db, shop):
+    c = shop
+    first = min(c["res"], c["res2"])
+    assert race(db, c, at(day(), 10), first) == {"ok": False, "error": "taken"}
+
+
+def test_losing_the_race_for_the_first_candidate_moves_on_to_the_next_professional(db, shop):
+    c = shop
+    got = race(db, c, at(day(), 10), None)
+    assert got["ok"] and got["state"] == "held", got
+    assert sorted(b[2] for b in bookings(db, c)) == sorted([c["res"], c["res2"]])
+
+
+def test_staff_decisions_need_schedule_and_customer_rights_and_a_confirmed_booking_is_not_refused(db, shop):
+    c = shop
+    t = c["tenant"]
+    assert book(db, c, at(day(), 9), resource=c["res"])["ok"]
+    row = db.run(c["owner"], LIST, [t])[0]
+    contact, booking = str(row[0]), str(row[1])
+    no_agenda, _, _ = db.member(t, c["owner"], 792001, ["customers.read", "customers.write", "schedule.read"], role_key="sem_agenda")
+    no_customers, _, _ = db.member(t, c["owner"], 792002, ["schedule.read", "schedule.write"], role_key="sem_clientes_ag")
+    db.run(c["owner"], DECIDE, [t, contact, "confirm", None, True])
+    # confirmada, a repetição devolve o cliente: só a quem tem os dois direitos
+    db.fails("42501", no_agenda, DECIDE, [t, contact, "confirm", None, False])
+    db.fails("42501", no_customers, DECIDE, [t, contact, "confirm", None, False])
+    db.fails("42501", no_customers, DECIDE, [t, contact, "talvez", None, False])  # a permissão vem antes da validação
+    # confirmada, a reserva só se cancela na agenda
+    db.fails("22023", c["owner"], DECIDE, [t, contact, "refuse", None, False])
+    assert db.admin("select status from public.bookings where id = %s", [booking])[0][0] == "confirmed"
+    assert db.admin("select count(*) from public.audit_events where tenant_id = %s and action = 'public_booking_refused'", [t])[0][0] == 0
+
+
+def test_the_list_of_requests_never_shows_another_company_even_to_a_staff_member_with_wide_rights(db, shop):
+    c = shop
+    reset_counters(db)
+    other, other_owner, other_unit = provision(db, "by_professional")
+    c2 = {"tenant": other, "owner": other_owner, "unit": other_unit}
+    db.platform("select public.platform_set_entitlement(%s, 'scheduling', null, 'teste')", [other])
+    db.run(other_owner, "select public.set_tenant_module(%s, 'scheduling', true)", [other])
+    db.platform(FEATURE, [other, True])
+    open_form(db, c2, slug="casa-verde")
+    c2["item"] = service(db, c2, name="Consulta")
+    db.run(other_owner, SERVICES, [other, [c2["item"]]])
+    c2["res"] = add_resource(db, c2, "Sala V", "Dra. Zeca")
+    db.run(other_owner, "select public.set_public_booking_policy(%s, %s, 'book', 120, 60, 60, 30)", [other, other_unit])
+    assert book(db, c2, at(day(), 9), resource=c2["res"], slug="casa-verde", name="Cliente Verde")["ok"]
+    assert book(db, c, at(day(), 9), resource=c["res"])["ok"]
+    mine = db.run(c["owner"], LIST, [c["tenant"]])
+    assert [r[5] for r in mine] == ["Maria Souza"]
+    theirs = db.run(other_owner, LIST, [other])
+    assert [r[5] for r in theirs] == ["Cliente Verde"]
+
+
+def test_the_public_flag_lets_through_only_a_provisional_booking_without_customer_and_its_expiry(db, shop):
+    """O guarda da agenda, isolado numa tabela de prova com o mesmo gatilho, chamado por quem não tem permissão de escrita
+    na agenda: o administrador do banco passa pela conferência de permissão, então ele não distingue nada."""
+    c = shop
+    t = c["tenant"]
+    entity = db.admin("select legal_entity_id::text from public.units where id = %s", [c["unit"]])[0][0]
+    nowrite, _, _ = db.member(t, c["owner"], 792003, ["customers.read", "customers.write", "schedule.read"], role_key="sem_escrita_agenda")
+    customer = patient(db, c, "owner", "Cliente")
+    cols = ("tenant_id, unit_id, legal_entity_id, resource_id, customer_id, starts_at, ends_at, status, hold_expires_at, source_channel")
+
+    def put(conn, label, customer_id, status, source, hours):
+        return conn.execute(
+            f"insert into probe ({cols}) values (%s, %s, %s, %s, %s, now() + interval '{label} days', now() + interval '{label} days 30 minutes', "
+            f"%s, now() + interval '{hours} hours', %s) returning id", [t, c["unit"], entity, c["res"], customer_id, status, source]).fetchone()[0]
+
+    with db.owner() as conn:
+        with conn.transaction(force_rollback=True):
+            conn.execute("create temp table probe (like public.bookings including defaults)")
+            conn.execute("create trigger g before insert or update on probe for each row execute function app.guard_booking()")
+            confirmed = put(conn, "60", customer, "confirmed", "manual", 1)
+            manual_held = put(conn, "61", None, "held", "manual", 1)
+            conn.execute("grant all on probe to authenticated")
+            conn.execute("set local role authenticated")
+            conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps({"sub": nowrite, "aal": "aal1"})])
+            conn.execute("select set_config('app.public_booking', 'on', true)")
+            put(conn, "62", None, "held", "public_profile", 1)  # o que a reserva pública pode fazer
+            for args in (("63", customer, "held", "public_profile", 1), ("64", None, "held", "manual", 1),
+                         ("65", None, "confirmed", "public_profile", 1)):
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    with conn.transaction():
+                        put(conn, *args)
+            for victim in (confirmed, manual_held):  # nem tudo que vira "vencida" é uma reserva pública vencendo
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    with conn.transaction():
+                        conn.execute("update probe set status = 'expired' where id = %s", [victim])
+
+
+def test_a_company_without_a_booking_policy_stores_nothing_even_with_a_service_switched_on(db, shop):
+    c = shop
+    reset_counters(db)
+    other, other_owner, other_unit = provision(db, "by_professional")
+    c2 = {"tenant": other, "owner": other_owner, "unit": other_unit}
+    db.platform("select public.platform_set_entitlement(%s, 'scheduling', null, 'teste')", [other])
+    db.run(other_owner, "select public.set_tenant_module(%s, 'scheduling', true)", [other])
+    db.platform(FEATURE, [other, True])
+    open_form(db, c2, slug="casa-verde")
+    c2["item"] = service(db, c2, name="Consulta")
+    db.run(other_owner, SERVICES, [other, [c2["item"]]])
+    db.run(other_owner, "select public.set_public_booking_mode(%s, %s, 'book')", [other, c2["item"]])
+    got = book(db, c2, at(day(), 9), slug="casa-verde", message="veja www.promo.com")  # suspeito: iria para a quarentena
+    assert got == {"ok": False, "error": "unavailable"}
+    assert db.admin("select count(*) from public.public_contact_requests where tenant_id = %s", [other])[0][0] == 0
+
+
+def test_a_hold_that_ran_out_is_never_confirmed_even_before_anyone_swept_it(db, shop):
+    c = shop
+    assert book(db, c, at(day(), 9), resource=c["res"])["ok"]
+    contact = db.admin("select id::text from public.public_contact_requests where tenant_id = %s", [c["tenant"]])[0][0]
+    expire(db, c)  # vencida, mas ainda marcada como provisória: ninguém recolheu
+    assert bookings(db, c)[0][0] == "held"
+    assert "expired" in db.fails("23514", c["owner"], DECIDE, [c["tenant"], contact, "confirm", None, True])
+    assert db.admin("select count(*) from public.customers where tenant_id = %s", [c["tenant"]])[0][0] == 0
+    assert bookings(db, c)[0][0] == "held"

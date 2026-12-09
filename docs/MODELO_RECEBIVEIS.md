@@ -9,9 +9,9 @@ O erro mais caro em financeiro é tratar cinco coisas diferentes como se fossem 
 | **Recebível** (parcela) | O que a empresa tem a receber de alguém: valor, vencimento, origem (orçamento, ordem ou avulso), tipo (sinal/cobrança), situação | `receivables` (uma linha por parcela; `plan_id`, `installment_no`, `installments`) | implementado, testado |
 | **Baixa / estorno** | Recebimento interno aplicado a um recebível (meio, data, valor). Estorno é nova linha, nunca edição | `receivable_payments` (`origin` manual/external, `fee_cents`, `payment_reference_id`) | implementado, testado (origem `manual`); `external` é só estrutura |
 | **Lançamento** | Dinheiro que entrou ou saiu, no livro-razão append-only | `ledger_entries` (origens reservadas `receivable_payment`/`receivable_reversal`) | implementado, testado |
-| **Tentativa de pagamento / transação externa** | O que o provedor (gateway, Pix, boleto) criou e o que aconteceu com ela. Um recebível pode ter várias tentativas | `payment_references` (já existia; ligação por `payment_reference_id` na baixa) | **pendente** (A2); a tabela e o vínculo existem, nenhum provedor |
-| **Liquidação (repasse)** | O dinheiro que o provedor repassa à empresa, já líquido de taxa, em lote | — | **pendente** (A2) |
-| **Documento fiscal** | Nota/recibo emitido sobre a operação | — | **pendente** (A2/fiscal; depende de provedor e certificado) |
+| **Tentativa de pagamento / transação externa** | O que o provedor (gateway, Pix, boleto) criou e o que aconteceu com ela. Um recebível pode ter várias tentativas | `payment_attempts` (cobrança pedida) + `payment_events` (caixa de entrada) + `payment_references` (transação confirmada, ligada à baixa) | implementado e testado com simulador (A2); nenhum provedor real |
+| **Liquidação (repasse)** | O dinheiro que o provedor repassa à empresa, já líquido de taxa, em lote | `provider_settlements` + `reconciliation_issues` | implementado e testado com simulador (A2) |
+| **Documento fiscal** | Nota/recibo emitido sobre a operação | `fiscal_documents` + `fiscal_events` (append-only) | implementado e testado com simulador (A2); emissão real depende de provedor e certificado |
 | **Histórico** | Quem fez o quê em cada recebível, em ordem, sem edição | `receivable_events` (aberta, recebimento, estorno, vencimento alterado, cancelada) | implementado, testado |
 
 ## Regras que o A1b fixa
@@ -25,7 +25,7 @@ O erro mais caro em financeiro é tratar cinco coisas diferentes como se fossem 
 - **Conferência.** `receivables_integrity` compara, por parcela, o valor recebido com baixas menos estornos e cada baixa com o seu lançamento (valor, moeda, direção).
 - **Relatório.** `receivables_report`: em aberto, em atraso, inadimplência em pontos-base, envelhecimento (a vencer, 1–30, 31–60, 61–90, 90+), recebido líquido por meio e maiores valores em atraso por cliente.
 
-## O que o A2 acrescenta (sem trocar nada acima)
+## O que o A2 acrescenta (implementado e testado localmente com simulador; sem trocar nada acima)
 
 1. Adaptadores de provedor atrás de um contrato (criar cobrança, consultar, cancelar, estornar), sem escolher fornecedor antes da decisão comercial.
 2. Recebimento de webhooks com assinatura, deduplicação e fila; cada evento vira transação em `payment_references`.
@@ -35,3 +35,12 @@ O erro mais caro em financeiro é tratar cinco coisas diferentes como se fossem 
 6. Documento fiscal ligado à operação, em módulo próprio.
 
 **Dependências externas (não decididas, não simuladas):** provedor de pagamento e política comercial, provedor fiscal e certificado.
+
+## Regras que o A2 fixa
+
+- **Pagamento confirmado baixa o recebível; só o repasse conciliado o liquida.** Aprovado não é liquidado.
+- **Evento é guardado antes de ser aplicado**, com chave (conta, id do evento): repetido é ignorado; fora de ordem nunca volta o estado; o que depende de outro evento espera, com recuo e fila morta.
+- **Reembolso** é nova linha de baixa do tipo reembolso, saída no ledger, nunca acima do pago; **chargeback** perdido reembolsa, ganho não move dinheiro.
+- **Dinheiro sem par** (valor diferente, recebível já cancelado, repasse com item desconhecido, taxa diferente) vira pendência de conciliação com a causa; nada é ajustado em silêncio.
+- **Nota fiscal é outro assunto:** estados e eventos próprios; cancelar cobrança com nota autorizada é recusado; rejeição exige código; substituição liga duas notas.
+- **Sem credencial no banco** e sem modo real: a conta guarda só a referência do segredo; `live` é recusado pela estrutura.

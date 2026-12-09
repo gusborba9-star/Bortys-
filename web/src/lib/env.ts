@@ -65,3 +65,11 @@ export function readEmailEnv(source: Record<string, string | undefined>): EmailE
     appUrl,
   };
 }
+
+export type PaymentsEnv = { enabled: boolean; cronSecret?: string; workerDatabaseUrl?: string };
+
+/** Só "on" liga o processamento; ausência = desligado. Nunca lança nem repete valores. */
+export function readPaymentsEnv(source: Record<string, string | undefined>): PaymentsEnv {
+  const pick = (k: string) => source[k]?.trim() || undefined;
+  return { enabled: source.PAYMENTS_PROCESSING?.trim() === "on", cronSecret: pick("CRON_SECRET"), workerDatabaseUrl: pick("BORTYS_WORKER_DATABASE_URL") };
+}
