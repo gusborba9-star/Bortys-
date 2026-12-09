@@ -13,9 +13,14 @@ from test_stock_finance import SAVED, prepare
 
 
 def saved(page):
-    """O aviso de sucesso é o mesmo em todas as gravações: espera a página terminar de recarregar."""
-    page.get_by_text(SAVED).wait_for()
+    """O aviso de sucesso é o mesmo em todas as gravações: espera a página terminar de recarregar.
+
+    Se a gravação for recusada, mostra o aviso de erro em vez de esperar um «Salvo.» que nunca vem."""
+    notice = page.locator("main p[role=status], main p[role=alert]").first
+    notice.wait_for()
     page.wait_for_load_state("networkidle")
+    expect(page.locator("main p[role=alert]")).to_have_count(0)
+    expect(page.get_by_text(SAVED).first).to_be_visible()
 
 
 def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
@@ -46,12 +51,16 @@ def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
     price.get_by_label("Preço unitário (R$)").fill("8,00")
     press(page, price.get_by_role("button", name="Salvar preço"))
     saved(page)
+    page.reload()  # assenta a página do salvamento anterior antes de digitar na regra
     rule = page.get_by_label("Regras de estoque").locator("li", has_text=product)
     rule.get_by_label("Estoque mínimo").fill("5")
+    expect(rule.get_by_label("Estoque mínimo")).to_have_value("5")
     press(page, rule.get_by_role("button", name="Salvar regra"))
     saved(page)
 
     # necessidade: saldo 0 abaixo do mínimo, com o melhor fornecedor sugerido
+    page.reload()
+    expect(page.get_by_label("Regras de estoque").locator("li", has_text=product).get_by_label("Estoque mínimo")).to_have_value("5")
     # recarrega: o aviso «Salvo.» da gravação anterior pode ainda estar na tela e não prova que a regra foi gravada
     page.goto(url(world, "estoque/compras"))
     needs = page.get_by_label("O que comprar")
