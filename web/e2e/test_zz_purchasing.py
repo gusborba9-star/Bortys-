@@ -52,9 +52,11 @@ def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
     saved(page)
 
     # necessidade: saldo 0 abaixo do mínimo, com o melhor fornecedor sugerido
+    # recarrega: o aviso «Salvo.» da gravação anterior pode ainda estar na tela e não prova que a regra foi gravada
+    page.goto(url(world, "estoque/compras"))
     needs = page.get_by_label("O que comprar")
-    expect(needs).to_contain_text(product)
-    expect(needs).to_contain_text(supplier)
+    expect(needs).to_contain_text(product, timeout=20000)
+    expect(needs).to_contain_text(supplier, timeout=20000)
     needs.get_by_label("Quantidade").fill("10")
     press(page, needs.get_by_role("button", name="Pedir cotação dos marcados"))
     saved(page)
