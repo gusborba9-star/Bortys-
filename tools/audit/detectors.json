@@ -1447,7 +1447,7 @@
  "transferir para quem não pode receber": "test_channel_sla.py::test_transfer_rules",
  "transferir sem motivo": "test_channel_sla.py::test_transfer_rules",
  "transferir sem ser responsável nem gestor": "test_channel_sla.py::test_transfer_moves_the_open_task_and_records_the_reason",
- "transferência: a exclusão muda outro campo": "test_schema_registry.py::test_every_next_route_page_and_handler_is_registered",
+ "transferência: a exclusão muda outro campo": "test_customer_transfer.py::test_erasing_the_customer_clears_the_free_note_and_keeps_the_rest_of_the_history",
  "transferência: cliente apagado recebe transferência": "test_data_requests.py::test_every_table_with_a_customer_has_the_erasure_lock_except_the_access_trail",
  "transferência: edição de observação fora da exclusão": "test_customer_transfer.py::test_erasing_the_customer_clears_the_free_note_and_keeps_the_rest_of_the_history",
  "transferência: empresa que compartilha aceita": "test_customer_transfer.py::test_not_for_companies_that_share_their_customers",
@@ -1604,5 +1604,10 @@
  "perfil: bloqueio confere outro recurso": "test_public_profile.py::test_withdrawing_the_right_hides_the_page_at_once_and_keeps_the_data",
  "reserva: vencida aparece como pendente": "test_public_booking.py::test_the_same_key_never_makes_a_second_booking_even_when_resent_or_expired",
  "transferência: cliente unido aceito": "test_customer_transfer.py::test_a_merged_record_cannot_be_transferred",
- "transferência: tarefas abertas não vão junto": "test_customer_transfer.py::test_the_responsible_person_hands_the_customer_over_in_one_step"
+ "transferência: tarefas abertas não vão junto": "test_customer_transfer.py::test_the_responsible_person_hands_the_customer_over_in_one_step",
+ "contato: limite diário por contato desligado": "test_public_contact.py::test_the_same_request_twice_is_one_and_one_contact_has_a_daily_limit",
+ "reserva: confirmar não revalida": "test_public_booking.py::test_confirmation_is_revalidated_against_a_new_absence",
+ "responsável: tabela aberta ao app": "test_isolation.py::test_authenticated_table_privileges_are_exactly_the_expected",
+ "reserva: suspeito segura o horário": "test_public_booking.py::test_abuse_layers_trap_quarantine_cap_and_format",
+ "reserva: horários sobrepostos aceitos": "test_public_booking.py::test_permissions_and_isolation_of_the_staff_functions"
 }
