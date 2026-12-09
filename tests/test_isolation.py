@@ -186,7 +186,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report",
         "receivables_integrity",
         "register_provider_account", "disable_provider_account", "create_payment_attempt", "cancel_payment_attempt", "payment_attempts_list",
-        "provider_accounts_list", "payments_reconciliation", "payments_simulator_gate", "resolve_reconciliation_issue", "request_fiscal_document",
+        "provider_accounts_list", "payments_reconciliation", "payments_simulator_gate", "customer_finance", "cash_report", "resolve_reconciliation_issue", "request_fiscal_document",
         "request_fiscal_cancellation", "fiscal_documents_list"]}
     assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs

@@ -27,6 +27,7 @@ import { Dependents } from "./dependents";
 import { FieldSections } from "./field-sections";
 import { SECTION_LABEL, SHARE_DAYS, SHARE_SECTIONS, sectionLabel } from "@/lib/shares";
 import { TEAM_WORDS } from "@/lib/team-term";
+import { CustomerFinanceSection } from "./finance-section";
 import { kindLabel as eventLabel, money, PAGE, readBefore, statusLabel } from "@/lib/timeline";
 import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
@@ -249,6 +250,7 @@ export default async function CustomerPage({
           <button type="submit">{t("Registrar")}</button>
         </form>
       </section>
+      <CustomerFinanceSection tenant={account.id} customer={customer.id} units={account.units} t={t} />
       <section className="card" aria-label={t("Linha do tempo")}>
         <h2>{t("Linha do tempo")}</h2>
         <p className="muted">{t("Tudo sobre este cliente em ordem, só com o que o seu acesso permite ver.")}</p>

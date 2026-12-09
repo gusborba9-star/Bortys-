@@ -31,6 +31,7 @@ export async function openReceivable(form: FormData): Promise<void> {
     p_kind: input!.kind,
     p_title: input!.title,
     p_total: input!.cents,
+    p_customer: input!.customer,
   };
   if (input!.dues.length === 1) {
     const { error } = await supabase.rpc("open_receivable", { ...common, p_due: input!.dues[0]! });

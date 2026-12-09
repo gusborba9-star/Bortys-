@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
+import { customers as customerList } from "@/lib/data/customers";
 import { customerNames } from "@/lib/data/operations";
 import { approvedQuotes, receivableHistory, receivablePayments, receivablesIntegrity, receivablesReport, receivablesView } from "@/lib/data/receivables";
 import { isUuid } from "@/lib/invitations";
@@ -74,6 +75,8 @@ export default async function ReceivablesPage({
   const report = await receivablesReport(account.id, unit.id);
   const integrity = await receivablesIntegrity(account.id, unit.id);
   const names = await customerNames(account.id, [...report.top_overdue.map((c) => c.customer_id), ...view.items.flatMap((i) => (i.customer_id ? [i.customer_id] : [])), ...toBill.map((q) => q.customer_id)]);
+  // lista curta para a conta avulsa (os 100 primeiros por nome); busca por nome fica no registro de melhorias
+  const pickable = (await customerList(account.id, "")).rows.filter((c) => c.status !== "erased");
   const withPayments = view.items.filter((i) => Number(i.paid_cents) > 0).slice(0, 50);
   const history = new Map(await Promise.all(withPayments.map(async (i) => [i.id, await receivablePayments(account.id, unit.id, i.id)] as const)));
   const shown = view.items.slice(0, 30);
@@ -315,6 +318,15 @@ export default async function ReceivablesPage({
           <label>
             {t("Descrição")}
             <input name="title" required minLength={2} maxLength={120} />
+          </label>
+          <label>
+            {t("Cliente (opcional)")}
+            <select name="customer" defaultValue="">
+              <option value="">{t("Sem cliente")}</option>
+              {pickable.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
           </label>
           <label>
             {t("Tipo")}
