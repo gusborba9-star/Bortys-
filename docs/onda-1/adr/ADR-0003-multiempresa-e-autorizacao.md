@@ -26,5 +26,5 @@ Filiais da mesma empresa legal compartilham clientes. Se uma empresa exigir cart
 ## Consequências e limites
 - A atualização de linha sem permissão afeta zero linhas, sem erro: a API deve tratar isso como recusa.
 - Unicidades que valem para a conta inteira (origem de lançamento, identificador de pagamento externo) permitem a quem escreve em uma unidade descobrir que um identificador já existe em outra, inclusive de outra empresa legal.
-- Campo, relação, finalidade e equipe estão especificados em [05](../05-contexto-schema-autorizacao.md) e ainda não aplicados no banco.
+- Campo, relação, finalidade e equipe estão especificados em [05](../05-contexto-schema-autorizacao.md) e, na data deste ADR, ainda não aplicados no banco (histórico; aplicados desde a fundação, ver painel).
 - O custo das funções de permissão por linha não foi medido com volume.

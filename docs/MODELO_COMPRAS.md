@@ -1,6 +1,6 @@
 # Modelo de compras e contas a pagar (bloco A5)
 
-Status (2026-12-09): **implementado e testado localmente; sem homologação, sem deploy de produção.** Migration `20261209212652_purchasing_payables.sql`. Nível L2 (funcional, ponta a ponta no banco e no navegador com dados sintéticos).
+Status (2026-12-09): **implementado e testado localmente e na CI; migration aplicada no Supabase hospedado e código em produção desde 2026-12-09 (`89dcb5f`, `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); sem homologação e sem uso externo.** Migration `20261209212652_purchasing_payables.sql`. Nível L2 (funcional, ponta a ponta no banco e no navegador com dados sintéticos).
 
 ## 1. Ciclo entregue
 
@@ -51,4 +51,4 @@ Fontes consultadas nas rodadas anteriores: páginas de produto/ajuda de Omie, Co
 
 ## 6. Evidências locais
 
-DB: `test_purchasing` 11/11; `test_schema_registry`, `test_ci_gates`, `test_isolation`, `test_finance_views`, `test_receivables`, `test_company_export` verdes; `migration_check` 0 problemas; `schema_check gate main` compatível. Web: vitest 521, typecheck e lint limpos; e2e de compras, caixa e estoque×financeiro passam. Banco hospedado: migration ainda **não aplicada**.
+DB: `test_purchasing` 11/11; `test_schema_registry`, `test_ci_gates`, `test_isolation`, `test_finance_views`, `test_receivables`, `test_company_export` verdes; `migration_check` 0 problemas; `schema_check gate main` compatível. Web: vitest 521, typecheck e lint limpos; e2e de compras, caixa e estoque×financeiro passam. Banco hospedado: migration aplicada em 2026-12-09 (versão `20261209212652`), conferida só por leitura: 14 tabelas com RLS e sem grant direto, 25 funções, 92 seções de exportação; sem teste mutável no banco hospedado.
