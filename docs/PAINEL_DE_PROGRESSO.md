@@ -83,7 +83,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | ID | Capacidade | Estado | Evidência | Falta para o próximo estado |
 |---|---|---:|---|---|
 | **Onda 1** | | | | |
-| O1-1 | Modelo multiempresa, unidade, limites e ciclo de vida (ADR-0008/0009) | 4 | #1, #2, #6, #7; `test_isolation`, `test_unit_lifecycle`, `test_forced_closure`; CI 596 testes/290 sabotagens (2026-11-30) | Revisão independente (5) |
+| O1-1 | Modelo multiempresa, unidade, limites e ciclo de vida (ADR-0008/0009) | 4 | #1, #2, #6, #7; `test_isolation`, `test_unit_lifecycle`, `test_forced_closure`, `test_access_lifecycle` (matriz de acesso e de estado da empresa, 2026-12-09); CI 596 testes/290 sabotagens (2026-11-30) | Revisão independente (5) |
 | O1-2 | Contratos de plataforma e registro de esquema (§32.2) | 4 | #1, #68; `test_schema_registry`; `contracts/` | Revisão independente (5) |
 | O1-3 | Fechamento de ACL de RPCs e auditoria de leituras sensíveis | 4 | #68, #69; m:20261206120342…122636; `test_rpc_allowlist_security` | Revisão independente (5) |
 | O1-4 | ICP/comprador e hipótese de preço | 1 | `onda-1/README` (reclassificado como gate pré-piloto) | Decisão do responsável com dados |
