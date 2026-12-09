@@ -119,3 +119,10 @@ Validar o produto completo com 1 a 2 empresas de pelo menos dois perfis operacio
 A D7 aprovada em 2026-11-29 permanece vigente: construir o escopo completo antes dos pilotos e usar o MVP como marco de prontidão para entrada nos pilotos. A interpretação de que a entrega incremental deveria adiar capacidades para depois dos pilotos, registrada na ADR-0010, foi parcialmente supersedida pela ADR-0011.
 
 Registro original: ADR-0001. Decisão atual: ADR-0011.
+
+
+## Sequência após o A2 (decidida em 2026-12-09, ver MATRIZ_CAPACIDADES §7)
+
+- **A3 — Ciclo de dinheiro como produto** (telas de cobrança, pagamentos, conciliação, fiscal, ficha 360 e painel financeiro básico, com simulador): próxima entrega.
+- **A4** contas a pagar, compras e estoque conectados; **A5** comissão/repasse e pacotes; **A6** relatórios gerenciais e DRE; pacotes verticais por demanda de piloto; Assistant (leitura e preparação) após A3/A6; mobile/offline com o campo.
+- Cada entrega informa maturidade técnica e de produto; só vira «funcional» com fluxo utilizável na interface.

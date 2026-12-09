@@ -55,6 +55,17 @@ Implantação vigente (O3-11 e revisão); a anterior (T-11 + T-12, `fa64426`, `d
 | Não validado | Perfil publicado e fluxos autenticados na implantação (exigiria escrever no banco hospedado); cobertos por testes de banco, mutações, e2e e CI. A auditoria completa pós-merge estourou o tempo (limite de CI, corrigido com 8 partes) |
 | Escopo | Deploy técnico; não é lançamento, piloto nem homologação |
 
+## 2.2 Maturidade técnica × maturidade de produto (2026-12-09)
+
+Dois indicadores separados. **Técnica:** banco, regras, APIs, segurança, testes, infraestrutura e integrações. **Produto:** telas, fluxos completos, automações, relatórios, usabilidade e paridade competitiva. Método, pontuação por capacidade e níveis (0–4) em [MATRIZ_CAPACIDADES.md](MATRIZ_CAPACIDADES.md).
+
+| Indicador | Valor (21 capacidades) |
+|---|---|
+| Maturidade técnica | **56%** |
+| Maturidade de produto | **26%** |
+
+Leitura: a base técnica é ampla; o produto operável é estreito. Exemplo: cobrança integrada e fiscal (A2) estão tecnicamente avançados e quase inexistentes como produto (nenhuma tela). Nenhuma capacidade está em paridade (nível 3) ou diferencial (nível 4). **Regra a partir de agora:** toda entrega informa os dois indicadores das capacidades que tocou; uma capacidade só conta como «funcional» com fluxo real utilizável na interface. Próxima entrega (A3, ciclo de dinheiro como produto): ver MATRIZ §7.
+
 ## 3. Nomenclatura das ondas (resolução)
 
 - **Onda 1–6 = plano de execução** em [ROADMAP_ONDAS.md](ROADMAP_ONDAS.md). **Onda 4 = pilotos externos** (última a executar). Essa numeração é estável.
