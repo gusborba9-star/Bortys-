@@ -13,14 +13,14 @@ from test_stock_finance import SAVED, prepare
 
 
 def saved(page):
-    """O aviso de sucesso é o mesmo em todas as gravações: espera a página terminar de recarregar.
+    """Espera a gravação terminar e recarrega a página: o aviso «Salvo.» da gravação anterior pode ainda estar na tela
+    e a lista nova pode demorar a chegar, então só o que a página mostra depois de recarregar prova o resultado.
 
-    Se a gravação for recusada, mostra o aviso de erro em vez de esperar um «Salvo.» que nunca vem."""
-    notice = page.locator("main p[role=status], main p[role=alert]").first
-    notice.wait_for()
+    Se a gravação foi recusada, o aviso de erro aparece antes e o teste para com ele."""
     page.wait_for_load_state("networkidle")
     expect(page.locator("main p[role=alert]")).to_have_count(0)
-    expect(page.get_by_text(SAVED).first).to_be_visible()
+    page.reload()
+    page.wait_for_load_state("networkidle")
 
 
 def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
