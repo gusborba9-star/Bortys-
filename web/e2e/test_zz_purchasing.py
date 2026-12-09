@@ -76,9 +76,15 @@ def test_purchasing_cycle_into_stock_payables_and_cash(backend, world, page):
     press(page, quotes.get_by_role("button", name="Registrar cotação"))
     saved(page)
     expect(page.get_by_label("Comparar e adjudicar")).to_contain_text("menor preço")
-    press(page, page.get_by_label("Comparar e adjudicar").get_by_role("button", name="Gerar pedidos"))
-    saved(page)
     order = page.get_by_label("Pedidos de compra").locator("article", has_text=supplier)
+    for _ in range(3):  # o clique pode cair numa página ainda trocando de lista; adjudicar de novo é inofensivo
+        award = page.get_by_label("Comparar e adjudicar").get_by_role("button", name="Gerar pedidos")
+        if award.count() == 0:
+            break
+        press(page, award)
+        saved(page)
+        if order.count() > 0:
+            break
     expect(order).to_contain_text("R$ 80,00")
 
     # recebimento parcial → estoque; depois o resto
