@@ -1,5 +1,5 @@
 {
-  "registryVersion": 16,
+  "registryVersion": 17,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1653,6 +1653,7 @@
     {"kind": "screen", "ref": "web:/p/[slug]", "fields": [], "functions": [], "anonymousFunctions": ["public_profile", "request_public_contact", "public_booking_slots", "public_booking_status", "request_public_booking"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/agenda/disponibilidade", "fields": ["tenant.id", "tenant.timezone"], "functions": ["agenda_setup", "set_public_booking_policy", "set_public_booking_mode", "set_resource_booking", "set_agenda_hours", "add_agenda_absence", "remove_agenda_absence"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending", "public_contact_matches", "convert_public_contact", "public_booking_requests", "decide_public_booking"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/recebiveis", "fields": ["quote.id", "quote.customer_id", "quote.total_cents", "quote.status", "quote.unit_id", "quote.tenant_id"], "functions": ["receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable", "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report", "receivables_integrity"]}
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/recebiveis", "fields": ["quote.id", "quote.customer_id", "quote.total_cents", "quote.status", "quote.unit_id", "quote.tenant_id"], "functions": ["receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable", "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report", "receivables_integrity"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/cobranca", "fields": [], "functions": ["provider_accounts_list", "register_provider_account", "disable_provider_account", "payment_attempts_list", "create_payment_attempt", "cancel_payment_attempt", "payments_reconciliation", "resolve_reconciliation_issue", "fiscal_documents_list", "request_fiscal_document", "request_fiscal_cancellation", "payments_simulator_gate"]}
   ]
 }

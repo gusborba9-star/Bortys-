@@ -7,7 +7,7 @@ import type { ClaimedCharge, ClaimedDocument, PaymentsWorkerDb } from "./worker"
 async function withClient<T>(url: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
   const client = new pg.Client({
     connectionString: url,
-    ssl: /localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: true },
+    ssl: /localhost|127\.0\.0\.1|[?&]host=\//.test(url) ? undefined : { rejectUnauthorized: true },
     connectionTimeoutMillis: 5000,
     statement_timeout: 15000,
   });
@@ -67,4 +67,17 @@ export function withPgPaymentsDb<T>(url: string, fn: (db: PaymentsWorkerDb) => P
       },
     }),
   );
+}
+
+/** Repasse de mentira de uma cobrança, só pelo simulador. */
+export function withPgSettlement(url: string, account: string, external: string, item: { attempt: string; amount_cents: number; fee_cents: number }): Promise<void> {
+  return withClient(url, async (c) => {
+    await c.query("select public.worker_payments_settlement($1::uuid, $2::text, current_date, $3::bigint, $4::bigint, $5::jsonb)", [
+      account,
+      external,
+      item.amount_cents,
+      item.fee_cents,
+      JSON.stringify([item]),
+    ]);
+  });
 }
