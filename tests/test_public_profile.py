@@ -4,6 +4,7 @@ import uuid
 import psycopg
 import pytest
 
+from test_attachments import explicit_revoke_holds
 from test_customer_portfolio import clinic, provision  # noqa: F401
 
 FEATURE = "select public.platform_set_tenant_feature(%s, 'crm.public_profile', %s, null, 'motivo de teste')"
@@ -276,3 +277,53 @@ def test_nobody_but_the_database_can_touch_the_counters_of_the_public_read(db, c
     assert db.admin("select has_function_privilege('anon', 'app.public_read_guard(text, integer)', 'execute')")[0][0] is False
     assert db.admin("select has_function_privilege('authenticated', 'app.public_read_guard(text, integer)', 'execute')")[0][0] is False
     assert db.admin("select has_table_privilege('anon', 'app.rate_hits', 'insert')")[0][0] is False
+
+
+def test_the_explicit_revoke_closes_the_counter_function_on_its_own(db):
+    explicit_revoke_holds(db, "20261207130000_public_profile_review.sql", "app.public_read_guard(text, integer)",
+                          ("anon", "authenticated"), function=True)
+
+
+def test_the_table_itself_refuses_a_color_outside_the_list(db, clinic):
+    c = clinic
+    enable(db, c)
+    save(db, c)
+    for bad in ("vermelho", "Azul", "", "azul; x"):
+        with pytest.raises(psycopg.Error) as err:
+            db.admin("update public.public_profiles set accent = %s where tenant_id = %s", [bad, c["tenant"]])
+        assert err.value.sqlstate == "23514", bad
+    assert db.admin("select accent from public.public_profiles where tenant_id = %s", [c["tenant"]])[0][0] == "azul"
+
+
+def test_a_suspended_company_cannot_be_published_even_by_its_owner(db, clinic):
+    """A recusa vem da permissão (que exige empresa ativa); a conferência de situação dentro da função é a segunda camada."""
+    c = clinic
+    enable(db, c)
+    save(db, c)
+    db.admin("update public.tenants set status = 'suspended' where id = %s", [c["tenant"]])
+    with pytest.raises(psycopg.Error) as err:
+        db.run(c["owner"], PUBLISH, [c["tenant"], True])
+    assert err.value.sqlstate == "42501", err.value
+    assert db.admin("select published from public.public_profiles where tenant_id = %s", [c["tenant"]])[0][0] is False
+
+
+def test_every_service_up_to_the_ceiling_is_accepted_and_one_more_is_not(db, clinic):
+    c = clinic
+    live(db, c)
+    items = [service(db, c, f"Serviço {i}", 100) for i in range(31)]
+    db.run(c["owner"], SERVICES, [c["tenant"], items[:30]])
+    assert len(db.run(c["owner"], "select public.my_public_profile(%s)", [c["tenant"]])[0][0]["services"]) == 30
+    db.fails("22023", c["owner"], SERVICES, [c["tenant"], items])
+
+
+def test_each_table_trigger_refuses_the_truncate_on_its_own(db, clinic):
+    c = clinic
+    enable(db, c)
+    save(db, c)
+    for table in ("public_profiles", "public_profile_services"):
+        with db.owner() as conn:
+            other = "public_profile_services" if table == "public_profiles" else "public_profiles"
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                with conn.transaction(force_rollback=True):
+                    conn.execute(f"alter table public.{other} disable trigger no_truncate")  # só o gatilho desta tabela fica de pé
+                    conn.execute(f"truncate public.{table} cascade")

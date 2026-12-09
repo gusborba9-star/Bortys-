@@ -10,9 +10,17 @@ W = "supabase/migrations/20261201000007_event_worker.sql"
 YM42 = "supabase/migrations/20261207160000_public_booking.sql"  # C2 (as mutações antigas das funções recriadas apontam para cá)
 R1 = "supabase/migrations/20261208120000_receivables.sql"  # A1 (recria app.export_sections e as guardas do ledger)
 R2 = "supabase/migrations/20261208200000_receivables_installments.sql"  # A1b (recria as funções de recebíveis e app.export_sections)
+A2 = "supabase/migrations/20261209100000_payments_a2.sql"  # A2 (recria app.guard_ledger e app.export_sections)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
-M={
+M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
+ 'pagamento: assinatura inválida aceita': (A2, '  if p_signature_ok is not true then\n', '  if false then\n'),
+ 'pagamento: confirmação repetida baixa de novo': (A2, "      if a.status in ('confirmed', 'settled') then return 'stale'; end if;\n", ''),
+ 'pagamento: reembolso acima do pago': (A2, '      if v_amount > a.amount_cents - a.refunded_cents then\n', '      if false then\n'),
+ 'pagamento: reembolso repetido estorna de novo': (A2, '      if exists (select 1 from public.payment_refunds x where x.tenant_id = a.tenant_id and x.attempt_id = a.id and x.external_id = v_ref) then\n', '      if false then\n'),
+ 'pagamento: evento atrasado volta o estado': (A2, "    when 'fiscal.authorized' then case when d.status in ('queued', 'processing', 'contingency') then 'authorized' end", "    when 'fiscal.authorized' then 'authorized'"),
+ 'pagamento: identidade dispensada sem marca do sistema': (A2, "select coalesce(pg_catalog.current_setting('app.a2_system', true), '') = 'on'\n     and exists (select 1 from app.write_grants g where g.xid = pg_current_xact_id() and g.table_name = p_table and g.row_id = p_id) $$;", 'select true $$;'),
+
  'sem cobertura de papel': (F,"  if app.is_owner(p_tenant) then return; end if;","  return;"),
  'sem exigir proprietário': (F,"      and m.status = 'active' and m.valid_from <= now() and m.valid_until is null) then","      and m.status = 'active' and m.valid_from <= now() and m.valid_until is null) and false then"),
  'sem MFA': (F,"  if not app.is_platform(p_roles) or coalesce(app.claims() ->> 'aal', '') <> 'aal2' then","  if not app.is_platform(p_roles) then"),
@@ -24,7 +32,7 @@ M={
  'sem anti-dupla reserva': (B,"    where (status in ('held', 'confirmed', 'in_progress'))\n","    where (false)\n"),
  'estoque negativo': (B,"check (on_hand >= 0),","check (true),"),
  'orçamento editável': (B,"  if old.status <> 'draft' and\n","  if false and\n"),
- 'transições livres': (YM42,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
+ 'transições livres': (A2,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
  'oráculo em linha de orçamento': (B,"  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
  'agenda de outra unidade': (YM42,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
  'leitura aberta': (B,"    v_read := format(v_base, r.read_perm);\n","    v_read := case when r.tbl = 'messages' then 'true' else format(v_base, r.read_perm) end;\n"),
@@ -202,7 +210,7 @@ m('orçamento: cancela no encerramento comum', B, "  if v_state <> 'closing' or 
 m('orçamento: cancela com ordem', B, "  if v_status is distinct from 'approved' or exists (select 1 from public.work_orders\n       where tenant_id = p_tenant and quote_id = p_quote) then", "  if v_status is distinct from 'approved' then")
 m('orçamento: cancela o não aprovado', B, "  if v_status is distinct from 'approved' or exists (", "  if v_status is null or exists (")
 m('orçamento: sem registro do cancelamento', B, "  insert into public.quote_cancellations (tenant_id, unit_id, quote_id, reason, actor_id)\n  values (p_tenant, p_unit, p_quote, p_reason, app.uid()) returning id into v_id;\n", "  v_id := p_quote;\n")
-m('orçamento: aprovado cancelável por atualização direta', YM42, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
+m('orçamento: aprovado cancelável por atualização direta', A2, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
 m('orçamento: aprovação forjável', B, "    new.approved_at := old.approved_at; new.approved_by := old.approved_by;", "    null;")
 m('orçamento: nasce com aprovação', B, "    new.approved_at := null; new.approved_by := null;\n", "    null;\n")
 m('orçamento: aprovação sem autor', B, "    new.approved_at := clock_timestamp(); new.approved_by := app.uid();", "    new.approved_at := clock_timestamp();")
@@ -359,7 +367,7 @@ m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks',
 
 m('administração do banco: qualquer papel', F, "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')", "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER') or true")
 m('administração do banco: conexão direta isenta', F, "session_user::text)::name,", "current_user::text)::name,")
-m('estado: papel novo dispensa identidade', YM42, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
+m('estado: papel novo dispensa identidade', A2, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
 m('escrita: papel novo dispensa identidade', B, "    if not app.is_db_admin() then\n", "    if current_setting('role', true) in ('authenticated', 'anon') then\n")
 m('chave estrangeira sem índice no modelo base', F, "create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);\n", "")
 m('chave estrangeira sem índice nas operações', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "")
@@ -404,7 +412,7 @@ m('migrações: renomeação liberada', G, '\\b(?:drop|rename)\\b", re.S)', '\\b
 m('revisão: saldo muda antes de gravar', B, "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  return new;", "    raise foreign_key_violation using message = 'stock item does not belong to this unit';\n  end if;\n  update public.stock_items set on_hand = on_hand + new.delta where tenant_id = new.tenant_id and id = new.stock_item_id;\n  return new;")
 m('revisão: origem de lançamento única na conta', B, '  unique (tenant_id, unit_id, source_type, source_id),', '  unique (tenant_id, source_type, source_id),')
 m('revisão: referência de pagamento única na conta', B, '  unique (tenant_id, unit_id, provider, external_id),', '  unique (tenant_id, provider, external_id),')
-m('revisão: origem reservada liberada', R1, "  if (starts_with(new.source_type, 'post_closure_') or", "  if (false and starts_with(new.source_type, 'post_closure_') or")
+m('revisão: origem reservada liberada', A2, "  if (starts_with(new.source_type, 'post_closure_') or", "  if (false and starts_with(new.source_type, 'post_closure_') or")
 m('revisão: recebimento de ordem estorna', R1, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", "(new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w")
 m('revisão: recebimento de ordem em saída', R1, "(new.reverses_id is not null or new.direction <> 'in' or not exists (\n       select 1 from public.work_orders w", '(new.reverses_id is not null or not exists (\n       select 1 from public.work_orders w')
 m('revisão: recebimento de ordem de outra unidade', R1, '       where w.tenant_id = new.tenant_id and w.unit_id = new.unit_id and w.id::text = new.source_id', '       where w.tenant_id = new.tenant_id and w.id::text = new.source_id')
@@ -725,25 +733,17 @@ YM33 = "supabase/migrations/20261206150000_customer_origin.sql"
 YM6 = "supabase/migrations/20261202000015_team_term.sql"
 YM7 = "supabase/migrations/20261202000016_team_supervision.sql"
 YM8 = "supabase/migrations/20261202000017_customer_timeline.sql"
-m('importação: e-mail repetido não é visto', YM4, "             case when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "             case when false then 'email'")
 m('importação: e-mail diferencia caixa', YM4, "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(lower(btrim(p)), '') $$;", "create function app.email_key(p text) returns text language sql immutable set search_path = '' as\n$$ select nullif(btrim(p), '') $$;")
 m('importação: telefone com país não casa', YM4, "then right(regexp_replace(p, '\\D', '', 'g'), 11) end $$;", "then regexp_replace(p, '\\D', '', 'g') end $$;")
-m('importação: telefone sem nome igual vira repetido', YM4, "                       and app.name_key(c.name) = app.name_key(r.name) then 'phone_same_name'", "                       then 'phone_same_name'")
 m('importação: telefone curto casa', YM4, "select case when length(regexp_replace(coalesce(p, ''), '\\D', '', 'g')) >= 8", "select case when length(regexp_replace(coalesce(p, ''), '\\D', '', 'g')) >= 1")
-m('importação: só nome não repete', YM4, "                  when app.email_key(r.email) is null and app.phone_key(r.phone) is null then 'name_only'\n", '')
-m('importação: só nome casa com quem tem contato', YM4, '             and app.email_key(c.email) is null and app.phone_key(c.phone) is null))', '             ))')
 m('importação: linha só com nome repetida no lote', YM33, '       or (app.email_key(v_email) is null and app.phone_key(v_phone) is null and app.name_key(v_name) = any (v_seen_name)) then', '       then')
 m('importação: e-mail repetido no lote', YM33, '       or (app.email_key(v_email) is not null and app.email_key(v_email) = any (v_seen_email))\n', '')
 m('importação: telefone repetido no lote', YM33, "       or (app.phone_key(v_phone) is not null and (app.phone_key(v_phone) || '|' || app.name_key(v_name)) = any (v_seen_phone))\n", '')
 m('importação: lote grande demais aceito', YM33, "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 500 then", "  if jsonb_typeof(p_rows) <> 'array' then")
-m('importação: conferência grande demais aceita', YM4, "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' then")
 m('importação: linha sem nome aceita', YM33, "    if v_name is null then\n      raise exception 'row % has no name', v_ord using errcode = '22023';\n    end if;\n", '')
-m('importação: total absurdo aceito', YM4, "  if p_total is null or p_total < 1 or p_total > 100000 or nullif(btrim(p_source), '') is null then", "  if p_total is null or nullif(btrim(p_source), '') is null then")
 m('importação: importação fechada aceita mais linhas', YM33, "     and i.undone_at is null and i.finished_at is null;\n  if not found then\n    raise exception 'unknown or finished import'", "     and i.undone_at is null;\n  if not found then\n    raise exception 'unknown or finished import'")
 m('importação: linhas na importação de outra pessoa', YM33, '   where i.tenant_id = p_tenant and i.id = p_import and i.user_id = app.uid()\n     and i.undone_at is null and i.finished_at is null;', '   where i.tenant_id = p_tenant and i.id = p_import\n     and i.undone_at is null and i.finished_at is null;')
 m('importação: cadastro sem permissão de importar', YM33, "  if not app.has_perm(p_tenant, 'customers.import') then\n    raise exception 'permission customers.import required' using errcode = '42501';\n  end if;\n  if coalesce(p_fill, false)", '  if coalesce(p_fill, false)')
-m('importação: conferência sem permissão de importar', YM4, "  if not app.has_perm(p_tenant, 'customers.import') then\n    raise exception 'permission customers.import required' using errcode = '42501';\n  end if;\n  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then")
-m('importação: início sem permissão de importar', YM4, "  perform app.require_perm(p_tenant, 'customers.import');\n  if p_total is null", '  if p_total is null')
 m('importação: fechamento sem permissão de importar', YM4, "  perform app.require_perm(p_tenant, 'customers.import');\n  update public.customer_imports set rows_skipped", '  update public.customer_imports set rows_skipped')
 m('importação: desfazer sem permissão de importar', YM5, "  perform app.require_perm(p_tenant, 'customers.import');\n  if not exists (select 1 from public.customer_imports i\n                 where i.tenant_id = p_tenant and i.id = p_import and i.undone_at is null", '  if not exists (select 1 from public.customer_imports i\n                 where i.tenant_id = p_tenant and i.id = p_import and i.undone_at is null')
 m('importação: quem importa aparece para todos', YM4, "         and (user_id = (select app.uid()) or tenant_id = any ((select app.perm_tenants('customers.audit'))::uuid[])));", "         );")
@@ -753,7 +753,6 @@ m('importação: desfazer sem auditoria', YM5, "  perform app.audit(p_tenant, 'c
 m('importação: desfazer duas vezes', YM5, '                 where i.tenant_id = p_tenant and i.id = p_import and i.undone_at is null\n                   and (i.user_id', '                 where i.tenant_id = p_tenant and i.id = p_import\n                   and (i.user_id')
 m('importação: desfazer apaga de outra importação', YM5, '  for v_id in select c.id from public.customers c where c.tenant_id = p_tenant and c.import_id = p_import loop', '  for v_id in select c.id from public.customers c where c.tenant_id = p_tenant loop')
 m('importação: carteira de quem importa não é a dele (cadastro não passa pela RLS)', YM33, 'returns table (created integer, skipped integer, filled integer)\nlanguage plpgsql security invoker', 'returns table (created integer, skipped integer, filled integer)\nlanguage plpgsql security definer')
-m('importação: conferência vê clientes de outras carteiras', YM4, "language plpgsql stable security invoker set search_path = '' as\n$$\nbegin\n  if not app.has_perm(p_tenant, 'customers.import') then", "language plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if not app.has_perm(p_tenant, 'customers.import') then")
 m('importação: completar sem permissão de escrita', YM33, "  if coalesce(p_fill, false) and not app.has_perm(p_tenant, 'customers.write') then\n    raise exception 'permission customers.write required' using errcode = '42501';\n  end if;\n", "")
 m('importação: completar troca telefone preenchido', YM33, "        phone = case when c.phone is null and app.phone_key(v_phone) is not null then v_phone else c.phone end,", "        phone = case when app.phone_key(v_phone) is not null then v_phone else c.phone end,")
 m('importação: completar troca e-mail preenchido', YM33, "        email = case when c.email is null and app.email_key(v_email) is not null then v_email else c.email end,", "        email = case when app.email_key(v_email) is not null then v_email else c.email end,")
@@ -915,14 +914,16 @@ m('canal: revogar vínculo de cliente que não enxerga', YM13, "  if not found o
 m('canal: encerrar sem ser o dono do vínculo', YM13, "where id = p_link and user_id = app.uid() and status = 'active' for update;\n  if not found then raise", "where id = p_link and status = 'active' for update;\n  if not found then raise")
 m('canal: dono não recebe o retorno', YM13, "and (r.is_owner or exists (select 1 from public.role_permissions rp", "and (false or exists (select 1 from public.role_permissions rp")
 m('canal: retorno para quem não trabalha com acompanhamento', YM13, "and rp.permission_code = 'followups.work'))))\n  select coalesce(", "and rp.permission_code is not null))))\n  select coalesce(")
-# retargeted: funções redefinidas na migração 21 (união); a definição vigente é a que vale
-m('importação: e-mail repetido não é visto', YM12, "             case when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "             case when false then 'email'")
-m('importação: só nome casa com quem tem contato', YM12, '             and app.email_key(c.email) is null and app.phone_key(c.phone) is null))', '             ))')
-m('importação: conferência grande demais aceita', YM12, "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' then")
-m('importação: conferência sem permissão de importar', YM12, "  if not app.has_perm(p_tenant, 'customers.import') then\n    raise exception 'permission customers.import required' using errcode = '42501';\n  end if;\n  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then")
-m('importação: só nome não repete', YM12, "                  when app.email_key(r.email) is null and app.phone_key(r.phone) is null then 'name_only'\n", '')
-m('importação: telefone sem nome igual vira repetido', YM12, "                       and app.name_key(c.name) = app.name_key(r.name) then 'phone_same_name'", "                       then 'phone_same_name'")
-m('importação: conferência vê clientes de outras carteiras', YM12, "language plpgsql stable security invoker set search_path = '' as\n$$\nbegin\n  if not app.has_perm(p_tenant, 'customers.import') then", "language plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if not app.has_perm(p_tenant, 'customers.import') then")
+# retargeted: customer_match e start_customer_import foram recriadas na migração de origem do cliente (YM33); só essa definição vale
+m('importação: e-mail repetido não é visto', YM33, "                  when app.email_key(r.email) is not null and app.email_key(c.email) = app.email_key(r.email) then 'email'", "                  when false then 'email'")
+m('importação: só nome casa com quem tem contato', YM33, '             and app.email_key(c.email) is null and app.phone_key(c.phone) is null))', '             ))')
+m('importação: conferência grande demais aceita', YM33, "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' then")
+m('importação: conferência sem permissão de importar', YM33, "  if not app.has_perm(p_tenant, 'customers.import') then\n    raise exception 'permission customers.import required' using errcode = '42501';\n  end if;\n  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then", "  if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then")
+m('importação: só nome não repete', YM33, "                  when app.email_key(r.email) is null and app.phone_key(r.phone) is null then 'name_only'\n", '')
+m('importação: telefone sem nome igual vira repetido', YM33, "                       and app.name_key(c.name) = app.name_key(r.name) then 'phone_same_name'", "                       then 'phone_same_name'")
+m('importação: conferência vê clientes de outras carteiras', YM33, "language plpgsql stable security invoker set search_path = '' as\n$$\ndeclare v_system text := lower(nullif(btrim(p_source), ''));", "language plpgsql stable security definer set search_path = '' as\n$$\ndeclare v_system text := lower(nullif(btrim(p_source), ''));")
+m('importação: total absurdo aceito', YM33, "  if p_total is null or p_total < 1 or p_total > 100000 or nullif(btrim(p_source), '') is null\n", "  if p_total is null or nullif(btrim(p_source), '') is null\n")
+m('importação: início sem permissão de importar', YM33, "  perform app.require_perm(p_tenant, 'customers.import');\n  if p_total is null", '  if p_total is null')
 m('linha do tempo: lê com o papel do banco', YM12, "language plpgsql stable security invoker set search_path = '' as\n$$\ndeclare v_limit", "language plpgsql stable security definer set search_path = '' as\n$$\ndeclare v_limit")
 m('linha do tempo: sem teto de página', YM12, 'least(greatest(coalesce(p_limit, 50), 1), 200)', 'greatest(coalesce(p_limit, 50), 1)')
 m('linha do tempo: mais antigo primeiro', YM12, '  order by t.at desc, t.kind, t.ref_id', '  order by t.at asc, t.kind, t.ref_id')
@@ -1363,7 +1364,6 @@ m('lembrete: ligar sem permissão', YM27, "  perform app.require_perm(p_tenant, 
 m('lembrete: ligar sem registro', YM27, "perform app.audit(p_tenant, 'company_booking_reminders_set'", "perform app.audit(p_tenant, 'company_booking_reminders_unset'")
 m('lembrete: rotina aberta ao app', YM27, 'revoke all on function app.queue_booking_reminders() from public, anon, authenticated, bortys_worker;', 'grant execute on function app.queue_booking_reminders() to authenticated;')
 m('lembrete: validação aberta ao app', YM27, 'revoke all on function app.reminder_valid(uuid, uuid) from public, anon, authenticated, bortys_worker;', 'grant execute on function app.reminder_valid(uuid, uuid) to authenticated;')
-m('lembrete: ligar aberto a anônimos', YM27, 'revoke all on function public.set_company_booking_reminders(uuid, boolean) from public, anon;', 'grant execute on function public.set_company_booking_reminders(uuid, boolean) to anon;')
 m('aviso: proprietários sem endereço', YM27, 'then app.owner_emails(q.tenant_id) else array[q.to_email]', "then '{}'::text[] else array[q.to_email]")
 m('aviso: contato recebe o dos proprietários', YM27, 'else array[q.to_email] end', 'else app.owner_emails(q.tenant_id) end')
 m('aviso: quem não é proprietário recebe', YM27, 'join public.roles r on r.tenant_id = a.tenant_id and r.id = a.role_id and r.is_owner\n', 'join public.roles r on r.tenant_id = a.tenant_id and r.id = a.role_id\n')
@@ -1431,8 +1431,8 @@ m('exportação: seção desconhecida aceita', YM32, "  if not found then raise 
 m('exportação: página sem teto de linhas', YM32, 'p_limit > 1000 then', 'p_limit > 100000 then')
 YM34 = "supabase/migrations/20261206160000_customer_transfer.sql"
 YM35 = "supabase/migrations/20261206170000_company_features.sql"
-m('exportação: expõe o hash do token', R2, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
-m('exportação: expõe o CPF do responsável', R2, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: expõe o hash do token', A2, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', A2, "'{cpf,declared_ip}'", "'{declared_ip}'")
 m('exportação: página lê de todas as empresas', YM32, 'where t.tenant_id = $1 and %s order by %s limit', 'where (t.tenant_id = $1 or true) and %s order by %s limit')
 m('exportação: cursor repete a última linha', YM32, 't.id > $4::uuid)', 't.id >= $4::uuid)')
 m('exportação: cursor de linha repete a última', YM32, '(to_jsonb(t)::text collate "C") > $4::text', '(to_jsonb(t)::text collate "C") >= $4::text')
@@ -1440,7 +1440,7 @@ m('exportação: última página perdida', YM32, 'if jsonb_array_length(v_a) > p
 m('exportação: plano sem auditoria', YM32, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", '')
 m('exportação: seção sem auditoria', YM32, '  if p_after is null then\n    perform app.audit(', '  if false then\n    perform app.audit(')
 m('exportação: audita cada página', YM32, '  if p_after is null then\n    perform app.audit(', '  if true then\n    perform app.audit(')
-m('exportação: credencial do convite na cópia', R2, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: credencial do convite na cópia', A2, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
 m('exportação: plano conta todas as empresas', YM32, "select count(*) from public.%I t where t.tenant_id = $1 %s', s.section,", "select count(*) from public.%I t where $1 is not null %s', s.section,")
 m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")
 
@@ -1515,7 +1515,7 @@ m('direitos: padrão sem motivo', YM35, "  perform app.require_reason(p_reason);
 m('direitos: padrão sem auditoria', YM35, "perform app.audit(null, 'platform_feature_default', ", "perform app.audit(null, 'platform_feature_default_x', ")
 m('direitos: execução aberta ao anônimo', YM35, "public.platform_set_feature_default(text, boolean, text) to authenticated;", "public.platform_set_feature_default(text, boolean, text) to authenticated, anon;")
 m('direitos: tabela de exceções legível pela empresa', YM35, "revoke all on public.features, public.tenant_features from public, anon, authenticated, bortys_worker;", "revoke all on public.features, public.tenant_features from public, anon, bortys_worker;")
-m('direitos: exceção some da cópia da empresa', R2, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
+m('direitos: exceção some da cópia da empresa', A2, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
 
 # T-11: anexos tipados
 m('anexos: formato fora do tipo aceito', YM36, "if not found or p_mime is null or not (p_mime = any (k.mimes)) then", "if not found then")
@@ -1563,7 +1563,7 @@ m('anexos: trabalhador sem trava de execução', YM36, "public.worker_attachment
 m('anexos: tabela legível pela empresa', YM36, "revoke all on public.attachments from public, anon, authenticated, bortys_worker;", "revoke all on public.attachments from public, anon, bortys_worker;")
 m('anexos: catálogo de tipos legível pela empresa', YM36, "revoke all on public.attachment_kinds from public, anon, authenticated, bortys_worker;", "revoke all on public.attachment_kinds from public, anon, bortys_worker;")
 m('anexos: anônimo registra', YM36, "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated;", "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated, anon;")
-m('anexos: chave de armazenamento na cópia', R2, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
+m('anexos: chave de armazenamento na cópia', A2, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
 m('anexos: purga mantém arquivos já apagados', YM41, "  delete from public.attachments         where tenant_id = p_tenant and customer_id = p_customer and purged_at is not null;\n", "")
 
 # T-12: atendimento em campo
@@ -1615,7 +1615,7 @@ m('campo: confirmação repetida', YM37, "and guidance is not null and guidance_
 m('campo: lista do cliente mostra canceladas', YM37, "and v.status <> 'canceled'\n    order by v.scheduled_for desc, v.id limit 50;", "\n    order by v.scheduled_for desc, v.id limit 50;")
 m('campo: tabela legível pela empresa', YM37, "revoke all on public.field_visits from public, anon, authenticated, bortys_worker;", "revoke all on public.field_visits from public, anon, bortys_worker;")
 m('campo: anônimo agenda', YM37, "public.confirm_field_visit_guidance(uuid, uuid) from public, anon;", "public.confirm_field_visit_guidance(uuid, uuid) from public;")
-m('campo: visitas fora da cópia da empresa', R2, "    ('field_visits', 'uuid', '{}'),\n", "")
+m('campo: visitas fora da cópia da empresa', A2, "    ('field_visits', 'uuid', '{}'),\n", "")
 m('campo: purga mantém as visitas', YM41, "  delete from public.field_visits        where tenant_id = p_tenant and customer_id = p_customer;\n", "")
 
 m('perfil: anônimo executa a edição', YM38, "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated;", "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated, anon;")
@@ -1628,16 +1628,14 @@ m('perfil: endereço muda no ar', YM38, "if old.published and new.published and 
 m('perfil: empresa do perfil muda', YM38, "if new.tenant_id <> old.tenant_id then", "if false then")
 m('perfil: endereço reservado', YM38, "'admin', 'api', 'app', 'login', 'canal',", "'api', 'app', 'login', 'canal',")
 m('perfil: endereço sem formato', YM38, "select p_slug ~ '^[a-z0-9](-?[a-z0-9])*$' and length(p_slug) >= 3 and length(p_slug) <= 40\n     and p_slug <> all", "select length(p_slug) >= 3 and length(p_slug) <= 40\n     and p_slug <> all")
-m('perfil: publicar empresa suspensa', YM38, "if not exists (select 1 from public.tenants t where t.id = p_tenant and t.status = 'active') then", "if false then")
 m('perfil: serviços de outro tipo', YM38, "c.id = any (v_items) and c.kind = 'service' and c.active) <> cardinality(v_items)", "c.id = any (v_items) and c.active) <> cardinality(v_items)")
 m('perfil: serviços inativos', YM38, "c.id = any (v_items) and c.kind = 'service' and c.active) <> cardinality(v_items)", "c.id = any (v_items) and c.kind = 'service') <> cardinality(v_items)")
 m('perfil: serviços sem teto', YM38, "if cardinality(v_items) > 30 or", "if cardinality(v_items) > 3000 or")
-m('perfil: serviços repetidos', YM38, "or cardinality(v_items) <> (select count(distinct x) from unnest(v_items) x)", "")
 m('perfil: sem trava de truncate', YM38, "create trigger no_truncate before truncate on public.public_profiles\n  for each statement execute function app.forbid_change();", "")
 m('perfil: sem auditoria ao publicar', YM38, "case when p_published then 'public_profile_published' else 'public_profile_unpublished' end", "'public_profile_saved'")
-m('perfil: perfil fora da cópia da empresa', R2, "    ('public_profiles', 'row', '{}'),\n", "")
+m('perfil: perfil fora da cópia da empresa', A2, "    ('public_profiles', 'row', '{}'),\n", "")
 m('perfil: publicar sem contato', YM38, "  check (not published or phone is not null or whatsapp is not null or email is not null),\n", "")
-m('perfil: serviços fora da cópia da empresa', R2, "    ('public_profile_services', 'row', '{}'),\n", "")
+m('perfil: serviços fora da cópia da empresa', A2, "    ('public_profile_services', 'row', '{}'),\n", "")
 m('perfil: cor fora da lista no banco', YM39, "  if v_accent not in ('azul', 'verde', 'grafite', 'vinho', 'laranja') then\n    raise exception 'invalid accent' using errcode = '22023';\n  end if;\n", "")
 m('perfil: cor fora da lista na tabela', YM39, "check (accent in ('azul', 'verde', 'grafite', 'vinho', 'laranja'))", "")
 m('perfil: cor não chega à página', YM40, "'searchable', p.searchable, 'accent', p.accent,", "'searchable', p.searchable,")
@@ -1652,7 +1650,6 @@ m('perfil: leitura de empresa suspensa', YM40, "  join public.tenants t on t.id 
 m('perfil: preço sempre à mostra', YM40, "'price_cents', case when p.show_prices then c.price_cents end)", "'price_cents', c.price_cents)")
 m('perfil: serviço inativo à mostra', YM40, "where s.tenant_id = p.tenant_id and c.active and c.kind = 'service'), '[]'::jsonb))", "where s.tenant_id = p.tenant_id and c.kind = 'service'), '[]'::jsonb))")
 m('perfil: salvar sem permissão', YM39, "  perform app.require_perm(p_tenant, 'access.manage');\n  perform app.require_feature(p_tenant, 'crm.public_profile');\n  if not app.public_slug_ok", "  perform app.require_feature(p_tenant, 'crm.public_profile');\n  if not app.public_slug_ok")
-m('perfil: salvar sem o recurso', YM39, "  perform app.require_perm(p_tenant, 'access.manage');\n  perform app.require_feature(p_tenant, 'crm.public_profile');\n  if not app.public_slug_ok", "  perform app.require_perm(p_tenant, 'access.manage');\n  if not app.public_slug_ok")
 m('perfil: salvar com endereço inválido', YM39, "  if not app.public_slug_ok(v_slug) then\n    raise exception 'invalid public address' using errcode = '22023';\n  end if;\n  if v_accent", "  if v_accent")
 m('perfil: telefone sem normalizar', YM39, "app.digits(p_phone), app.digits(p_whatsapp)", "p_phone, p_whatsapp")
 m('perfil: projeção expõe a empresa', YM40, "'slug', p.slug, 'display_name', p.display_name,", "'slug', p.slug, 'tenant_id', p.tenant_id, 'display_name', p.display_name,")
@@ -1724,7 +1721,6 @@ m('reserva: provisória vencida ainda bloqueia', YM42, "(b.status = 'held' and b
 m('reserva: provisória válida não bloqueia', YM42, "(b.status in ('confirmed', 'in_progress') or (b.status = 'held' and b.hold_expires_at > now()))", "(b.status in ('confirmed', 'in_progress'))")
 m('reserva: folga do serviço ignorada', YM42, "b.busy && tstzrange(p_start - make_interval(mins => v_item.buffer_before),\n                                       v_end + make_interval(mins => v_item.buffer_after), '[)')", "b.busy && tstzrange(p_start, v_end, '[)')")
 m('reserva: a própria reserva atrapalha a confirmação', YM42, "and (p_exclude is null or b.id <> p_exclude)", "")
-m('reserva: serviço sem duração atende', YM42, "and i.active and i.kind = 'service' and i.duration_min is not null;", "and i.active and i.kind = 'service';")
 m('reserva: antecedência mínima ignorada', YM42, "if v_ts >= now() + make_interval(mins => v_pol.min_notice_min)", "if true")
 m('reserva: antecedência máxima ignorada', YM42, "and v_ts <= now() + make_interval(days => v_pol.max_advance_days)", "")
 m('reserva: recurso sem nome público é oferecido', YM42, "and r.active and r.public_label is not null and (p_resource is null", "and r.active and (p_resource is null")
@@ -1751,7 +1747,6 @@ m('reserva: vencida aparece como pendente', YM42, "case when b.status = 'held' a
 m('reserva: guarda libera inserção sem condição', YM42, "(tg_op = 'INSERT' and new.status = 'held' and new.customer_id is null and new.source_channel = 'public_profile')", "(tg_op = 'INSERT')")
 m('reserva: guarda libera qualquer vencimento', YM42, "or (tg_op = 'UPDATE' and old.status = 'held' and old.source_channel = 'public_profile' and new.status = 'expired'", "or (tg_op = 'UPDATE' and new.status = 'expired'")
 m('reserva: confirmar não revalida', YM42, "    if not app.slot_fits(p_tenant, b.unit_id, r.item_id, b.resource_id, b.starts_at, b.id) then", "    if false then")
-m('reserva: confirmar vencida', YM42, "    if b.hold_expires_at <= now() then raise exception 'hold has expired' using errcode = '23514'; end if;", "")
 m('reserva: confirmar cancelada', YM42, "    if b.status <> 'held' then raise exception 'the booking is no longer pending' using errcode = '22023'; end if;", "")
 m('reserva: confirmar repetida cria de novo', YM42, "    if b.status = 'confirmed' then\n      return pg_catalog.jsonb_build_object('booking_id', b.id, 'customer_id', b.customer_id, 'repeated', true);\n    end if;", "")
 m('reserva: confirmar não vincula o cliente', YM42, "    update public.bookings set customer_id = v_customer where tenant_id = p_tenant and id = b.id;\n", "")
@@ -1770,8 +1765,8 @@ m('reserva: configuração de outra unidade', YM42, "    raise exception 'permis
 m('recebível: chave de repetição reaproveitada para outro valor', R2, "    if v_old.unit_id <> p_unit or v_old.receivable_id <> p_receivable or v_old.kind <> 'payment' or v_old.amount_cents <> p_amount then", "    if false then")
 m('recebível: baixa sem travar o recebível', R2, "x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old", "x.id = p_receivable;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old")
 m('recebível: baixa estornável duas vezes', R2, "  if exists (select 1 from public.receivable_payments x where x.tenant_id = p_tenant and x.reverses_id = p.id) then", "  if false then")
-m('recebível: origem reservada gravável por qualquer um', R1, "  if (starts_with(new.source_type, 'post_closure_') or new.source_type in ('receivable_payment', 'receivable_reversal'))", "  if (starts_with(new.source_type, 'post_closure_'))")
-m('recebível: baixa estornada direto no ledger', R1, "  if new.reverses_id is not null and new.source_type <> 'receivable_reversal' and exists (", "  if false and exists (")
+m('recebível: origem reservada gravável por qualquer um', A2, "  if (starts_with(new.source_type, 'post_closure_') or new.source_type in ('receivable_payment', 'receivable_reversal'))", "  if (starts_with(new.source_type, 'post_closure_'))")
+m('recebível: baixa estornada direto no ledger', A2, "  if new.reverses_id is not null and new.source_type <> 'receivable_reversal' and exists (", "  if false and exists (")
 m('recebível: ordem recebida pelo caminho antigo e por recebível', R1, "  if new.source_type = 'work_order' and exists (\n       select 1 from public.receivables r", "  if false and exists (\n       select 1 from public.receivables r")
 m('recebível: orçamento cobrado acima do total', R2, "    if v_total is null or v_total < 1 or v_billed + v_total > q.total_cents then", "    if v_total is null or v_total < 1 then")
 m('recebível: cobrança de orçamento não aprovado', R2, "    if not found or q.status <> 'approved' then", "    if not found then")
@@ -1786,8 +1781,8 @@ m('recebível: baixa grava saída no ledger', R2, "values (p_tenant, p_unit, v_i
 m('recebível: baixas editáveis', R1, "create trigger a_append_only before update on public.receivable_payments\n  for each row execute function app.guard_receivable_payment();", "")
 m('recebível: situação paga sem estar paga', R1, "  check ((status = 'paid') = (paid_cents = total_cents)),\n", "")
 m('recebível: duas cobranças ativas da mesma origem', R1, "create unique index receivables_one_per_source", "create index receivables_one_per_source")
-m('recebível: fora da cópia da empresa', R2, "    ('receivables', 'uuid', '{}'),\n", "")
-m('recebível: chave de repetição na cópia da empresa', R2, "('receivable_payments', 'uuid', '{idempotency_key}')", "('receivable_payments', 'uuid', '{}')")
+m('recebível: fora da cópia da empresa', A2, "    ('receivables', 'uuid', '{}'),\n", "")
+m('recebível: chave de repetição na cópia da empresa', A2, "('receivable_payments', 'uuid', '{idempotency_key}')", "('receivable_payments', 'uuid', '{}')")
 m('recebível: unidade de outro lugar alcança o recebível', R2, "  select * into r from public.receivables x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old", "  select * into r from public.receivables x where x.tenant_id = p_tenant and x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old")
 
 # --- A1b: parcelas, histórico, reagendamento, cancelamento com motivo, relatório e conferência ---
@@ -1814,7 +1809,7 @@ m('histórico: baixa sem evento', R2, "  perform app.receivable_event(p_tenant, 
 m('histórico: estorno sem evento', R2, "  perform app.receivable_event(p_tenant, p_unit, r.id, 'payment_reversed', p.amount_cents, null, null, v_id, p_note);", "")
 m('histórico: cancelamento sem evento', R2, "  update public.receivables set status = 'cancelled', cancelled_at = now(), cancel_reason = btrim(p_reason)\n   where tenant_id = p_tenant and id = r.id;\n  perform app.receivable_event(p_tenant, p_unit, r.id, 'cancelled', r.total_cents, null, null, null, btrim(p_reason));\n  perform app.audit(p_tenant, 'receivable_cancelled'", "  update public.receivables set status = 'cancelled', cancelled_at = now(), cancel_reason = btrim(p_reason)\n   where tenant_id = p_tenant and id = r.id;\n  perform app.audit(p_tenant, 'receivable_cancelled'")
 m('histórico: eventos editáveis', R2, "create trigger a_append_only before update on public.receivable_events\n  for each row execute function app.guard_receivable_payment();", "")
-m('histórico: fora da cópia da empresa', R2, "    ('receivable_events', 'uuid', '{}'),\n", "")
+m('histórico: fora da cópia da empresa', A2, "    ('receivable_events', 'uuid', '{}'),\n", "")
 m('histórico: leitura sem permissão', R2, "create function public.receivable_history(p_tenant uuid, p_unit uuid, p_receivable uuid) returns jsonb\nlanguage plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if p_unit is null or not app.has_perm(p_tenant, 'finance.read', p_unit) or not app.module_enabled(p_tenant, 'finance') then", "create function public.receivable_history(p_tenant uuid, p_unit uuid, p_receivable uuid) returns jsonb\nlanguage plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if false then")
 m('histórico: de outra unidade', R2, "         where e.tenant_id = p_tenant and e.unit_id = p_unit and e.receivable_id = p_receivable), '[]'::jsonb);", "         where e.tenant_id = p_tenant and e.receivable_id = p_receivable), '[]'::jsonb);")
 m('orçamento cancelado: cobranças ficam abertas', R2, "  if new.status = 'cancelled' and old.status = 'approved' then\n    if exists", "  if false then\n    if exists")

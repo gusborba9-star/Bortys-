@@ -184,12 +184,17 @@ def test_function_surface_is_exactly_the_expected(db):
         "public_contact_matches", "convert_public_contact",
         "receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable",
         "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report",
-        "receivables_integrity"]}
+        "receivables_integrity",
+        "register_provider_account", "disable_provider_account", "create_payment_attempt", "cancel_payment_attempt", "payment_attempts_list",
+        "provider_accounts_list", "payments_reconciliation", "resolve_reconciliation_issue", "request_fiscal_document",
+        "request_fiscal_cancellation", "fiscal_documents_list"]}
     assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email",
-                                             "attachment_scan", "attachment_purge_queue", "attachment_purged"]}
+                                             "attachment_scan", "attachment_purge_queue", "attachment_purged", "payments_claim", "payments_created",
+                                             "payments_failed", "payments_ingest", "payments_process", "payments_settlement", "payments_scan",
+                                             "fiscal_claim", "fiscal_submitted", "fiscal_failed", "payments_account"]}
 
 
 def test_security_definer_functions_pin_search_path(db):

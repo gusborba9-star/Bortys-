@@ -3,6 +3,7 @@ import psycopg
 import pytest
 
 from conftest import PLATFORM, uid
+from test_attachments import explicit_revoke_holds
 from test_booking_reminders import book, prepare, queue, rows
 from test_channel_sentinel import answer, checkin, old_customer, pending
 from test_channel_thread import started
@@ -196,3 +197,8 @@ def test_no_feature_function_is_open_to_the_anonymous_or_the_public(db):
         for role in ("anon", "service_role"):
             assert db.admin("select has_function_privilege(%s, %s, 'execute')", [role, f"public.{fn}"])[0][0] is False, (role, fn)
         assert db.admin("select has_function_privilege('authenticated', %s, 'execute')", [f"public.{fn}"])[0][0] is True
+
+
+def test_the_explicit_revoke_closes_the_feature_tables_on_its_own(db):
+    for table in ("public.features", "public.tenant_features"):
+        explicit_revoke_holds(db, "20261206170000_company_features.sql", table, ("anon", "authenticated", "bortys_worker", "service_role"))
