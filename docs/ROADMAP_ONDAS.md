@@ -24,7 +24,11 @@ Vincula todas as ondas: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Nenh
 
 **Estado do bloco A (2026-12-08):** A1 (contas a receber sem gateway) e A1b (parcelas, histórico, reagendamento, cancelamento com motivo, relatório, conferência e estrutura para o A2) estão **implementados e testados localmente**, sem integração externa, sem homologação e sem deploy de produção; modelo em [MODELO_RECEBIVEIS.md](MODELO_RECEBIVEIS.md). A2 (pagamento integrado, caixa de webhooks, conciliação, reembolsos/chargebacks e ciclo fiscal com adaptadores e simulador) está **implementado e testado localmente** em 2026-12-09, sem provedor real. **Pendente:** provedor de pagamento e fiscal, credenciais, certificado e homologação (responsável); tela de cobrança e de notas; A3, A4 e blocos B–F.
 
-**A3 (2026-12-09): ciclo de dinheiro como produto (simulador) implementado e testado localmente** — tela de cobrança, conciliação e notas com fluxo ponta a ponta em navegador; provedor/emissor reais, lembretes, link ao cliente, ficha do cliente e relatórios continuam pendentes (ver `MATRIZ_CAPACIDADES.md`). Próximo: A4 (contas a pagar, compras, estoque).
+**A3 (2026-12-09): ciclo de dinheiro como produto (simulador) implementado e testado localmente** — tela de cobrança, conciliação e notas com fluxo ponta a ponta em navegador; provedor/emissor reais, lembretes, link ao cliente, ficha do cliente e relatórios continuam pendentes (ver `MATRIZ_CAPACIDADES.md`). **A4 (2026-12-09): financeiro ligado ao cliente e caixa** implementado e testado localmente (empilhado sobre o A3). Próximo: A5 contas a pagar, compras e estoque; depois comissão/repasse e DRE.
+
+## Diretrizes permanentes de execução e diferenciação (2026-12-09)
+
+Vinculam todas as ondas: entrega completa por capacidade, pendências A/B/C, níveis L1–L5 com três maturidades e regra de deploy em [EXECUTION_GOVERNANCE.md §8](EXECUTION_GOVERNANCE.md); superioridade e otimização em [PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md). Não criam onda nova nem alteram a sequência.
 
 ## Regra de ativação de módulos
 

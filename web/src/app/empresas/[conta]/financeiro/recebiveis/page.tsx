@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
+import { customers as customerList } from "@/lib/data/customers";
 import { customerNames } from "@/lib/data/operations";
 import { approvedQuotes, receivableHistory, receivablePayments, receivablesIntegrity, receivablesReport, receivablesView } from "@/lib/data/receivables";
 import { isUuid } from "@/lib/invitations";
@@ -40,7 +41,7 @@ export default async function ReceivablesPage({
   searchParams,
 }: {
   params: Promise<{ conta: string }>;
-  searchParams: Promise<{ unidade?: string | string[]; aviso?: string | string[]; situacao?: string | string[] }>;
+  searchParams: Promise<{ unidade?: string | string[]; aviso?: string | string[]; situacao?: string | string[]; cliente?: string | string[] }>;
 }) {
   await requireUser();
   const { conta } = await params;
@@ -74,6 +75,10 @@ export default async function ReceivablesPage({
   const report = await receivablesReport(account.id, unit.id);
   const integrity = await receivablesIntegrity(account.id, unit.id);
   const names = await customerNames(account.id, [...report.top_overdue.map((c) => c.customer_id), ...view.items.flatMap((i) => (i.customer_id ? [i.customer_id] : [])), ...toBill.map((q) => q.customer_id)]);
+  // lista para a conta avulsa: busca por nome, e-mail ou telefone (até 100 por vez)
+  const customerTerm = one(query.cliente) ?? "";
+  const picked = await customerList(account.id, customerTerm);
+  const pickable = picked.rows.filter((c) => c.status !== "erased");
   const withPayments = view.items.filter((i) => Number(i.paid_cents) > 0).slice(0, 50);
   const history = new Map(await Promise.all(withPayments.map(async (i) => [i.id, await receivablePayments(account.id, unit.id, i.id)] as const)));
   const shown = view.items.slice(0, 30);
@@ -309,12 +314,28 @@ export default async function ReceivablesPage({
       </section>
       <section className="card" aria-label={t("Nova conta a receber")}>
         <h2>{t("Nova conta a receber")}</h2>
+        <form method="get" className="row" role="search" aria-label={t("Buscar cliente")}>
+          {hidden("unidade", unit.id)}
+          {query.situacao ? hidden("situacao", one(query.situacao) ?? "") : null}
+          <input name="cliente" defaultValue={customerTerm} maxLength={80} placeholder={t("Buscar cliente")} aria-label={t("Buscar cliente")} />
+          <button type="submit">{t("Buscar")}</button>
+        </form>
         <form action={openReceivable} className="stack">
           {hidden("tenant", account.id)}
           {hidden("unit", unit.id)}
           <label>
             {t("Descrição")}
             <input name="title" required minLength={2} maxLength={120} />
+          </label>
+          <label>
+            {t("Cliente (opcional)")}
+            <select name="customer" defaultValue="">
+              <option value="">{t("Sem cliente")}</option>
+              {pickable.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            {picked.more ? <small>{t("Há mais clientes; refine a busca.")}</small> : null}
           </label>
           <label>
             {t("Tipo")}

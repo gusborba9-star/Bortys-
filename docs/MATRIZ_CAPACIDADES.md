@@ -16,8 +16,8 @@ Pontuação feita por julgamento do autor sobre o código e os testes; é audit�
 
 | Indicador | Média nas 21 capacidades |
 |---|---|
-| **Maturidade técnica** | **57%** |
-| **Maturidade de produto** | **31%** |
+| **Maturidade técnica** | **58%** |
+| **Maturidade de produto** | **32%** |
 
 A distância entre os dois números é o retrato da etapa: a base técnica é ampla, o produto operável ainda é estreito. Nada aqui é «liberado», «homologado» ou «operacional» (estados 6–8 do painel).
 
@@ -28,12 +28,12 @@ Prioridade: A (essencial ao segmento/ERP), B (essencial e já iniciada), M (méd
 | Capacidade | Referências | Técnica | Produto | Nível | Lacuna principal | Prior. |
 |---|---|---|---|---|---|---|
 | Núcleo multiempresa, acessos, papéis, governança e LGPD | Omie, Conta Azul, Bling (limitam multi-CNPJ por plano) | 5/6 | 3.5/6 | 2 Funcional | Sem visão consolidada por unidade; sem relatório de governança; homologação e revisão independente pendentes | M |
-| CRM 360 (ficha, carteira, importação, duplicados, compartilhamento) | Conta Azul, Omie, Jobber; HubSpot/RD como referência de CRM | 5.5/6 | 3.5/6 | 2 Funcional | Sem funil visual, metas, automação de marketing, relatórios de CRM | A |
+| CRM 360 (ficha, carteira, importação, duplicados, compartilhamento) | Conta Azul, Omie, Jobber; HubSpot/RD como referência de CRM | 5.5/6 | 4/6 | 2 Funcional | A4: financeiro (devido, atraso, pago, cobranças, notas) na ficha. Sem funil visual, metas, automação de marketing, relatórios de CRM | A |
 | Canal do cliente (conversa, prazo, sentinela) | Doctoralia, Trinks, Jobber (portal) | 5/6 | 3/6 | 2 Funcional | Sem WhatsApp/e-mail real (provedor), sem app do cliente | M |
 | Agenda e reserva (árbitro, reserva pública, disponibilidade) | Trinks, Doctoralia/Feegow, SimplesVet, Jobber | 5.5/6 | 3/6 | 2 Funcional | Sem lista de espera, sinal, recorrência, multi-serviço, pacotes; profundidade dos concorrentes não confirmada (G20) | A |
 | Orçamento → ordem de serviço | Jobber, Auvo, sistemas de oficina, Bling/Tiny | 5/6 | 2.5/6 | 2 Funcional | Sem opcionais/aprovação do cliente por link, checklist, peças e mão de obra com custo | A |
 | Catálogo e estoque | Bling, Tiny, Omie, Conta Azul | 4.5/6 | 2/6 | 2 Funcional | Sem mínimo/sugestão de compra, lote/validade, consumo por serviço, multi-local | A |
-| Contas a receber (A1/A1b: parcelas, baixa, histórico, conferência) | Conta Azul, Omie, Nibo, Granatum | 5.5/6 | 3/6 | 2 Funcional | Sem fluxo de caixa, DRE, relatório por período, conciliação com extrato | B |
+| Contas a receber (A1/A1b: parcelas, baixa, histórico, conferência) | Conta Azul, Omie, Nibo, Granatum | 5.5/6 | 3.5/6 | 2 Funcional | A4: caixa por período (forma, dia, estorno, taxa), previsão de 8 semanas, CSV, cliente na conta avulsa (com busca). Sem DRE, sem conciliação com extrato | B |
 | Cobrança integrada (Pix, boleto, cartão) e reembolso/chargeback (A2) | Conta Azul/Omie (boleto/Pix integrados), Asaas | 5.5/6 | 2.5/6 | 2 Funcional | A3: tela de cobrança (gerar, cancelar, acompanhar, reembolso, contestação) exercida em navegador com o simulador; sem provedor real, sem lembretes/reenvio automático, sem link ao cliente, sem relatório próprio | B |
 | Conciliação de repasses e pendências (A2) | Conta Azul (conciliação automática), Nibo, Omie | 4.5/6 | 2/6 | 2 Funcional | A3: resumo, pendências e resolução com justificativa na tela; sem conciliação bancária por extrato, sem filtros/período, sem exportação | B |
 | Documento fiscal NFS-e/NF-e/NFC-e (A2) | Bling, Conta Azul, Omie, Tiny, SimplesVet | 4.5/6 | 2/6 | 2 Funcional | A3: pedir, acompanhar histórico e cancelar com motivo na tela, com emissor simulado; sem emissor real, sem certificado, sem impressão/envio da nota | B |
@@ -42,7 +42,7 @@ Prioridade: A (essencial ao segmento/ERP), B (essencial e já iniciada), M (méd
 | Atendimento em campo (visita, check-in, desfecho, retorno) | Auvo, Jobber | 5/6 | 2.5/6 | 2 Funcional | Sem app móvel/offline, foto/assinatura, roteirização, despacho | A |
 | Perfil público, captação e página de contato | Trinks, Doctoralia, Booksy/Fresha | 5/6 | 3/6 | 2 Funcional | Sem pagamento/sinal, avaliações, marketplace | M |
 | Automações e avisos (e-mail, WhatsApp, lembretes, acompanhamento) | Trinks, Doctoralia, Jobber | 3.5/6 | 1/6 | 1 Fundação | Fila e consentimento prontos; envio desligado (sem provedor/domínio); sem construtor de regras | A |
-| Relatórios e indicadores gerenciais | Conta Azul, Omie, Nibo, Granatum | 1/6 | 1/6 | 1 Fundação | Só indicadores do canal e conferência de recebíveis | A |
+| Relatórios e indicadores gerenciais | Conta Azul, Omie, Nibo, Granatum | 1.5/6 | 1.5/6 | 1 Fundação | Recebíveis (envelhecimento, inadimplência) e caixa com CSV; sem DRE, margem, comissão, relatórios de estoque/serviço, filtros salvos | A |
 | Bortys Assistant (IA que executa com autorização) | iClinic (scribe), Jobber/Mindbody (IA) | 0/6 | 0/6 | 0 Ausente | Ausente; depende de funções de leitura/ação por módulo | A |
 | API pública, webhooks e integrações | Omie, Bling, Conta Azul | 0.5/6 | 0/6 | 0 Ausente | Só webhooks de pagamento (entrada); sem API pública | M |
 | Mobile e offline | Auvo, Jobber, SimplesVet, Trinks | 0/6 | 0.5/6 | 0 Ausente | Sem app; responsividade web não medida | A |

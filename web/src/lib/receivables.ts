@@ -71,6 +71,8 @@ export type OpenInput = {
   title: string;
   cents: number | null;
   dues: string[];
+  /** Só na conta avulsa: o cliente a quem se cobra (opcional). Na cobrança de orçamento vem do orçamento. */
+  customer: string | null;
 };
 export function readOpen(form: FormData): OpenInput | null {
   const b = base(form);
@@ -90,9 +92,11 @@ export function readOpen(form: FormData): OpenInput | null {
   const quote = form.get("quote");
   if (quote) {
     // cobrança do orçamento: o valor, se não vier, é o que falta cobrar
-    return isUuid(quote) ? { ...b, sourceType: "quote", source: quote, kind, title, cents, dues } : null;
+    return isUuid(quote) ? { ...b, sourceType: "quote", source: quote, kind, title, cents, dues, customer: null } : null;
   }
-  return cents === null ? null : { ...b, sourceType: "manual", source: null, kind, title, cents, dues };
+  const customerRaw = form.get("customer");
+  if (customerRaw && !isUuid(customerRaw)) return null;
+  return cents === null ? null : { ...b, sourceType: "manual", source: null, kind, title, cents, dues, customer: customerRaw ? (customerRaw as string) : null };
 }
 
 export type PayInput = { tenant: string; unit: string; receivable: string; cents: number; method: string; on: string; key: string; note: string | null };

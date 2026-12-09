@@ -21,6 +21,12 @@ Antes de analisar, planejar ou alterar código, leia nesta ordem:
 - Não reabrir decisões aprovadas por preferência. Só propor mudança quando houver evidência técnica, regulatória, comercial ou operacional nova; registrar em ADR e reconciliar todos os documentos afetados.
 - ADR-0010 é histórico e parcialmente supersedido. ADR-0011 registra a direção vigente. ADR-0001 mantém D1–D6 e D7 corrigida conforme ADR-0011.
 
+## Diretrizes permanentes (2026-12-09)
+
+- Entrega completa por capacidade (Definition of Done), pendências A/B/C, níveis L1–L5 com três maturidades, monitoramento main × Supabase × produção e regra de deploy: [Governança §8](docs/EXECUTION_GOVERNANCE.md).
+- Superioridade competitiva, otimização e diferenciação com evidência: [Paridade §1A](docs/PARIDADE_COMPETITIVA.md).
+- **Nunca** fazer deploy de produção sem autorização específica e atual; simulação nunca é apresentada como integração real.
+
 ## Método obrigatório de execução
 
 1. Antes de codificar, produza Definition of Ready: problema/jornada, comportamento esperado, regras, exceções, permissões, dados, contratos, dependências, critérios de aceite, testes, observabilidade e impacto documental.
