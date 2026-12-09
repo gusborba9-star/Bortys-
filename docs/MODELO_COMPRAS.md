@@ -1,6 +1,6 @@
 # Modelo de compras e contas a pagar (bloco A5)
 
-Status (2026-12-09): **implementado e testado localmente; sem homologação, sem deploy de produção.** Migration `20261209400000_purchasing_payables.sql`. Nível L2 (funcional, ponta a ponta no banco e no navegador com dados sintéticos).
+Status (2026-12-09): **implementado e testado localmente; sem homologação, sem deploy de produção.** Migration `20261209212652_purchasing_payables.sql`. Nível L2 (funcional, ponta a ponta no banco e no navegador com dados sintéticos).
 
 ## 1. Ciclo entregue
 
