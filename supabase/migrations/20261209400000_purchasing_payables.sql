@@ -734,47 +734,47 @@ language plpgsql security definer set search_path = '' as
 $$
 declare
   v_req public.purchase_requests; v_orders jsonb := '[]'::jsonb; r record; v_items jsonb; v_o uuid; c jsonb; v_cnt int;
-  v_items_n int; v_chosen int := 0;
+  v_items_n int; v_chosen int := 0; v_pick jsonb := '[]'::jsonb; v_one jsonb;
 begin
   perform app.stock_gate(p_tenant, p_unit, 'stock.write');
   select * into v_req from public.purchase_requests x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_request for update;
   if not found then raise exception 'unknown request' using errcode = '22023'; end if;
   if v_req.status <> 'open' then raise exception 'request is closed' using errcode = '23514'; end if;
   select count(*) into v_items_n from public.purchase_request_items ri where ri.tenant_id = p_tenant and ri.unit_id = p_unit and ri.request_id = p_request;
-  create temporary table if not exists pg_temp.award_pick (request_item_id uuid primary key, supplier_id uuid not null, cost bigint not null) on commit drop;
-  delete from pg_temp.award_pick;
   if p_choices is null then
-    insert into pg_temp.award_pick
-    select distinct on (qi.request_item_id) qi.request_item_id, q.supplier_id, qi.unit_cost_cents
-      from public.purchase_quote_items qi
-      join public.purchase_quotes q on q.tenant_id = qi.tenant_id and q.unit_id = qi.unit_id and q.id = qi.quote_id
-      join public.suppliers s on s.tenant_id = q.tenant_id and s.unit_id = q.unit_id and s.id = q.supplier_id and s.active
-     where qi.tenant_id = p_tenant and qi.unit_id = p_unit and q.request_id = p_request
-     order by qi.request_item_id, qi.unit_cost_cents, q.lead_time_days, q.supplier_id;
+    select coalesce(jsonb_agg(jsonb_build_object('item', x.request_item_id, 'supplier', x.supplier_id, 'cost', x.cost)), '[]'::jsonb) into v_pick
+      from (select distinct on (qi.request_item_id) qi.request_item_id, q.supplier_id, qi.unit_cost_cents as cost
+              from public.purchase_quote_items qi
+              join public.purchase_quotes q on q.tenant_id = qi.tenant_id and q.unit_id = qi.unit_id and q.id = qi.quote_id
+              join public.suppliers s on s.tenant_id = q.tenant_id and s.unit_id = q.unit_id and s.id = q.supplier_id and s.active
+             where qi.tenant_id = p_tenant and qi.unit_id = p_unit and q.request_id = p_request
+             order by qi.request_item_id, qi.unit_cost_cents, q.lead_time_days, q.supplier_id) x;
   else
     if jsonb_typeof(p_choices) <> 'array' or jsonb_array_length(p_choices) > 100 then
       raise exception 'invalid choices' using errcode = '22023';
     end if;
     for c in select value from jsonb_array_elements(p_choices) loop
-      insert into pg_temp.award_pick
-      select qi.request_item_id, q.supplier_id, qi.unit_cost_cents
+      select jsonb_build_object('item', qi.request_item_id, 'supplier', q.supplier_id, 'cost', qi.unit_cost_cents) into v_one
         from public.purchase_quote_items qi
         join public.purchase_quotes q on q.tenant_id = qi.tenant_id and q.unit_id = qi.unit_id and q.id = qi.quote_id
         join public.suppliers s on s.tenant_id = q.tenant_id and s.unit_id = q.unit_id and s.id = q.supplier_id and s.active
        where qi.tenant_id = p_tenant and qi.unit_id = p_unit and q.request_id = p_request
          and qi.request_item_id = app.try_uuid(c ->> 'request_item') and q.id = app.try_uuid(c ->> 'quote');
-      get diagnostics v_cnt = row_count;
-      if v_cnt <> 1 then raise exception 'choice does not match a quote' using errcode = '22023'; end if;
+      if v_one is null then raise exception 'choice does not match a quote' using errcode = '22023'; end if;
+      if exists (select 1 from jsonb_array_elements(v_pick) e where e ->> 'item' = v_one ->> 'item') then
+        raise exception 'item chosen twice' using errcode = '22023';
+      end if;
+      v_pick := v_pick || v_one;
     end loop;
   end if;
-  select count(*) into v_chosen from pg_temp.award_pick;
+  v_chosen := jsonb_array_length(v_pick);
   if v_chosen <> v_items_n then raise exception 'every item needs a quote' using errcode = '22023'; end if;
-  for r in select distinct a.supplier_id from pg_temp.award_pick a loop
-    select jsonb_agg(jsonb_build_object('stock_item', ri.stock_item_id, 'qty', ri.qty, 'unit_cost_cents', a.cost))
+  for r in select distinct (e ->> 'supplier')::uuid as supplier_id from jsonb_array_elements(v_pick) e loop
+    select jsonb_agg(jsonb_build_object('stock_item', ri.stock_item_id, 'qty', ri.qty, 'unit_cost_cents', (e ->> 'cost')::bigint))
       into v_items
-      from pg_temp.award_pick a
-      join public.purchase_request_items ri on ri.tenant_id = p_tenant and ri.unit_id = p_unit and ri.id = a.request_item_id
-     where a.supplier_id = r.supplier_id;
+      from jsonb_array_elements(v_pick) e
+      join public.purchase_request_items ri on ri.tenant_id = p_tenant and ri.unit_id = p_unit and ri.id = (e ->> 'item')::uuid
+     where (e ->> 'supplier')::uuid = r.supplier_id;
     v_o := app.create_order(p_tenant, p_unit, r.supplier_id, p_request, v_items, p_expected, null);
     v_orders := v_orders || to_jsonb(v_o);
   end loop;
