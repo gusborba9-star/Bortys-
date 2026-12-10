@@ -52,3 +52,22 @@ Fontes consultadas nas rodadas anteriores: páginas de produto/ajuda de Omie, Co
 ## 6. Evidências locais
 
 DB: `test_purchasing` 11/11; `test_schema_registry`, `test_ci_gates`, `test_isolation`, `test_finance_views`, `test_receivables`, `test_company_export` verdes; `migration_check` 0 problemas; `schema_check gate main` compatível. Web: vitest 521, typecheck e lint limpos; e2e de compras, caixa e estoque×financeiro passam. Banco hospedado: migration aplicada em 2026-12-09 (versão `20261209212652`), conferida só por leitura: 14 tabelas com RLS e sem grant direto, 25 funções, 92 seções de exportação; sem teste mutável no banco hospedado.
+
+
+## Exceções do ciclo (Etapa 3, 2026-12-10) — o que é garantido e o que falta
+
+Verificado por `tests/test_purchasing_exceptions.py` (banco, local) e pelo e2e `test_zz_purchasing` (navegador):
+
+| Exceção | Comportamento |
+|---|---|
+| Chegou menos que o pedido | Recebimento parcial; saldo do pedido continua aberto; estoque entra só pelo que chegou |
+| Chegou a outro preço | O custo informado no recebimento entra no custo médio e no último custo; o saldo do pedido segue em quantidade |
+| Falha numa linha do recebimento | Nada grava (sem recibo, sem estoque, sem quantidade recebida) |
+| Mesma chave de recebimento (em sequência ou simultânea) | Um efeito só; a repetição devolve o mesmo recibo |
+| Fornecedor substituto | Pedido cancelado não conta como «a caminho»; novo pedido a outro fornecedor conta uma vez; o cancelado não recebe |
+| Pagamento parcial, quitação e estorno | Saldo e situação coerentes; acima do saldo recusado; conta quitada não cancela sem estorno; integridade (saldo, razão, estoque) sem divergência |
+| Duas pessoas cobrando o mesmo recebimento | Um conjunto de contas só |
+| Cancelar contas de um recebimento | Permite cobrar de novo, sem dívida dupla |
+| Permissão por etapa | Receber exige estoque; cobrar e pagar exigem financeiro; ninguém faz a etapa do outro |
+
+**Lacuna aberta (B): devolução ao fornecedor** com saída de estoque e abatimento na conta a pagar — F3-14 na matriz.

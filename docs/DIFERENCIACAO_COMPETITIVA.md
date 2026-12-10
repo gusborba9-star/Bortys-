@@ -48,3 +48,27 @@ Varejo completo com marketplaces e grade (G19): concorrentes maduros e baratos; 
 1. Resolver G20 por trial/demo dos concorrentes da agenda (depende de conta externa; registrar como pendência do responsável se exigir cadastro).
 2. Escolher dois segmentos e medir a dimensão 1 de ponta a ponta (campos, regras, fluxos) antes de usar a palavra «adaptativo».
 3. Fechar F3-4 e F3-9 (orquestração real) na Etapa 3.
+
+## 6. Etapa 3 — ciclo venda/serviço → estoque → custo → margem, e compras (acréscimo de 2026-12-10)
+
+Método: páginas oficiais e blogs dos próprios fornecedores (classe **D**), lidos em 2026-12-10; **nenhum concorrente foi testado em uso** (classe F inexistente). Logo, nada abaixo prova superioridade.
+
+### 6.1 O que os concorrentes declaram (D)
+
+| Fornecedor | Declarado | Fonte |
+|---|---|---|
+| Omie | Ordem de serviço integrada a vendas, estoque e financeiro; pedido vira ordem que reserva material; precificação considera materiais, mão de obra e despesas | omie.com.br/blog/sistema-para-marcenaria-nao-perca-margem-no-orcamento · omie.com.br/blog/ordem-de-servico-o-que-e-e-para-que-serve |
+| Conta Azul | Ordem de serviço lista peças e produtos usados, com quantidades e valores; estoque com custo médio, kit de produtos, baixa automática nas vendas | contaazul.com/blog/ordem-de-servico · contaazul.com/funcionalidades/controle-de-estoque |
+| Actana (oficina) | Baixa de peças na ordem, comissão por mecânico, histórico por placa | actana.com.br/sistema-para-oficina-mecanica |
+| Una ERP (oficina) | Item adicionado à ordem aparece como reservado; histórico de manutenção do veículo | unasistemas.com.br/una-erp/sistema-oficinas-mecanicas |
+| Saipos (restaurante) | Ficha técnica: venda baixa os ingredientes automaticamente | saipos.com/controle-de-estoque/controle-de-estoque-para-restaurante |
+
+### 6.2 Leitura honesta (I = inferência)
+
+- **Baixa de material pela ordem e ficha técnica já são básico de mercado (D).** O Bortys passou a ter o mesmo núcleo; isso é **paridade parcial**, não vantagem.
+- O que o Bortys entrega e foi **provado em teste interno** (F do lado dele): baixa e devolução **idempotentes e atômicas**, sob concorrência real (quatro ordens disputando o último estoque; chamada repetida simultânea), custo **congelado** por linha, margem por ordem com **valores financeiros ocultos de quem só lança material**, travas de unidade/conta, auditoria e evento na mesma transação, e a mesma função em quatro segmentos. Não há como saber se os concorrentes fazem igual (não testados): **hipótese H**, a comparar em trial.
+- **O que o Bortys não tem e eles declaram:** mão de obra e comissão na margem (Omie, Actana), reserva de material ao orçar (Una, Omie), histórico por placa (Actana, Una), kit, múltiplos locais de estoque (Conta Azul). Registrados como lacunas B/C na [matriz](MATRIZ_FECHAMENTO.md) e em [19](onda-3/19-materiais-custo-e-margem.md) §5.
+- **Compras:** concorrentes maduros cobrem cotação, pedido e importação de NF-e (D, Conta Azul). O Bortys cobre cotação → comparação → alçada → recebimento parcial → custo médio → pagar → caixa com estorno; **não** importa XML (F3-7) e **não** tem devolução ao fornecedor (F3-14).
+
+### 6.3 Conclusão da etapa
+Nenhuma superioridade é declarada. Vantagem **técnica interna** (consistência sob falha e concorrência, isolamento por permissão) está comprovada por teste; vantagem **de mercado** depende de comparação equivalente (trial dos concorrentes) e de homologação por quem opera.

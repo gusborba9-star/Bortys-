@@ -32,11 +32,11 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 
 | Medida | Resultado |
 |---|---|
-| Capacidades na matriz | 41 |
-| No estado 3 ou acima (implementadas) | 38 de 41 (93%) |
-| No estado 4 ou acima (testadas) | 37 de 41 (90%) |
-| No estado 5 ou acima (revisão independente) | 0 de 41 (0%) |
-| No estado 6 ou acima (homologadas) | 0 de 41 (0%) |
+| Capacidades na matriz | 42 |
+| No estado 3 ou acima (implementadas) | 39 de 42 (93%) |
+| No estado 4 ou acima (testadas) | 38 de 42 (90%) |
+| No estado 5 ou acima (revisão independente) | 0 de 42 (0%) |
+| No estado 6 ou acima (homologadas) | 0 de 42 (0%) |
 | Liberadas / operacionais | 0 / 0 |
 
 Leitura: o progresso **construído** das ondas já entregues é alto; o progresso **homologado** do produto é zero, e é isso que separa o estado atual de qualquer uso externo. As Ondas 5 e 6 não têm matriz porque nenhuma capacidade própria delas foi implementada; contá-las aqui inflaria o denominador sem informação.
@@ -115,6 +115,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | A3 | Ciclo de dinheiro (cobrança, taxa, reembolso, contestação, repasse, conciliação, nota) em simulador | 4 | bloco A3 abaixo | Integração real (externa); homologação (6) |
 | A4 | Financeiro na ficha do cliente e caixa (CSV neutralizado) | 4 | bloco A4 abaixo; m:20261209162042 | Homologação (6) |
 | A5 | Compras e contas a pagar (cotação→pedido→recebimento→estoque→pagar→caixa) | 4 | `test_purchasing` (11), `web/tests/purchasing.test.ts`, e2e `test_zz_purchasing`; m:20261209212652 | Consumo por venda/serviço alimentar o estoque (F3-4); homologação (6) |
+| A6 | Materiais da ordem de serviço, custo real e margem (receita → baixa → custo → margem → devolução) | 4 | `test_work_order_materials` (35), `web/tests/materials.test.ts` (31), e2e `test_zz_materials`; m:20261210110000 (**local; não aplicada ao hospedado**) | Mão de obra na margem, baixa automática opcional, devolução ao fornecedor (F3-14); homologação (6) |
 | **TCC (rótulo histórico «Onda 4/4.1»)** | | | | |
 | T-1 | Canal do cliente C1–C4 (vínculo, convite de balcão, QR fixo, conversa em duas vias) | 4 | #43–#46; `test_customer_channel`, `test_channel_entry`, `test_channel_thread` | Homologação (6) |
 | T-2 | Fila com prazo, sentinela, check-in, indicadores e encerramento (C5–C7) | 4 | #47–#49; `test_channel_sla`, `test_channel_sentinel`, `test_channel_closure` | Homologação (6) |

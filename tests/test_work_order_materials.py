@@ -300,3 +300,41 @@ def test_a_closed_unit_takes_no_new_consumption(db, a, shop):
     db.platform("select public.platform_close_unit(%s,%s,%s)", [a["tenant"], a["unit"], "teste de encerramento"])
     with pytest.raises(psycopg.Error):
         record(db, a, shop["order"], items=[{"stock_item": shop["s1"], "qty": "1"}])
+
+
+# ───────────────────────── o mesmo mecanismo em segmentos diferentes ─────────────────────────
+
+SEGMENTS = {
+    # segmento: (serviço, preço por unidade, unidades do serviço, [(material, qtd por unidade, saldo, custo médio)], custo esperado, margem esperada)
+    "pet shop": ("Banho e tosa", 7000, 3, [("Shampoo (L)", "0.200", 5, 3000), ("Laço", "1", 20, 150)], 3 * (600 + 150), 21000 - 2250),
+    "oficina": ("Troca de pastilhas", 25000, 1, [("Jogo de pastilhas", "1", 4, 9000), ("Fluido de freio (L)", "0.5", 6, 4000)], 9000 + 2000, 25000 - 11000),
+    "clínica": ("Curativo", 4500, 2, [("Gaze (pacote)", "2", 50, 300), ("Soro (frasco)", "0.5", 10, 800)], 2 * (600 + 400), 9000 - 2000),
+    "lavanderia": ("Lavagem de edredom", 6000, 4, [("Detergente (L)", "0.125", 8, 2400)], 4 * 300, 24000 - 1200),
+}
+
+
+@pytest.mark.parametrize("segment", list(SEGMENTS))
+def test_the_same_recipe_and_costing_serve_different_businesses(db, a, segment):
+    name, price, units, mats, cost, margin = SEGMENTS[segment]
+    service = mk_item(db, a, "service", name)
+    stocks, ingredients = [], []
+    for label, per_unit, balance, avg in mats:
+        item, stock = mk_stock(db, a, label, balance, cost=avg)
+        stocks.append((stock, float(per_unit) * units, balance))
+        ingredients.append((str(item), per_unit))
+    recipe(db, a, service, ingredients)
+    order, _ = mk_order(db, a, service, qty=units, price=price)
+    result = record(db, a, order, recipe=True)
+    assert result["cost_cents"] == cost
+    for stock, used, balance in stocks:
+        assert on_hand(db, stock) == pytest.approx(balance - used)
+    fin = costing(db, a, order)["finance"]
+    assert fin["revenue_cents"] == price * units and fin["margin_cents"] == margin
+
+
+def test_a_service_without_materials_costs_nothing_and_is_not_forced_into_a_recipe(db, a):
+    consulting = mk_item(db, a, "service", "Consultoria")
+    order, _ = mk_order(db, a, consulting, qty=1, price=30000)
+    c = costing(db, a, order)
+    assert c["materials_cost_cents"] == 0 and c["finance"]["margin_cents"] == 30000 and c["finance"]["margin_pct"] == 100
+    db.fails("22023", a["owner"], "select public.record_work_order_materials(%s,%s,%s,'[]'::jsonb,true,%s)", [a["tenant"], a["unit"], order, key()])
