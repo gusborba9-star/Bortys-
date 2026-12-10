@@ -22,15 +22,16 @@ def create_order(db, a):
 
 def create_rule(db, a, *, name="Avisar sobre a ordem", action="notify_internal",
                 conditions=None, config=None, event="work_orders.status_changed", user=None):
+    if config is None:
+        config = (
+            {"title": "Ordem atualizada", "severity": "info"}
+            if action == "notify_internal"
+            else {"title": "Acompanhar ordem", "description": "Confirmar continuidade do atendimento.", "due_in_hours": 24}
+        )
     return db.one(
         user or a["owner"],
         "select public.save_automation_rule(%s,null,%s,%s,%s::jsonb,%s,%s::jsonb)",
-        [
-            a["tenant"], name, event, json.dumps(conditions or {}), action,
-            json.dumps(config or {"title": "Ordem atualizada", "severity": "info"}
-                       if action == "notify_internal"
-                       else {"title": "Acompanhar ordem", "description": "Confirmar continuidade do atendimento.", "due_in_hours": 24}),
-        ],
+        [a["tenant"], name, event, json.dumps(conditions or {}), action, json.dumps(config)],
     )
 
 
