@@ -3,6 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth/session";
 import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
+import type { Message } from "@/lib/i18n/translate";
 
 export type ActivityPreset = {
   preset_key: string;
@@ -24,9 +25,9 @@ export async function activityPresets(tenant: string): Promise<ActivityPreset[] 
   return (data ?? []) as ActivityPreset[];
 }
 
-export function activityPresetNotice(value: string | string[] | undefined): { text: string; failed: boolean } | null {
+export function activityPresetNotice(value: string | string[] | undefined): { text: Message; failed: boolean } | null {
   const code = Array.isArray(value) ? value[0] : value;
-  const notices: Record<string, { text: string; failed: boolean }> = {
+  const notices: Record<string, { text: Message; failed: boolean }> = {
     aplicado: { text: "Modelo de atividade aplicado. Campos e serviços foram adicionados sem sobrescrever suas configurações.", failed: false },
     negado: { text: "Seu acesso não permite aplicar modelos de atividade.", failed: true },
     invalido: { text: "Não foi possível aplicar esse modelo de atividade.", failed: true },
