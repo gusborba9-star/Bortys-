@@ -111,7 +111,8 @@ def test_conditions_skip_nonmatching_events_and_rule_toggle_is_audited(db, a):
 def test_rule_validation_limits_and_permission_boundaries(db, a, b):
     reader, _, _ = db.member(a["tenant"], a["owner"], 783101, ["catalog.read"], role_key="automation-reader")
     dashboard = db.one(reader, "select public.automation_dashboard(%s)", [a["tenant"]])
-    assert set(dashboard) == {"rules", "runs", "tasks", "notifications"}
+    assert set(dashboard) == {"can_manage", "rules", "runs", "tasks", "notifications"}
+    assert dashboard["can_manage"] is False
     db.fails("42501", reader,
              "select public.save_automation_rule(%s,null,'Regra','work_orders.status_changed','{}'::jsonb,'notify_internal','{\"title\":\"Aviso\"}'::jsonb)",
              [a["tenant"]])
