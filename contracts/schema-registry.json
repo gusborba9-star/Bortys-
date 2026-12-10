@@ -7011,7 +7011,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         }
       }
@@ -7063,7 +7063,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         }
       }
@@ -7085,7 +7085,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "name": {
@@ -7125,7 +7125,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "created_by": {
@@ -7135,7 +7135,7 @@
         },
         "updated_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "updated_by": {
@@ -7162,7 +7162,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "rule_id": {
@@ -7197,7 +7197,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         }
       }
@@ -7219,7 +7219,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "rule_id": {
@@ -7274,7 +7274,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "completed_at": {
@@ -7301,7 +7301,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": false,
+          "required": true,
           "classification": "internal"
         },
         "rule_id": {
@@ -7341,7 +7341,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": false,
+          "required": true,
           "classification": "internal"
         }
       }
@@ -11126,6 +11126,296 @@
       "optional": false,
       "validity": "record",
       "provenance": "database_constraint"
+    },
+    {
+      "name": "applied_activity_presets_tenant_id_fkey",
+      "from": "applied_activity_preset",
+      "to": "tenant",
+      "columns": [
+        "tenant_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "activity_preset_items_tenant_id_preset_key_fkey",
+      "from": "activity_preset_item",
+      "to": "applied_activity_preset",
+      "columns": [
+        "tenant_id",
+        "preset_key"
+      ],
+      "references": [
+        "tenant_id",
+        "preset_key"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "activity_preset_items_tenant_id_entity_id_fkey",
+      "from": "activity_preset_item",
+      "to": "catalog_item",
+      "columns": [
+        "tenant_id",
+        "entity_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "activity_preset_recipes_tenant_id_preset_key_fkey",
+      "from": "activity_preset_recipe",
+      "to": "applied_activity_preset",
+      "columns": [
+        "tenant_id",
+        "preset_key"
+      ],
+      "references": [
+        "tenant_id",
+        "preset_key"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "activity_preset_recipes_tenant_id_service_item_id_fkey",
+      "from": "activity_preset_recipe",
+      "to": "catalog_item",
+      "columns": [
+        "tenant_id",
+        "service_item_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "activity_preset_recipes_tenant_id_material_item_id_fkey",
+      "from": "activity_preset_recipe",
+      "to": "catalog_item",
+      "columns": [
+        "tenant_id",
+        "material_item_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_rules_tenant_id_fkey",
+      "from": "automation_rule",
+      "to": "tenant",
+      "columns": [
+        "tenant_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_runs_tenant_id_fkey",
+      "from": "automation_run",
+      "to": "tenant",
+      "columns": [
+        "tenant_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_runs_event_id_fkey",
+      "from": "automation_run",
+      "to": "outbox_event",
+      "columns": [
+        "event_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_runs_tenant_id_rule_id_fkey",
+      "from": "automation_run",
+      "to": "automation_rule",
+      "columns": [
+        "tenant_id",
+        "rule_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_tasks_tenant_id_fkey",
+      "from": "automation_task",
+      "to": "tenant",
+      "columns": [
+        "tenant_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_tasks_event_id_fkey",
+      "from": "automation_task",
+      "to": "outbox_event",
+      "columns": [
+        "event_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_tasks_tenant_id_rule_id_fkey",
+      "from": "automation_task",
+      "to": "automation_rule",
+      "columns": [
+        "tenant_id",
+        "rule_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_tasks_tenant_id_unit_id_fkey",
+      "from": "automation_task",
+      "to": "unit",
+      "columns": [
+        "tenant_id",
+        "unit_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": true,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_tasks_tenant_id_customer_id_fkey",
+      "from": "automation_task",
+      "to": "customer",
+      "columns": [
+        "tenant_id",
+        "customer_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": true,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_notifications_tenant_id_fkey",
+      "from": "automation_notification",
+      "to": "tenant",
+      "columns": [
+        "tenant_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_notifications_event_id_fkey",
+      "from": "automation_notification",
+      "to": "outbox_event",
+      "columns": [
+        "event_id"
+      ],
+      "references": [
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "automation_notifications_tenant_id_rule_id_fkey",
+      "from": "automation_notification",
+      "to": "automation_rule",
+      "columns": [
+        "tenant_id",
+        "rule_id"
+      ],
+      "references": [
+        "tenant_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
     }
   ],
   "consumers": [
@@ -12408,6 +12698,22 @@
       ],
       "functions": [
         "field_definitions_list"
+      ]
+    },
+    {
+      "kind": "automation",
+      "ref": "tenant-automation-rules",
+      "fields": [
+        "outbox_event.event_type",
+        "outbox_event.aggregate_type",
+        "outbox_event.aggregate_id",
+        "outbox_event.payload",
+        "automation_rule.conditions",
+        "automation_rule.action_type",
+        "automation_rule.action_config"
+      ],
+      "functions": [
+        "app.process_automation_event"
       ]
     }
   ]
