@@ -5,8 +5,8 @@
 -- (3) margem da ordem (receita × custo de materiais). Tudo por função, atômico e idempotente.
 -- Decisões: ordem cancelada NÃO devolve material sozinha (o material pode ter sido gasto): devolução é ato explícito.
 --   Mão de obra e outras despesas não entram ainda (registrado em MATRIZ_FECHAMENTO).
--- risco: aditiva, exceto app.export_sections (só acrescenta duas seções).
--- Para desfazer: remover as funções e as duas tabelas (só sem lançamentos) e restaurar export_sections da migration 20261209212652.
+-- risco: aditiva; acrescenta snapshot de receita, custo conhecido e export_sections.
+-- Para desfazer: remover trigger/função de snapshot, funções da ordem e as três tabelas (somente sem lançamentos); restaurar export_sections da migration 20261209212652.
 
 create table public.service_recipes (
   tenant_id        uuid not null references public.tenants (id),
@@ -37,8 +37,7 @@ create table public.work_order_recipe_snapshots (
 );
 
 create function app.snapshot_work_order_recipe() returns trigger
-language plpgsql security definer set search_path = '' as
-$
+language plpgsql security definer set search_path = '' as $snapshot$
 begin
   insert into public.work_order_recipe_snapshots (tenant_id, work_order_id, quote_id, materials)
   values (
@@ -55,7 +54,7 @@ begin
     ), '[]'::jsonb)
   );
   return new;
-end $;
+end $snapshot$;
 revoke all on function app.snapshot_work_order_recipe() from public, anon, authenticated;
 create trigger work_order_recipe_snapshot after insert on public.work_orders
 for each row execute function app.snapshot_work_order_recipe();
