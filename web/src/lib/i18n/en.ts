@@ -1932,7 +1932,7 @@ export const EN = {
   "Margem parcial": "Partial margin",
   "Não calculável: há material sem custo conhecido.": "Unavailable: at least one material has no known cost.",
   "Indicador parcial: considera a receita do orçamento ou recebíveis menos os custos conhecidos dos materiais. Mão de obra, comissões, tributos e demais despesas não estão incluídos.": "Partial indicator: quote revenue or receivables less known material costs. Labour, commissions, taxes and other expenses are excluded.",
-  "Há materiais sem custo médio conhecido; a margem está maior do que a real até as compras alimentarem o custo.": "Some materials have no known average cost; the margin is higher than the real one until purchases feed the cost.",
+  "A margem parcial não pode ser calculada enquanto houver material sem custo médio conhecido.": "Partial margin cannot be calculated while any consumed material has no known average cost.",
   "Materiais lançados": "Recorded materials",
   "Nenhum material lançado ainda.": "No material recorded yet.",
   "unidade": "unit",

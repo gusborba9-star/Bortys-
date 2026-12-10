@@ -64,7 +64,7 @@ export default async function OrderMaterialsPage({
       ) : (
         <>
           {costing.finance ? (
-            <section className="card" aria-label={t("Custo e margem")}>
+            <section className="card" aria-label={t("Custo e margem parcial")}>
               <h2>{t("Custo e margem parcial")}</h2>
               <dl>
                 <dt>{t("Receita")}</dt>
