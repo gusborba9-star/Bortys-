@@ -1,5 +1,5 @@
 {
-  "registryVersion": 19,
+  "registryVersion": 20,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -282,7 +282,7 @@
       }
     },
     "email_queue_item": {
-      "table": "email_queue", "owner": "channel", "version": 2, "sourceOfTruth": "bortys",
+      "table": "email_queue", "owner": "channel", "version": 3, "sourceOfTruth": "bortys",
       "migration": {"up": "supabase/migrations/20261204000036_booking_reminders.sql: a fila passa a servir também ao lembrete de agendamento; o pedido do titular deixa de ser obrigatório e o lembrete aponta para o agendamento", "rollback": "apagar os avisos de lembrete, voltar a exigir o pedido e remover booking_id numa migração nova"},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
@@ -301,7 +301,8 @@
         "locked_until": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
         "last_error": {"type": "text", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
-        "sent_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+        "sent_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "first_claimed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
     },
     "customer_guardian": {
@@ -1568,6 +1569,37 @@
         "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"}
       }
     },
+    "service_recipe": {
+      "table": "service_recipes", "owner": "inventory", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "service_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "material_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "qty": {"type": "numeric(12,3)", "required": true, "classification": "confidential"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "updated_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "work_order_material": {
+      "table": "work_order_materials", "owner": "service", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "work_order_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "stock_item_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "qty": {"type": "numeric(14,3)", "required": true, "classification": "confidential"},
+        "unit_cost_cents": {"type": "bigint", "required": true, "classification": "confidential"},
+        "origin": {"type": "text", "required": true, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "batch_key": {"type": "text", "required": true, "classification": "confidential"},
+        "returned_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "return_reason": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
     "payable": {
       "table": "payables", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
       "fields": {
@@ -1821,6 +1853,11 @@
     {"name": "purchase_request_items_tenant_id_unit_id_stock_item_id_fkey", "from": "purchase_request_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "purchase_requests_tenant_id_unit_id_fkey", "from": "purchase_request", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "purchase_settings_tenant_id_unit_id_fkey", "from": "purchase_setting", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "service_recipes_tenant_id_fkey", "from": "service_recipe", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "service_recipes_tenant_id_service_item_id_fkey", "from": "service_recipe", "to": "catalog_item", "columns": ["tenant_id", "service_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "service_recipes_tenant_id_material_item_id_fkey", "from": "service_recipe", "to": "catalog_item", "columns": ["tenant_id", "material_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "work_order_materials_tenant_id_work_order_id_fkey", "from": "work_order_material", "to": "work_order", "columns": ["tenant_id", "work_order_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "work_order_materials_tenant_id_unit_id_stock_item_id_fkey", "from": "work_order_material", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "stock_rules_tenant_id_unit_id_stock_item_id_fkey", "from": "stock_rule", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "supplier_items_tenant_id_unit_id_stock_item_id_fkey", "from": "supplier_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "supplier_items_tenant_id_unit_id_supplier_id_fkey", "from": "supplier_item", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -1856,6 +1893,8 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/solicitacoes", "fields": ["service_request.id", "service_request.tenant_id", "service_request.unit_id", "service_request.customer_id", "service_request.summary", "service_request.status", "service_request.created_at", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/orcamentos", "fields": ["quote.id", "quote.tenant_id", "quote.unit_id", "quote.customer_id", "quote.status", "quote.total_cents", "quote.valid_until", "quote.created_at", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/orcamentos/[orcamento]", "fields": ["quote.id", "quote.tenant_id", "quote.unit_id", "quote.customer_id", "quote.status", "quote.total_cents", "quote.valid_until", "quote.created_at", "quote_line.id", "quote_line.tenant_id", "quote_line.quote_id", "quote_line.description", "quote_line.quantity", "quote_line.unit_price_cents", "quote_line.catalog_item_id", "work_order.id", "work_order.tenant_id", "work_order.quote_id", "work_order.status", "catalog_item.id", "catalog_item.tenant_id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/ordens/[ordem]", "fields": ["work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.customer_id", "work_order.quote_id", "work_order.status", "stock_item.id", "stock_item.tenant_id", "stock_item.unit_id", "stock_item.catalog_item_id", "stock_item.on_hand"], "functions": ["work_order_costing", "record_work_order_materials", "return_work_order_material"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/receitas", "fields": [], "functions": ["service_recipes_list", "set_service_recipe"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/ordens", "fields": ["work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.customer_id", "work_order.quote_id", "work_order.status", "work_order.created_at", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/estoque", "fields": ["stock_item.id", "stock_item.tenant_id", "stock_item.unit_id", "stock_item.catalog_item_id", "stock_item.on_hand", "stock_movement.id", "stock_movement.tenant_id", "stock_movement.unit_id", "stock_movement.stock_item_id", "stock_movement.delta", "stock_movement.reason", "stock_movement.created_at", "catalog_item.id", "catalog_item.tenant_id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active"], "functions": []},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro", "fields": ["ledger_entry.id", "ledger_entry.tenant_id", "ledger_entry.unit_id", "ledger_entry.direction", "ledger_entry.amount_cents", "ledger_entry.source_type", "ledger_entry.source_id", "ledger_entry.reverses_id", "ledger_entry.created_at", "work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.quote_id", "work_order.customer_id", "work_order.status", "quote.id", "quote.tenant_id", "quote.total_cents", "quote.status", "customer.id", "customer.name", "customer.tenant_id", "customer.status", "customer.merged_into"], "functions": []},
