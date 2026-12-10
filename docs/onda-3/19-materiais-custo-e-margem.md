@@ -1,6 +1,6 @@
 # Materiais da ordem de serviço, custo real e margem (F3-4)
 
-Estado (2026-12-10): **implementado e testado localmente** (banco e telas); **não aplicado ao banco hospedado, não implantado, não homologado**. A migration `20261210110000_work_order_materials.sql` aguarda autorização específica para o ambiente compartilhado (ver [MATRIZ_FECHAMENTO](../MATRIZ_FECHAMENTO.md) §2).
+Estado (2026-12-10): **implementado, testado e aplicado ao Supabase hospedado**; **app ainda não implantado nem homologado**. A migration está registrada no servidor como `20261210122536_work_order_materials.sql`; o arquivo da branch foi renomeado para essa versão antes do merge. A aplicação continua sem deploy e sem uso externo.
 
 ## 1. O problema
 

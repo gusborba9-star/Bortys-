@@ -2,13 +2,13 @@
 
 **Criada em 2026-12-09.** Fonte de verdade para o que falta fechar nas Ondas 1 a 3. Não substitui o [painel](PAINEL_DE_PROGRESSO.md) (estados 1 a 8) nem o [Roadmap](ROADMAP_ONDAS.md) (ordem e gates); aponta para eles e classifica cada pendência uma única vez.
 
-## 1. Estado verificado (2026-12-09)
+## 1. Estado verificado (2026-12-10)
 
 | Item | Valor | Como foi verificado |
 |---|---|---|
-| `main` | `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (PR #98) | `git rev-parse origin/main`; CI do commit com 34 checks, nenhum com falha |
-| Produção (Vercel `bortys`) | `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA igual à `main` | API da Vercel (`list_deployments`); 0 erros de runtime; `/entrar` 200 |
-| Supabase hospedado | 63 migrations (a 63ª, `20261210001226`, é o jitter do outbox, da Etapa 2); versão e nome iguais aos 63 arquivos do repositório | `list_migrations` × `supabase/migrations`; só leitura |
+| `main` | `dd537ed0960e09df459cdc1f6c1564223d494658` (PR #100); PR #101 na branch `etapa-3` em `4c6cb499ebb3bdfba47f0411e8bb7cc1ff3f8d59` | API do GitHub; CI da branch #101: auditoria e app verdes |
+| Produção (Vercel `bortys`) | `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA `89dcb5ff827c3fa8032a382f01fc3820492dfa18`; produção está atrás da `main` e do PR #101 | API da Vercel; 0 erros de runtime registrados; `/entrar` 200 |
+| Supabase hospedado | 65 migrations: 63 anteriores + `20261210122523` (idempotência de e-mail) + `20261210122536` (materiais por ordem). Os dois arquivos da branch #101 foram renomeados para as versões registradas pelo servidor; a `main` ainda aguarda o merge | `list_migrations` e alinhamento dos arquivos na branch `etapa-3` |
 | Segurança do banco (advisors) | RLS sem policy (INFO, desenho do projeto: acesso só por função); funções `SECURITY DEFINER` executáveis por `authenticated` (WARN, cada uma checa permissão); 1 WARN de `anon` não examinado em detalhe; senha vazada desativada (Auth) | `get_advisors` (segurança); a revisão fina por função está nos testes de ACL e isolamento |
 | Performance do banco (advisors) | só índices sem uso (INFO), esperado sem tráfego real | `get_advisors` (performance) |
 | Estado máximo de qualquer capacidade | 4 (testada). Nenhuma passou de revisão independente (5), homologação (6) ou liberação (7) | Painel §1 e §2 |
@@ -53,7 +53,7 @@
 | F3-1 | Importação `.xlsx` (O3-4/T-8) | LACUNA | Sim | Leitura segura de `.xlsx` com limites, prévia e testes |
 | F3-2 | Conciliação de pagamentos × extrato bancário (O3-9) | COMP | Parte (arquivo OFX/CSV sim; integração bancária EXT) | Importar extrato, casar com recebíveis e pagáveis, tratar divergências |
 | F3-3 | Histórico do cliente: vendas, serviços, estoque e financeiro em uma linha do tempo coerente | LACUNA (a confirmar) | Sim | Ficha mostra todos os eventos sem duplicidade |
-| F3-4 | Ligação venda/serviço → baixa de estoque → custo (consumo por ordem de serviço e venda) | **IMPLEMENTADA E TESTADA LOCALMENTE (2026-12-10, Etapa 3); NÃO aplicada ao banco hospedado, não implantada** | Sim | Receita de serviço, materiais por ordem, custo congelado, margem parcial, devolução; 37 testes de banco (`test_work_order_materials`: concorrência, idempotência vinculada ao payload, permissão por etapa, isolamento, 4 segmentos), 31 de tela (`materials.test.ts`) e e2e `test_zz_materials`; ver [19](onda-3/19-materiais-custo-e-margem.md). Fica B: mão de obra na margem, baixa automática opcional, venda de balcão sem ordem |
+| F3-4 | Ligação venda/serviço → baixa de estoque → custo (consumo por ordem de serviço e venda) | **IMPLEMENTADA, TESTADA E APLICADA AO SUPABASE (2026-12-10, Etapa 3); app não implantado nem homologado** | Sim | Receita de serviço, materiais por ordem, custo congelado, margem parcial, devolução; 37 testes de banco (`test_work_order_materials`: concorrência, idempotência vinculada ao payload, permissão por etapa, isolamento, 4 segmentos), 31 de tela (`materials.test.ts`) e e2e `test_zz_materials`; m:20261210122536; ver [19](onda-3/19-materiais-custo-e-margem.md). Fica B: mão de obra na margem, baixa automática opcional, venda de balcão sem ordem |
 | F3-5 | Necessidade de compra a partir de agenda e receitas (demanda prevista) | COMP | Sim | `purchase_needs` considera reservas futuras |
 | F3-6 | Compras: lotes e validade, fornecedores no nível da empresa, contas recorrentes, evento por pagável | COMP | Sim | Itens do §3 do `MODELO_COMPRAS` |
 | F3-7 | NF-e de entrada (importar XML) e envio do pedido ao fornecedor (e-mail/WhatsApp) | COMP / EXT (envio) | XML sim; envio EXT | Importação de XML com conferência; envio depende de provedor |
@@ -65,7 +65,7 @@
 | F3-13 | Homologação dos fluxos dos dois nichos por quem opera | EXT | Não | Rodada registrada com dados sintéticos |
 | F3-14 | **Devolução ao fornecedor** (estoque sai, crédito/abatimento na conta a pagar) | **LACUNA B (aberta, 2026-12-10)** | Sim | Hoje o erro de recebimento se corrige com ajuste de estoque e cancelamento/estorno da conta; **não há** registro de devolução com crédito. Escopo proposto: devolução por item do recebimento (limite = recebido − devolvido), saída de estoque, abatimento das contas abertas mais distantes e saldo de crédito quando já pagas; teste de concorrência e integridade |
 | F3-15 | Núcleo adaptativo além do consumo de material (campos, presets, automação por evento) | **DIAGNOSTICADO; evolução desenhada, não implementada (B)** | Sim | I-1, I-2, I-3 em [20](onda-3/20-nucleo-adaptativo-diagnostico-e-evolucao.md); critério: dois segmentos sem alterar código |
-| F3-16 | Aplicação ao banco hospedado das migrations `20261210100000` (janela de e-mail) e `20261210110000` (materiais) | **PENDENTE de autorização específica** (ambiente compartilhado) | Não | Aplicar antes do merge para o prefixo coincidir; renomear o arquivo local para a versão devolvida pelo servidor; reverter só com o `.down` registrado |
+| F3-16 | Aplicação ao banco hospedado das migrations da Etapa 3 | **FECHADA (2026-12-10)** | Não | Aplicadas e verificadas: `20261210122523` (janela de e-mail) e `20261210122536` (materiais); branch #101 alinhada às versões do servidor; CI da branch verde; nenhum deploy executado |
 
 ## 4. Itens legitimamente posteriores (não tocados neste programa)
 
