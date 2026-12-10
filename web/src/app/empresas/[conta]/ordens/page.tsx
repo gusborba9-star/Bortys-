@@ -54,6 +54,8 @@ export default async function OrdersPage({
                   · <Link href={`/empresas/${account.id}/orcamentos/${r.quote_id}`} prefetch={false}>{t("Ver orçamento")}</Link>
                 </>
               ) : null}
+              {" "}
+              · <Link href={`/empresas/${account.id}/ordens/${r.id}`} prefetch={false}>{t("Materiais e margem")}</Link>
               {(ORDER_STEPS[r.status] ?? []).map((step) => (
                 <form key={step.to} action={moveOrder} className="inline">
                   <input type="hidden" name="tenant" value={account.id} />

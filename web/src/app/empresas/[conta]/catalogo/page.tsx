@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
@@ -30,6 +31,9 @@ export default async function CatalogPage({
   return (
     <main>
       <h1>{t("Catálogo")}</h1>
+      <p>
+        <Link href={`/empresas/${account.id}/catalogo/receitas`}>{t("Receitas de serviço")}</Link>
+      </p>
       <p className="muted">{account.name}</p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>

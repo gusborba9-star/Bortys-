@@ -149,3 +149,78 @@ def test_a_send_that_keeps_failing_gives_up_after_six_tries(db, priv):
     assert rows(db, c)[0][3] == "failed"
     db.admin("update public.email_queue set next_attempt_at = now()")
     assert claim(db) == []
+
+
+def aged_claim(db, hours):
+    db.admin("update public.email_queue set first_claimed_at = now() - make_interval(hours => %s)", [hours])
+
+
+def test_a_lost_send_inside_the_key_window_is_retried_and_after_it_is_not(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    claim(db, lease=1)                                         # envio feito, baixa perdida: a concessão vence
+    db.admin("update public.email_queue set locked_until = now() - interval '1 second'")
+    aged_claim(db, 10)
+    assert len(claim(db)) == 1                                 # dentro da janela a chave externa protege
+    db.admin("update public.email_queue set locked_until = now() - interval '1 second'")
+    aged_claim(db, 21)                                         # passou da janela: resultado desconhecido
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed after key window")]
+
+
+@pytest.mark.parametrize("error,retries", [("provider unreachable", False), ("internal error", False), ("provider http 408", False), ("provider http 503", False), ("provider http 429", True)])
+def test_a_retry_after_the_window_depends_on_what_the_provider_said(db, priv, error, retries):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    item = claim(db)[0]
+    assert finish(db, item, False, error) is True
+    db.admin("update public.email_queue set next_attempt_at = now()")
+    aged_claim(db, 30)
+    assert (len(claim(db)) == 1) is retries
+
+
+def test_an_item_never_claimed_before_waits_any_time_without_losing_its_send(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set created_at = now() - interval '3 days', next_attempt_at = now() - interval '2 days'")
+    assert len(claim(db)) == 1                                 # worker parado por dias: nunca foi enviado, então envia
+    assert db.admin("select first_claimed_at is not null from public.email_queue") == [(True,)]
+
+
+def test_legacy_unknown_pending_attempt_is_failed_closed(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set attempts = 1, first_claimed_at = null, last_error = 'provider unreachable', created_at = now() - interval '3 days'")
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed legacy attempt")]
+
+
+def test_legacy_expired_sending_attempt_is_failed_closed(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set status = 'sending', attempts = 1, first_claimed_at = null, locked_until = now() - interval '1 second'")
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed legacy attempt")]
+
+
+def test_legacy_explicit_rate_limit_remains_retryable(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set attempts = 1, first_claimed_at = null, last_error = 'provider http 429', next_attempt_at = now()")
+    assert len(claim(db)) == 1
+
+
+@pytest.mark.parametrize("error", ["provider http 408", "provider http 503"])
+def test_legacy_ambiguous_http_response_fails_closed(db, priv, error):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set attempts = 1, first_claimed_at = null, last_error = %s, next_attempt_at = now()", [error])
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed legacy attempt")]

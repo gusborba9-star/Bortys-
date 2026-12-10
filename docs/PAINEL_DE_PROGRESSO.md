@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-09 (estado verificado: `main` = produção = `89dcb5ff827c3fa8032a382f01fc3820492dfa18`, deployment `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`; banco hospedado com 62 migrations = repositório; blocos A1 a A5 em produção, ver 2.1). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `dd537ed0960e09df459cdc1f6c1564223d494658` (PR #100); PR #101 na branch `etapa-3` = `4c6cb499ebb3bdfba47f0411e8bb7cc1ff3f8d59`; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 65 migrations, incluindo as duas da Etapa 3, ainda não integradas à `main`; nenhum deploy da Etapa 3). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -25,18 +25,18 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 63 migrations aplicadas (a 63ª, `20261210001226`, jitter do outbox, ainda não está em produção da aplicação; é compatível com a versão em produção), com as mesmas versões e nomes dos arquivos do repositório (conferido em 2026-12-09; ver checkpoint no fim). Dados sintéticos apenas. Advisors de segurança sem alerta novo do A5; de performance, só índices ainda sem uso (INFO, esperado sem tráfego).
+- **Banco hospedado `bortys-teste`:** 66 migrations aplicadas. As 63 anteriores incluem `20261210001226` (jitter do outbox); a Etapa 3 acrescentou `20261210122523` (janela de idempotência de e-mail), `20261210122536` (materiais por ordem) e `20261210124417` (correção: somente HTTP 429 permanece repetível após a janela). Os três arquivos da branch foram renomeados para as versões efetivamente registradas pelo servidor; aguardam integração pelo PR #101. Nenhum deploy da Etapa 3; dados sintéticos apenas. Advisors de segurança sem alerta novo do A5; de performance, só índices ainda sem uso (INFO, esperado sem tráfego).
 - **Aplicação:** produção na Vercel (projeto `bortys`) está em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, 0 erros de runtime, deploy autorizado exatamente para esse SHA em 2026-12-09); inclui os blocos A1 a A5. Rollback de referência: `dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS` (A3/A4, `2384903`). Sem liberação para uso externo, sem dado real, sem piloto.
 
 ### Contagem (matriz da seção 4)
 
 | Medida | Resultado |
 |---|---|
-| Capacidades na matriz | 41 |
-| No estado 3 ou acima (implementadas) | 38 de 41 (93%) |
-| No estado 4 ou acima (testadas) | 37 de 41 (90%) |
-| No estado 5 ou acima (revisão independente) | 0 de 41 (0%) |
-| No estado 6 ou acima (homologadas) | 0 de 41 (0%) |
+| Capacidades na matriz | 42 |
+| No estado 3 ou acima (implementadas) | 39 de 42 (93%) |
+| No estado 4 ou acima (testadas) | 38 de 42 (90%) |
+| No estado 5 ou acima (revisão independente) | 0 de 42 (0%) |
+| No estado 6 ou acima (homologadas) | 0 de 42 (0%) |
 | Liberadas / operacionais | 0 / 0 |
 
 Leitura: o progresso **construído** das ondas já entregues é alto; o progresso **homologado** do produto é zero, e é isso que separa o estado atual de qualquer uso externo. As Ondas 5 e 6 não têm matriz porque nenhuma capacidade própria delas foi implementada; contá-las aqui inflaria o denominador sem informação.
@@ -92,7 +92,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | O2-2 | Hospedagem (Vercel) e CI de ataques | 4 | #14, #15, #26 | Isolamento do Preview e regra WAF (gates P2) |
 | O2-3 | Convite por e-mail, acessos, papéis e segundo fator da equipe | 4 | #17, #19, #27; `test_invitations`, `web/e2e/test_access` | Política de MFA para proprietárias/gestoras (decisão); provedor de e-mail |
 | O2-4 | Painéis de módulos (empresa e Bortys) e ativação | 4 | #20; `test_modules`, `test_module_panel` | Homologação com operador (6) |
-| O2-5 | Outbox, worker de eventos, saúde da fila, observabilidade | 4 | #22; `test_worker`, `test_events_audit` (inclui jitter), `web/tests/email-worker` (idempotência de envio); diagnóstico em `onda-2/DIAGNOSTICO_FILAS.md` | Canal de alerta de incidente (externo) |
+| O2-5 | Outbox, worker de eventos, saúde da fila, observabilidade | 4 | #22; `test_worker`, `test_events_audit` (inclui jitter), `web/tests/email-worker` (idempotência de envio); m:20261210122523 + m:20261210124417 (janela segura; somente HTTP 429 continua repetível após 20 h); diagnóstico em `onda-2/DIAGNOSTICO_FILAS.md` | Canal de alerta de incidente (externo) |
 | O2-6 | Idioma e tema por pessoa (PT/EN) | 4 | #23; `test_preferences` | Homologação (6) |
 | O2-7 | Cópia de segurança e restauração (ensaio em banco descartável) | 4 | #25; `test_backup_restore` | Backup real do plano contratado (externo/pago) |
 | O2-8 | Limite de requisições (WAF) | 2 | #71; `contracts/vercel-waf.proposed.json` testado, **não aplicado** | Autorização para aplicar; verificação em produção |
@@ -115,6 +115,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | A3 | Ciclo de dinheiro (cobrança, taxa, reembolso, contestação, repasse, conciliação, nota) em simulador | 4 | bloco A3 abaixo | Integração real (externa); homologação (6) |
 | A4 | Financeiro na ficha do cliente e caixa (CSV neutralizado) | 4 | bloco A4 abaixo; m:20261209162042 | Homologação (6) |
 | A5 | Compras e contas a pagar (cotação→pedido→recebimento→estoque→pagar→caixa) | 4 | `test_purchasing` (11), `web/tests/purchasing.test.ts`, e2e `test_zz_purchasing`; m:20261209212652 | Consumo por venda/serviço alimentar o estoque (F3-4); homologação (6) |
+| A6 | Materiais da ordem de serviço, custo de materiais e margem parcial (receita → baixa → custo conhecido → margem parcial → devolução) | 4 | `test_work_order_materials` (37), `web/tests/materials.test.ts` (31), e2e `test_zz_materials`; m:20261210122536 (aplicada ao Supabase hospedado; app não implantado) | Mão de obra na margem, baixa automática opcional, devolução ao fornecedor (F3-14); homologação (6) |
 | **TCC (rótulo histórico «Onda 4/4.1»)** | | | | |
 | T-1 | Canal do cliente C1–C4 (vínculo, convite de balcão, QR fixo, conversa em duas vias) | 4 | #43–#46; `test_customer_channel`, `test_channel_entry`, `test_channel_thread` | Homologação (6) |
 | T-2 | Fila com prazo, sentinela, check-in, indicadores e encerramento (C5–C7) | 4 | #47–#49; `test_channel_sla`, `test_channel_sentinel`, `test_channel_closure` | Homologação (6) |

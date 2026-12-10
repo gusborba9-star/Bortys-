@@ -139,6 +139,20 @@ def test_retry_wait_has_bounded_jitter_and_never_exceeds_the_cap(db, a):
     assert all(w <= 3600.5 for w in top), top
 
 
+def test_the_documented_rollback_of_the_jitter_runs_and_restores_the_exact_wait(db, a):
+    sql = (ROOT / "supabase" / "rollbacks" / "20261210001226_outbox_backoff_jitter.down.sql").read_text()
+    db.admin(sql)
+    change(db, a)
+    [(event, lease, _)] = claim(db, limit=1)
+    assert worker(db, "fail_event", event, lease, "x")
+    wait = db.admin("select next_attempt_at - now() from public.outbox_events where id = %s", [event])[0][0]
+    assert 1.9 <= wait.total_seconds() <= 2.0, wait           # 2^1 s, sem jitter
+    acl = db.admin("""select has_function_privilege('anon', p.oid, 'execute'), has_function_privilege('authenticated', p.oid, 'execute'),
+                      has_function_privilege('bortys_worker', p.oid, 'execute'), p.prosecdef
+                      from pg_proc p where p.proname = 'worker_fail_event'""")[0]
+    assert acl == (False, False, True, True)
+
+
 def test_crash_on_last_attempt_goes_to_dead_letter(db, a):
     change(db, a)
     db.admin("update public.outbox_events set attempts = 7")
