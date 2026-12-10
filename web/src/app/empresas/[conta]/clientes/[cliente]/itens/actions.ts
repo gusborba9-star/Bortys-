@@ -23,7 +23,7 @@ const invalid = (form: FormData): never => {
   const tenant = form.get("tenant");
   const customer = form.get("customer");
   if (!isUuid(tenant) || !isUuid(customer)) redirect("/");
-  done(tenant, customer, "invalido");
+  return done(tenant, customer, "invalido");
 };
 const noticeFor = (code?: string) => code === "42501" ? "negado" : ["22023", "23514", "23502"].includes(code ?? "") ? "invalido" : "falhou";
 
@@ -33,21 +33,21 @@ export async function createAssetWithFields(form: FormData): Promise<void> {
   const customer = form.get("customer");
   const kind = String(form.get("kind") ?? "");
   const label = String(form.get("label") ?? "").trim();
-  if (!isUuid(tenant) || !isUuid(customer) || !(ASSET_KINDS as readonly string[]).includes(kind) || !label || label.length > 200) invalid(form);
+  if (!isUuid(tenant) || !isUuid(customer) || !(ASSET_KINDS as readonly string[]).includes(kind) || !label || label.length > 200) return invalid(form);
 
   const supabase = await createClient();
   const { data: customerRow, error: customerError } = await supabase
     .from("customers").select("legal_entity_id").eq("tenant_id", tenant).eq("id", customer).maybeSingle();
   if (customerError) {
     await reportFailure("custom_asset_customer_read", customerError);
-    done(tenant, customer, noticeFor(customerError.code));
+    return done(tenant, customer, noticeFor(customerError.code));
   }
-  if (!customerRow?.legal_entity_id) done(tenant, customer, "negado");
+  if (!customerRow?.legal_entity_id) return done(tenant, customer, "negado");
 
   const definitions = await fieldDefinitions(tenant, "customer_asset", kind, null, customerRow.legal_entity_id);
-  if (definitions === null) done(tenant, customer, "negado");
+  if (definitions === null) return done(tenant, customer, "negado");
   const parsed = parseCustomFieldValues(form, definitions, kind, {});
-  if (parsed.error) done(tenant, customer, "invalido");
+  if (parsed.error) return done(tenant, customer, "invalido");
 
   const { error } = await supabase.from("customer_assets").insert({
     tenant_id: tenant,
@@ -57,11 +57,11 @@ export async function createAssetWithFields(form: FormData): Promise<void> {
     attributes: parsed.attributes,
   });
   if (error) {
-    if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) done(tenant, customer, noticeFor(error.code));
+    if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) return done(tenant, customer, noticeFor(error.code));
     await reportFailure("custom_asset_insert", error);
-    done(tenant, customer, "falhou");
+    return done(tenant, customer, "falhou");
   }
-  done(tenant, customer, "salvo");
+  return done(tenant, customer, "salvo");
 }
 
 export async function updateAssetWithFields(form: FormData): Promise<void> {
@@ -78,31 +78,31 @@ export async function updateAssetWithFields(form: FormData): Promise<void> {
     .eq("tenant_id", tenant).eq("customer_id", customer).eq("id", asset).maybeSingle();
   if (currentError) {
     await reportFailure("custom_asset_read", currentError);
-    done(tenant, customer, noticeFor(currentError.code), asset);
+    return done(tenant, customer, noticeFor(currentError.code), asset);
   }
-  if (!current) done(tenant, customer, "negado", asset);
+  if (!current) return done(tenant, customer, "negado", asset);
 
   const { data: customerRow, error: customerError } = await supabase
     .from("customers").select("legal_entity_id").eq("tenant_id", tenant).eq("id", customer).maybeSingle();
   if (customerError) {
     await reportFailure("custom_asset_customer_read", customerError);
-    done(tenant, customer, noticeFor(customerError.code), asset);
+    return done(tenant, customer, noticeFor(customerError.code), asset);
   }
-  if (!customerRow?.legal_entity_id) done(tenant, customer, "negado", asset);
+  if (!customerRow?.legal_entity_id) return done(tenant, customer, "negado", asset);
 
   const definitions = await fieldDefinitions(tenant, "customer_asset", current.kind, null, customerRow.legal_entity_id);
-  if (definitions === null) done(tenant, customer, "negado", asset);
+  if (definitions === null) return done(tenant, customer, "negado", asset);
   const parsed = parseCustomFieldValues(form, definitions, current.kind, (current.attributes ?? {}) as Record<string, unknown>);
-  if (parsed.error) done(tenant, customer, "invalido", asset);
+  if (parsed.error) return done(tenant, customer, "invalido", asset);
 
   const { data: updated, error } = await supabase.from("customer_assets")
     .update({ label, attributes: parsed.attributes })
     .eq("tenant_id", tenant).eq("customer_id", customer).eq("id", asset).select("id");
   if (error) {
-    if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) done(tenant, customer, noticeFor(error.code), asset);
+    if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) return done(tenant, customer, noticeFor(error.code), asset);
     await reportFailure("custom_asset_update", error);
-    done(tenant, customer, "falhou", asset);
+    return done(tenant, customer, "falhou", asset);
   }
-  if (!updated?.length) done(tenant, customer, "negado", asset);
-  done(tenant, customer, "salvo", asset);
+  if (!updated?.length) return done(tenant, customer, "negado", asset);
+  return done(tenant, customer, "salvo", asset);
 }
