@@ -98,7 +98,7 @@ describe("tradução", () => {
       .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(path.join("i18n", "en.ts")))
       .map((file) => readFileSync(file, "utf8"))
       .join("\n");
-    const unused = Object.keys(EN).filter((key) => !seeded.includes(key) && !features.includes(key) && !source.includes(JSON.stringify(key)));
+    const unused = Object.keys(EN).filter((key) => !seeded.includes(key) && !presetSeeded.includes(key) && !features.includes(key) && !source.includes(JSON.stringify(key)));
     expect(unused).toEqual([]);
   });
 
