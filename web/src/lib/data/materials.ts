@@ -10,7 +10,7 @@ export type OrderCosting = {
   order_status: string;
   /** Vêm nulos para quem não tem permissão financeira. */
   materials_cost_cents: Num | null;
-  lines_without_cost: number;
+  lines_without_cost: number | null;
   lines: {
     id: string;
     stock_item_id: string;
@@ -25,7 +25,7 @@ export type OrderCosting = {
   expected_from_recipe: { stock_item_id: string | null; item: string; qty: Num }[];
   finance: {
     revenue_cents: Num;
-    margin_cents: Num;
+    margin_cents: Num | null;
     margin_pct: Num | null;
     basis: "quote" | "receivables";
     billed_cents: Num;

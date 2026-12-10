@@ -65,22 +65,23 @@ export default async function OrderMaterialsPage({
         <>
           {costing.finance ? (
             <section className="card" aria-label={t("Custo e margem")}>
-              <h2>{t("Custo e margem")}</h2>
+              <h2>{t("Custo e margem parcial")}</h2>
               <dl>
                 <dt>{t("Receita")}</dt>
                 <dd>{formatMoney(costing.finance.revenue_cents)}</dd>
-                <dt>{t("Custo de materiais")}</dt>
+                <dt>{t("Custo conhecido de materiais")}</dt>
                 <dd>{formatMoney(costing.materials_cost_cents ?? 0)}</dd>
-                <dt>{t("Margem")}</dt>
+                <dt>{t("Margem parcial")}</dt>
                 <dd>
-                  {formatMoney(costing.finance.margin_cents)}
-                  {costing.finance.margin_pct === null ? "" : ` (${qty(costing.finance.margin_pct)}%)`}
+                  {costing.finance.margin_cents === null
+                    ? t("Não calculável: há material sem custo conhecido.")
+                    : `${formatMoney(costing.finance.margin_cents)}${costing.finance.margin_pct === null ? "" : ` (${qty(costing.finance.margin_pct)}%)`}`}
                 </dd>
               </dl>
               <p className="muted">
-                {t("Só materiais entram no custo; mão de obra e outras despesas não são lançadas aqui.")}
+                {t("Indicador parcial: considera a receita do orçamento ou recebíveis menos os custos conhecidos dos materiais. Mão de obra, comissões, tributos e demais despesas não estão incluídos.")}
               </p>
-              {costing.lines_without_cost > 0 ? (
+              {(costing.lines_without_cost ?? 0) > 0 ? (
                 <p role="status" className="muted">
                   {t("Há materiais sem custo médio conhecido; a margem está maior do que a real até as compras alimentarem o custo.")}
                 </p>

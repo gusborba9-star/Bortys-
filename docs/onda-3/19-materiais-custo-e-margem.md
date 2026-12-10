@@ -11,11 +11,11 @@ Antes: a ordem de serviço não tinha materiais. O estoque só se movia à mão 
 | Passo | Quem/quando | Efeito | Onde fica |
 |---|---|---|---|
 | Receita do serviço | Quem edita o catálogo (`catalog.write`) | Diz quanto de cada produto uma unidade do serviço consome | `service_recipes`; tela *Catálogo → Receitas de serviço* |
-| Orçamento aprovado → ordem | Fluxo já existente | A ordem nasce ligada ao orçamento | `work_orders.quote_id` |
+| Orçamento aprovado → ordem | Fluxo já existente | A ordem nasce ligada ao orçamento e congela a receita vigente nesse momento | `work_orders.quote_id` + `work_order_recipe_snapshots` |
 | Execução | `in_progress`, `waiting` ou `done` | Só então material pode sair; ordem aberta ou cancelada não aceita | regra do banco |
 | Baixa | `stock.write` **e** `workorders.write` | Receita expandida (quantidade da linha × receita) e/ou linhas manuais; uma gravação só; custo = custo médio do estoque **congelado** na linha | `work_order_materials` + `stock_movements` (`consumption`) |
 | Devolução | Mesmas permissões, com motivo | Estoque volta; a linha sai do custo; não repete | movimento `return` |
-| Custo e margem | `stock.read` vê as quantidades; **`finance.read`** vê custo, receita e margem | Receita = total do orçamento (ou recebíveis da ordem, sem orçamento); margem = receita − materiais | `work_order_costing` |
+| Custo e margem | `stock.read` vê materiais e quantidades; **`finance.read`** vê custos e indicadores financeiros, mesmo sem `stock.read` | Receita = total do orçamento (ou recebíveis da ordem, sem orçamento); margem parcial = receita − custos conhecidos de materiais. Se houver custo desconhecido, a margem não é calculada. | `work_order_costing` |
 | Cobrança e caixa | Fluxo já existente | Recebível, baixa e estorno seguem como antes | `receivables` |
 
 A baixa **não é automática ao concluir a ordem**: quem executou confirma o que saiu. A receita preenche a conta; a decisão é humana (evita baixar o que não foi usado e mantém o motivo de cada diferença).
@@ -27,11 +27,12 @@ A baixa **não é automática ao concluir a ordem**: quem executou confirma o qu
 - **Concorrência:** quatro ordens disputando 3 unidades de um item (1,5 cada) → exatamente duas passam; o saldo nunca fica negativo.
 - **Receita aplicada duas vezes:** recusada (a segunda baixa seria dupla).
 - **Receita sem orçamento, sem receita ou sem estoque na unidade:** recusada com motivo (`semreceita`).
-- **Custo congelado:** mudar o custo médio depois não reescreve ordens antigas.
-- **Item sem custo médio conhecido:** a margem é mostrada com aviso («maior do que a real até as compras alimentarem o custo»); a contagem vem em `lines_without_cost`.
+- **Receita congelada:** a ordem guarda snapshot da receita vigente no momento de sua criação; alterações posteriores no catálogo não mudam a expectativa histórica. Ordens anteriores à migration, sem snapshot, usam lançamento manual.
+- **Custo congelado:** mudar o custo médio depois não reescreve ordens antigas. Custo zero conhecido permanece válido; ausência de custo é registrada separadamente.
+- **Item sem custo médio conhecido:** a linha é identificada sem custo; a margem parcial fica indisponível até que todos os materiais consumidos tenham custo conhecido (`lines_without_cost`). Custo zero conhecido permanece válido.
 - **Ordem cancelada:** os materiais ficam até alguém devolver com motivo (o custo não some sem rastro).
 - **Unidade encerrando/encerrada e conta bloqueada:** as mesmas travas do resto da operação (gatilho de estado da unidade e do portão da conta) valem para o lançamento.
-- **Permissão por etapa:** estoque sozinho não lança; ordem sozinha não lança; quem lança sem `finance.read` **não** recebe custo nem margem (campos nulos).
+- **Permissão por etapa:** estoque sozinho não lança; ordem sozinha não lança; `stock.read` acessa materiais/quantidades; `finance.read` acessa totais financeiros mesmo sem `stock.read`; quem não tem nenhuma das duas permissões não lê o painel. Sem `finance.read`, custos e margem não são retornados.
 - **Isolamento:** outra unidade e outra empresa não leem nem gravam; as tabelas são fechadas ao cliente (somente funções).
 - **Auditoria e eventos:** `work_order.materials_recorded` e `work_order.material_returned` saem pelo outbox na mesma transação; cada lançamento tem linha de auditoria.
 - **Cópia da empresa:** as duas tabelas entram na exportação (`app.export_sections`).

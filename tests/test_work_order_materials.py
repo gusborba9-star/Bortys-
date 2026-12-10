@@ -238,7 +238,7 @@ def test_unit_scope_and_other_companies_are_isolated(db, a, b, shop):
 
 
 def test_tables_are_closed_to_clients(db, a, shop):
-    for table in ("service_recipes", "work_order_materials"):
+    for table in ("service_recipes", "work_order_recipe_snapshots", "work_order_materials"):
         db.fails("42501", a["owner"], f"select count(*) from public.{table}")
         db.fails("42501", None, f"select count(*) from public.{table}", role="anon")
     record(db, a, shop["order"], recipe=True)
