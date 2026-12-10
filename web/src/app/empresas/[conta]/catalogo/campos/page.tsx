@@ -78,7 +78,7 @@ export default async function CustomFieldsPage({
       <h1>{t("Campos personalizados")}</h1>
       <p className="muted">{t("Defina campos adicionais por tipo de item ou ordem. As definições são versionadas; valores antigos são preservados.")}</p>
       <p><Link href={`/empresas/${account.id}/catalogo`}>{t("Voltar ao catálogo")}</Link></p>
-      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
+      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text)}</p> : null}
 
       <section className="card">
         <h2>{t("Itens de clientes")}</h2>
