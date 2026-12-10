@@ -260,6 +260,7 @@ begin
     raise exception 'permission catalog.read required' using errcode = '42501';
   end if;
   return jsonb_build_object(
+    'can_manage',app.has_perm(p_tenant,'catalog.write',null),
     'rules',coalesce((select jsonb_agg(x.row_data order by x.created_at desc) from (
       select jsonb_build_object('id',r.id,'name',r.name,'event_type',r.event_type,'conditions',r.conditions,
         'action_type',r.action_type,'action_config',r.action_config,'enabled',r.enabled,'rule_version',r.rule_version,
