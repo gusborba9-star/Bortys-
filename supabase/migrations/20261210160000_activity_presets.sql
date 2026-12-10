@@ -301,7 +301,7 @@ begin
     if not found then continue; end if;
     v_material_id := v_item_id;
 
-    if v_recipe ->> 'qty' is null or (v_recipe ->> 'qty') !~ '^[0-9]{1,9}(\\.[0-9]{1,3})?$'
+    if v_recipe ->> 'qty' is null or (v_recipe ->> 'qty') !~ '^[0-9]{1,9}(\.[0-9]{1,3})?$'
        or (v_recipe ->> 'qty')::numeric <= 0 then
       raise exception 'invalid recipe quantity in activity preset' using errcode = '22023';
     end if;
