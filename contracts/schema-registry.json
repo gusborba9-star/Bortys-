@@ -1,5 +1,5 @@
 {
-  "registryVersion": 28,
+  "registryVersion": 29,
   "classifications": [
     "public",
     "internal",
@@ -6861,7 +6861,7 @@
     },
     "field_definition": {
       "table": "field_definitions",
-      "owner": "platform",
+      "owner": "tenant",
       "version": 1,
       "sourceOfTruth": "bortys",
       "fields": {
