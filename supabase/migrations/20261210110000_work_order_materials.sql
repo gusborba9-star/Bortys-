@@ -281,6 +281,7 @@ begin
    where m.tenant_id = p_tenant and m.unit_id = p_unit and m.work_order_id = p_order and m.status = 'consumed';
   return jsonb_build_object(
     'order_status', w.status,
+    'stock_access', v_stock,
     'materials_cost_cents', case when v_fin then v_cost end,
     'lines_without_cost', case when v_fin then v_missing end,
     'lines', case when v_stock then coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'stock_item_id', m.stock_item_id, 'item', c.name, 'qty', m.qty,

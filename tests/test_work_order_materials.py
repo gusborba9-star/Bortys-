@@ -381,6 +381,7 @@ def test_finance_read_without_stock_read_can_see_financial_totals_only(db, a, sh
     finance_only, _, _ = db.member(a["tenant"], a["owner"], 624, ["finance.read"])
     c = costing(db, a, shop["order"], user=finance_only)
     assert c["finance"] is not None
+    assert c["stock_access"] is False
     assert c["lines"] == [] and c["expected_from_recipe"] == []
     assert c["materials_cost_cents"] == 0
     neither, _, _ = db.member(a["tenant"], a["owner"], 625, [])

@@ -76,7 +76,7 @@ def test_recipe_materials_cost_margin_and_return(backend, world, page):
     press(page, page.get_by_role("button", name="Baixar materiais da receita"))
     page.get_by_text(SAVED).wait_for()
     expect(page.get_by_label("Materiais lançados")).to_contain_text(f"{product} × 0.5")
-    margin = page.get_by_label("Custo e margem")
+    margin = page.get_by_label("Custo e margem parcial")
     expect(margin).to_contain_text("R$ 10,00")   # 0,5 × R$ 20,00
     expect(margin).to_contain_text("R$ 150,00")  # R$ 160,00 − R$ 10,00
     assert on_hand(backend, tenant, product) == 9.5
@@ -96,7 +96,7 @@ def test_recipe_materials_cost_margin_and_return(backend, world, page):
     press(page, line.get_by_role("button", name="Devolver ao estoque"))
     page.get_by_text(SAVED).wait_for()
     assert on_hand(backend, tenant, product) == 10
-    expect(page.get_by_label("Custo e margem")).to_contain_text("R$ 160,00")
+    expect(page.get_by_label("Custo e margem parcial")).to_contain_text("R$ 160,00")
     assert page.get_by_role("button", name="Devolver ao estoque").count() == 0
     assert backend.sql("select count(*) from public.stock_movements m join public.stock_items s on s.tenant_id = m.tenant_id and s.id = m.stock_item_id "
                        "join public.catalog_items c on c.tenant_id = s.tenant_id and c.id = s.catalog_item_id "

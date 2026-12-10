@@ -88,6 +88,7 @@ export default async function OrderMaterialsPage({
               ) : null}
             </section>
           ) : null}
+          {costing.stock_access ? (
           <section className="card" aria-label={t("Materiais lançados")}>
             <h2>{t("Materiais lançados")}</h2>
             {costing.lines.length === 0 ? (
@@ -116,6 +117,9 @@ export default async function OrderMaterialsPage({
               </ul>
             )}
           </section>
+          ) : (
+            <p className="card">{t("Seu acesso não permite consultar os materiais e quantidades desta ordem.")}</p>
+          )}
           {canAdd ? (
             <section className="card" aria-label={t("Lançar materiais")}>
               <h2>{t("Lançar materiais")}</h2>
