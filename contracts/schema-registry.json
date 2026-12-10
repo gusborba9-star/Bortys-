@@ -1,5 +1,5 @@
 {
-  "registryVersion": 29,
+  "registryVersion": 30,
   "classifications": [
     "public",
     "internal",
@@ -11260,7 +11260,7 @@
     {
       "name": "automation_runs_event_id_fkey",
       "from": "automation_run",
-      "to": "outbox_event",
+      "to": "domain_event",
       "columns": [
         "event_id"
       ],
@@ -11307,7 +11307,7 @@
     {
       "name": "automation_tasks_event_id_fkey",
       "from": "automation_task",
-      "to": "outbox_event",
+      "to": "domain_event",
       "columns": [
         "event_id"
       ],
@@ -11388,7 +11388,7 @@
     {
       "name": "automation_notifications_event_id_fkey",
       "from": "automation_notification",
-      "to": "outbox_event",
+      "to": "domain_event",
       "columns": [
         "event_id"
       ],
