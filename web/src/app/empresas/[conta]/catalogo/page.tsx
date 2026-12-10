@@ -32,7 +32,7 @@ export default async function CatalogPage({
     <main>
       <h1>{t("Catálogo")}</h1>
       <p>
-        <Link href={`/empresas/${account.id}/catalogo/receitas`}>{t("Receitas de serviço")}</Link> · <Link href={`/empresas/${account.id}/catalogo/campos`}>{t("Campos personalizados")}</Link>
+        <Link href={`/empresas/${account.id}/catalogo/receitas`}>{t("Receitas de serviço")}</Link> · <Link href={`/empresas/${account.id}/catalogo/campos`}>{t("Campos personalizados")}</Link> · <Link href={`/empresas/${account.id}/configuracao/atividade`}>{t("Modelo de atividade")}</Link>
       </p>
       <p className="muted">{account.name}</p>
       {message ? (
