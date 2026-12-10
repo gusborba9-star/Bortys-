@@ -1,3 +1,4 @@
+-- Aplicada no Supabase hospedado em 2026-12-10 (versão 20261210001226), após validação local.
 -- Etapa 2B: espera entre tentativas do outbox passa a ter variação aleatória (jitter) de 0 a 25%.
 -- Sem ela, vários eventos que falham juntos (fornecedor fora do ar) voltam todos no mesmo segundo.
 -- A espera continua entre 2^tentativas segundos e 1,25 vezes isso, no máximo 3600 s; a oitava falha segue matando o evento.
