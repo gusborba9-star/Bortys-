@@ -27,6 +27,16 @@ function webhookDb(over: Partial<{ mode: string; provider: string; accepted: boo
   return { db, calls };
 }
 
+describe("retomada sem duplicar", () => {
+  it("repetir a criação da mesma cobrança (queda antes de registrar) devolve o mesmo identificador externo", async () => {
+    const req = { method: "pix" as const, amountCents: 1000, currency: "BRL", reference: "att-1", expiresAt: null };
+    const a = await simulatorAdapter.createCharge!(SECRET, req);
+    const b = await simulatorAdapter.createCharge!(SECRET, req);
+    expect(b.externalId).toBe(a.externalId);
+    expect((await simulatorAdapter.createCharge!(SECRET, { ...req, reference: "att-2" })).externalId).not.toBe(a.externalId);
+  });
+});
+
 describe("adaptador simulador", () => {
   it("só aceita a assinatura exata do corpo cru", () => {
     const raw = body();

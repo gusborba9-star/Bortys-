@@ -23,7 +23,7 @@ Classes: **1** ativo e comprovado · **2** inativo, mas controlado por mecanismo
 | 14 | Backup real e restauração | 4 | Só ensaio em banco descartável (F2-3); backups/PITR dependem do plano | Plano + restauração demonstrada |
 | 15 | Preview × Produção no mesmo Supabase | 2 | Git auto-deploy desligado salvo `previa/**` (`web/vercel.json`); isolamento real é pago (F2-2) | Decisão do responsável |
 | 16 | Segredos de cron/worker externos (e-mail, pagamentos) | 2 | Rotas `/api/worker/*` exigem segredo (comparação em tempo constante) e respondem 503 sem ele; recursos desligados; processamento real roda no banco (pg_cron) | — |
-| 17 | Banco: RLS e funções `SECURITY DEFINER` | 1 | Advisors: RLS sem policy por desenho; funções executáveis por `authenticated` com checagem interna; 1 WARN de `anon` (ver 2B) | Item F2-5b abaixo |
+| 17 | Banco: RLS e funções `SECURITY DEFINER` | 1 | Advisors: RLS sem policy por desenho; funções executáveis por `authenticated` com checagem interna. O WARN de `anon` examinado em 2026-12-10 (catálogo, leitura): 5 funções, todas da superfície pública planejada (`public_profile`, `public_booking_slots`, `public_booking_status`, `request_public_booking`, `request_public_contact`); as de escrita têm isca (`p_trap`), consentimento e limite interno (erro 53400); testes `test_public_profile`, `test_public_contact` | Limite por IP real só com WAF (F2-1)
 | 18 | Agendador do banco (pg_cron) | 1 | Leitura: 7 jobs ativos (outbox a cada minuto, e-mail a cada 5, lembretes a cada 15…), heartbeat do outbox com menos de 1 min de idade, 0 eventos pendentes ou mortos | — |
 
 Divergências documentação × configuração efetiva: nenhuma encontrada nos itens verificáveis; os itens 4–7 e 9 permanecem sem confronto por falta de leitura.

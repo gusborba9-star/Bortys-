@@ -109,6 +109,36 @@ def test_retry_backoff_dead_letter_and_audited_replay(db, a):
     assert db.admin("select count(*) from public.audit_events where action = 'replay'")[0][0] == 1
 
 
+def test_retry_wait_has_bounded_jitter_and_never_exceeds_the_cap(db, a):
+    for _ in range(12):  # 12 registros diferentes: nenhum segura o outro
+        db.admin("select app.emit_event(%s, 'item.changed', 'item', gen_random_uuid(), '{}'::jsonb)", [a["tenant"]])
+
+    def fail_all(attempts):
+        db.admin("update public.outbox_events set status = 'processing', attempts = %s,"
+                 " lease_token = gen_random_uuid(), locked_until = now() + interval '1 minute'", [attempts])
+        for event, lease in db.admin("select id, lease_token from public.outbox_events"):
+            assert worker(db, "fail_event", event, lease, "fornecedor fora do ar")
+        return [w for (w,) in db.admin("select extract(epoch from next_attempt_at - clock_timestamp())::float"
+                                       " from public.outbox_events")]
+
+    first = fail_all(1)  # 2^1 s, com até 25% a mais
+    assert all(1.5 <= w <= 2.6 for w in first), first
+    # na mesma transação now() é um só: valores diferentes só podem vir do jitter
+    db.admin("update public.outbox_events set status = 'processing', attempts = 1, lease_token = gen_random_uuid(),"
+             " locked_until = now() + interval '1 minute'")
+    with pytest.raises(psycopg.Error) as err:
+        db.admin("""do $$ begin
+          perform public.worker_fail_event(id, lease_token, 'x') from public.outbox_events;
+          if (select count(distinct next_attempt_at) from public.outbox_events) < 2 then
+            raise exception 'sem jitter' using errcode = 'P0001'; end if;
+          raise exception 'com jitter' using errcode = 'P0002'; end $$""")
+    assert err.value.sqlstate == "P0002", "12 falhas juntas não podem voltar no mesmo instante"
+    capped = fail_all(7)  # 2^7 s ainda abaixo do teto
+    assert all(100 <= w <= 161 for w in capped), capped
+    top = fail_all(7 + 5)  # tentativas altas: o teto de 3600 s vale também com jitter
+    assert all(w <= 3600.5 for w in top), top
+
+
 def test_crash_on_last_attempt_goes_to_dead_letter(db, a):
     change(db, a)
     db.admin("update public.outbox_events set attempts = 7")

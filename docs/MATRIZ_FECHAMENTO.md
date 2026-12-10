@@ -95,3 +95,7 @@ Cada item só muda de classe com evidência; a coluna «a confirmar» significa 
 | 3 | A1, A1b, A2, A3, A4 | 4 (simulador, sem integração real) | F3-8 (EXT), F3-2 | Integração real é externa |
 | 3 | A5 | 4 | F3-4, F3-5, F3-6, F3-7, F3-9 | Itens internos fechados |
 | (antecipadas) | T-1 a T-12 | 3–4 (T-5 desligado) | F3-11, F2-4, F3-12 | Mantidas; homologação EXT |
+
+## 7. Diferenciação competitiva (controle permanente)
+
+O registro objetivo, com a separação fato / declarado / relato / inferência / hipótese e as cinco dimensões, está em [DIFERENCIACAO_COMPETITIVA](DIFERENCIACAO_COMPETITIVA.md). Hoje: **nenhuma superioridade está comprovada** (nenhum concorrente testado em uso); o Assistant não foi iniciado; integração e interoperabilidade são mínimas. Item de fechamento: **F-DIF-1** (classe COMP, interna, contínua): cada etapa atualiza o registro com a evidência nova; critério: nenhuma afirmação de superioridade sem comparação equivalente.
