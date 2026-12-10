@@ -3,7 +3,7 @@
 **Data:** 2026-12-10  
 **Status:** Documento mestre vigente — direção estratégica e funcional  
 
-> **Dono do status (2026-12-09):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
+> **Dono do status (2026-12-10):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
 
 **Repositório:** `gusborba9-star/Bortys-`
 
