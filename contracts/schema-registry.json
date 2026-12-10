@@ -11936,7 +11936,10 @@
         "field_definition.required",
         "field_definition.options",
         "field_definition.version",
-        "field_definition.active"
+        "field_definition.active",
+        "customer.id",
+        "customer.name",
+        "customer.legal_entity_id"
       ],
       "functions": [
         "field_definitions_list"
@@ -11960,7 +11963,10 @@
         "field_definition.required",
         "field_definition.options",
         "field_definition.version",
-        "field_definition.active"
+        "field_definition.active",
+        "customer.id",
+        "customer.name",
+        "customer.legal_entity_id"
       ],
       "functions": [
         "field_definitions_list"
@@ -11983,7 +11989,8 @@
         "field_definition.required",
         "field_definition.options",
         "field_definition.version",
-        "field_definition.active"
+        "field_definition.active",
+        "work_order.customer_id"
       ],
       "functions": [
         "field_definitions_list"
