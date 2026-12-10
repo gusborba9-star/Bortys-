@@ -40,8 +40,8 @@ export default async function NewCustomerAssetPage({
     kind,
     await fieldDefinitions(account.id, "customer_asset", kind, null, customer.legal_entity_id),
   ] as const));
-  if (definitions.some(([, rows]) => rows === null)) notFound();
-  const byKind = Object.fromEntries(definitions) as Record<string, NonNullable<(typeof definitions)[number][1]>>;
+  if (definitions.some(([, rows]) => rows === null)) return notFound();
+  const byKind = Object.fromEntries(definitions) as Record<(typeof ASSET_KINDS)[number], NonNullable<(typeof definitions)[number][1]>>;
   const notice = customDataNotice(one((await searchParams).aviso));
 
   return (
