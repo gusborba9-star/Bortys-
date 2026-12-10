@@ -89,7 +89,7 @@ export function automationActionLabel(value: string): Message {
 }
 
 export function automationOutcomeLabel(value: string): Message {
-  const labels: Record<string, string> = {
+  const labels: Record<string, Message> = {
     succeeded: "Executada",
     skipped: "Ignorada pelas condições",
     rate_limited: "Limite de execução atingido",
