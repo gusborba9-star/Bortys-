@@ -49,7 +49,16 @@ def test_applying_the_same_preset_twice_is_idempotent_and_keeps_customizations(d
            "select public.save_field_definition(%s,'customer_asset','animal','breed','Raça preferida','text',false,null)",
            [a["tenant"]])
 
+    applied_at_before = db.admin(
+        "select applied_at from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'",
+        [a["tenant"]],
+    )[0][0]
     second = apply(db, a, "pet_shop")
+    applied_at_after = db.admin(
+        "select applied_at from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'",
+        [a["tenant"]],
+    )[0][0]
+    assert applied_at_after == applied_at_before
     assert second["already_current"] is True
     assert second["fields_added"] == 0 and second["items_added"] == 0
     assert db.one(a["owner"], "select price_cents from public.catalog_items where tenant_id=%s and name='Banho'", [a["tenant"]]) == 8750
