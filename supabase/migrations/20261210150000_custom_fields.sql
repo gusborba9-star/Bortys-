@@ -151,6 +151,9 @@ declare
   v_active_count integer;
 begin
   perform app.require_write(p_tenant, 'catalog.write', null);
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_tenant::text || ':' || p_entity || ':' || p_field_key, 0)
+  );
 
   if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null
@@ -160,19 +163,23 @@ begin
      or p_field_key = any(array['id','tenant_id','legal_entity_id','customer_id','unit_id','kind','label','status',
        'created_at','updated_at','attributes','attributes_versions'])
      or length(v_label) not between 1 and 80
-     or p_field_type not in ('text','number','date','choice') then
+     or p_field_type is null or p_field_type not in ('text','number','date','choice') then
     raise exception 'invalid custom field definition' using errcode = '22023';
   end if;
 
   if p_field_type = 'choice' then
-    if p_options is null or jsonb_typeof(p_options) <> 'array'
-       or jsonb_array_length(p_options) not between 1 and 50
-       or exists (
+    if p_options is null or jsonb_typeof(p_options) <> 'array' then
+      raise exception 'choice fields require an array of options' using errcode = '22023';
+    end if;
+    if jsonb_array_length(p_options) not between 1 and 50 then
+      raise exception 'choice fields require 1 to 50 options' using errcode = '22023';
+    end if;
+    if exists (
          select 1 from jsonb_array_elements(p_options) e(value)
          where jsonb_typeof(e.value) <> 'string'
             or length(btrim(e.value #>> '{}')) not between 1 and 80
        ) then
-      raise exception 'choice fields require 1 to 50 non-empty text options' using errcode = '22023';
+      raise exception 'choice fields require non-empty text options up to 80 characters' using errcode = '22023';
     end if;
     select jsonb_agg(to_jsonb(btrim(value)) order by ordinality)
       into v_options
@@ -255,221 +262,10 @@ declare
   v_changed integer;
 begin
   perform app.require_write(p_tenant, 'catalog.write', null);
-  if p_entity is null or p_entity not in ('customer_asset', 'work_order')
+  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null
      or (p_entity = 'work_order' and p_kind <> '*')
-     or (p_entity = 'customer_asset' and p_kind <> '*' and p_kind !~ '^[a-z][a-z0-9_]{1,39} or p_field_key !~ '^[a-z][a-z0-9_]{1,39}$' then
-    raise exception 'invalid custom field scope' using errcode = '22023';
-  end if;
-  update public.field_definitions
-  set active = false
-  where tenant_id = p_tenant and entity = p_entity and kind = p_kind
-    and field_key = p_field_key and active;
-  get diagnostics v_changed = row_count;
-  return v_changed > 0;
-end
-$$;
-
-create or replace function app.validate_custom_fields()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_entity text := case when tg_table_name = 'customer_assets' then 'customer_asset' else 'work_order' end;
-  v_kind text := case when tg_table_name = 'customer_assets' then to_jsonb(new) ->> 'kind' else '*' end;
-  v_old_attributes jsonb := '{}'::jsonb;
-  v_old_versions jsonb := '{}'::jsonb;
-  v_versions jsonb := '{}'::jsonb;
-  v_attributes_changed boolean := true;
-  v_required_check boolean := false;
-  v_status text;
-  v_old_status text;
-  v_key text;
-  v_value jsonb;
-  v_definition record;
-  v_required record;
-  v_date date;
-begin
-  if tg_op = 'UPDATE' then
-    v_old_attributes := old.attributes;
-    v_old_versions := old.attributes_versions;
-    v_attributes_changed := new.attributes is distinct from old.attributes;
-    v_old_status := to_jsonb(old) ->> 'status';
-  end if;
-  v_status := to_jsonb(new) ->> 'status';
-
-  if jsonb_typeof(new.attributes) <> 'object' or pg_column_size(new.attributes) > 8192 then
-    raise exception 'custom attributes must be an object up to 8 KB' using errcode = '22023';
-  end if;
-
-  for v_key, v_value in select e.key, e.value from jsonb_each(new.attributes) e loop
-    if tg_op = 'UPDATE' and v_old_attributes ? v_key
-       and (v_old_attributes -> v_key) = v_value then
-      v_versions := v_versions || jsonb_build_object(v_key, coalesce(v_old_versions -> v_key, '0'::jsonb));
-      continue;
-    end if;
-
-    select d.* into v_definition
-    from public.field_definitions d
-    where d.tenant_id = new.tenant_id and d.entity = v_entity
-      and d.field_key = v_key and d.active and d.kind in ('*', v_kind)
-    order by case when d.kind = v_kind then 0 else 1 end, d.version desc
-    limit 1;
-
-    if not found then
-      raise exception 'unknown or inactive custom field: %', v_key using errcode = '22023';
-    end if;
-
-    case v_definition.field_type
-      when 'text' then
-        if jsonb_typeof(v_value) <> 'string' or length(v_value #>> '{}') > 500 then
-          raise exception 'invalid text value for custom field: %', v_key using errcode = '22023';
-        end if;
-      when 'number' then
-        if jsonb_typeof(v_value) <> 'number'
-           or abs((v_value #>> '{}')::numeric) > 999999999999 then
-          raise exception 'invalid number value for custom field: %', v_key using errcode = '22023';
-        end if;
-      when 'date' then
-        if jsonb_typeof(v_value) <> 'string' or (v_value #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}
-        begin
-          v_date := (v_value #>> '{}')::date;
-        exception when others then
-          raise exception 'invalid date value for custom field: %', v_key using errcode = '22023';
-        end;
-      when 'choice' then
-        if jsonb_typeof(v_value) <> 'string' or not exists (
-          select 1 from jsonb_array_elements_text(v_definition.options) o(value)
-          where o.value = v_value #>> '{}'
-        ) then
-          raise exception 'invalid choice value for custom field: %', v_key using errcode = '22023';
-        end if;
-      else
-        raise exception 'unsupported custom field type: %', v_definition.field_type using errcode = '22023';
-    end case;
-
-    v_versions := v_versions || jsonb_build_object(v_key, v_definition.version);
-  end loop;
-
-  if tg_table_name = 'customer_assets' then
-    v_required_check := tg_op = 'INSERT' or v_attributes_changed;
-  else
-    v_required_check := v_status in ('in_progress', 'done')
-      and (tg_op = 'INSERT' or v_attributes_changed or v_status is distinct from v_old_status);
-  end if;
-
-  if v_required_check then
-    for v_required in
-      select distinct on (d.field_key) d.field_key, d.required
-      from public.field_definitions d
-      where d.tenant_id = new.tenant_id and d.entity = v_entity
-        and d.active and d.kind in ('*', v_kind)
-      order by d.field_key, case when d.kind = v_kind then 0 else 1 end, d.version desc
-    loop
-      if v_required.required and (
-        not (new.attributes ? v_required.field_key)
-        or (jsonb_typeof(new.attributes -> v_required.field_key) = 'string'
-            and btrim(new.attributes ->> v_required.field_key) = '')
-      ) then
-        raise exception 'required custom field missing: %', v_required.field_key using errcode = '23514';
-      end if;
-    end loop;
-  end if;
-
-  new.attributes_versions := v_versions;
-  return new;
-end
-$$;
-
-create trigger z_custom_fields before insert or update on public.customer_assets
-  for each row execute function app.validate_custom_fields();
-create trigger z_custom_fields before insert or update on public.work_orders
-  for each row execute function app.validate_custom_fields();
-
-revoke all on function public.field_definitions_list(uuid, text, text, uuid, uuid) from public, anon, authenticated, service_role;
-revoke all on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) from public, anon, authenticated, service_role;
-revoke all on function public.deactivate_field_definition(uuid, text, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.field_definitions_list(uuid, text, text, uuid, uuid) to authenticated;
-grant execute on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) to authenticated;
-grant execute on function public.deactivate_field_definition(uuid, text, text, text) to authenticated;
-revoke all on function app.validate_custom_fields() from public, anon, authenticated, service_role;
-
-comment on table public.field_definitions is 'Definições versionadas de campos personalizados por empresa, entidade e tipo de item.';
-comment on column public.customer_assets.attributes_versions is 'Versão da definição usada para validar cada valor de attributes; 0 identifica legado não validado.';
-comment on column public.work_orders.attributes is 'Campos personalizados da ordem de serviço, validados contra field_definitions.';
-comment on column public.work_orders.attributes_versions is 'Versão da definição usada para validar cada valor de attributes.';
- then
-          raise exception 'invalid date value for custom field: %', v_key using errcode = '22023';
-        end if;
-        begin
-          v_date := (v_value #>> '{}')::date;
-        exception when others then
-          raise exception 'invalid date value for custom field: %', v_key using errcode = '22023';
-        end;
-      when 'choice' then
-        if jsonb_typeof(v_value) <> 'string' or not exists (
-          select 1 from jsonb_array_elements_text(v_definition.options) o(value)
-          where o.value = v_value #>> '{}'
-        ) then
-          raise exception 'invalid choice value for custom field: %', v_key using errcode = '22023';
-        end if;
-      else
-        raise exception 'unsupported custom field type: %', v_definition.field_type using errcode = '22023';
-    end case;
-
-    v_versions := v_versions || jsonb_build_object(v_key, v_definition.version);
-  end loop;
-
-  if tg_table_name = 'customer_assets' then
-    v_required_check := tg_op = 'INSERT' or v_attributes_changed;
-  else
-    v_required_check := v_status in ('in_progress', 'done')
-      and (tg_op = 'INSERT' or v_attributes_changed or v_status is distinct from v_old_status);
-  end if;
-
-  if v_required_check then
-    for v_required in
-      select distinct on (d.field_key) d.field_key, d.required
-      from public.field_definitions d
-      where d.tenant_id = new.tenant_id and d.entity = v_entity
-        and d.active and d.kind in ('*', v_kind)
-      order by d.field_key, case when d.kind = v_kind then 0 else 1 end, d.version desc
-    loop
-      if v_required.required and (
-        not (new.attributes ? v_required.field_key)
-        or (jsonb_typeof(new.attributes -> v_required.field_key) = 'string'
-            and btrim(new.attributes ->> v_required.field_key) = '')
-      ) then
-        raise exception 'required custom field missing: %', v_required.field_key using errcode = '23514';
-      end if;
-    end loop;
-  end if;
-
-  new.attributes_versions := v_versions;
-  return new;
-end
-$$;
-
-create trigger z_custom_fields before insert or update on public.customer_assets
-  for each row execute function app.validate_custom_fields();
-create trigger z_custom_fields before insert or update on public.work_orders
-  for each row execute function app.validate_custom_fields();
-
-revoke all on function public.field_definitions_list(uuid, text, text, uuid, uuid) from public, anon, authenticated, service_role;
-revoke all on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) from public, anon, authenticated, service_role;
-revoke all on function public.deactivate_field_definition(uuid, text, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.field_definitions_list(uuid, text, text, uuid, uuid) to authenticated;
-grant execute on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) to authenticated;
-grant execute on function public.deactivate_field_definition(uuid, text, text, text) to authenticated;
-revoke all on function app.validate_custom_fields() from public, anon, authenticated, service_role;
-
-comment on table public.field_definitions is 'Definições versionadas de campos personalizados por empresa, entidade e tipo de item.';
-comment on column public.customer_assets.attributes_versions is 'Versão da definição usada para validar cada valor de attributes; 0 identifica legado não validado.';
-comment on column public.work_orders.attributes is 'Campos personalizados da ordem de serviço, validados contra field_definitions.';
-comment on column public.work_orders.attributes_versions is 'Versão da definição usada para validar cada valor de attributes.';
-)
+     or (p_entity = 'customer_asset' and p_kind <> '*' and p_kind !~ '^[a-z][a-z0-9_]{1,39}$')
      or p_field_key is null or p_field_key !~ '^[a-z][a-z0-9_]{1,39}$' then
     raise exception 'invalid custom field scope' using errcode = '22023';
   end if;
@@ -545,74 +341,8 @@ begin
           raise exception 'invalid number value for custom field: %', v_key using errcode = '22023';
         end if;
       when 'date' then
-        if jsonb_typeof(v_value) <> 'string' or (v_value #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}
-        begin
-          v_date := (v_value #>> '{}')::date;
-        exception when others then
-          raise exception 'invalid date value for custom field: %', v_key using errcode = '22023';
-        end;
-      when 'choice' then
-        if jsonb_typeof(v_value) <> 'string' or not exists (
-          select 1 from jsonb_array_elements_text(v_definition.options) o(value)
-          where o.value = v_value #>> '{}'
-        ) then
-          raise exception 'invalid choice value for custom field: %', v_key using errcode = '22023';
-        end if;
-      else
-        raise exception 'unsupported custom field type: %', v_definition.field_type using errcode = '22023';
-    end case;
-
-    v_versions := v_versions || jsonb_build_object(v_key, v_definition.version);
-  end loop;
-
-  if tg_table_name = 'customer_assets' then
-    v_required_check := tg_op = 'INSERT' or v_attributes_changed;
-  else
-    v_required_check := v_status in ('in_progress', 'done')
-      and (tg_op = 'INSERT' or v_attributes_changed or v_status is distinct from v_old_status);
-  end if;
-
-  if v_required_check then
-    for v_required in
-      select distinct on (d.field_key) d.field_key, d.required
-      from public.field_definitions d
-      where d.tenant_id = new.tenant_id and d.entity = v_entity
-        and d.active and d.kind in ('*', v_kind)
-      order by d.field_key, case when d.kind = v_kind then 0 else 1 end, d.version desc
-    loop
-      if v_required.required and (
-        not (new.attributes ? v_required.field_key)
-        or (jsonb_typeof(new.attributes -> v_required.field_key) = 'string'
-            and btrim(new.attributes ->> v_required.field_key) = '')
-      ) then
-        raise exception 'required custom field missing: %', v_required.field_key using errcode = '23514';
-      end if;
-    end loop;
-  end if;
-
-  new.attributes_versions := v_versions;
-  return new;
-end
-$$;
-
-create trigger z_custom_fields before insert or update on public.customer_assets
-  for each row execute function app.validate_custom_fields();
-create trigger z_custom_fields before insert or update on public.work_orders
-  for each row execute function app.validate_custom_fields();
-
-revoke all on function public.field_definitions_list(uuid, text, text, uuid, uuid) from public, anon, authenticated, service_role;
-revoke all on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) from public, anon, authenticated, service_role;
-revoke all on function public.deactivate_field_definition(uuid, text, text, text) from public, anon, authenticated, service_role;
-grant execute on function public.field_definitions_list(uuid, text, text, uuid, uuid) to authenticated;
-grant execute on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) to authenticated;
-grant execute on function public.deactivate_field_definition(uuid, text, text, text) to authenticated;
-revoke all on function app.validate_custom_fields() from public, anon, authenticated, service_role;
-
-comment on table public.field_definitions is 'Definições versionadas de campos personalizados por empresa, entidade e tipo de item.';
-comment on column public.customer_assets.attributes_versions is 'Versão da definição usada para validar cada valor de attributes; 0 identifica legado não validado.';
-comment on column public.work_orders.attributes is 'Campos personalizados da ordem de serviço, validados contra field_definitions.';
-comment on column public.work_orders.attributes_versions is 'Versão da definição usada para validar cada valor de attributes.';
- then
+        if jsonb_typeof(v_value) <> 'string'
+           or (v_value #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
           raise exception 'invalid date value for custom field: %', v_key using errcode = '22023';
         end if;
         begin
