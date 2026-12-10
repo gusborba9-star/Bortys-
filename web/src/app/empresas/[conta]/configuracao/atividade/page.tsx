@@ -26,6 +26,7 @@ export default async function ActivityPresetPage({
   if (!account) notFound();
 
   const [presets, search] = await Promise.all([activityPresets(account.id), searchParams]);
+  if (!presets) notFound();
   const notice = activityPresetNotice(search.aviso);
   const base = `/empresas/${account.id}`;
 
