@@ -1,5 +1,5 @@
 {
-  "registryVersion": 24,
+  "registryVersion": 25,
   "classifications": [
     "public",
     "internal",
@@ -12712,8 +12712,74 @@
         "automation_rule.action_type",
         "automation_rule.action_config"
       ],
+      "handler": "app.process_automation_event"
+    },
+    {
+      "kind": "screen",
+      "ref": "web:/empresas/[conta]/configuracao/atividade",
       "functions": [
-        "app.process_automation_event"
+        "activity_presets_list",
+        "apply_activity_preset"
+      ],
+      "fields": [
+        "applied_activity_preset.tenant_id",
+        "applied_activity_preset.preset_key",
+        "applied_activity_preset.applied_version",
+        "field_definition.entity",
+        "field_definition.field_key",
+        "field_definition.kind",
+        "catalog_item.id",
+        "catalog_item.kind",
+        "catalog_item.name",
+        "catalog_item.price_cents",
+        "catalog_item.duration_min"
+      ]
+    },
+    {
+      "kind": "screen",
+      "ref": "web:/empresas/[conta]/automacoes",
+      "functions": [
+        "automation_dashboard",
+        "save_automation_rule",
+        "set_automation_rule_enabled",
+        "set_automation_task_status",
+        "mark_automation_notification_read"
+      ],
+      "fields": [
+        "automation_rule.id",
+        "automation_rule.name",
+        "automation_rule.event_type",
+        "automation_rule.conditions",
+        "automation_rule.action_type",
+        "automation_rule.action_config",
+        "automation_rule.enabled",
+        "automation_rule.rule_version",
+        "automation_run.id",
+        "automation_run.rule_id",
+        "automation_run.event_id",
+        "automation_run.event_type",
+        "automation_run.outcome",
+        "automation_run.details",
+        "automation_task.id",
+        "automation_task.rule_id",
+        "automation_task.related_type",
+        "automation_task.related_id",
+        "automation_task.title",
+        "automation_task.description",
+        "automation_task.due_at",
+        "automation_task.status",
+        "automation_notification.id",
+        "automation_notification.rule_id",
+        "automation_notification.title",
+        "automation_notification.body",
+        "automation_notification.severity",
+        "automation_notification.read_at",
+        "outbox_event.event_type",
+        "outbox_event.aggregate_type",
+        "outbox_event.aggregate_id",
+        "outbox_event.payload",
+        "customer.id",
+        "unit.id"
       ]
     }
   ]
