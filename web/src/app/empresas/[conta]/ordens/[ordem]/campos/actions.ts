@@ -36,13 +36,14 @@ export async function saveWorkOrderCustomFields(form: FormData): Promise<void> {
   const parsed = parseCustomFieldValues(form, definitions, "*", (current.attributes ?? {}) as Record<string, unknown>);
   if (parsed.error) done(tenant, order, "invalido");
 
-  const { error } = await supabase.from("work_orders")
+  const { data: updated, error } = await supabase.from("work_orders")
     .update({ attributes: parsed.attributes })
-    .eq("tenant_id", tenant).eq("unit_id", current.unit_id).eq("id", order);
+    .eq("tenant_id", tenant).eq("unit_id", current.unit_id).eq("id", order).select("id");
   if (error) {
     if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) done(tenant, order, error.code === "42501" ? "negado" : "invalido");
     await reportFailure("custom_work_order_update", error);
     done(tenant, order, "falhou");
   }
+  if (!updated?.length) done(tenant, order, "negado");
   done(tenant, order, "salvo");
 }

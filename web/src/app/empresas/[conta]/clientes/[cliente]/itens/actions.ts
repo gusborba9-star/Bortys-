@@ -95,13 +95,14 @@ export async function updateAssetWithFields(form: FormData): Promise<void> {
   const parsed = parseCustomFieldValues(form, definitions, current.kind, (current.attributes ?? {}) as Record<string, unknown>);
   if (parsed.error) done(tenant, customer, "invalido", asset);
 
-  const { error } = await supabase.from("customer_assets")
+  const { data: updated, error } = await supabase.from("customer_assets")
     .update({ label, attributes: parsed.attributes })
-    .eq("tenant_id", tenant).eq("customer_id", customer).eq("id", asset);
+    .eq("tenant_id", tenant).eq("customer_id", customer).eq("id", asset).select("id");
   if (error) {
     if (["42501", "22023", "23514", "23502"].includes(error.code ?? "")) done(tenant, customer, noticeFor(error.code), asset);
     await reportFailure("custom_asset_update", error);
     done(tenant, customer, "falhou", asset);
   }
+  if (!updated?.length) done(tenant, customer, "negado", asset);
   done(tenant, customer, "salvo", asset);
 }

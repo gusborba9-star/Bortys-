@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { fieldDefinitions } from "@/lib/data/custom-fields";
 import { ASSET_KINDS, assetKindLabel } from "@/lib/customers";
-import { fieldDefinitionNotice } from "@/lib/custom-fields";
+import { fieldDefinitionNotice, type FieldDefinition } from "@/lib/custom-fields";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { deactivateFieldDefinition, saveFieldDefinition } from "./actions";
@@ -25,7 +25,7 @@ function DefinitionList({
 }: {
   tenant: string;
   entity: "customer_asset" | "work_order";
-  definitions: Awaited<ReturnType<typeof fieldDefinitions>> & {};
+  definitions: FieldDefinition[];
   t: Awaited<ReturnType<typeof getT>>;
 }) {
   if (!definitions?.length) return <p className="muted">{t("Nenhum campo definido ainda.")}</p>;
@@ -34,7 +34,7 @@ function DefinitionList({
       {definitions.map((field) => (
         <li key={field.id}>
           <strong>{field.label}</strong> <code>{field.field_key}</code>
-          {" · "}{field.kind === "*" ? t("Todos os tipos") : t(assetKindLabel(field.kind))}
+          {" · "}{field.kind === "*" ? t("Todos os tipos") : field.kind}
           {" · "}{t(field.field_type === "text" ? "Texto" : field.field_type === "number" ? "Número" : field.field_type === "date" ? "Data" : "Lista de opções")}
           {" · "}{t("Versão {version}", { version: field.version })}
           {" · "}{field.required ? t("Obrigatório") : t("Opcional")}

@@ -31,7 +31,7 @@ export function CustomFieldInputs({
             ) : (
               <input
                 name={`custom_${field.field_key}`}
-                type={field.field_type === "number" && typeof value === "number" ? "number" : field.field_type === "date" && typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) ? "date" : "text"}
+                type={field.field_type === "number" && typeof value === "number" ? "number" : field.field_type === "date" && typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? "date" : "text"}
                 step={field.field_type === "number" ? "any" : undefined}
                 maxLength={field.field_type === "text" ? 500 : undefined}
                 defaultValue={defaultValue}
