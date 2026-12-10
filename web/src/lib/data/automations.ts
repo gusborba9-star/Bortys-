@@ -19,6 +19,7 @@ export type AutomationRule = {
 export type AutomationRun = {
   id: string;
   rule_id: string;
+  rule_name: string;
   event_type: string;
   outcome: "succeeded" | "skipped" | "rate_limited";
   details: Record<string, string | null>;
