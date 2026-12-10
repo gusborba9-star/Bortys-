@@ -263,7 +263,7 @@ declare
 begin
   perform app.require_write(p_tenant, 'catalog.write', null);
   perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended(p_tenant::text || ':' || p_entity || ':' || p_kind || ':' || p_field_key, 0)
+    pg_catalog.hashtextextended(p_tenant::text || ':' || p_entity || ':' || p_field_key, 0)
   );
   if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null
