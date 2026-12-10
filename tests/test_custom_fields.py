@@ -103,14 +103,14 @@ def test_deactivated_field_preserves_history_but_cannot_be_changed(db, a):
     assert db.one(a["owner"], "select public.deactivate_field_definition(%s,'customer_asset','animal','chip')", [a["tenant"]])
     db.run(a["owner"], "update public.customer_assets set label='Rex atualizado' where id=%s", [asset_id])
     assert db.one(a["owner"], "select attributes->>'chip' from public.customer_assets where id=%s", [asset_id]) == "123"
-    db.fails("22023", a["owner"], "update public.customer_assets set attributes='{"chip":"456"}'::jsonb where id=%s", [asset_id])
+    db.fails("22023", a["owner"], update public.customer_assets set attributes=${"chip":"456"}$::jsonb where id=%s, [asset_id])
 
 
 def test_work_order_required_fields_are_checked_before_execution(db, a):
     define(db, a, "work_order", "*", "inspection", "Inspeção", required=True)
     work_order = order(db, a)
     db.fails("23514", a["owner"], "update public.work_orders set status='in_progress' where id=%s", [work_order])
-    db.run(a["owner"], "update public.work_orders set attributes='{"inspection":"ok"}'::jsonb where id=%s", [work_order])
+    db.run(a["owner"], update public.work_orders set attributes=${"inspection":"ok"}$::jsonb where id=%s, [work_order])
     db.run(a["owner"], "update public.work_orders set status='in_progress' where id=%s", [work_order])
     assert db.one(a["owner"], "select attributes_versions->>'inspection' from public.work_orders where id=%s", [work_order]) == "1"
 
@@ -122,7 +122,7 @@ def test_work_order_fields_reject_invalid_kind_and_type(db, a):
     define(db, a, "work_order", "*", "hours", field_type="number")
     work_order = order(db, a)
     db.fails("22023", a["owner"],
-             "update public.work_orders set attributes='{"hours":"2"}'::jsonb where id=%s", [work_order])
+             update public.work_orders set attributes=${"hours":"2"}$::jsonb where id=%s, [work_order])
 
 
 
