@@ -35,7 +35,7 @@ export default async function CompanyLayout({
     { href: base, label: t("Início"), exact: true },
     ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, label: t(entry.title) })),
     ...(visibleMenu(allowed).some((entry) => entry.path === "catalogo")
-      ? [{ href: `${base}/configuracao/atividade`, label: t("Modelo de atividade") }]
+      ? [{ href: `${base}/configuracao/atividade`, label: t("Modelo de atividade") }, { href: `${base}/automacoes`, label: t("Automações") }]
       : []),
     ...(managed ? [{ href: `${base}/acessos`, label: t("Gerir acessos") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, label: t("Módulos") }] : []),
