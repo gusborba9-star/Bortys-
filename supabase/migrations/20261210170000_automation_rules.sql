@@ -217,7 +217,7 @@ begin
   update public.automation_rules set enabled=p_enabled,rule_version=rule_version+1,updated_at=clock_timestamp(),updated_by=app.uid()
    where tenant_id=p_tenant and id=p_rule_id;
   perform app.audit(p_tenant,'automation_rule_toggled','automation_rules',p_rule_id::text,
-    jsonb_build_object('enabled',v_old),jsonb_build_object('enabled',p_enabled),'ativação de automação');
+    jsonb_build_object('enabled',v_old),jsonb_build_object('enabled',p_enabled,'version',(select rule_version from public.automation_rules where tenant_id=p_tenant and id=p_rule_id)),'ativação de automação');
   return true;
 end $$;
 
