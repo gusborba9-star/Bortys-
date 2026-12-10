@@ -1,9 +1,9 @@
 # BORTYS — Roadmap do Produto
-**Versão:** 1.1  
-**Data:** 2026-12-01  
+**Versão:** 1.2  
+**Data:** 2026-12-10  
 **Status:** backlog completo vigente — sequência de execução governada por ADR-0011
 
-> **Dono do status (2026-12-09):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
+> **Dono do status (2026-12-10):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
 
 
 > **Progresso (2026-11-30):** Onda 1 com 29 de 33 marcações do plano original. Os quatro itens de descoberta/comercial foram reclassificados para os gates pré-piloto e piloto; não bloqueiam a Onda 2. As três decisões de borda do ADR-0009 foram implementadas no SQL/contratos e validadas com 596/596 testes PostgreSQL 17 e 290/290 sabotagens na CI `auditoria` (run 46541133521); a homologação na aplicação pertence à Onda 2. Evidências em onda-1/README.md; ordem de execução em ROADMAP_ONDAS.md. Item marcado = definição ou modelo de referência verificado; não significa funcionalidade em produção.
