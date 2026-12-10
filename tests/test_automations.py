@@ -130,6 +130,43 @@ def test_rule_validation_limits_and_permission_boundaries(db, a, b):
              [a["tenant"]])
 
 
+def test_tenant_hourly_execution_limit_is_enforced_before_creating_actions(db, a):
+    rule = create_rule(db, a, name="Limite por hora")
+    order_id = create_order(db, a)
+    db.admin(
+        "do $$ declare i integer; begin for i in 1..200 loop "
+        "perform app.emit_event(%s,'work_orders.status_changed','work_orders',%s,"
+        "jsonb_build_object('from','open','to','in_progress','unit_id',%s)); "
+        "end loop; end $$",
+        [a["tenant"], order_id, a["unit"]],
+    )
+    db.admin(
+        "insert into public.automation_runs (tenant_id,rule_id,event_id,event_type,rule_version,outcome,details) "
+        "select %s,%s,e.id,e.event_type,1,'succeeded','{}'::jsonb from public.outbox_events e "
+        "where e.tenant_id=%s and e.aggregate_type='work_orders' and e.aggregate_id=%s "
+        "and e.event_type='work_orders.status_changed'",
+        [a["tenant"], rule, a["tenant"], order_id],
+    )
+    assert db.admin("select count(*) from public.automation_runs where tenant_id=%s and rule_id=%s and outcome='succeeded'",
+                    [a["tenant"], rule])[0][0] == 200
+
+    db.admin(
+        "select app.emit_event(%s,'work_orders.status_changed','work_orders',%s,"
+        "jsonb_build_object('from','open','to','in_progress','unit_id',%s))",
+        [a["tenant"], order_id, a["unit"]],
+    )
+    event_id = db.admin(
+        "select id from public.outbox_events where tenant_id=%s and aggregate_type='work_orders' "
+        "and aggregate_id=%s and event_type='work_orders.status_changed' order by aggregate_seq desc limit 1",
+        [a["tenant"], order_id],
+    )[0][0]
+    db.admin("select app.process_automation_event(e) from public.outbox_events e where e.id=%s", [event_id])
+    assert db.admin("select outcome from public.automation_runs where tenant_id=%s and rule_id=%s and event_id=%s",
+                    [a["tenant"], rule, event_id])[0][0] == "rate_limited"
+    assert db.admin("select count(*) from public.automation_notifications where tenant_id=%s and rule_id=%s",
+                    [a["tenant"], rule])[0][0] == 0
+
+
 def test_dashboard_exposes_only_internal_history_and_task_status_can_change(db, a):
     rule = create_rule(db, a, action="create_followup_task")
     order_id = create_order(db, a)
