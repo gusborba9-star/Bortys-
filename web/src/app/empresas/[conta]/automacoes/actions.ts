@@ -83,8 +83,8 @@ export async function setAutomationTaskStatus(form: FormData): Promise<void> {
   await requireUser();
   const tenant = form.get("tenant");
   const task = form.get("task");
-  const status = form.get("status");
-  if (!isUuid(tenant) || !isUuid(task) || !["open", "done", "cancelled"].includes(String(status))) redirect("/");
+  const status = clean(form.get("status"), 20);
+  if (!isUuid(tenant) || !isUuid(task) || !["open", "done", "cancelled"].includes(status)) redirect("/");
   const { error } = await (await createClient()).rpc("set_automation_task_status", {
     p_tenant: tenant, p_task_id: task, p_status: status,
   });
