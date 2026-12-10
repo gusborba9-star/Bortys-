@@ -32,10 +32,10 @@ def test_all_presets_share_the_same_core_without_duplicate_items(db, a):
         assert result["version"] == 1
         assert result["items_added"] == 3
 
-    assert db.one(a["owner"], "select count(*) from public.applied_activity_presets where tenant_id=%s", [a["tenant"]]) == 4
-    assert db.one(a["owner"], "select count(*) from public.activity_preset_items where tenant_id=%s", [a["tenant"]]) == 12
-    assert db.one(a["owner"], "select count(*) from public.catalog_items where tenant_id=%s and kind='service'", [a["tenant"]]) == 12
-    assert db.one(a["owner"], "select count(*) from public.field_definitions where tenant_id=%s", [a["tenant"]]) > 15
+    assert db.admin( "select count(*) from public.applied_activity_presets where tenant_id=%s", [a["tenant"]]) == 4
+    assert db.admin( "select count(*) from public.activity_preset_items where tenant_id=%s", [a["tenant"]]) == 12
+    assert db.admin( "select count(*) from public.catalog_items where tenant_id=%s and kind='service'", [a["tenant"]]) == 12
+    assert db.admin( "select count(*) from public.field_definitions where tenant_id=%s", [a["tenant"]]) > 15
 
 
 def test_applying_the_same_preset_twice_is_idempotent_and_keeps_customizations(db, a):
@@ -53,10 +53,10 @@ def test_applying_the_same_preset_twice_is_idempotent_and_keeps_customizations(d
     assert second["already_current"] is True
     assert second["fields_added"] == 0 and second["items_added"] == 0
     assert db.one(a["owner"], "select price_cents from public.catalog_items where tenant_id=%s and name='Banho'", [a["tenant"]]) == 8750
-    assert db.one(a["owner"],
+    assert db.admin(
                   "select label from public.field_definitions where tenant_id=%s and entity='customer_asset' and field_key='breed' and active",
                   [a["tenant"]]) == "Raça preferida"
-    assert db.one(a["owner"], "select applied_version from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'", [a["tenant"]]) == 1
+    assert db.admin( "select applied_version from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'", [a["tenant"]]) == 1
 
 
 def test_existing_catalog_items_are_linked_not_overwritten(db, a):
@@ -104,11 +104,11 @@ def test_new_preset_version_adds_only_missing_items_and_never_rewrites_existing_
     result = apply(db, a, "pet_shop")
     assert result["version"] == 2 and result["fields_added"] == 1
     assert result["items_added"] == 1 and result["items_preserved"] == 1
-    assert db.one(a["owner"], "select price_cents from public.catalog_items where tenant_id=%s and name='Banho'", [a["tenant"]]) == 6400
-    assert db.one(a["owner"], "select label from public.field_definitions where tenant_id=%s and entity='customer_asset' and field_key='breed' and active",
+    assert db.admin( "select price_cents from public.catalog_items where tenant_id=%s and name='Banho'", [a["tenant"]]) == 6400
+    assert db.admin( "select label from public.field_definitions where tenant_id=%s and entity='customer_asset' and field_key='breed' and active",
                   [a["tenant"]]) == "Raça personalizada"
     assert db.one(a["owner"], "select count(*) from public.catalog_items where tenant_id=%s and name='Hidratação'", [a["tenant"]]) == 1
-    assert db.one(a["owner"], "select applied_version from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'", [a["tenant"]]) == 2
+    assert db.admin( "select applied_version from public.applied_activity_presets where tenant_id=%s and preset_key='pet_shop'", [a["tenant"]]) == 2
 
 
 def test_preset_read_and_apply_permissions_are_separate_and_tenant_scoped(db, a, b):
@@ -117,4 +117,4 @@ def test_preset_read_and_apply_permissions_are_separate_and_tenant_scoped(db, a,
     assert rows and all(row[7] is False for row in rows)
     db.fails("42501", reader, "select public.apply_activity_preset(%s,'clinic')", [a["tenant"]])
     db.fails("42501", b["owner"], "select public.apply_activity_preset(%s,'clinic')", [a["tenant"]])
-    assert db.one(a["owner"], "select count(*) from public.applied_activity_presets where tenant_id=%s", [a["tenant"]]) == 0
+    assert db.admin( "select count(*) from public.applied_activity_presets where tenant_id=%s", [a["tenant"]]) == 0
