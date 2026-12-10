@@ -6954,7 +6954,7 @@
         },
         "applied_version": {
           "type": "integer",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "applied_at": {
@@ -7011,7 +7011,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       }
@@ -7063,7 +7063,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       }
@@ -7085,7 +7085,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "name": {
@@ -7100,7 +7100,7 @@
         },
         "conditions": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "action_type": {
@@ -7115,17 +7115,17 @@
         },
         "enabled": {
           "type": "boolean",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "rule_version": {
           "type": "integer",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "created_by": {
@@ -7135,7 +7135,7 @@
         },
         "updated_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "updated_by": {
@@ -7162,7 +7162,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "rule_id": {
@@ -7192,12 +7192,12 @@
         },
         "details": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       }
@@ -7219,7 +7219,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "rule_id": {
@@ -7269,12 +7269,12 @@
         },
         "status": {
           "type": "text",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "completed_at": {
@@ -7301,7 +7301,7 @@
         },
         "id": {
           "type": "uuid",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "rule_id": {
@@ -7326,7 +7326,7 @@
         },
         "severity": {
           "type": "text",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "read_at": {
@@ -7341,7 +7341,7 @@
         },
         "created_at": {
           "type": "timestamp with time zone",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       }
