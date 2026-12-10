@@ -16,9 +16,10 @@ export type ActivityPreset = {
   can_apply: boolean;
 };
 
-export async function activityPresets(tenant: string): Promise<ActivityPreset[]> {
+export async function activityPresets(tenant: string): Promise<ActivityPreset[] | null> {
   await requireUser();
   const { data, error } = await (await createClient()).rpc("activity_presets_list", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
   if (error) throw await readFailed("activity_presets_list", error, "Não foi possível ler os modelos de atividade.");
   return (data ?? []) as ActivityPreset[];
 }
