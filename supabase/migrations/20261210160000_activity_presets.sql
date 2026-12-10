@@ -125,7 +125,7 @@ values
      jsonb_build_object('entity','customer_asset','kind','vehicle','field_key','model','label','Modelo','field_type','text','required',false,'options',null),
      jsonb_build_object('entity','customer_asset','kind','vehicle','field_key','model_year','label','Ano do modelo','field_type','number','required',false,'options',null),
      jsonb_build_object('entity','customer_asset','kind','vehicle','field_key','mileage','label','Quilometragem','field_type','number','required',false,'options',null),
-     jsonb_build_object('entity','work_order','kind','*','field_key','service_type','label','Tipo de serviço','field_type','choice','required',false,'options',jsonb_build_array('Diagnóstico','Manutenção','Reparo')),
+     jsonb_build_object('entity','work_order','kind','*','field_key','workshop_service_type','label','Tipo de serviço da oficina','field_type','choice','required',false,'options',jsonb_build_array('Diagnóstico','Manutenção','Reparo')),
      jsonb_build_object('entity','work_order','kind','*','field_key','technical_notes','label','Observações técnicas','field_type','text','required',false,'options',null)
    ),
    'catalog', jsonb_build_array(
@@ -144,7 +144,7 @@ values
      jsonb_build_object('entity','customer_asset','kind','other','field_key','care_instructions','label','Instruções de cuidado','field_type','text','required',false,'options',null),
      jsonb_build_object('entity','work_order','kind','*','field_key','weight_kg','label','Peso (kg)','field_type','number','required',false,'options',null),
      jsonb_build_object('entity','work_order','kind','*','field_key','stain_notes','label','Manchas e tratamento','field_type','text','required',false,'options',null),
-     jsonb_build_object('entity','work_order','kind','*','field_key','service_type','label','Tipo de serviço','field_type','choice','required',false,'options',jsonb_build_array('Lavagem','Passadoria','Lavagem especial'))
+     jsonb_build_object('entity','work_order','kind','*','field_key','laundry_service_type','label','Tipo de serviço da lavanderia','field_type','choice','required',false,'options',jsonb_build_array('Lavagem','Passadoria','Lavagem especial'))
    ),
    'catalog', jsonb_build_array(
      jsonb_build_object('key','wash','kind','service','name','Lavagem','price_cents',0,'duration_min',60),
@@ -158,7 +158,7 @@ values
 create function public.activity_presets_list(p_tenant uuid)
 returns table (
   preset_key text, version int, title text, description text,
-  applied_version int, fields_count int, services_count int, has_update boolean
+  applied_version int, fields_count int, services_count int, has_update boolean, can_apply boolean
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -171,7 +171,8 @@ begin
          coalesce(a.applied_version, 0),
          jsonb_array_length(p.payload -> 'fields'),
          (select count(*)::int from jsonb_array_elements(p.payload -> 'catalog') c(value) where c.value ->> 'kind' = 'service'),
-         coalesce(a.applied_version, 0) < p.version
+         coalesce(a.applied_version, 0) < p.version,
+         app.has_perm(p_tenant, 'catalog.write', null)
   from app.activity_presets p
   left join public.applied_activity_presets a on a.tenant_id = p_tenant and a.preset_key = p.preset_key
   where p.published
