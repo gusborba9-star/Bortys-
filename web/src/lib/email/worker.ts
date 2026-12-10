@@ -53,7 +53,7 @@ export async function runEmailBatch(opts: {
       else if (recipientsOf(item).length === 0) error = "no recipient address";
       else {
         const [first, ...rest] = recipientsOf(item);
-        const r = await opts.provider.send({ to: first!, bcc: rest, ...rendered });
+        const r = await opts.provider.send({ to: first!, bcc: rest, ...rendered, idempotencyKey: `bortys-email-${item.id}` });
         if (r.ok) {
           ok = true;
           error = null;

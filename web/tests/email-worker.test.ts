@@ -62,6 +62,35 @@ describe("lote de envio", () => {
   });
 });
 
+describe("envio sem duplicidade", () => {
+  it("o mesmo item usa sempre a mesma chave, mesmo depois de a baixa falhar e a concessão vencer", async () => {
+    const keys: Array<string | undefined> = [];
+    const send = vi.fn(async (m: { idempotencyKey?: string }) => { keys.push(m.idempotencyKey); return { ok: true as const }; });
+    const a = fakeDb([item(1)]);
+    (a.db.finish as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error("db"));
+    await runEmailBatch({ db: a.db, provider: { send }, limit: 20 });
+    await runEmailBatch({ db: fakeDb([item(1, { lease_token: "outra" })]).db, provider: { send }, limit: 20 });
+    expect(keys).toEqual(["bortys-email-id1", "bortys-email-id1"]);
+  });
+
+  it("itens diferentes usam chaves diferentes", async () => {
+    const keys: Array<string | undefined> = [];
+    const send = vi.fn(async (m: { idempotencyKey?: string }) => { keys.push(m.idempotencyKey); return { ok: true as const }; });
+    await runEmailBatch({ db: fakeDb([item(1), item(2)]).db, provider: { send }, limit: 20 });
+    expect(new Set(keys).size).toBe(2);
+  });
+
+  it("a Resend recebe a chave no cabeçalho de idempotência e nada sem ela", async () => {
+    const calls: Array<Record<string, string>> = [];
+    const fetchImpl = (async (_u: string, init: RequestInit) => { calls.push(init.headers as Record<string, string>); return new Response("{}", { status: 200 }); }) as unknown as typeof fetch;
+    const p = resendProvider({ apiKey: "k", from: "a@b.invalid", fetchImpl });
+    await p.send({ to: "x@y.invalid", subject: "s", html: "h", text: "t", idempotencyKey: "bortys-email-abc" });
+    await p.send({ to: "x@y.invalid", subject: "s", html: "h", text: "t" });
+    expect(calls[0]!["Idempotency-Key"]).toBe("bortys-email-abc");
+    expect(calls[1]!["Idempotency-Key"]).toBeUndefined();
+  });
+});
+
 describe("modelos", () => {
   it("escapa HTML e não carrega dado do titular", () => {
     const r = renderEmail({ kind: "privacy_due", stage: "overdue", tenantName: '<img src=x onerror="a()">' }, { appUrl: "https://app.exemplo.invalid" })!;

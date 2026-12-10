@@ -1,4 +1,5 @@
-export type EmailMessage = { to: string; bcc?: string[]; subject: string; html: string; text: string };
+/** `idempotencyKey`: o mesmo item da fila usa sempre a mesma chave, para o provedor não entregar duas vezes quando o envio foi aceito mas a resposta ou a baixa se perderam. */
+export type EmailMessage = { to: string; bcc?: string[]; subject: string; html: string; text: string; idempotencyKey?: string };
 export type SendResult = { ok: true } | { ok: false; error: string; retry: boolean };
 export interface EmailProvider {
   send(msg: EmailMessage): Promise<SendResult>;
@@ -14,7 +15,11 @@ export function resendProvider(opts: { apiKey: string; from: string; fetchImpl?:
       try {
         const res = await doFetch("https://api.resend.com/emails", {
           method: "POST",
-          headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
+          headers: {
+            Authorization: `Bearer ${opts.apiKey}`,
+            "Content-Type": "application/json",
+            ...(msg.idempotencyKey ? { "Idempotency-Key": msg.idempotencyKey } : {}),
+          },
           body: JSON.stringify({ from: opts.from, to: [msg.to], ...(msg.bcc && msg.bcc.length > 0 ? { bcc: msg.bcc } : {}), subject: msg.subject, html: msg.html, text: msg.text }),
           signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
         });

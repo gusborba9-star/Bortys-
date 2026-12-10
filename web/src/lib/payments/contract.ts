@@ -31,6 +31,7 @@ export type NormalizedEvent = {
   payload: EventPayload;
 };
 
+/** `reference` é estável por tentativa: adaptador real DEVE usá-la como chave de idempotência do provedor, para que repetir a chamada (queda entre criar e registrar) não gere segunda cobrança. */
 export type ChargeRequest = { method: "pix" | "boleto" | "card"; amountCents: number; currency: string; reference: string; expiresAt: Date | null };
 export type ChargeResult = { externalId: string; expiresAt: Date | null };
 export type DocumentRequest = { kind: "nfse" | "nfe" | "nfce"; action: "emit" | "cancel"; reference: string; externalId: string | null; cancelReason: string | null };
