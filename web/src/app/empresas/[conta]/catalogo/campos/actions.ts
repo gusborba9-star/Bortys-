@@ -17,13 +17,13 @@ const done = (tenant: string, notice: string): never => {
 const invalid = (form: FormData): never => {
   const tenant = form.get("tenant");
   if (!isUuid(tenant)) redirect("/");
-  done(tenant, "invalido");
+  return done(tenant, "invalido");
 };
 
 export async function saveFieldDefinition(form: FormData): Promise<void> {
   await requireUser();
   const input = readFieldDefinitionForm(form);
-  if (!input) invalid(form);
+  if (!input) return invalid(form);
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_field_definition", {
     p_tenant: input.tenant,
@@ -35,13 +35,13 @@ export async function saveFieldDefinition(form: FormData): Promise<void> {
     p_required: input.required,
     p_options: input.options,
   });
-  if (error?.code === "42501") done(input.tenant, "negado");
-  if (error && ["22023", "23514", "23502"].includes(error.code)) done(input.tenant, "invalido");
+  if (error?.code === "42501") return done(input.tenant, "negado");
+  if (error && ["22023", "23514", "23502"].includes(error.code)) return done(input.tenant, "invalido");
   if (error) {
     await reportFailure("save_field_definition", error);
-    done(input.tenant, "falhou");
+    return done(input.tenant, "falhou");
   }
-  done(input.tenant, "salvo");
+  return done(input.tenant, "salvo");
 }
 
 export async function deactivateFieldDefinition(form: FormData): Promise<void> {
@@ -51,7 +51,7 @@ export async function deactivateFieldDefinition(form: FormData): Promise<void> {
   const kind = String(form.get("kind") ?? "");
   const fieldKey = String(form.get("field_key") ?? "");
   if (!isUuid(tenant) || !["customer_asset", "work_order"].includes(entity) || !kind || !/^[a-z][a-z0-9_]{1,39}$/.test(fieldKey)) {
-    invalid(form);
+    return invalid(form);
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("deactivate_field_definition", {
@@ -60,11 +60,11 @@ export async function deactivateFieldDefinition(form: FormData): Promise<void> {
     p_kind: kind,
     p_field_key: fieldKey,
   });
-  if (error?.code === "42501") done(tenant, "negado");
-  if (error && ["22023", "23514"].includes(error.code)) done(tenant, "invalido");
+  if (error?.code === "42501") return done(tenant, "negado");
+  if (error && ["22023", "23514"].includes(error.code)) return done(tenant, "invalido");
   if (error) {
     await reportFailure("deactivate_field_definition", error);
-    done(tenant, "falhou");
+    return done(tenant, "falhou");
   }
-  done(tenant, data ? "desativado" : "invalido");
+  return done(tenant, data ? "desativado" : "invalido");
 }
