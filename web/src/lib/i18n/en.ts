@@ -2086,4 +2086,8 @@ export const EN = {
   "Ignorada pelas condições": "Skipped by conditions",
   "Limite de execução atingido": "Execution limit reached",
   "Crie acompanhamentos e notificações a partir de eventos.": "Create follow-ups and notifications from events.",
+  "Estrutura inicial para clínicas e serviços profissionais, com campos operacionais e serviços de referência.": "Starter structure for clinics and professional services, with operational fields and reference services.",
+  "Campos para animais e ordens de atendimento, com serviços iniciais de banho e cuidados.": "Fields for animals and service orders, with starter bathing and care services.",
+  "Cadastro de veículos e dados de execução, com serviços iniciais de diagnóstico e manutenção.": "Vehicle records and execution details, with starter diagnostic and maintenance services.",
+  "Campos para peças e lotes de atendimento, com serviços iniciais de lavagem e acabamento.": "Fields for garments and service batches, with starter washing and finishing services.",
 } as const;
