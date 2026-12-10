@@ -2,7 +2,7 @@
 
 > **Status oficial:** [Painel de progresso](../PAINEL_DE_PROGRESSO.md). Este README registra o detalhe da trilha; porcentagens e estados de homologação são mantidos apenas no painel.
 
-Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas e testadas; ver o [fechamento](14-fechamento.md).
+Estado (2026-12-10): **trilha de clientes fechada**; núcleo operacional e compras seguem no estado do [painel](../PAINEL_DE_PROGRESSO.md). O núcleo adaptativo I-1/I-2/I-3 está implementado na branch `etapa-3-adaptativo`, PR #102 Draft, com CI/integração pendentes; ver [diagnóstico e fechamento da Etapa 3](20-nucleo-adaptativo-diagnostico-e-evolucao.md).
 
 | Fatia | O quê | Estado |
 |---|---|---|
@@ -22,6 +22,8 @@ Estado (2026-12-03): **trilha de clientes fechada**, fatias 1 a 13 construídas 
 | 16 | Solicitação → orçamento → ordem de serviço (telas): linhas do catálogo, envio com validade, aprovação com permissão própria, ordem única por orçamento | feito; [documento](16-solicitacao-orcamento-ordem.md) |
 | 17 | Estoque e financeiro operacional (telas): saldo por unidade, movimentos sem duplicar, lançamentos, estorno e recebimento de ordem | feito; [documento](17-estoque-e-financeiro.md) |
 | 18 | Menu por papel (`my_menu`): a casca mostra só o que a pessoa pode abrir | feito; [documento](18-menu-por-papel.md) |
+| 19 | Materiais por ordem de serviço, custo e margem | feito; [documento](19-materiais-custo-e-margem.md) |
+| 20 | Núcleo adaptativo: campos, presets versionados e automações por evento | implementação na branch; PR #102 Draft; CI pendente; [documento](20-nucleo-adaptativo-diagnostico-e-evolucao.md) |
 | 8 | Gerente enxerga a carteira da equipe da própria unidade (permissão de supervisão) | feita; [documento](08-supervisao-por-unidade.md) |
 | 7 | A empresa escolhe como chama a equipe (profissional, vendedor, cuidador, técnico, atendente) | feita; [documento](07-rotulo-da-equipe.md) |
 
