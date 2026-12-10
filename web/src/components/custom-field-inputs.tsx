@@ -19,6 +19,11 @@ export function CustomFieldInputs({
       {fields.map((field) => {
         const value = values?.[field.field_key];
         const defaultValue = value === undefined || value === null ? "" : String(value);
+        const legacyValue = value !== undefined && value !== null && (
+          (field.field_type === "number" && typeof value !== "number")
+          || (field.field_type === "date" && (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)))
+        );
+        const inputType = legacyValue ? "text" : field.field_type === "number" ? "number" : field.field_type === "date" ? "date" : "text";
         return (
           <label key={field.field_key}>
             {field.label}{field.required ? " *" : ""}
