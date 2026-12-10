@@ -2093,4 +2093,6 @@ export const EN = {
   "Estado desconhecido": "Unknown state",
   "Configuração inicial": "Initial setup",
   "Escolha um modelo para iniciar a configuração de campos e serviços. A aplicação preserva seus dados e você pode adaptar tudo depois.": "Choose a template to start configuring fields and services. Applying it preserves existing data, and you can adapt everything later.",
+  "O modelo não substitui campos, preços, serviços ou escolhas existentes. Novas versões são aditivas; valores personalizados permanecem sob controle da empresa.": "The template does not replace existing fields, prices, services, or choices. New versions are additive; the company retains control of customized values.",
+  "Status": "Status",
 } as const;
