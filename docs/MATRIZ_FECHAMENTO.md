@@ -8,7 +8,7 @@
 |---|---|---|
 | `main` | `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (PR #98) | `git rev-parse origin/main`; CI do commit com 34 checks, nenhum com falha |
 | Produção (Vercel `bortys`) | `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA igual à `main` | API da Vercel (`list_deployments`); 0 erros de runtime; `/entrar` 200 |
-| Supabase hospedado | 62 migrations; versão e nome iguais aos 62 arquivos do repositório | `list_migrations` × `supabase/migrations`; só leitura |
+| Supabase hospedado | 63 migrations (a 63ª, `20261210001226`, é o jitter do outbox, da Etapa 2); versão e nome iguais aos 63 arquivos do repositório | `list_migrations` × `supabase/migrations`; só leitura |
 | Segurança do banco (advisors) | RLS sem policy (INFO, desenho do projeto: acesso só por função); funções `SECURITY DEFINER` executáveis por `authenticated` (WARN, cada uma checa permissão); 1 WARN de `anon` não examinado em detalhe; senha vazada desativada (Auth) | `get_advisors` (segurança); a revisão fina por função está nos testes de ACL e isolamento |
 | Performance do banco (advisors) | só índices sem uso (INFO), esperado sem tráfego real | `get_advisors` (performance) |
 | Estado máximo de qualquer capacidade | 4 (testada). Nenhuma passou de revisão independente (5), homologação (6) ou liberação (7) | Painel §1 e §2 |
@@ -43,8 +43,8 @@
 | F2-2 | Isolamento do Preview × Produção (mesmo Supabase) | EXT (decisão/pago) | Não | Decisão do responsável; hoje mitigado por Preview desligado (`vercel.json`) |
 | F2-3 | Backup real do plano contratado (hoje só ensaio em banco descartável) | EXT (plano pago) | Não | Plano com backup e restauração demonstrada |
 | F2-4 | Domínio e provedor de e-mail (T-5 desligado) | EXT | Parte | Domínio e credenciais |
-| F2-5 | Verificar estado real das configurações de segurança dos serviços (Vercel, Supabase Auth) com evidência | BLOQ (verificar) | Sim, em leitura | Registro da leitura em doc |
-| F2-6 | Observabilidade e processamento assíncrono sob falha (retomada de outbox, filas travadas) | LACUNA (a confirmar) | Sim | Testes de retomada e alerta |
+| F2-5 | Estado real das configurações de segurança dos serviços | **FECHADA como inventário (2026-12-10)** em [INVENTARIO_SEGURANCA_SERVICOS](onda-2/INVENTARIO_SEGURANCA_SERVICOS.md): 18 itens classificados 1–5. Itens de Auth do GoTrue (cadastro público, confirmação, limites de login, política de senha, sessão) ficam **classe 5**: o host do Supabase não é alcançável desta sessão e não há ferramenta de leitura de Auth | BLOQ → inventário feito; verificação de 5 itens pendente | Sim, em leitura | Responsável libera o host `*.supabase.co` para leitura pública de `/auth/v1/settings` ou envia captura do painel; então reclassificar F1-4c e itens 4–7, 9 |
+| F2-6 | Observabilidade e processamento assíncrono sob falha | **FECHADA (2026-12-10)** conforme [DIAGNOSTICO_FILAS](onda-2/DIAGNOSTICO_FILAS.md): o mecanismo já cobria transação, lease, concorrência, morte, reprocesso, ordem e saúde; lacunas reais corrigidas: jitter no backoff do outbox (migration `20261210001226`, aplicada e conferida) e **duplicidade de e-mail** por falta de chave de idempotência (corrigida, 3 testes). Pagamentos: contrato de `reference` documentado e testado. Alerta ativo continua EXT (F1-5) | LACUNA → fechada | Sim | Evidência: testes novos verdes (pytest outbox 100 casos, vitest 525) |
 
 ### Onda 3 (fechamento: Etapa 3)
 

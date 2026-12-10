@@ -25,7 +25,7 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 62 migrations aplicadas, com as mesmas versões e nomes dos arquivos do repositório (conferido em 2026-12-09; ver checkpoint no fim). Dados sintéticos apenas. Advisors de segurança sem alerta novo do A5; de performance, só índices ainda sem uso (INFO, esperado sem tráfego).
+- **Banco hospedado `bortys-teste`:** 63 migrations aplicadas (a 63ª, `20261210001226`, jitter do outbox, ainda não está em produção da aplicação; é compatível com a versão em produção), com as mesmas versões e nomes dos arquivos do repositório (conferido em 2026-12-09; ver checkpoint no fim). Dados sintéticos apenas. Advisors de segurança sem alerta novo do A5; de performance, só índices ainda sem uso (INFO, esperado sem tráfego).
 - **Aplicação:** produção na Vercel (projeto `bortys`) está em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, 0 erros de runtime, deploy autorizado exatamente para esse SHA em 2026-12-09); inclui os blocos A1 a A5. Rollback de referência: `dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS` (A3/A4, `2384903`). Sem liberação para uso externo, sem dado real, sem piloto.
 
 ### Contagem (matriz da seção 4)
@@ -92,7 +92,7 @@ Evidências: PR (`#`), migration (`m:`), teste de banco (`tests/`), unidade (`we
 | O2-2 | Hospedagem (Vercel) e CI de ataques | 4 | #14, #15, #26 | Isolamento do Preview e regra WAF (gates P2) |
 | O2-3 | Convite por e-mail, acessos, papéis e segundo fator da equipe | 4 | #17, #19, #27; `test_invitations`, `web/e2e/test_access` | Política de MFA para proprietárias/gestoras (decisão); provedor de e-mail |
 | O2-4 | Painéis de módulos (empresa e Bortys) e ativação | 4 | #20; `test_modules`, `test_module_panel` | Homologação com operador (6) |
-| O2-5 | Outbox, worker de eventos, saúde da fila, observabilidade | 4 | #22; `test_worker`, `test_events_audit` | Canal de alerta de incidente (externo) |
+| O2-5 | Outbox, worker de eventos, saúde da fila, observabilidade | 4 | #22; `test_worker`, `test_events_audit` (inclui jitter), `web/tests/email-worker` (idempotência de envio); diagnóstico em `onda-2/DIAGNOSTICO_FILAS.md` | Canal de alerta de incidente (externo) |
 | O2-6 | Idioma e tema por pessoa (PT/EN) | 4 | #23; `test_preferences` | Homologação (6) |
 | O2-7 | Cópia de segurança e restauração (ensaio em banco descartável) | 4 | #25; `test_backup_restore` | Backup real do plano contratado (externo/pago) |
 | O2-8 | Limite de requisições (WAF) | 2 | #71; `contracts/vercel-waf.proposed.json` testado, **não aplicado** | Autorização para aplicar; verificação em produção |
