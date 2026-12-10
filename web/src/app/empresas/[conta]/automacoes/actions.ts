@@ -29,7 +29,7 @@ export async function saveAutomationRule(form: FormData): Promise<void> {
   if (!isUuid(tenant) || name.length < 3 || title.length < 3 ||
       !AUTOMATION_EVENTS.includes(eventType as (typeof AUTOMATION_EVENTS)[number]) ||
       !["notify_internal", "create_followup_task"].includes(actionType) ||
-      (actionType === "create_followup_task" && (!/^\\d{1,3}$/.test(dueRaw) || Number(dueRaw) < 1 || Number(dueRaw) > 720)) ||
+      (actionType === "create_followup_task" && (!/^\d{1,3}$/.test(dueRaw) || Number(dueRaw) < 1 || Number(dueRaw) > 720)) ||
       (actionType === "notify_internal" && !["info", "warning"].includes(severity))) {
     if (!isUuid(tenant)) redirect("/");
     fail(tenant, "invalido");
