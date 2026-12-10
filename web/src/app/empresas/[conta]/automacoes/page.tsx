@@ -186,7 +186,7 @@ export default async function AutomationsPage({
           <ul className="card">
             {dashboard.runs.map((run) => (
               <li key={run.id}>
-                {t(automationEventLabel(run.event_type))} · {t(automationOutcomeLabel(run.outcome))}
+                <strong>{run.rule_name}</strong> · {t(automationEventLabel(run.event_type))} · {t(automationOutcomeLabel(run.outcome))}
                 <p className="muted">{dateTime(t.locale, run.created_at)}</p>
               </li>
             ))}
