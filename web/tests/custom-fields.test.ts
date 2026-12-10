@@ -41,8 +41,8 @@ describe("campos personalizados", () => {
     ], "vehicle");
 
     expect(fields.map((field) => [field.field_key, field.label])).toEqual([
-      ["color", "color"],
       ["serial", "Chassi"],
+      ["color", "color"],
     ]);
   });
 
