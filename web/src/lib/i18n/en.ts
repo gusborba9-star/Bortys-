@@ -2002,4 +2002,5 @@ export const EN = {
   "Ordens encerradas permanecem somente para consulta.": "Closed work orders are read-only.",
   "Item salvo.": "Asset saved.",
   "Campos da ordem salvos.": "Work-order fields saved.",
+  "Valor histórico: {value}": "Historical value: {value}",
 } as const;
