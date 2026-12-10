@@ -1,5 +1,5 @@
 {
-  "registryVersion": 22,
+  "registryVersion": 23,
   "classifications": [
     "public",
     "internal",
@@ -6927,6 +6927,142 @@
         },
         "created_by": {
           "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "applied_activity_preset": {
+      "table": "applied_activity_presets",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210160000 registra a versão do preset aplicada por tenant; aplicação aditiva e idempotente.",
+        "rollback": "Somente em ambiente descartável; remover primeiro os mapas de itens e não apagar configurações já utilizadas."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "preset_key": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "applied_version": {
+          "type": "integer",
+          "required": true,
+          "classification": "internal"
+        },
+        "applied_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        },
+        "applied_by": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "activity_preset_item": {
+      "table": "activity_preset_items",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210160000 mapeia chaves do preset para itens reais do catálogo sem sobrescrever personalizações.",
+        "rollback": "Somente em ambiente descartável; preservar os itens de catálogo vinculados."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "preset_key": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "item_key": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "entity_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_by_preset": {
+          "type": "boolean",
+          "required": true,
+          "classification": "internal"
+        },
+        "introduced_version": {
+          "type": "integer",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "activity_preset_recipe": {
+      "table": "activity_preset_recipes",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210160000 registra a proveniência das receitas aplicadas por presets e evita reaplicação após edição ou remoção.",
+        "rollback": "Somente em ambiente descartável; preservar receitas e seu histórico."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "preset_key": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "recipe_key": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "service_item_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "material_item_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_by_preset": {
+          "type": "boolean",
+          "required": true,
+          "classification": "internal"
+        },
+        "introduced_version": {
+          "type": "integer",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
           "required": false,
           "classification": "internal"
         }
