@@ -44,7 +44,7 @@ export default async function OrderMaterialsPage({
   ]);
   const message = materialsNotice(one((await searchParams).aviso));
   const names = new Map(items.map((i) => [i.id, i.name]));
-  const canAdd = OPEN_FOR_MATERIALS.includes(head.status) && costing?.can_write_materials === true;
+  const canAdd = OPEN_FOR_MATERIALS.includes(head.status) && costing?.stock_access === true && costing?.can_write_materials === true;
   const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const unit = account.units.find((u) => u.id === head.unit_id);
   return (
