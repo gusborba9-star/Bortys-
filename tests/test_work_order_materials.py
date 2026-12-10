@@ -250,7 +250,10 @@ def test_each_step_needs_its_own_permission(db, a, shop):
         db.fails("42501", u, sql, [a["tenant"], a["unit"], shop["order"], "[]", key()])
     db.run(worker, sql, [a["tenant"], a["unit"], shop["order"], "[]", key()])
     # quem lança material não vê custo nem margem sem permissão financeira
+    assert costing(db, a, shop["order"], user=only_stock)["can_write_materials"] is False
+    assert costing(db, a, shop["order"], user=only_work)["can_write_materials"] is False
     c = costing(db, a, shop["order"], user=worker)
+    assert c["can_write_materials"] is True
     assert c["finance"] is None and c["materials_cost_cents"] is None and all(l["unit_cost_cents"] is None for l in c["lines"])
     assert len(c["lines"]) == 2
     line = c["lines"][0]["id"]
@@ -418,7 +421,7 @@ def test_finance_read_without_stock_read_can_see_financial_totals_only(db, a, sh
     finance_only, _, _ = db.member(a["tenant"], a["owner"], 624, ["finance.read"])
     c = costing(db, a, shop["order"], user=finance_only)
     assert c["finance"] is not None
-    assert c["stock_access"] is False
+    assert c["stock_access"] is False and c["can_write_materials"] is False
     assert c["lines"] == [] and c["expected_from_recipe"] == []
     assert c["materials_cost_cents"] == 0
     neither, _, _ = db.member(a["tenant"], a["owner"], 625, [])

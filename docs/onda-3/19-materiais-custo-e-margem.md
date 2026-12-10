@@ -22,7 +22,7 @@ A baixa **não é automática ao concluir a ordem**: quem executou confirma o qu
 
 ## 3. Regras e exceções (cada uma tem teste de banco)
 
-- **Repetição:** mesma chave = um efeito só, em sequência e simultâneo (3 chamadas ao mesmo tempo → 1 lançamento, 2 respostas «repetido»); a mesma chave em outra ordem é recusada.
+- **Repetição:** a chave representa o lote completo e fica vinculada ao payload canônico (itens, quantidades e origem). Mesma chave + mesmo payload = um efeito só, em sequência e simultâneo; payload diferente ou outra ordem é recusado. Uma trava transacional por empresa impede que a mesma chave seja aceita em duas ordens concorrentes.
 - **Atomicidade:** se uma linha não tem saldo, **nenhuma** linha do pedido grava e o estoque não muda.
 - **Concorrência:** quatro ordens disputando 3 unidades de um item (1,5 cada) → exatamente duas passam; o saldo nunca fica negativo.
 - **Receita aplicada duas vezes:** recusada (a segunda baixa seria dupla).

@@ -4,7 +4,8 @@
 -- 'unconfirmed after key window', para conferência da equipe. Antes disso, a chave externa protege o reenvio.
 -- Falha definitiva do provedor (resposta HTTP de recusa) continua repetindo normalmente: nada foi aceito.
 -- Só adiciona uma coluna anulável e substitui a função de reserva (mesma assinatura, mesmas permissões).
--- Para desfazer: recriar a função da migration 20261204000036 e `alter table public.email_queue drop column first_claimed_at`.
+-- Rollback exige restaurar a versão anterior de `worker_claim_emails` e reverter junto o consumidor da aplicação (a forma de retorno mudou).
+-- Só então remover `first_claimed_at`; nunca reverter a função do banco isoladamente enquanto o worker novo estiver ativo.
 alter table public.email_queue add column first_claimed_at timestamptz;
 
 create or replace function public.worker_claim_emails(p_limit int, p_lease_seconds int default 120)
