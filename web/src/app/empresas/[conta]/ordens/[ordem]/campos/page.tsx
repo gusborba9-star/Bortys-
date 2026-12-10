@@ -48,7 +48,7 @@ export default async function WorkOrderCustomFieldsPage({
     <main>
       <h1>{t("Campos da ordem")}</h1>
       <p className="muted"><Link href={`/empresas/${account.id}/ordens/${ordem}`}>{t("Voltar à ordem")}</Link> · {t("Status")}: {t(orderStatusLabel(head.status))}</p>
-      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
+      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text)}</p> : null}
       <section className="card">
         <h2>{t("Valores atuais e histórico")}</h2>
         <CustomFieldValues attributes={attributes} versions={versions} definitions={definitions} t={t} />
