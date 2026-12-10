@@ -80,7 +80,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if p_tenant is null or p_entity not in ('customer_asset', 'work_order')
+  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null then
     raise exception 'invalid field definition scope' using errcode = '22023';
   end if;
@@ -144,7 +144,7 @@ declare
 begin
   perform app.require_write(p_tenant, 'catalog.write', null);
 
-  if p_entity not in ('customer_asset', 'work_order')
+  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null
      or (p_entity = 'work_order' and p_kind <> '*')
      or (p_entity = 'customer_asset' and p_kind <> '*' and p_kind !~ '^[a-z][a-z0-9_]{1,39}$')
@@ -247,7 +247,7 @@ declare
   v_changed integer;
 begin
   perform app.require_write(p_tenant, 'catalog.write', null);
-  if p_entity not in ('customer_asset', 'work_order')
+  if p_entity is null or p_entity not in ('customer_asset', 'work_order')
      or p_kind is null
      or (p_entity = 'work_order' and p_kind <> '*')
      or p_field_key is null or p_field_key !~ '^[a-z][a-z0-9_]{1,39}$' then
