@@ -131,7 +131,7 @@ begin
     raise exception 'invalid automation rule' using errcode = '22023';
   end if;
 
-  if exists (select 1 from jsonb_object_keys(v_conditions) k where k not in ('from','to','unit_id')) then
+  if exists (select 1 from jsonb_object_keys(v_conditions) as keys(key) where keys.key not in ('from','to','unit_id')) then
     raise exception 'unsupported automation condition' using errcode = '22023';
   end if;
   if (v_conditions ? 'from' and (jsonb_typeof(v_conditions -> 'from') <> 'string'
@@ -154,13 +154,13 @@ begin
     raise exception 'automation action needs a valid title' using errcode = '22023';
   end if;
   if v_action_type = 'notify_internal' then
-    if exists (select 1 from jsonb_object_keys(v_config) k where k not in ('title','severity'))
+    if exists (select 1 from jsonb_object_keys(v_config) as keys(key) where keys.key not in ('title','severity'))
        or (v_config ? 'severity' and jsonb_typeof(v_config -> 'severity') is distinct from 'string')
        or coalesce(v_config ->> 'severity','info') not in ('info','warning') then
       raise exception 'invalid internal notification configuration' using errcode = '22023';
     end if;
   else
-    if exists (select 1 from jsonb_object_keys(v_config) k where k not in ('title','description','due_in_hours'))
+    if exists (select 1 from jsonb_object_keys(v_config) as keys(key) where keys.key not in ('title','description','due_in_hours'))
        or (v_config ? 'description' and (jsonb_typeof(v_config -> 'description') is distinct from 'string'
            or length(v_config ->> 'description') > 300))
        or jsonb_typeof(v_config -> 'due_in_hours') is distinct from 'number'
