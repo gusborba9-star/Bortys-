@@ -92,7 +92,7 @@ export default async function CustomFieldsPage({
             </select>
           </label>
           <label>{t("Chave técnica")}
-            <input name="field_key" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" placeholder="ex.: numero_serie" />
+            <input name="field_key" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" placeholder={t("ex.: numero_serie")} />
           </label>
           <label>{t("Rótulo")}
             <input name="label" required maxLength={80} />
