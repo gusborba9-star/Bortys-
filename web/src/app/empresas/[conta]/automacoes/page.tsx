@@ -63,6 +63,7 @@ export default async function AutomationsPage({
       </section>
       {notice && notices[notice] ? <p role={notice === "salvo" || notice === "atualizado" ? "status" : "alert"}>{t(notices[notice]!)}</p> : null}
 
+      {dashboard.can_manage ? (
       <section className="card stack">
         <h2>{t("Nova regra")}</h2>
         <form action={saveAutomationRule} className="stack">
@@ -104,6 +105,7 @@ export default async function AutomationsPage({
           <button type="submit">{t("Salvar regra")}</button>
         </form>
       </section>
+      ) : <p className="muted">{t("Você pode consultar as automações, mas precisa de permissão de catálogo para alterá-las.")}</p>}
 
       <section>
         <h2>{t("Regras ativas e pausadas")}</h2>
@@ -119,12 +121,14 @@ export default async function AutomationsPage({
                   {" · "}{t("Versão {version}", { version: rule.rule_version })}
                   {" · "}{rule.enabled ? t("Ativa") : t("Pausada")}
                 </p>
-                <form action={toggleAutomationRule}>
-                  <input type="hidden" name="tenant" value={account.id} />
-                  <input type="hidden" name="rule" value={rule.id} />
-                  <input type="hidden" name="enabled" value={rule.enabled ? "false" : "true"} />
-                  <button type="submit">{rule.enabled ? t("Pausar regra") : t("Ativar regra")}</button>
-                </form>
+                {dashboard.can_manage ? (
+                  <form action={toggleAutomationRule}>
+                    <input type="hidden" name="tenant" value={account.id} />
+                    <input type="hidden" name="rule" value={rule.id} />
+                    <input type="hidden" name="enabled" value={rule.enabled ? "false" : "true"} />
+                    <button type="submit">{rule.enabled ? t("Pausar regra") : t("Ativar regra")}</button>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -140,12 +144,14 @@ export default async function AutomationsPage({
                 <strong>{task.title}</strong>
                 {task.description ? <p>{task.description}</p> : null}
                 <p className="muted">{t("Prazo: {date}", { date: dateTime(t.locale, task.due_at) })} · {t(automationEventLabel(task.related_type === "work_orders" ? "work_orders.status_changed" : task.related_type === "quotes" ? "quotes.status_changed" : task.related_type === "bookings" ? "bookings.status_changed" : task.related_type === "service_requests" ? "service_requests.status_changed" : "customers.status_changed"))}</p>
-                <form action={setAutomationTaskStatus}>
-                  <input type="hidden" name="tenant" value={account.id} />
-                  <input type="hidden" name="task" value={task.id} />
-                  <input type="hidden" name="status" value="done" />
-                  <button type="submit">{t("Concluir tarefa")}</button>
-                </form>
+                {dashboard.can_manage ? (
+                  <form action={setAutomationTaskStatus}>
+                    <input type="hidden" name="tenant" value={account.id} />
+                    <input type="hidden" name="task" value={task.id} />
+                    <input type="hidden" name="status" value="done" />
+                    <button type="submit">{t("Concluir tarefa")}</button>
+                  </form>
+                ) : null}
               </li>
             ))}
           </ul>
