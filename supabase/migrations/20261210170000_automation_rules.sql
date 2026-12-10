@@ -214,7 +214,7 @@ begin
    where tenant_id=p_tenant and id=p_rule_id for update;
   if not found then raise exception 'unknown automation rule' using errcode = '22023'; end if;
   if v_old = p_enabled then return false; end if;
-  update public.automation_rules set enabled=p_enabled,updated_at=clock_timestamp(),updated_by=app.uid()
+  update public.automation_rules set enabled=p_enabled,rule_version=rule_version+1,updated_at=clock_timestamp(),updated_by=app.uid()
    where tenant_id=p_tenant and id=p_rule_id;
   perform app.audit(p_tenant,'automation_rule_toggled','automation_rules',p_rule_id::text,
     jsonb_build_object('enabled',v_old),jsonb_build_object('enabled',p_enabled),'ativação de automação');
@@ -268,9 +268,9 @@ begin
       from public.automation_rules r where r.tenant_id=p_tenant order by r.created_at desc limit 50
     ) x),'[]'::jsonb),
     'runs',coalesce((select jsonb_agg(x.row_data order by x.created_at desc) from (
-      select jsonb_build_object('id',r.id,'rule_id',r.rule_id,'event_type',r.event_type,'outcome',r.outcome,
+      select jsonb_build_object('id',r.id,'rule_id',r.rule_id,'rule_name',ar.name,'event_type',r.event_type,'outcome',r.outcome,
         'details',r.details,'created_at',r.created_at) as row_data,r.created_at
-      from public.automation_runs r where r.tenant_id=p_tenant order by r.created_at desc limit 50
+      from public.automation_runs r join public.automation_rules ar on ar.tenant_id=r.tenant_id and ar.id=r.rule_id where r.tenant_id=p_tenant order by r.created_at desc limit 50
     ) x),'[]'::jsonb),
     'tasks',coalesce((select jsonb_agg(x.row_data order by x.due_at asc) from (
       select jsonb_build_object('id',t.id,'rule_id',t.rule_id,'related_type',t.related_type,'related_id',t.related_id,
