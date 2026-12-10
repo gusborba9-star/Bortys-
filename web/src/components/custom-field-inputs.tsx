@@ -21,11 +21,11 @@ export function CustomFieldInputs({
         const defaultValue = value === undefined || value === null ? "" : String(value);
         return (
           <label key={field.field_key}>
-            {t(field.label)}{field.required ? " *" : ""}
+            {field.label}{field.required ? " *" : ""}
             {field.field_type === "choice" ? (
               <select name={`custom_${field.field_key}`} defaultValue={defaultValue} required={field.required}>
                 <option value="">{t("Selecione")}</option>
-                {(field.options ?? []).map((option) => <option key={option} value={option}>{t(option)}</option>)}
+                {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
             ) : (
               <input
@@ -61,7 +61,7 @@ export function CustomFieldValues({
     <dl>
       {values.map((item) => (
         <div key={item.key}>
-          <dt>{t(item.label)}</dt>
+          <dt>{item.label}</dt>
           <dd>{item.value}</dd>
         </div>
       ))}

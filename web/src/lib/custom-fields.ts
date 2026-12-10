@@ -14,7 +14,7 @@ export type FieldDefinition = {
   active: boolean;
   created_at: string;
 };
-export type CustomFieldValues = Record<string, string | number>;
+export type CustomFieldValues = Record<string, unknown>;
 
 const RESERVED = new Set([
   "id", "tenant_id", "legal_entity_id", "customer_id", "unit_id", "kind", "label",
@@ -81,11 +81,7 @@ export function parseCustomFieldValues(
     }
   }
 
-  const clean: CustomFieldValues = {};
-  for (const [key, value] of Object.entries(attributes)) {
-    if (typeof value === "string" || typeof value === "number") clean[key] = value;
-  }
-  return { attributes: clean, error: null };
+  return { attributes: attributes as CustomFieldValues, error: null };
 }
 
 export function formatCustomFieldValues(
