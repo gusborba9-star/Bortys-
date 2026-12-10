@@ -2091,4 +2091,6 @@ export const EN = {
   "Cadastro de veículos e dados de execução, com serviços iniciais de diagnóstico e manutenção.": "Vehicle records and execution details, with starter diagnostic and maintenance services.",
   "Campos para peças e lotes de atendimento, com serviços iniciais de lavagem e acabamento.": "Fields for garments and service batches, with starter washing and finishing services.",
   "Estado desconhecido": "Unknown state",
+  "Configuração inicial": "Initial setup",
+  "Escolha um modelo para iniciar a configuração de campos e serviços. A aplicação preserva seus dados e você pode adaptar tudo depois.": "Choose a template to start configuring fields and services. Applying it preserves existing data, and you can adapt everything later.",
 } as const;
