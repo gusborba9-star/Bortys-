@@ -125,6 +125,17 @@ def test_work_order_fields_reject_invalid_kind_and_type(db, a):
              "update public.work_orders set attributes='{"hours":"2"}'::jsonb where id=%s", [work_order])
 
 
+
+def test_date_fields_reject_impossible_calendar_dates_and_accept_leap_days(db, a):
+    define(db, a, "customer_asset", "vehicle", "inspection_date", field_type="date")
+    db.fails(
+        "22023", a["owner"],
+        "insert into public.customer_assets (tenant_id,customer_id,kind,label,attributes) values (%s,%s,'vehicle','Carro',%s::jsonb)",
+        [a["tenant"], a["customer"], json.dumps({"inspection_date": "2025-02-29"})],
+    )
+    valid = asset(db, a, "vehicle", {"inspection_date": "2024-02-29"})
+    assert db.one(a["owner"], "select attributes->>'inspection_date' from public.customer_assets where id=%s", [valid]) == "2024-02-29"
+
 def test_field_definitions_require_catalog_write_and_are_not_directly_readable(db, a):
     reader, _, _ = db.member(a["tenant"], a["owner"], 781001, ["catalog.read"], role_key="catalog-reader")
     db.fails("42501", reader,
