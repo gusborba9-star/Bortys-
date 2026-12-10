@@ -24,6 +24,42 @@ create table public.service_recipes (
 );
 create index service_recipes_material_fk on public.service_recipes (tenant_id, material_item_id);
 
+-- A receita usada pela ordem é congelada quando a ordem nasce, junto ao orçamento aprovado.
+-- Ordens anteriores à migration não recebem snapshot retroativo: nelas o lançamento é manual.
+create table public.work_order_recipe_snapshots (
+  tenant_id uuid not null,
+  work_order_id uuid not null,
+  quote_id uuid,
+  materials jsonb not null default '[]'::jsonb check (jsonb_typeof(materials) = 'array'),
+  created_at timestamptz not null default now(),
+  primary key (tenant_id, work_order_id),
+  foreign key (tenant_id, work_order_id) references public.work_orders (tenant_id, id)
+);
+
+create function app.snapshot_work_order_recipe() returns trigger
+language plpgsql security definer set search_path = '' as
+$
+begin
+  insert into public.work_order_recipe_snapshots (tenant_id, work_order_id, quote_id, materials)
+  values (
+    new.tenant_id, new.id, new.quote_id,
+    coalesce((
+      select jsonb_agg(jsonb_build_object('material_item_id', x.material_item_id, 'qty', x.qty) order by x.material_item_id)
+      from (
+        select rc.material_item_id, sum(rc.qty * ql.quantity) as qty
+        from public.quote_lines ql
+        join public.service_recipes rc on rc.tenant_id = ql.tenant_id and rc.service_item_id = ql.catalog_item_id
+        where ql.tenant_id = new.tenant_id and ql.unit_id = new.unit_id and ql.quote_id = new.quote_id
+        group by rc.material_item_id
+      ) x
+    ), '[]'::jsonb)
+  );
+  return new;
+end $;
+revoke all on function app.snapshot_work_order_recipe() from public, anon, authenticated;
+create trigger work_order_recipe_snapshot after insert on public.work_orders
+for each row execute function app.snapshot_work_order_recipe();
+
 create table public.work_order_materials (
   tenant_id       uuid not null,
   unit_id         uuid not null,
@@ -32,6 +68,7 @@ create table public.work_order_materials (
   stock_item_id   uuid not null,
   qty             numeric(14, 3) not null check (qty > 0),
   unit_cost_cents bigint not null check (unit_cost_cents >= 0),
+  unit_cost_known boolean not null default true,
   origin          text not null check (origin in ('recipe', 'manual')),
   status          text not null default 'consumed' check (status in ('consumed', 'returned')),
   batch_key       text not null check (batch_key ~ '^[A-Za-z0-9_-]{22,64}$'),
@@ -52,7 +89,7 @@ create index work_order_materials_stock_fk on public.work_order_materials (tenan
 do $$
 declare t text;
 begin
-  foreach t in array array['service_recipes', 'work_order_materials'] loop
+  foreach t in array array['service_recipes', 'work_order_recipe_snapshots', 'work_order_materials'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     -- a receita é configuração da empresa, como o catálogo; só o lançamento na ordem segue o estado da unidade e da conta
@@ -123,8 +160,8 @@ create function public.record_work_order_materials(p_tenant uuid, p_unit uuid, p
 language plpgsql security definer set search_path = '' as
 $$
 declare
-  w public.work_orders; e jsonb; r record; v_lines jsonb := '[]'::jsonb; v_line jsonb; v_old int;
-  v_si uuid; v_qty numeric; v_on numeric; v_avg bigint; v_id uuid; v_n int := 0; v_cost numeric := 0;
+  w public.work_orders; e jsonb; r record; v_snapshot jsonb; v_lines jsonb := '[]'::jsonb; v_line jsonb; v_old int;
+  v_si uuid; v_qty numeric; v_on numeric; v_avg bigint; v_cost_known boolean; v_id uuid; v_n int := 0; v_cost numeric := 0;
 begin
   perform app.stock_gate(p_tenant, p_unit, 'stock.write');
   perform app.require_write(p_tenant, 'workorders.write', p_unit);
@@ -159,11 +196,12 @@ begin
       raise exception 'recipe already applied to this order' using errcode = '23514';
     end if;
     if w.quote_id is null then raise exception 'recipe needs an order with a quote' using errcode = '22023'; end if;
-    for r in select rc.material_item_id, sum(rc.qty * ql.quantity) as qty
-             from public.quote_lines ql
-             join public.service_recipes rc on rc.tenant_id = ql.tenant_id and rc.service_item_id = ql.catalog_item_id
-             where ql.tenant_id = p_tenant and ql.unit_id = p_unit and ql.quote_id = w.quote_id
-             group by rc.material_item_id order by rc.material_item_id loop
+    select s.materials into v_snapshot from public.work_order_recipe_snapshots s
+     where s.tenant_id = p_tenant and s.work_order_id = p_order and s.quote_id = w.quote_id;
+    if not found then raise exception 'recipe snapshot unavailable; use manual materials' using errcode = '22023'; end if;
+    for r in select (x.value ->> 'material_item_id')::uuid as material_item_id,
+                    (x.value ->> 'qty')::numeric as qty
+             from jsonb_array_elements(v_snapshot) x order by x.value ->> 'material_item_id' loop
       select i.id into v_si from public.stock_items i
        where i.tenant_id = p_tenant and i.unit_id = p_unit and i.catalog_item_id = r.material_item_id;
       if v_si is null then raise exception 'recipe material has no stock item in this unit' using errcode = '22023'; end if;
@@ -180,12 +218,13 @@ begin
     select i.on_hand into v_on from public.stock_items i where i.tenant_id = p_tenant and i.unit_id = p_unit and i.id = v_si for update;
     if not found then raise exception 'stock item does not belong to this unit' using errcode = '22023'; end if;
     if v_on < v_qty then raise exception 'insufficient stock' using errcode = '23514'; end if;
-    select coalesce(sr.avg_cost_cents, 0) into v_avg from public.stock_rules sr
+    select sr.avg_cost_cents into v_avg from public.stock_rules sr
      where sr.tenant_id = p_tenant and sr.unit_id = p_unit and sr.stock_item_id = v_si;
+    v_cost_known := found and v_avg is not null;
     v_avg := coalesce(v_avg, 0);
     v_id := gen_random_uuid();
-    insert into public.work_order_materials (tenant_id, unit_id, id, work_order_id, stock_item_id, qty, unit_cost_cents, origin, batch_key, created_by)
-    values (p_tenant, p_unit, v_id, p_order, v_si, v_qty, v_avg, v_line ->> 'o', p_key, app.uid());
+    insert into public.work_order_materials (tenant_id, unit_id, id, work_order_id, stock_item_id, qty, unit_cost_cents, unit_cost_known, origin, batch_key, created_by)
+    values (p_tenant, p_unit, v_id, p_order, v_si, v_qty, v_avg, v_cost_known, v_line ->> 'o', p_key, app.uid());
     insert into public.stock_movements (tenant_id, unit_id, stock_item_id, delta, reason, source_type, source_id)
     values (p_tenant, p_unit, v_si, -v_qty, 'consumption', 'work_order_material', v_id::text);
     v_n := v_n + 1; v_cost := v_cost + v_qty * v_avg;
@@ -228,39 +267,41 @@ create function public.work_order_costing(p_tenant uuid, p_unit uuid, p_order uu
 language plpgsql stable security definer set search_path = '' as
 $$
 declare
-  w public.work_orders; q public.quotes; v_rev bigint; v_billed bigint; v_paid bigint; v_cost bigint; v_missing int;
+  w public.work_orders; v_cost bigint; v_missing int;
+  v_stock boolean := app.has_perm(p_tenant, 'stock.read', p_unit);
   v_fin boolean := app.has_perm(p_tenant, 'finance.read', p_unit);
 begin
-  if p_unit is null or not app.has_perm(p_tenant, 'stock.read', p_unit) or not app.module_enabled(p_tenant, 'inventory') then
-    raise exception 'permission stock.read required' using errcode = '42501';
+  if p_unit is null or (not v_stock and not v_fin) or not app.module_enabled(p_tenant, 'inventory') then
+    raise exception 'permission stock.read or finance.read required' using errcode = '42501';
   end if;
   select * into w from public.work_orders x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_order;
   if not found then raise exception 'unknown order' using errcode = '22023'; end if;
-  select coalesce(sum(round(m.qty * m.unit_cost_cents)), 0), count(*) filter (where m.unit_cost_cents = 0)
+  select coalesce(sum(round(m.qty * m.unit_cost_cents)) filter (where m.unit_cost_known), 0),
+         count(*) filter (where not m.unit_cost_known)
     into v_cost, v_missing from public.work_order_materials m
    where m.tenant_id = p_tenant and m.unit_id = p_unit and m.work_order_id = p_order and m.status = 'consumed';
   return jsonb_build_object(
     'order_status', w.status,
     'materials_cost_cents', case when v_fin then v_cost end,
-    'lines_without_cost', v_missing,
-    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'stock_item_id', m.stock_item_id, 'item', c.name, 'qty', m.qty,
-        'unit_cost_cents', case when v_fin then m.unit_cost_cents end, 'origin', m.origin, 'status', m.status,
+    'lines_without_cost', case when v_fin then v_missing end,
+    'lines', case when v_stock then coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'stock_item_id', m.stock_item_id, 'item', c.name, 'qty', m.qty,
+        'unit_cost_cents', case when v_fin and m.unit_cost_known then m.unit_cost_cents end, 'origin', m.origin, 'status', m.status,
         'created_at', m.created_at, 'returned_at', m.returned_at) order by m.created_at, m.id)
       from public.work_order_materials m
       join public.stock_items si on si.tenant_id = m.tenant_id and si.unit_id = m.unit_id and si.id = m.stock_item_id
       join public.catalog_items c on c.tenant_id = si.tenant_id and c.id = si.catalog_item_id
-      where m.tenant_id = p_tenant and m.unit_id = p_unit and m.work_order_id = p_order), '[]'::jsonb),
-    'expected_from_recipe', coalesce((select jsonb_agg(jsonb_build_object('stock_item_id', si.id, 'item', mc.name, 'qty', x.qty) order by mc.name)
-      from (select rc.material_item_id, sum(rc.qty * ql.quantity) as qty
-            from public.quote_lines ql join public.service_recipes rc
-              on rc.tenant_id = ql.tenant_id and rc.service_item_id = ql.catalog_item_id
-            where ql.tenant_id = p_tenant and ql.unit_id = p_unit and ql.quote_id = w.quote_id group by rc.material_item_id) x
+      where m.tenant_id = p_tenant and m.unit_id = p_unit and m.work_order_id = p_order), '[]'::jsonb) else '[]'::jsonb end,
+    'expected_from_recipe', case when v_stock then coalesce((select jsonb_agg(jsonb_build_object('stock_item_id', si.id, 'item', mc.name, 'qty', x.qty) order by mc.name)
+      from (select (e.value ->> 'material_item_id')::uuid as material_item_id, (e.value ->> 'qty')::numeric as qty
+            from public.work_order_recipe_snapshots s, jsonb_array_elements(s.materials) e
+            where s.tenant_id = p_tenant and s.work_order_id = p_order) x
       join public.catalog_items mc on mc.tenant_id = p_tenant and mc.id = x.material_item_id
-      left join public.stock_items si on si.tenant_id = p_tenant and si.unit_id = p_unit and si.catalog_item_id = x.material_item_id), '[]'::jsonb),
+      left join public.stock_items si on si.tenant_id = p_tenant and si.unit_id = p_unit and si.catalog_item_id = x.material_item_id), '[]'::jsonb) else '[]'::jsonb end,
     'finance', case when not v_fin then null else (
       select jsonb_build_object(
-        'revenue_cents', rev.v, 'margin_cents', rev.v - v_cost,
-        'margin_pct', case when rev.v > 0 then round(((rev.v - v_cost)::numeric / rev.v) * 100, 1) end,
+        'revenue_cents', rev.v,
+        'margin_cents', case when v_missing = 0 then rev.v - v_cost end,
+        'margin_pct', case when v_missing = 0 and rev.v > 0 then round(((rev.v - v_cost)::numeric / rev.v) * 100, 1) end,
         'basis', rev.basis, 'billed_cents', rev.billed, 'paid_cents', rev.paid)
       from (select
               coalesce((select qq.total_cents from public.quotes qq where qq.tenant_id = p_tenant and qq.unit_id = p_unit and qq.id = w.quote_id),
@@ -274,7 +315,6 @@ begin
                          and r.status <> 'cancelled' and ((r.source_type = 'work_order' and r.source_id = p_order)
                            or (w.quote_id is not null and r.source_type = 'quote' and r.source_id = w.quote_id))), 0)::bigint as paid) rev) end);
 end $$;
-
 revoke all on function public.set_service_recipe(uuid, uuid, jsonb), public.service_recipes_list(uuid),
   public.record_work_order_materials(uuid, uuid, uuid, jsonb, boolean, text),
   public.return_work_order_material(uuid, uuid, uuid, text), public.work_order_costing(uuid, uuid, uuid)
@@ -381,6 +421,7 @@ $$
     ('unit_closures', 'uuid', '{}'),
     ('units', 'uuid', '{}'),
     ('work_order_materials', 'uuid', '{}'),
+    ('work_order_recipe_snapshots', 'row', '{}'),
     ('work_orders', 'uuid', '{}')
   ) as s(section, kind, omit)
 $$;

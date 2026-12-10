@@ -12,6 +12,12 @@ returns table (id uuid, tenant_id uuid, tenant_name text, kind text, stage text,
 language plpgsql security definer set search_path = '' as
 $$
 begin
+  -- Registros anteriores à coluna não têm timestamp confiável do primeiro claim.
+  -- Resultado desconhecido é encerrado; só uma recusa HTTP explícita do provedor pode ser repetida.
+  update public.email_queue set status = 'failed', last_error = 'unconfirmed legacy attempt', lease_token = null, locked_until = null
+  where first_claimed_at is null and attempts > 0
+    and ((status = 'sending' and locked_until < now())
+      or (status = 'pending' and lower(coalesce(last_error, '')) not like 'provider http %'));
   update public.email_queue set status = 'failed', last_error = coalesce(last_error, 'lease expired'), lease_token = null, locked_until = null
   where status = 'sending' and locked_until < now() and attempts >= 6;
   -- resultado desconhecido depois da janela da chave externa: não reenvia sozinho

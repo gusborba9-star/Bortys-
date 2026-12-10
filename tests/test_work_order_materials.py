@@ -361,3 +361,44 @@ def test_every_line_has_exactly_its_stock_movements_and_the_costs_add_up(db, a, 
         assert on_hand(db, stock) == float(db.admin("select coalesce(sum(delta),0) from public.stock_movements where stock_item_id = %s", [stock])[0][0])
     integ = db.one(a["owner"], "select public.payables_integrity(%s,%s)", [a["tenant"], a["unit"]])
     assert integ["stock_mismatches"] == 0
+
+
+def test_recipe_is_frozen_when_the_work_order_is_created(db, a):
+    service = mk_item(db, a, "service", "Troca de óleo")
+    old_item, old_stock = mk_stock(db, a, "Óleo original", 10, cost=1000)
+    new_item, new_stock = mk_stock(db, a, "Óleo atualizado", 10, cost=2000)
+    recipe(db, a, service, [(old_item, "1")])
+    order, _ = mk_order(db, a, service, qty=1, price=5000)
+    recipe(db, a, service, [(new_item, "2")])
+    record(db, a, order, recipe=True)
+    assert on_hand(db, old_stock) == 9
+    assert on_hand(db, new_stock) == 10
+    c = costing(db, a, order)
+    assert [(x["item"], float(x["qty"])) for x in c["expected_from_recipe"]] == [("Óleo original", 1.0)]
+
+
+def test_finance_read_without_stock_read_can_see_financial_totals_only(db, a, shop):
+    finance_only, _, _ = db.member(a["tenant"], a["owner"], 624, ["finance.read"])
+    c = costing(db, a, shop["order"], user=finance_only)
+    assert c["finance"] is not None
+    assert c["lines"] == [] and c["expected_from_recipe"] == []
+    assert c["materials_cost_cents"] == 0
+    neither, _, _ = db.member(a["tenant"], a["owner"], 625, [])
+    db.fails("42501", neither, "select public.work_order_costing(%s,%s,%s)", [a["tenant"], a["unit"], shop["order"]])
+
+
+def test_zero_cost_is_known_but_missing_cost_makes_margin_unavailable(db, a):
+    service = mk_item(db, a, "service", "Serviço com custo misto")
+    zero_item, zero_stock = mk_stock(db, a, "Material gratuito", 5, cost=0)
+    missing_item, missing_stock = mk_stock(db, a, "Material sem custo", 5, cost=None)
+    recipe(db, a, service, [(zero_item, "1"), (missing_item, "1")])
+    order, _ = mk_order(db, a, service, qty=1, price=10000)
+    record(db, a, order, recipe=True)
+    c = costing(db, a, order)
+    assert c["lines_without_cost"] == 1
+    assert c["materials_cost_cents"] == 0
+    assert c["finance"]["margin_cents"] is None and c["finance"]["margin_pct"] is None
+    known = next(x for x in c["lines"] if x["stock_item_id"] == zero_stock)
+    unknown = next(x for x in c["lines"] if x["stock_item_id"] == missing_stock)
+    assert known["unit_cost_cents"] == 0
+    assert unknown["unit_cost_cents"] is None

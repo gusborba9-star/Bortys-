@@ -188,3 +188,29 @@ def test_an_item_never_claimed_before_waits_any_time_without_losing_its_send(db,
     db.admin("update public.email_queue set created_at = now() - interval '3 days', next_attempt_at = now() - interval '2 days'")
     assert len(claim(db)) == 1                                 # worker parado por dias: nunca foi enviado, então envia
     assert db.admin("select first_claimed_at is not null from public.email_queue") == [(True,)]
+
+
+def test_legacy_unknown_pending_attempt_is_failed_closed(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set attempts = 1, first_claimed_at = null, last_error = 'provider unreachable', created_at = now() - interval '3 days'")
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed legacy attempt")]
+
+
+def test_legacy_expired_sending_attempt_is_failed_closed(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set status = 'sending', attempts = 1, first_claimed_at = null, locked_until = now() - interval '1 second'")
+    assert claim(db) == []
+    assert db.admin("select status, last_error from public.email_queue") == [("failed", "unconfirmed legacy attempt")]
+
+
+def test_legacy_explicit_provider_rejection_remains_retryable(db, priv):
+    c = priv
+    open_aged(db, c, 11)
+    queue_alerts(db)
+    db.admin("update public.email_queue set attempts = 1, first_claimed_at = null, last_error = 'provider http 503', next_attempt_at = now()")
+    assert len(claim(db)) == 1
