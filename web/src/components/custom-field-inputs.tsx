@@ -67,7 +67,7 @@ export function CustomFieldValues({
     <dl>
       {values.map((item) => (
         <div key={item.key}>
-          <dt>{item.label}</dt>
+          <dt>{item.label}{item.version === 0 ? <small> · {t("Valor legado")}</small> : null}</dt>
           <dd>{item.value}</dd>
         </div>
       ))}
