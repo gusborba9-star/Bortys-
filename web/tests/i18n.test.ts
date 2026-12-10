@@ -33,6 +33,13 @@ const seeded = ["permissions", "modules"].flatMap((table) =>
   ),
 );
 
+/** Títulos e descrições do catálogo de presets, também semeados no banco. */
+const presetSeeded = [
+  ...[...migrations.matchAll(/insert into app\.activity_presets \([^)]*\) values([\s\S]*?);\n/g)].flatMap(
+    (block) => [...block[1]!.matchAll(/\('[a-z_]+',\s*\d+,\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'/g)].flatMap((row) => [row[1]!, row[2]!]),
+  ),
+];
+
 /** Nome e descrição dos recursos avulsos que a migração semeia (`chave`, `módulo`, `nome`, `descrição`). */
 const features = [
   ...migrations.matchAll(/insert into public\.features \([^)]*\) values([\s\S]*?);\n/g),
@@ -67,7 +74,8 @@ describe("tradução", () => {
 
   it("todo texto que nasce no banco tem tradução", () => {
     expect(seeded.length).toBeGreaterThanOrEqual(34);
-    expect(seeded.filter((text) => !Object.hasOwn(EN, text))).toEqual([]);
+    expect([...seeded, ...presetSeeded].filter((text) => !Object.hasOwn(EN, text))).toEqual([]);
+    expect(presetSeeded).toHaveLength(8);
     expect(features.length).toBeGreaterThanOrEqual(6);
     expect(features.filter((text) => !Object.hasOwn(EN, text))).toEqual([]);
     expect(migrations).toContain(`'owner', '${OWNER_ROLE}', true`);
