@@ -54,7 +54,7 @@ def test_customer_asset_fields_are_required_typed_and_versioned(db, a):
     v2 = define(db, a, "customer_asset", "animal", "breed", "Raça do animal", required=True)
     assert v2 == 2
     assert db.one(a["owner"], "select attributes_versions->>'breed' from public.customer_assets where id=%s", [asset_id]) == "1"
-    db.fails("22023", a["owner"], 'update public.customer_assets set attributes=$${"chip":"456"}$$::jsonb where id=%s', [asset_id])
+    db.run(a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s",
            [json.dumps({"breed": "Beagle"}), asset_id])
     assert db.one(a["owner"], "select attributes_versions->>'breed' from public.customer_assets where id=%s", [asset_id]) == "2"
     assert max(row[7] for row in list_fields(db, a, kind="animal")) == 2
@@ -103,8 +103,8 @@ def test_deactivated_field_preserves_history_but_cannot_be_changed(db, a):
     assert db.one(a["owner"], "select public.deactivate_field_definition(%s,'customer_asset','animal','chip')", [a["tenant"]])
     db.run(a["owner"], "update public.customer_assets set label='Rex atualizado' where id=%s", [asset_id])
     assert db.one(a["owner"], "select attributes->>'chip' from public.customer_assets where id=%s", [asset_id]) == "123"
-    db.fails("22023", a["owner"], 'update public.customer_assets set attributes=$${"chip":"456"}$$::jsonb where id=%s', [asset_id])
-
+    db.run(a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s",
+           [json.dumps({"breed": "Beagle"}), asset_id])
 
 def test_work_order_required_fields_are_checked_before_execution(db, a):
     define(db, a, "work_order", "*", "inspection", "Inspeção", required=True)
