@@ -1,5 +1,5 @@
 {
-  "registryVersion": 20,
+  "registryVersion": 21,
   "classifications": [
     "public",
     "internal",
@@ -6617,7 +6617,7 @@
         },
         "unit_cost_known": {
           "type": "boolean",
-          "required": true,
+          "required": false,
           "classification": "confidential"
         }
       }
@@ -6826,7 +6826,7 @@
         },
         "materials": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "confidential"
         },
         "created_at": {
@@ -10578,6 +10578,23 @@
       "references": [
         "tenant_id",
         "legal_entity_id",
+        "id"
+      ],
+      "cardinality": "many_to_one",
+      "optional": false,
+      "validity": "record",
+      "provenance": "database_constraint"
+    },
+    {
+      "name": "work_order_recipe_snapshots_tenant_id_work_order_id_fkey",
+      "from": "work_order_recipe_snapshot",
+      "to": "work_order",
+      "columns": [
+        "tenant_id",
+        "work_order_id"
+      ],
+      "references": [
+        "tenant_id",
         "id"
       ],
       "cardinality": "many_to_one",
