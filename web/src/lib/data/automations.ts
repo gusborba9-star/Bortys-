@@ -3,6 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth/session";
 import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
+import type { Message } from "@/lib/i18n/translate";
 
 export type AutomationRule = {
   id: string;
@@ -72,8 +73,8 @@ export const AUTOMATION_EVENTS = [
   "customers.status_changed",
 ] as const;
 
-export function automationEventLabel(value: string): string {
-  const labels: Record<string, string> = {
+export function automationEventLabel(value: string): Message {
+  const labels: Record<string, Message> = {
     "work_orders.status_changed": "Mudança de status da ordem de serviço",
     "quotes.status_changed": "Mudança de status do orçamento",
     "bookings.status_changed": "Mudança de status do agendamento",
@@ -83,11 +84,11 @@ export function automationEventLabel(value: string): string {
   return Object.hasOwn(labels, value) ? labels[value]! : "Evento desconhecido";
 }
 
-export function automationActionLabel(value: string): string {
+export function automationActionLabel(value: string): Message {
   return value === "create_followup_task" ? "Criar tarefa de acompanhamento" : "Notificação interna";
 }
 
-export function automationOutcomeLabel(value: string): string {
+export function automationOutcomeLabel(value: string): Message {
   const labels: Record<string, string> = {
     succeeded: "Executada",
     skipped: "Ignorada pelas condições",
