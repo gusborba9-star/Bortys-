@@ -35,7 +35,7 @@ const seeded = ["permissions", "modules"].flatMap((table) =>
 
 /** Títulos e descrições do catálogo de presets, também semeados no banco. */
 const presetSeeded = [
-  ...[...migrations.matchAll(/insert into app\.activity_presets \([^)]*\) values([\s\S]*?);\n/g)].flatMap(
+  ...[...migrations.matchAll(/insert into app\.activity_presets \([^)]*\)\s*values([\s\S]*?);\n/g)].flatMap(
     (block) => [...block[1]!.matchAll(/\('[a-z_]+',\s*\d+,\s*'((?:[^']|'')*)',\s*'((?:[^']|'')*)'/g)].flatMap((row) => [row[1]!, row[2]!]),
   ),
 ];
