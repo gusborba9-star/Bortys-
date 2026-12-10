@@ -1,5 +1,5 @@
 {
-  "registryVersion": 26,
+  "registryVersion": 27,
   "classifications": [
     "public",
     "internal",
@@ -390,7 +390,7 @@
         },
         "attributes_versions": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       },
@@ -4683,12 +4683,12 @@
         },
         "attributes": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "personal"
         },
         "attributes_versions": {
           "type": "jsonb",
-          "required": true,
+          "required": false,
           "classification": "internal"
         }
       },
@@ -6882,7 +6882,7 @@
         },
         "kind": {
           "type": "text",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "field_key": {
@@ -6902,7 +6902,7 @@
         },
         "required": {
           "type": "boolean",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "options": {
@@ -6917,7 +6917,7 @@
         },
         "active": {
           "type": "boolean",
-          "required": true,
+          "required": false,
           "classification": "internal"
         },
         "created_at": {
