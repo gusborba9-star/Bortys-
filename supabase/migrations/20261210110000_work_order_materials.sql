@@ -33,7 +33,7 @@ create table public.work_order_recipe_snapshots (
   materials jsonb not null default '[]'::jsonb check (jsonb_typeof(materials) = 'array'),
   created_at timestamptz not null default now(),
   primary key (tenant_id, work_order_id),
-  foreign key (tenant_id, work_order_id) references public.work_orders (tenant_id, id)
+  foreign key (tenant_id, work_order_id) references public.work_orders (tenant_id, id) on delete cascade
 );
 
 create function app.snapshot_work_order_recipe() returns trigger

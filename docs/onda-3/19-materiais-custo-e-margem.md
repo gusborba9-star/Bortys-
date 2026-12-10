@@ -52,3 +52,6 @@ Especializado, **fora do núcleo e ainda não feito**: validade e lote do materi
 | Receita para ordem **sem** orçamento | B | Lançamento manual cobre; receita por serviço da ordem exigiria linhas de serviço na ordem |
 | Reserva de material ao aprovar o orçamento | C | Concorrentes declaram reserva; depende de F3-5 (demanda prevista) |
 | Indicadores/painel de margem por período | B | A margem por ordem existe; agregação por período entra com relatórios gerenciais |
+
+
+**Expurgo e retenção:** snapshots de receita e lançamentos de materiais são dados dependentes da ordem e usam `ON DELETE CASCADE`. Quando o expurgo autorizado elimina uma ordem, esses registros operacionais derivados são eliminados na mesma transação. O ledger de movimentos de estoque permanece como histórico quantitativo; seus campos de origem não contêm dados pessoais e não são usados como FK para a ordem.
