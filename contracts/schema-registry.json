@@ -1,5 +1,5 @@
 {
-  "registryVersion": 25,
+  "registryVersion": 26,
   "classifications": [
     "public",
     "internal",
@@ -12704,10 +12704,10 @@
       "kind": "automation",
       "ref": "tenant-automation-rules",
       "fields": [
-        "outbox_event.event_type",
-        "outbox_event.aggregate_type",
-        "outbox_event.aggregate_id",
-        "outbox_event.payload",
+        "domain_event.event_type",
+        "domain_event.aggregate_type",
+        "domain_event.aggregate_id",
+        "domain_event.payload",
         "automation_rule.conditions",
         "automation_rule.action_type",
         "automation_rule.action_config"
@@ -12774,10 +12774,10 @@
         "automation_notification.body",
         "automation_notification.severity",
         "automation_notification.read_at",
-        "outbox_event.event_type",
-        "outbox_event.aggregate_type",
-        "outbox_event.aggregate_id",
-        "outbox_event.payload",
+        "domain_event.event_type",
+        "domain_event.aggregate_type",
+        "domain_event.aggregate_id",
+        "domain_event.payload",
         "customer.id",
         "unit.id"
       ]
