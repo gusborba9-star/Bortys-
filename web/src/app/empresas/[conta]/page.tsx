@@ -26,7 +26,7 @@ export default async function CompanyHome({ params }: { params: Promise<{ conta:
   const cards = [
     ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, title: t(entry.title), text: t(entry.text) })),
     ...(visibleMenu(allowed).some((entry) => entry.path === "catalogo")
-      ? [{ href: `${base}/configuracao/atividade`, title: t("Modelo de atividade"), text: t("Adapte campos e serviços ao segmento da empresa.") }]
+      ? [{ href: `${base}/configuracao/atividade`, title: t("Modelo de atividade"), text: t("Adapte campos e serviços ao segmento da empresa.") }, { href: `${base}/automacoes`, title: t("Automações"), text: t("Crie acompanhamentos e notificações a partir de eventos.") }]
       : []),
     ...(managed ? [{ href: `${base}/acessos`, title: t("Gerir acessos"), text: t("Convites, papéis e quem pode o quê.") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, title: t("Módulos"), text: t("O que está ligado na sua empresa.") }] : []),
