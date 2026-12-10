@@ -48,6 +48,7 @@ export type AutomationNotification = {
 };
 
 export type AutomationDashboard = {
+  can_manage: boolean;
   rules: AutomationRule[];
   runs: AutomationRun[];
   tasks: AutomationTask[];
