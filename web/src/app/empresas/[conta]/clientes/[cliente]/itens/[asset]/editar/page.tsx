@@ -48,7 +48,7 @@ export default async function EditCustomerAssetPage({
     <main>
       <h1>{t("Editar item")}</h1>
       <p className="muted">{customer.name} · {t(assetKindLabel(item.kind))} · <Link href={`/empresas/${account.id}/clientes/${cliente}`}>{t("Voltar ao cliente")}</Link></p>
-      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
+      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text)}</p> : null}
       <section className="card">
         <h2>{t("Valores atuais e histórico")}</h2>
         <CustomFieldValues attributes={attributes} versions={versions} definitions={definitions} t={t} />
