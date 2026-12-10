@@ -1925,7 +1925,6 @@ export const EN = {
   "Materiais da ordem": "Order materials",
   "Voltar às ordens": "Back to orders",
   "Seu acesso não permite ver os materiais desta ordem.": "Your access does not allow viewing this order's materials.",
-  "Custo e margem": "Cost and margin",
   "Custo e margem parcial": "Partial cost and margin",
   "Receita": "Revenue",
   "Custo conhecido de materiais": "Known materials cost",
