@@ -16,7 +16,7 @@ const done = (tenant: string, notice: string): never => {
 };
 const invalid = (form: FormData): never => {
   const tenant = form.get("tenant");
-  if (!isUuid(tenant)) redirect("/");
+  if (!isUuid(tenant)) return redirect("/");
   return done(tenant, "invalido");
 };
 
