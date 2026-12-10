@@ -96,8 +96,9 @@ export function formatCustomFieldValues(
 ): Array<{ key: string; label: string; value: string; version: number }> {
   return Object.entries(attributes ?? {}).map(([key, value]) => {
     const version = Number(versions?.[key] ?? 0);
-    const definition = definitions.find((field) => field.field_key === key && field.version === version)
-      ?? definitions.filter((field) => field.field_key === key).sort((a, b) => b.version - a.version)[0];
+    const definition = version > 0
+      ? definitions.find((field) => field.field_key === key && field.version === version)
+      : undefined;
     return {
       key,
       label: definition?.label ?? key,
