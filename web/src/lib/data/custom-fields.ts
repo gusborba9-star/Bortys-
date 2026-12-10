@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import type { CustomFieldEntity, FieldDefinition } from "@/lib/custom-fields";
+import { reportFailure } from "@/lib/report";
 
 export async function fieldDefinitions(
   tenant: string,
@@ -17,6 +18,9 @@ export async function fieldDefinitions(
     p_legal_entity: legalEntity,
   });
   if (error?.code === "42501") return null;
-  if (error) throw new Error("custom_field_definitions_read_failed");
+  if (error) {
+    await reportFailure("custom_field_definitions_read", error);
+    return null;
+  }
   return (data ?? []) as FieldDefinition[];
 }

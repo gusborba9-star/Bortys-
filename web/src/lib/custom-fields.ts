@@ -50,6 +50,11 @@ export function parseCustomFieldValues(
       delete attributes[field.field_key];
       continue;
     }
+    const previous = initial[field.field_key];
+    if (previous !== undefined && String(previous) === value) {
+      attributes[field.field_key] = previous;
+      continue;
+    }
 
     if (field.field_type === "text") {
       if (value.length > 500) return { attributes: {}, error: `O campo "${field.label}" excede 500 caracteres.` };
