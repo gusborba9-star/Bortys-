@@ -71,7 +71,7 @@ export function parseCustomFieldValues(
       attributes[field.field_key] = number;
     } else if (field.field_type === "date") {
       const date = new Date(`${value}T00:00:00.000Z`);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.slice(0, 4) === "0000" || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
         return { attributes: {}, error: `O campo "${field.label}" precisa conter uma data válida.` };
       }
       attributes[field.field_key] = value;
