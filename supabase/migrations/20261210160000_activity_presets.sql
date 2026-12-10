@@ -218,6 +218,15 @@ begin
    where a.tenant_id = p_tenant and a.preset_key = p_preset_key;
   v_applied_before := coalesce(v_applied_before, 0);
 
+  if v_applied_before >= v_preset.version then
+    return jsonb_build_object(
+      'preset_key', p_preset_key, 'version', v_preset.version,
+      'fields_added', 0, 'fields_preserved', 0,
+      'items_added', 0, 'items_preserved', 0, 'recipes_added', 0,
+      'already_current', true
+    );
+  end if;
+
   insert into public.applied_activity_presets (tenant_id, preset_key, applied_version, applied_at, applied_by)
   values (p_tenant, p_preset_key, 0, null, null)
   on conflict (tenant_id, preset_key) do nothing;
