@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { companyModules } from "@/lib/data/modules";
+import { activityPresets } from "@/lib/data/activity-presets";
 import { myMenu } from "@/lib/data/menu";
 import { canManageAccess } from "@/lib/data/team";
 import { visibleMenu } from "@/lib/menu";
@@ -21,12 +22,13 @@ export default async function CompanyHome({ params }: { params: Promise<{ conta:
   const account = (await myAccounts()).find((a) => a.id === conta);
   if (!account) notFound();
   const t = await getT();
-  const [managed, modules, allowed] = await Promise.all([canManageAccess(conta), companyModules(conta), myMenu(conta)]);
+  const [managed, modules, allowed, presets] = await Promise.all([canManageAccess(conta), companyModules(conta), myMenu(conta), activityPresets(conta)]);
+  const initialSetup = Boolean(presets?.length && presets.some((preset) => preset.can_apply) && presets.every((preset) => preset.applied_version === 0));
   const base = `/empresas/${conta}`;
   const cards = [
     ...visibleMenu(allowed).map((entry) => ({ href: `${base}/${entry.path}`, title: t(entry.title), text: t(entry.text) })),
     ...(visibleMenu(allowed).some((entry) => entry.path === "catalogo")
-      ? [{ href: `${base}/configuracao/atividade`, title: t("Modelo de atividade"), text: t("Adapte campos e serviços ao segmento da empresa.") }, { href: `${base}/automacoes`, title: t("Automações"), text: t("Crie acompanhamentos e notificações a partir de eventos.") }]
+      ? [{ href: `${base}/configuracao/atividade`, title: t(initialSetup ? "Configuração inicial" : "Modelo de atividade"), text: t(initialSetup ? "Escolha um modelo para iniciar a configuração de campos e serviços. A aplicação preserva seus dados e você pode adaptar tudo depois." : "Adapte campos e serviços ao segmento da empresa.") }, { href: `${base}/automacoes`, title: t("Automações"), text: t("Crie acompanhamentos e notificações a partir de eventos.") }]
       : []),
     ...(managed ? [{ href: `${base}/acessos`, title: t("Gerir acessos"), text: t("Convites, papéis e quem pode o quê.") }] : []),
     ...(modules !== null ? [{ href: `${base}/modulos`, title: t("Módulos"), text: t("O que está ligado na sua empresa.") }] : []),
