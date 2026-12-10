@@ -1,4 +1,5 @@
 import { ASSET_KINDS } from "@/lib/customers";
+import type { Message } from "@/lib/i18n/translate";
 
 export type CustomFieldEntity = "customer_asset" | "work_order";
 export type CustomFieldType = "text" | "number" | "date" | "choice";
@@ -142,7 +143,7 @@ export function readFieldDefinitionForm(form: FormData): {
   return { tenant, entity: entity as CustomFieldEntity, kind, fieldKey, label, fieldType, required, options };
 }
 
-export function fieldDefinitionNotice(code: string | undefined): { text: string; failed: boolean } | null {
+export function fieldDefinitionNotice(code: string | undefined): { text: Message; failed: boolean } | null {
   if (code === "salvo") return { text: "Campo personalizado salvo.", failed: false };
   if (code === "desativado") return { text: "Campo personalizado desativado. O histórico foi preservado.", failed: false };
   if (code === "invalido") return { text: "A definição ou os valores dos campos são inválidos.", failed: true };
@@ -151,7 +152,7 @@ export function fieldDefinitionNotice(code: string | undefined): { text: string;
   return null;
 }
 
-export function customDataNotice(code: string | undefined): { text: string; failed: boolean } | null {
+export function customDataNotice(code: string | undefined): { text: Message; failed: boolean } | null {
   if (code === "salvo") return { text: "Alterações salvas.", failed: false };
   if (code === "invalido") return { text: "Confira os campos e tente novamente.", failed: true };
   if (code === "negado") return { text: "Você não tem permissão para executar esta operação.", failed: true };
