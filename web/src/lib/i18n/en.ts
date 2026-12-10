@@ -1933,6 +1933,7 @@ export const EN = {
   "Indicador parcial: considera a receita do orçamento ou recebíveis menos os custos conhecidos dos materiais. Mão de obra, comissões, tributos e demais despesas não estão incluídos.": "Partial indicator: quote revenue or receivables less known material costs. Labour, commissions, taxes and other expenses are excluded.",
   "A margem parcial não pode ser calculada enquanto houver material sem custo médio conhecido.": "Partial margin cannot be calculated while any consumed material has no known average cost.",
   "Materiais lançados": "Recorded materials",
+  "Seu acesso não permite consultar os materiais e quantidades desta ordem.": "Your access does not allow you to view this order’s materials and quantities.",
   "Nenhum material lançado ainda.": "No material recorded yet.",
   "unidade": "unit",
   "pela receita": "from the recipe",
