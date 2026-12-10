@@ -138,6 +138,43 @@ def test_same_key_is_one_effect_and_cannot_be_reused_elsewhere(db, a, shop):
              [a["tenant"], a["unit"], other, "[]", k])
 
 
+def test_idempotency_key_is_bound_to_the_complete_material_payload(db, a, shop):
+    k = key()
+    items = [{"stock_item": shop["s1"], "qty": "1"}]
+    assert record(db, a, shop["order"], items=items, k=k)["replayed"] is False
+    assert record(db, a, shop["order"], items=items, k=k)["replayed"] is True
+    db.fails("22023", a["owner"], "select public.record_work_order_materials(%s,%s,%s,%s::jsonb,false,%s)",
+             [a["tenant"], a["unit"], shop["order"], json.dumps([{"stock_item": shop["s1"], "qty": "2"}]), k])
+    db.fails("22023", a["owner"], "select public.record_work_order_materials(%s,%s,%s,%s::jsonb,false,%s)",
+             [a["tenant"], a["unit"], shop["order"], json.dumps([{"stock_item": shop["s2"], "qty": "1"}]), k])
+    assert on_hand(db, shop["s1"]) == 9 and on_hand(db, shop["s2"]) == 3
+    assert db.admin("select count(*) from public.work_order_materials")[0][0] == 1
+
+
+def test_same_idempotency_key_cannot_race_across_different_orders(db, a, shop):
+    other, _ = mk_order(db, a, shop["service"])
+    k = key()
+    barrier, results = threading.Barrier(3), []
+
+    def go(order, item):
+        barrier.wait()
+        try:
+            results.append(record(db, a, order, items=[{"stock_item": item, "qty": "1"}], k=k)["replayed"])
+        except psycopg.Error as err:
+            results.append(err.sqlstate)
+
+    threads = [
+        threading.Thread(target=go, args=(shop["order"], shop["s1"])),
+        threading.Thread(target=go, args=(other, shop["s2"])),
+    ]
+    [x.start() for x in threads]
+    barrier.wait()
+    [x.join() for x in threads]
+    assert results.count(False) == 1 and results.count("22023") == 1, results
+    assert db.admin("select count(*) from public.work_order_materials")[0][0] == 1
+    assert (on_hand(db, shop["s1"]) == 9) != (on_hand(db, shop["s2"]) == 2)
+
+
 def test_insufficient_stock_writes_nothing_even_for_the_lines_before_it(db, a, shop):
     items = [{"stock_item": shop["s1"], "qty": "1"}, {"stock_item": shop["s2"], "qty": "50"}]
     db.fails("23514", a["owner"], "select public.record_work_order_materials(%s,%s,%s,%s::jsonb,false,%s)",

@@ -159,7 +159,7 @@ create function public.record_work_order_materials(p_tenant uuid, p_unit uuid, p
 language plpgsql security definer set search_path = '' as
 $$
 declare
-  w public.work_orders; e jsonb; r record; v_snapshot jsonb; v_lines jsonb := '[]'::jsonb; v_line jsonb; v_old int;
+  w public.work_orders; e jsonb; r record; v_snapshot jsonb; v_lines jsonb := '[]'::jsonb; v_line jsonb; v_old int; v_existing jsonb; v_expected jsonb;
   v_si uuid; v_qty numeric; v_on numeric; v_avg bigint; v_cost_known boolean; v_id uuid; v_n int := 0; v_cost numeric := 0;
 begin
   perform app.stock_gate(p_tenant, p_unit, 'stock.write');
@@ -171,16 +171,12 @@ begin
   end if;
   select * into w from public.work_orders x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_order for update;
   if not found then raise exception 'unknown order' using errcode = '22023'; end if;
+  -- Serializa a chave no escopo da empresa: a chave representa o lote inteiro, não cada item.
+  perform pg_advisory_xact_lock(hashtextextended(p_tenant::text || ':' || p_key, 0));
   select count(*) into v_old from public.work_order_materials m where m.tenant_id = p_tenant and m.batch_key = p_key;
-  if v_old > 0 then
-    if exists (select 1 from public.work_order_materials m where m.tenant_id = p_tenant and m.batch_key = p_key
-               and (m.unit_id <> p_unit or m.work_order_id <> p_order)) then
-      raise exception 'idempotency key reused for another order' using errcode = '22023';
-    end if;
-    return jsonb_build_object('replayed', true, 'lines', v_old);
-  end if;
-  if w.status not in ('in_progress', 'waiting', 'done') then
-    raise exception 'materials only after the work started and never on a cancelled order' using errcode = '23514';
+  if v_old > 0 and exists (select 1 from public.work_order_materials m where m.tenant_id = p_tenant and m.batch_key = p_key
+                           and (m.unit_id <> p_unit or m.work_order_id <> p_order)) then
+    raise exception 'idempotency key reused for another order' using errcode = '22023';
   end if;
   -- pedidos manuais primeiro; depois a receita
   for e in select value from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
@@ -190,10 +186,6 @@ begin
     v_lines := v_lines || jsonb_build_array(jsonb_build_object('s', v_si, 'q', v_qty, 'o', 'manual'));
   end loop;
   if p_use_recipe then
-    if exists (select 1 from public.work_order_materials m where m.tenant_id = p_tenant and m.unit_id = p_unit
-               and m.work_order_id = p_order and m.origin = 'recipe' and m.status = 'consumed') then
-      raise exception 'recipe already applied to this order' using errcode = '23514';
-    end if;
     if w.quote_id is null then raise exception 'recipe needs an order with a quote' using errcode = '22023'; end if;
     select s.materials into v_snapshot from public.work_order_recipe_snapshots s
      where s.tenant_id = p_tenant and s.work_order_id = p_order and s.quote_id = w.quote_id;
@@ -211,6 +203,25 @@ begin
   -- um item de estoque só entra uma vez por lote; trava em ordem fixa para não travar entre si
   if (select count(*) from (select distinct l ->> 's' from jsonb_array_elements(v_lines) l) d) <> jsonb_array_length(v_lines) then
     raise exception 'repeated stock item' using errcode = '22023';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object('stock_item', (x.value ->> 's')::uuid, 'qty', (x.value ->> 'q')::numeric, 'origin', x.value ->> 'o')
+                            order by x.value ->> 's'), '[]'::jsonb)
+    into v_expected from jsonb_array_elements(v_lines) x;
+  if v_old > 0 then
+    select coalesce(jsonb_agg(jsonb_build_object('stock_item', m.stock_item_id, 'qty', m.qty, 'origin', m.origin)
+                              order by m.stock_item_id), '[]'::jsonb)
+      into v_existing from public.work_order_materials m where m.tenant_id = p_tenant and m.batch_key = p_key;
+    if v_existing is distinct from v_expected then
+      raise exception 'idempotency key reused with different materials' using errcode = '22023';
+    end if;
+    return jsonb_build_object('replayed', true, 'lines', v_old);
+  end if;
+  if w.status not in ('in_progress', 'waiting', 'done') then
+    raise exception 'materials only after the work started and never on a cancelled order' using errcode = '23514';
+  end if;
+  if p_use_recipe and exists (select 1 from public.work_order_materials m where m.tenant_id = p_tenant and m.unit_id = p_unit
+                              and m.work_order_id = p_order and m.origin = 'recipe' and m.status = 'consumed') then
+    raise exception 'recipe already applied to this order' using errcode = '23514';
   end if;
   for v_line in select l from jsonb_array_elements(v_lines) l order by l ->> 's' loop
     v_si := (v_line ->> 's')::uuid; v_qty := (v_line ->> 'q')::numeric;
@@ -269,6 +280,7 @@ declare
   w public.work_orders; v_cost bigint; v_missing int;
   v_stock boolean := app.has_perm(p_tenant, 'stock.read', p_unit);
   v_fin boolean := app.has_perm(p_tenant, 'finance.read', p_unit);
+  v_write boolean := app.has_perm(p_tenant, 'stock.write', p_unit) and app.has_perm(p_tenant, 'workorders.write', p_unit);
 begin
   if p_unit is null or (not v_stock and not v_fin) or not app.module_enabled(p_tenant, 'inventory') then
     raise exception 'permission stock.read or finance.read required' using errcode = '42501';
@@ -282,6 +294,7 @@ begin
   return jsonb_build_object(
     'order_status', w.status,
     'stock_access', v_stock,
+    'can_write_materials', v_write,
     'materials_cost_cents', case when v_fin then v_cost end,
     'lines_without_cost', case when v_fin then v_missing end,
     'lines', case when v_stock then coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'stock_item_id', m.stock_item_id, 'item', c.name, 'qty', m.qty,

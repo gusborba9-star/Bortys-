@@ -9,6 +9,7 @@ type Num = number | string;
 export type OrderCosting = {
   order_status: string;
   stock_access: boolean;
+  can_write_materials: boolean;
   /** Vêm nulos para quem não tem permissão financeira. */
   materials_cost_cents: Num | null;
   lines_without_cost: number | null;

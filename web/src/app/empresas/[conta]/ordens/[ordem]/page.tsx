@@ -44,7 +44,7 @@ export default async function OrderMaterialsPage({
   ]);
   const message = materialsNotice(one((await searchParams).aviso));
   const names = new Map(items.map((i) => [i.id, i.name]));
-  const canAdd = OPEN_FOR_MATERIALS.includes(head.status);
+  const canAdd = OPEN_FOR_MATERIALS.includes(head.status) && costing?.can_write_materials === true;
   const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const unit = account.units.find((u) => u.id === head.unit_id);
   return (
@@ -102,7 +102,7 @@ export default async function OrderMaterialsPage({
                     {l.origin === "recipe" ? t("pela receita") : t("lançado à mão")}
                     {l.status === "returned" ? (
                       <> · {t("devolvido")}</>
-                    ) : (
+                    ) : costing.can_write_materials ? (
                       <form action={returnMaterial} className="inline">
                         <input type="hidden" name="tenant" value={account.id} />
                         <input type="hidden" name="unit" value={head.unit_id} />
@@ -111,7 +111,7 @@ export default async function OrderMaterialsPage({
                         <input name="reason" required minLength={3} maxLength={200} aria-label={t("Motivo da devolução")} placeholder={t("Motivo da devolução")} />
                         <button type="submit">{t("Devolver ao estoque")}</button>
                       </form>
-                    )}
+                    ) : null}
                   </li>
                 ))}
               </ul>
