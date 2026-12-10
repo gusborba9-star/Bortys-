@@ -11,6 +11,7 @@ import {
 } from "@/lib/data/automations";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
+import type { Message } from "@/lib/i18n/translate";
 import {
   markAutomationNotificationRead,
   saveAutomationRule,
@@ -41,7 +42,7 @@ export default async function AutomationsPage({
   const [dashboard, search] = await Promise.all([automationDashboard(account.id), searchParams]);
   if (!dashboard) notFound();
 
-  const notices: Record<string, string> = {
+  const notices: Record<string, Message> = {
     salvo: "Regra de automação salva.",
     atualizado: "Automação atualizada.",
     negado: "Seu acesso não permite administrar automações.",
