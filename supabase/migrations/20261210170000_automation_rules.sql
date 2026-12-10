@@ -153,7 +153,7 @@ begin
      or length(btrim(v_config ->> 'title')) not between 3 and 120 then
     raise exception 'automation action needs a valid title' using errcode = '22023';
   end if;
-  if v_action_type = 'notify_internal' then
+  if p_action_type = 'notify_internal' then
     if exists (select 1 from jsonb_object_keys(v_config) as keys(key) where keys.key not in ('title','severity'))
        or (v_config ? 'severity' and jsonb_typeof(v_config -> 'severity') is distinct from 'string')
        or coalesce(v_config ->> 'severity','info') not in ('info','warning') then
