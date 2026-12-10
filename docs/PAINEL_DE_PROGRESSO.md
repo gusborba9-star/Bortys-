@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `dd537ed0960e09df459cdc1f6c1564223d494658` (PR #100); PR #101 na branch `etapa-3` = `4c6cb499ebb3bdfba47f0411e8bb7cc1ff3f8d59`; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 65 migrations, incluindo as duas da Etapa 3, ainda não integradas à `main`; nenhum deploy da Etapa 3). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `26e959888d59828a4cd05be6a688880e5a5f2ee5` (PR #101 integrado); PR #102 Draft na branch `etapa-3-adaptativo`, com I-1/I-2/I-3 em validação e fora da main; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 66 migrations, última `20261210124417`; as três migrations adaptativas ainda não foram aplicadas). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
