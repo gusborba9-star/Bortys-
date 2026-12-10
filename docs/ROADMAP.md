@@ -14,6 +14,8 @@
 
 > **Progresso (2026-12-01):** Onda 2 em execução: etapas 1 a 8 concluídas (a 8, cópia e restauração ensaiadas com cópia própria), prévia de fechamento na Vercel conferida (`previa/onda-2`); Onda 2 concluída, Onda 3 só com o aval do responsável ([índice](onda-2/README.md)). O que já foi testado e validado, e o que falta, está em «Situação da fundação», na Fase 1. Nenhuma produção liberada; só dado sintético.
 
+> **Etapa 3 — núcleo adaptativo (2026-12-10):** I-1 (campos configuráveis), I-2 (presets versionados) e I-3 (automações por evento) foram implementados na branch `etapa-3-adaptativo`, PR #102 em Draft. A validação integrada ainda está pendente; não contar como concluído nem aplicar as migrations ao Supabase hospedado antes dos gates. Detalhes e limites em [onda-3/20](onda-3/20-nucleo-adaptativo-diagnostico-e-evolucao.md).
+
 > Roadmap orientado a resultados e critérios de saída, não a promessas de datas. As durações serão estimadas depois da definição de equipe, orçamento e disponibilidade.
 
 > **Direção vigente (2026-11-30):** construir e homologar o escopo completo deste Roadmap e do Blueprint antes dos pilotos externos. Executar a ordem definida em ROADMAP_ONDAS.md: Fase 0 → Fase 1 → Fase 2 → Fases 4 a 9 → Fase 3 (pilotos). A Fase 3 mantém seu identificador histórico, mas é executada por último. P0/P1/P2 definem prioridade e dependências, não itens que podem ser adiados para depois dos pilotos. Ver ADR-0011 e docs/EXECUTION_GOVERNANCE.md.
