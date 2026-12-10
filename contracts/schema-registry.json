@@ -1,5 +1,5 @@
 {
-  "registryVersion": 23,
+  "registryVersion": 24,
   "classifications": [
     "public",
     "internal",
@@ -7059,6 +7059,284 @@
         "introduced_version": {
           "type": "integer",
           "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "automation_rule": {
+      "table": "automation_rules",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210170000 registra regras por evento, condições limitadas e ações internas autorizadas.",
+        "rollback": "Desativar regras e preservar histórico de execução antes de remover as tabelas."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "name": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "event_type": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "conditions": {
+          "type": "jsonb",
+          "required": true,
+          "classification": "internal"
+        },
+        "action_type": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "action_config": {
+          "type": "jsonb",
+          "required": true,
+          "classification": "internal"
+        },
+        "enabled": {
+          "type": "boolean",
+          "required": true,
+          "classification": "internal"
+        },
+        "rule_version": {
+          "type": "integer",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        },
+        "created_by": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "updated_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        },
+        "updated_by": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "automation_run": {
+      "table": "automation_runs",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210170000 registra o resultado idempotente de cada regra por evento do outbox.",
+        "rollback": "Histórico append-only; não remover em empresa com execução."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "event_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "event_type": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "rule_version": {
+          "type": "integer",
+          "required": true,
+          "classification": "internal"
+        },
+        "outcome": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "details": {
+          "type": "jsonb",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "automation_task": {
+      "table": "automation_tasks",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210170000 cria tarefas internas idempotentes a partir de eventos; não altera registros de domínio.",
+        "rollback": "Preservar tarefas e histórico antes de remover."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "event_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "related_type": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "related_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "unit_id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "customer_id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "title": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "description": {
+          "type": "text",
+          "required": false,
+          "classification": "internal"
+        },
+        "due_at": {
+          "type": "timestamp with time zone",
+          "required": true,
+          "classification": "internal"
+        },
+        "status": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "created_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        },
+        "completed_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        }
+      }
+    },
+    "automation_notification": {
+      "table": "automation_notifications",
+      "owner": "tenant",
+      "version": 1,
+      "sourceOfTruth": "bortys",
+      "migration": {
+        "up": "Migration 20261210170000 cria notificações internas por evento, sem envio externo.",
+        "rollback": "Preservar notificações e seus registros de leitura antes de remover."
+      },
+      "fields": {
+        "tenant_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "id": {
+          "type": "uuid",
+          "required": false,
+          "classification": "internal"
+        },
+        "rule_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "event_id": {
+          "type": "uuid",
+          "required": true,
+          "classification": "internal"
+        },
+        "title": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "body": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "severity": {
+          "type": "text",
+          "required": true,
+          "classification": "internal"
+        },
+        "read_at": {
+          "type": "timestamp with time zone",
+          "required": false,
+          "classification": "internal"
+        },
+        "read_by": {
+          "type": "uuid",
+          "required": false,
           "classification": "internal"
         },
         "created_at": {
