@@ -81,8 +81,8 @@ export default async function AutomationsPage({
             </select>
           </label>
           <div className="grid">
-            <label>{t("Status anterior (opcional)")}<input name="from" maxLength={40} placeholder="open" /></label>
-            <label>{t("Novo status (opcional)")}<input name="to" maxLength={40} placeholder="in_progress" /></label>
+            <label>{t("Status anterior (opcional)")}<input name="from" maxLength={40} placeholder={t("ex.: open")} /></label>
+            <label>{t("Novo status (opcional)")}<input name="to" maxLength={40} placeholder={t("ex.: in_progress")} /></label>
           </div>
           <label>
             {t("Ação")}
