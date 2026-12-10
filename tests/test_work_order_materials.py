@@ -338,3 +338,26 @@ def test_a_service_without_materials_costs_nothing_and_is_not_forced_into_a_reci
     c = costing(db, a, order)
     assert c["materials_cost_cents"] == 0 and c["finance"]["margin_cents"] == 30000 and c["finance"]["margin_pct"] == 100
     db.fails("22023", a["owner"], "select public.record_work_order_materials(%s,%s,%s,'[]'::jsonb,true,%s)", [a["tenant"], a["unit"], order, key()])
+
+
+# ───────────────────────── consistência entre módulos ─────────────────────────
+
+def test_every_line_has_exactly_its_stock_movements_and_the_costs_add_up(db, a, shop):
+    """Depois de lançar, devolver e lançar de novo: cada linha tem 1 saída (e 1 devolução se devolvida), o saldo do
+    estoque é a soma dos movimentos e o custo da ordem é a soma das linhas ainda consumidas."""
+    record(db, a, shop["order"], recipe=True)
+    first = costing(db, a, shop["order"])["lines"][0]["id"]
+    db.run(a["owner"], "select public.return_work_order_material(%s,%s,%s,'conferido na bancada')", [a["tenant"], a["unit"], first])
+    record(db, a, shop["order"], items=[{"stock_item": shop["s1"], "qty": "1"}])
+    c = costing(db, a, shop["order"])
+    for line in c["lines"]:
+        out = db.admin("select count(*), coalesce(sum(delta),0)::float from public.stock_movements where source_type = 'work_order_material' and source_id = %s", [line["id"]])[0]
+        back = db.admin("select count(*), coalesce(sum(delta),0)::float from public.stock_movements where source_type = 'work_order_material_return' and source_id = %s", [line["id"]])[0]
+        assert out == (1, -float(line["qty"]))
+        assert back == ((1, float(line["qty"])) if line["status"] == "returned" else (0, 0))
+    live = sum(float(l["qty"]) * float(l["unit_cost_cents"]) for l in c["lines"] if l["status"] == "consumed")
+    assert c["materials_cost_cents"] == round(live)
+    for stock in (shop["s1"], shop["s2"]):
+        assert on_hand(db, stock) == float(db.admin("select coalesce(sum(delta),0) from public.stock_movements where stock_item_id = %s", [stock])[0][0])
+    integ = db.one(a["owner"], "select public.payables_integrity(%s,%s)", [a["tenant"], a["unit"]])
+    assert integ["stock_mismatches"] == 0
