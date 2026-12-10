@@ -83,7 +83,7 @@ export default async function OrderMaterialsPage({
               </p>
               {(costing.lines_without_cost ?? 0) > 0 ? (
                 <p role="status" className="muted">
-                  {t("Há materiais sem custo médio conhecido; a margem está maior do que a real até as compras alimentarem o custo.")}
+                  {t("A margem parcial não pode ser calculada enquanto houver material sem custo médio conhecido.")}
                 </p>
               ) : null}
             </section>
