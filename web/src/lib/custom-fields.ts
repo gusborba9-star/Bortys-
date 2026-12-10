@@ -141,3 +141,11 @@ export function fieldDefinitionNotice(code: string | undefined): { text: string;
   if (code === "falhou") return { text: "Não foi possível salvar os campos personalizados.", failed: true };
   return null;
 }
+
+export function customDataNotice(code: string | undefined): { text: string; failed: boolean } | null {
+  if (code === "salvo") return { text: "Alterações salvas.", failed: false };
+  if (code === "invalido") return { text: "Confira os campos e tente novamente.", failed: true };
+  if (code === "negado") return { text: "Você não tem permissão para executar esta operação.", failed: true };
+  if (code === "falhou") return { text: "Não foi possível salvar as alterações.", failed: true };
+  return null;
+}

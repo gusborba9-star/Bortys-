@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { fieldDefinitions } from "@/lib/data/custom-fields";
-import { fieldDefinitionNotice } from "@/lib/custom-fields";
+import { customDataNotice } from "@/lib/custom-fields";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
+import { orderStatusLabel } from "@/lib/sales";
 import { createClient } from "@/lib/supabase/server";
 import { CustomFieldInputs, CustomFieldValues } from "@/components/custom-field-inputs";
 import { saveWorkOrderCustomFields } from "./actions";
@@ -38,7 +39,7 @@ export default async function WorkOrderCustomFieldsPage({
   if (!head?.unit_id) notFound();
   const definitions = await fieldDefinitions(account.id, "work_order", "*", head.unit_id, null);
   if (definitions === null) notFound();
-  const notice = fieldDefinitionNotice(one((await searchParams).aviso));
+  const notice = customDataNotice(one((await searchParams).aviso));
   const attributes = (head.attributes ?? {}) as Record<string, unknown>;
   const versions = (head.attributes_versions ?? {}) as Record<string, unknown>;
   const closed = CLOSED.has(head.status);
@@ -46,7 +47,7 @@ export default async function WorkOrderCustomFieldsPage({
   return (
     <main>
       <h1>{t("Campos da ordem")}</h1>
-      <p className="muted"><Link href={`/empresas/${account.id}/ordens/${ordem}`}>{t("Voltar à ordem")}</Link> · {t("Status")}: {t(head.status)}</p>
+      <p className="muted"><Link href={`/empresas/${account.id}/ordens/${ordem}`}>{t("Voltar à ordem")}</Link> · {t("Status")}: {t(orderStatusLabel(head.status))}</p>
       {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
       <section className="card">
         <h2>{t("Valores atuais e histórico")}</h2>

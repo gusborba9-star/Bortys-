@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { fieldDefinitions } from "@/lib/data/custom-fields";
-import { fieldDefinitionNotice } from "@/lib/custom-fields";
+import { customDataNotice } from "@/lib/custom-fields";
 import { isUuid } from "@/lib/invitations";
+import { assetKindLabel } from "@/lib/customers";
 import { getT } from "@/lib/preferences.server";
 import { createClient } from "@/lib/supabase/server";
 import { CustomFieldInputs, CustomFieldValues } from "@/components/custom-field-inputs";
-import { updateAssetWithFields } from "../actions";
+import { updateAssetWithFields } from "../../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Editar item · Bortys") };
@@ -39,14 +40,14 @@ export default async function EditCustomerAssetPage({
   if (!customer?.legal_entity_id || !item) notFound();
   const definitions = await fieldDefinitions(account.id, "customer_asset", item.kind, null, customer.legal_entity_id);
   if (definitions === null) notFound();
-  const notice = fieldDefinitionNotice(one((await searchParams).aviso));
+  const notice = customDataNotice(one((await searchParams).aviso));
   const attributes = (item.attributes ?? {}) as Record<string, unknown>;
   const versions = (item.attributes_versions ?? {}) as Record<string, unknown>;
 
   return (
     <main>
       <h1>{t("Editar item")}</h1>
-      <p className="muted">{customer.name} · {t(item.kind)} · <Link href={`/empresas/${account.id}/clientes/${cliente}`}>{t("Voltar ao cliente")}</Link></p>
+      <p className="muted">{customer.name} · {t(assetKindLabel(item.kind))} · <Link href={`/empresas/${account.id}/clientes/${cliente}`}>{t("Voltar ao cliente")}</Link></p>
       {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
       <section className="card">
         <h2>{t("Valores atuais e histórico")}</h2>

@@ -5,12 +5,12 @@ import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { fieldDefinitions } from "@/lib/data/custom-fields";
 import { ASSET_KINDS, assetKindLabel } from "@/lib/customers";
-import { fieldDefinitionNotice } from "@/lib/custom-fields";
+import { customDataNotice } from "@/lib/custom-fields";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { createClient } from "@/lib/supabase/server";
 import { CustomFieldInputs } from "@/components/custom-field-inputs";
-import { createAssetWithFields } from "./actions";
+import { createAssetWithFields } from "../actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Adicionar item · Bortys") };
@@ -42,7 +42,7 @@ export default async function NewCustomerAssetPage({
   ] as const));
   if (definitions.some(([, rows]) => rows === null)) notFound();
   const byKind = Object.fromEntries(definitions) as Record<string, NonNullable<(typeof definitions)[number][1]>>;
-  const notice = fieldDefinitionNotice(one((await searchParams).aviso));
+  const notice = customDataNotice(one((await searchParams).aviso));
 
   return (
     <main>
