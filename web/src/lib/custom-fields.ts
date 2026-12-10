@@ -60,7 +60,7 @@ export function parseCustomFieldValues(
       if (value.length > 500) return { attributes: {}, error: `O campo "${field.label}" excede 500 caracteres.` };
       attributes[field.field_key] = value;
     } else if (field.field_type === "number") {
-      if (!/^-?(?:\d+(?:\\.\d+)?|\\.\d+)$/.test(value)) {
+      if (!/^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) {
         return { attributes: {}, error: `O campo "${field.label}" precisa ser um número válido.` };
       }
       const number = Number(value);
