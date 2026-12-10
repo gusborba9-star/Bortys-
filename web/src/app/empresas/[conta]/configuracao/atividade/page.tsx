@@ -53,8 +53,8 @@ export default async function ActivityPresetPage({
           const current = preset.applied_version >= preset.version;
           return (
             <section key={preset.preset_key} className="tile" aria-label={preset.title}>
-              <h2>{t(preset.title)}</h2>
-              <p className="muted">{t(preset.description)}</p>
+              <h2>{t.system(preset.title)}</h2>
+              <p className="muted">{t.system(preset.description)}</p>
               <p>
                 {t("Versão {version}", { version: preset.version })} · {t("{count} campos", { count: preset.fields_count })} · {t("{count} serviços", { count: preset.services_count })}
               </p>
