@@ -48,7 +48,7 @@ export default async function NewCustomerAssetPage({
     <main>
       <h1>{t("Adicionar item")}</h1>
       <p className="muted">{customer.name} · <Link href={`/empresas/${account.id}/clientes/${cliente}`}>{t("Voltar ao cliente")}</Link></p>
-      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text as never)}</p> : null}
+      {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text)}</p> : null}
       <p className="muted">{t("Escolha o tipo do item. Cada tipo pode ter campos próprios.")}</p>
       {ASSET_KINDS.map((kind, index) => (
         <details className="card" key={kind} open={index === 0}>
