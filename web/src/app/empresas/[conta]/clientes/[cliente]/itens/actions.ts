@@ -22,7 +22,7 @@ const done = (tenant: string, customer: string, notice: string, asset?: string):
 const invalid = (form: FormData): never => {
   const tenant = form.get("tenant");
   const customer = form.get("customer");
-  if (!isUuid(tenant) || !isUuid(customer)) redirect("/");
+  if (!isUuid(tenant) || !isUuid(customer)) return redirect("/");
   return done(tenant, customer, "invalido");
 };
 const noticeFor = (code?: string) => code === "42501" ? "negado" : ["22023", "23514", "23502"].includes(code ?? "") ? "invalido" : "falhou";
@@ -70,7 +70,7 @@ export async function updateAssetWithFields(form: FormData): Promise<void> {
   const customer = form.get("customer");
   const asset = form.get("asset");
   const label = String(form.get("label") ?? "").trim();
-  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(asset) || !label || label.length > 200) invalid(form);
+  if (!isUuid(tenant) || !isUuid(customer) || !isUuid(asset) || !label || label.length > 200) return invalid(form);
 
   const supabase = await createClient();
   const { data: current, error: currentError } = await supabase
