@@ -452,6 +452,117 @@ comment on table public.automation_runs is 'Execução idempotente de uma regra 
 comment on table public.automation_tasks is 'Tarefas internas criadas por automações; não alteram o estado do domínio.';
 comment on table public.automation_notifications is 'Notificações internas criadas por automações; sem envio externo.';
 
+-- Privacidade: a tarefa liga um titular a um evento de atendimento (cliente, ordem, data), portanto é dado pessoal.
+-- Exclusão atendida: o que está aberto é cancelado e o histórico fica trancado (como as tarefas de cuidado);
+-- fim da guarda (purge_customer): as tarefas do titular são apagadas. Avisos e execuções não guardam titular.
+create function app.automation_tasks_on_erasure() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  update public.automation_tasks set status = 'cancelled'
+  where tenant_id = new.tenant_id and customer_id = new.id and status = 'open';
+  return null;
+end $$;
+revoke all on function app.automation_tasks_on_erasure() from public, anon, authenticated, service_role;
+create trigger automation_tasks_erasure after update of erased_at on public.customers
+  for each row when (old.erased_at is null and new.erased_at is not null)
+  execute function app.automation_tasks_on_erasure();
+
+create function app.automation_tasks_on_purge() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+begin
+  delete from public.automation_tasks where tenant_id = new.tenant_id and customer_id = new.id;
+  return null;
+end $$;
+revoke all on function app.automation_tasks_on_purge() from public, anon, authenticated, service_role;
+create trigger automation_tasks_purge after update of purged_at on public.customers
+  for each row when (old.purged_at is null and new.purged_at is not null)
+  execute function app.automation_tasks_on_purge();
+
+
+-- Acesso do titular: a cópia dos dados inclui as tarefas automáticas ligadas a ele.
+create or replace function public.customer_data_export(p_tenant uuid, p_customer uuid) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare v jsonb;
+begin
+  perform app.require_privacy(p_tenant);
+  if not exists (select 1 from public.customers c where c.tenant_id = p_tenant and c.id = p_customer) then
+    raise exception 'unknown customer' using errcode = '22023';
+  end if;
+  select jsonb_build_object(
+    'customer', (select jsonb_build_object('name', c.name, 'phone', c.phone, 'email', c.email, 'birth_date', c.birth_date, 'status', c.status, 'created_at', c.created_at)
+                 from public.customers c where c.tenant_id = p_tenant and c.id = p_customer),
+    'assets', coalesce((select jsonb_agg(jsonb_build_object('kind', a.kind, 'label', a.label, 'attributes', a.attributes) order by a.label, a.id)
+                        from public.customer_assets a where a.tenant_id = p_tenant and a.customer_id = p_customer), '[]'::jsonb),
+    'consents', coalesce((select jsonb_agg(jsonb_build_object('purpose', k.purpose, 'channel', k.channel, 'granted', k.granted, 'recorded_at', k.recorded_at, 'origin', k.origin) order by k.recorded_at, k.id)
+                          from public.consent_records k where k.tenant_id = p_tenant and k.customer_id = p_customer), '[]'::jsonb),
+    'reports', coalesce((select jsonb_agg(jsonb_build_object('kind', x.kind, 'body', x.body, 'created_at', x.created_at) order by x.created_at, x.id)
+                         from public.customer_reports x where x.tenant_id = p_tenant and x.customer_id = p_customer), '[]'::jsonb),
+    'replies', coalesce((select jsonb_agg(jsonb_build_object('body', y.body, 'created_at', y.created_at) order by y.created_at, y.id)
+                         from public.channel_replies y where y.tenant_id = p_tenant and y.customer_id = p_customer), '[]'::jsonb),
+    'checkins', coalesce((select jsonb_agg(jsonb_build_object('purpose', z.purpose, 'note', z.note, 'asked_at', z.asked_at, 'answer', z.answer, 'answer_note', z.answer_note, 'answered_at', z.answered_at) order by z.asked_at, z.id)
+                          from public.channel_checkins z where z.tenant_id = p_tenant and z.customer_id = p_customer), '[]'::jsonb),
+    'plans', coalesce((select jsonb_agg(jsonb_build_object('title', p.title, 'status', p.status, 'started_on', p.started_on) order by p.created_at, p.id)
+                       from public.care_plans p where p.tenant_id = p_tenant and p.customer_id = p_customer), '[]'::jsonb),
+    'tasks', coalesce((select jsonb_agg(jsonb_build_object('title', t.title, 'kind', t.kind, 'status', t.status, 'outcome', t.outcome, 'due_on', t.due_on, 'done_at', t.done_at, 'note', t.note) order by t.created_at, t.id)
+                       from public.care_tasks t where t.tenant_id = p_tenant and t.customer_id = p_customer), '[]'::jsonb),
+    'automation_tasks', coalesce((select jsonb_agg(jsonb_build_object('title', a.title, 'status', a.status, 'related_type', a.related_type, 'due_at', a.due_at, 'created_at', a.created_at) order by a.created_at, a.id)
+                                  from public.automation_tasks a where a.tenant_id = p_tenant and a.customer_id = p_customer), '[]'::jsonb),
+    'closures', coalesce((select jsonb_agg(jsonb_build_object('reason', q.reason, 'continuity', q.continuity, 'announced_at', q.announced_at, 'notice_until', q.notice_until, 'status', q.status) order by q.announced_at, q.id)
+                          from public.care_closures q where q.tenant_id = p_tenant and q.customer_id = p_customer), '[]'::jsonb))
+  into v;
+  perform app.audit(p_tenant, 'customer_data_exported', 'customers', p_customer::text, null,
+    jsonb_build_object('sections', (select count(*) from jsonb_object_keys(v))), 'cópia dos dados do titular gerada');
+  return v;
+end $$;
+
+-- Defeito encontrado ao testar o purge: linhas de orçamento já enviado/aprovado/encerrado só podiam ser alteradas com o
+-- orçamento em rascunho, então o fim da guarda (app.purge_customer) falhava para quem tinha qualquer orçamento fechado.
+-- Só a exclusão de titular (app.erasing) apaga essas linhas; todo o resto continua exigindo rascunho e permissão.
+create or replace function app.guard_quote_line() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_line public.quote_lines; v_status text;
+begin
+  if tg_op = 'DELETE' and coalesce(pg_catalog.current_setting('app.erasing', true), '') = 'on' then
+    return old;
+  end if;
+  if tg_op = 'DELETE' then v_line := old; else v_line := new; end if;
+  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);
+  if tg_op = 'UPDATE' and (new.quote_id <> old.quote_id or new.unit_id <> old.unit_id) then
+    raise exception 'line cannot move between quotes' using errcode = '23514';
+  end if;
+  -- bloqueio do orçamento serializa inclusão de linha com envio
+  select status into v_status from public.quotes
+  where tenant_id = v_line.tenant_id and unit_id = v_line.unit_id and id = v_line.quote_id for update;
+  if v_status is distinct from 'draft' then
+    raise exception 'lines can only change while the quote is a draft' using errcode = '23514';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+
+-- Mesma causa: o total do orçamento é recalculado a cada linha apagada, e o orçamento fechado é imutável.
+-- Na exclusão de titular o orçamento inteiro será apagado em seguida; o total deixa de importar.
+create or replace function app.recompute_quote_total() returns trigger
+language plpgsql security definer set search_path = '' as
+$$
+declare v_tenant uuid; v_quote uuid;
+begin
+  if tg_op = 'DELETE' and coalesce(pg_catalog.current_setting('app.erasing', true), '') = 'on' then
+    return null;
+  end if;
+  if tg_op = 'DELETE' then v_tenant := old.tenant_id; v_quote := old.quote_id;
+  else v_tenant := new.tenant_id; v_quote := new.quote_id; end if;
+  update public.quotes q set total_cents = coalesce((
+      select sum(round(l.quantity * l.unit_price_cents))::bigint from public.quote_lines l
+      where l.tenant_id = v_tenant and l.quote_id = v_quote), 0)
+  where q.tenant_id = v_tenant and q.id = v_quote;
+  return null;
+end $$;
+
 -- Cópia da empresa: as tabelas de campos, presets e automações entram na exportação (registro único em app.export_sections).
 create or replace function app.export_sections() returns table (section text, kind text, omit text[])
 language sql immutable set search_path = '' as

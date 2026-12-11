@@ -1,5 +1,5 @@
 {
-  "registryVersion": 31,
+  "registryVersion": 32,
   "classifications": [
     "public",
     "internal",
@@ -181,7 +181,7 @@
     "catalog_item": {
       "table": "catalog_items",
       "owner": "crm",
-      "version": 1,
+      "version": 2,
       "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {
@@ -228,7 +228,21 @@
           "type": "boolean",
           "required": false,
           "classification": "internal"
+        },
+        "attributes": {
+          "type": "jsonb",
+          "required": false,
+          "classification": "personal"
+        },
+        "attributes_versions": {
+          "type": "jsonb",
+          "required": false,
+          "classification": "internal"
         }
+      },
+      "migration": {
+        "up": "Migration 20261210150000 adiciona attributes e attributes_versions com defaults vazios e validação por trigger, via registro app.extensible_entities.",
+        "rollback": "Somente em ambiente descartável ou após exportação: remover trigger e colunas attributes/attributes_versions; não descartar valores de itens em uso."
       }
     },
     "consent": {
@@ -12561,6 +12575,7 @@
       "ref": "web:/empresas/[conta]/catalogo/campos",
       "fields": [],
       "functions": [
+        "extensible_entities_list",
         "field_definitions_list",
         "save_field_definition",
         "deactivate_field_definition"
@@ -12811,6 +12826,21 @@
       "functions": [
         "activity_presets_list",
         "apply_activity_preset"
+      ]
+    },
+    {
+      "kind": "screen",
+      "ref": "web:/empresas/[conta]/catalogo/[item]/campos",
+      "fields": [
+        "catalog_item.id",
+        "catalog_item.name",
+        "catalog_item.kind",
+        "catalog_item.tenant_id",
+        "catalog_item.attributes",
+        "catalog_item.attributes_versions"
+      ],
+      "functions": [
+        "field_definitions_list"
       ]
     }
   ]

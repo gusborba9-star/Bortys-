@@ -189,7 +189,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "provider_accounts_list", "payments_reconciliation", "payments_simulator_gate", "customer_finance", "cash_report", "resolve_reconciliation_issue", "request_fiscal_document",
         "request_fiscal_cancellation", "fiscal_documents_list",
         "set_service_recipe", "service_recipes_list", "record_work_order_materials", "return_work_order_material", "work_order_costing",
-        "field_definitions_list", "save_field_definition", "deactivate_field_definition",
+        "extensible_entities_list", "field_definitions_list", "save_field_definition", "deactivate_field_definition",
         "activity_presets_list", "apply_activity_preset",
         "save_automation_rule", "set_automation_rule_enabled", "set_automation_task_status",
         "mark_automation_notification_read", "automation_dashboard",

@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { CustomFieldEntity, FieldDefinition } from "@/lib/custom-fields";
+import type { CustomFieldEntity, ExtensibleEntity, FieldDefinition } from "@/lib/custom-fields";
 import { reportFailure } from "@/lib/report";
 
 export async function fieldDefinitions(
@@ -23,4 +23,15 @@ export async function fieldDefinitions(
     return null;
   }
   return (data ?? []) as FieldDefinition[];
+}
+
+export async function extensibleEntities(tenant: string): Promise<ExtensibleEntity[] | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("extensible_entities_list", { p_tenant: tenant });
+  if (error?.code === "42501") return null;
+  if (error) {
+    await reportFailure("extensible_entities_read", error);
+    return null;
+  }
+  return (data ?? []) as ExtensibleEntity[];
 }

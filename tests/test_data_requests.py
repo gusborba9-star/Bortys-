@@ -304,7 +304,7 @@ def test_export_gives_the_holders_own_content_and_nothing_of_the_team(db, priv):
     assert [x["body"] for x in v["reports"]] == ["Estou melhor depois da consulta"]
     assert [x["body"] for x in v["replies"]] == ["Que bom, até a próxima"]
     assert len(v["checkins"]) == 1
-    assert set(v) == {"customer", "assets", "consents", "reports", "replies", "checkins", "plans", "tasks", "closures"}
+    assert set(v) == {"customer", "assets", "consents", "reports", "replies", "checkins", "plans", "tasks", "closures", "automation_tasks"}
     text = str(v)
     assert str(c["boss_m"]) not in text and str(c["boss"]) not in text  # nada que identifique a equipe
     assert db.admin("select count(*) from public.audit_events where tenant_id = %s and action = 'customer_data_exported'", [c["tenant"]]) == [(1,)]

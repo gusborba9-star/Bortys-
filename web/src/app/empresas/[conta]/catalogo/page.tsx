@@ -52,6 +52,7 @@ export default async function CatalogPage({
                 <> · {t("folga {before}/{after} min", { before: item.buffer_before, after: item.buffer_after })}</>
               ) : null}
               {item.active ? null : <> · {t("Inativo")}</>}
+              {" · "}<Link href={`/empresas/${account.id}/catalogo/${item.id}/campos`}>{t("Campos do item")}</Link>
               <form action={setItemActive}>
                 <input type="hidden" name="tenant" value={account.id} />
                 <input type="hidden" name="id" value={item.id} />

@@ -34,7 +34,7 @@ M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique
  'estoque negativo': (B,"check (on_hand >= 0),","check (true),"),
  'orçamento editável': (B,"  if old.status <> 'draft' and\n","  if false and\n"),
  'transições livres': (A2,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
- 'oráculo em linha de orçamento': (B,"  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
+ 'oráculo em linha de orçamento': ("supabase/migrations/20261210170000_automation_rules.sql","  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
  'agenda de outra unidade': (YM42,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
  'leitura aberta': (B,"    v_read := format(v_base, r.read_perm);\n","    v_read := case when r.tbl = 'messages' then 'true' else format(v_base, r.read_perm) end;\n"),
  'total do cliente': (B,"  if old.status = 'draft' then\n    --","  if false then\n    --"),
@@ -1142,6 +1142,7 @@ m('base: paciente vê o prazo da outra base', YM21, "  l := app.my_active_link(p
 
 # Onda 4, J1b: pedidos dos titulares, prazo de 15 dias, exportação e exclusão com trava do histórico
 YM22 = "supabase/migrations/20261204000031_data_subject_requests.sql"
+YEXP = "supabase/migrations/20261210170000_automation_rules.sql"  # customer_data_export recriada com a seção de tarefas
 m('titulares: pedido sem tipo válido', YM22, "  if p_kind is null or p_kind not in ('access', 'correction', 'export', 'deletion') or length(coalesce(v_note, '')) > 500 then\n    raise exception 'invalid request' using errcode = '22023';\n  end if;\n  begin\n    insert into public.data_requests (tenant_id, customer_id, link_id,", "  if length(coalesce(v_note, '')) > 500 then\n    raise exception 'invalid request' using errcode = '22023';\n  end if;\n  begin\n    insert into public.data_requests (tenant_id, customer_id, link_id,")
 m('titulares: prazo de 15 dias esticado', YM22, "values (l.tenant_id, l.customer_id, l.id, p_kind, 'channel', v_note, app.uid(), now() + interval '15 days')", "values (l.tenant_id, l.customer_id, l.id, p_kind, 'channel', v_note, app.uid(), now() + interval '30 days')")
 m('titulares: prazo fixo na tabela', YM22, "  constraint data_requests_due check (due_at = created_at + interval '15 days'),", "")
@@ -1162,11 +1163,11 @@ m('titulares: recusa sem explicação', YM22, "     or (p_outcome = 'refused' an
 m('titulares: exclusão respondida sem apagar', YM22, "  if r.kind = 'deletion' and p_outcome = 'done' then", "  if false then")
 m('titulares: motivo de resposta livre', YM22, "     or (p_outcome = 'done' and (p_reason is null or p_reason not in ('answered', 'corrected', 'exported')))", "")
 m('titulares: resposta sem registro', YM22, "'data_request_resolved'", "'data_noop'")
-m('titulares: exportação sem permissão', YM22, "declare v jsonb;\nbegin\n  perform app.require_privacy(p_tenant);", "declare v jsonb;\nbegin")
-m('titulares: exportação de cadastro de outra empresa', YM22, "  if not exists (select 1 from public.customers c where c.tenant_id = p_tenant and c.id = p_customer) then\n    raise exception 'unknown customer' using errcode = '22023';\n  end if;\n  select jsonb_build_object(", "  select jsonb_build_object(")
-m('titulares: exportação sem registro', YM22, "'customer_data_exported'", "'data_noop'")
-m('titulares: exportação com a equipe', YM22, "'replies', coalesce((select jsonb_agg(jsonb_build_object('body', y.body, 'created_at', y.created_at)", "'replies', coalesce((select jsonb_agg(jsonb_build_object('body', y.body, 'author', y.author_member, 'created_at', y.created_at)")
-m('titulares: exportação sem as mensagens', YM22, "from public.customer_reports x where x.tenant_id = p_tenant and x.customer_id = p_customer), '[]'::jsonb),", "from public.customer_reports x where false), '[]'::jsonb),")
+m('titulares: exportação sem permissão', YEXP, "declare v jsonb;\nbegin\n  perform app.require_privacy(p_tenant);", "declare v jsonb;\nbegin")
+m('titulares: exportação de cadastro de outra empresa', YEXP, "  if not exists (select 1 from public.customers c where c.tenant_id = p_tenant and c.id = p_customer) then\n    raise exception 'unknown customer' using errcode = '22023';\n  end if;\n  select jsonb_build_object(", "  select jsonb_build_object(")
+m('titulares: exportação sem registro', YEXP, "'customer_data_exported'", "'data_noop'")
+m('titulares: exportação com a equipe', YEXP, "'replies', coalesce((select jsonb_agg(jsonb_build_object('body', y.body, 'created_at', y.created_at)", "'replies', coalesce((select jsonb_agg(jsonb_build_object('body', y.body, 'author', y.author_member, 'created_at', y.created_at)")
+m('titulares: exportação sem as mensagens', YEXP, "from public.customer_reports x where x.tenant_id = p_tenant and x.customer_id = p_customer), '[]'::jsonb),", "from public.customer_reports x where false), '[]'::jsonb),")
 m('exclusão: sem permissão', YM22, "  perform app.require_privacy(p_tenant);\n  select * into r from public.data_requests where tenant_id = p_tenant and id = p_request and kind = 'deletion'", "  select * into r from public.data_requests where tenant_id = p_tenant and id = p_request and kind = 'deletion'")
 m('exclusão: qualquer tipo de pedido', YM22, "where tenant_id = p_tenant and id = p_request and kind = 'deletion' and status = 'open' for update;", "where tenant_id = p_tenant and id = p_request and status = 'open' for update;")
 m('exclusão: cadastro já excluído de novo', YM22, "  if c.erased_at is not null then raise exception 'already erased' using errcode = '22023'; end if;\n", "")
@@ -1208,7 +1209,7 @@ m('contato: mudança sem registro', YM22, "'company_privacy_contact_set'", "'com
 m('exclusão: maioridade ignorada na guarda do menor', YM22, "    v_base := greatest(v_base, (c.birth_date + interval '18 years')::timestamptz);", "    v_base := v_base;")
 m('exclusão: maioridade vale fora da saúde', YM22, "  if v_sector = 'health' and c.birth_date is not null then", "  if c.birth_date is not null then")
 m('exclusão: nascimento encurta a guarda', YM22, "    v_base := greatest(v_base, (c.birth_date + interval '18 years')::timestamptz);", "    v_base := (c.birth_date + interval '18 years')::timestamptz;")
-m('titulares: cópia sem a data de nascimento', YM22, "'email', c.email, 'birth_date', c.birth_date, 'status'", "'email', c.email, 'status'")
+m('titulares: cópia sem a data de nascimento', YEXP, "'email', c.email, 'birth_date', c.birth_date, 'status'", "'email', c.email, 'status'")
 
 YM23 = "supabase/migrations/20261204000032_guardians.sql"
 m('dependentes: CPF sem dígito verificador', YM23, '  if r <> d[10] then return false; end if;', '  if false then return false; end if;')

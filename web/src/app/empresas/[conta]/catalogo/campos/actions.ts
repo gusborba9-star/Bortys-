@@ -50,7 +50,7 @@ export async function deactivateFieldDefinition(form: FormData): Promise<void> {
   const entity = String(form.get("entity") ?? "");
   const kind = String(form.get("kind") ?? "");
   const fieldKey = String(form.get("field_key") ?? "");
-  if (!isUuid(tenant) || !["customer_asset", "work_order"].includes(entity) || !kind || !/^[a-z][a-z0-9_]{1,39}$/.test(fieldKey)) {
+  if (!isUuid(tenant) || !/^[a-z][a-z0-9_]{1,39}$/.test(entity) || !kind || !/^[a-z][a-z0-9_]{1,39}$/.test(fieldKey)) {
     return invalid(form);
   }
   const supabase = await createClient();

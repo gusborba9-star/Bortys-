@@ -1,25 +1,76 @@
--- I-1: campos configuráveis e validados para itens do cliente e ordens de serviço.
--- Definições versionadas; os valores históricos mantêm a versão usada na validação.
--- A mudança é aditiva: customer_assets mantém attributes existentes; work_orders recebe attributes.
-alter table public.customer_assets
-  add column attributes_versions jsonb not null default '{}'::jsonb;
-alter table public.customer_assets
-  add constraint customer_assets_attributes_versions_check
-  check (jsonb_typeof(attributes_versions) = 'object' and pg_column_size(attributes_versions) <= 4096);
+-- I-1 / F3: campos configuráveis para QUALQUER entidade registrada em app.extensible_entities.
+-- Definições versionadas; os valores históricos mantêm a versão usada na validação. Habilitar uma nova entidade é
+-- uma linha no registro + app.enable_extensible_entity(): nenhuma função de campos precisa ser reescrita.
+-- O registro complementa o domínio: não cria chaves estrangeiras nem substitui tabelas com regras próprias.
 
-alter table public.work_orders
-  add column attributes jsonb not null default '{}'::jsonb,
-  add column attributes_versions jsonb not null default '{}'::jsonb;
-alter table public.work_orders
-  add constraint work_orders_attributes_check
-  check (jsonb_typeof(attributes) = 'object' and pg_column_size(attributes) <= 8192),
-  add constraint work_orders_attributes_versions_check
-  check (jsonb_typeof(attributes_versions) = 'object' and pg_column_size(attributes_versions) <= 4096);
+create table app.extensible_entities (
+  entity          text primary key check (entity ~ '^[a-z][a-z0-9_]{1,39}$'),
+  table_name      text not null unique check (table_name ~ '^[a-z][a-z0-9_]{1,62}$'),
+  label           text not null check (length(btrim(label)) between 1 and 80),
+  registry_version integer not null default 1 check (registry_version > 0),
+  -- coluna da própria tabela que escolhe o "tipo" do registro (null = escopo único '*')
+  kind_column     text check (kind_column is null or kind_column ~ '^[a-z][a-z0-9_]{1,62}$'),
+  kind_values     text[],
+  -- quem lê definições fora do catálogo: pela empresa legal do cliente, pela unidade ou ninguém além do catálogo
+  scope_mode      text not null check (scope_mode in ('none', 'legal_entity', 'unit')),
+  scoped_perms    text[] not null default '{}',
+  -- obrigatoriedade: ao gravar o valor, ou só quando o registro chega a certos status
+  required_mode   text not null check (required_mode in ('on_write', 'on_status')),
+  required_statuses text[] not null default '{}',
+  -- eventos que a entidade já emite no outbox (contrato com as automações)
+  events          text[] not null default '{}',
+  check ((scope_mode = 'none') = (cardinality(scoped_perms) = 0)),
+  check ((required_mode = 'on_status') = (cardinality(required_statuses) > 0))
+);
+alter table app.extensible_entities enable row level security;
+revoke all on app.extensible_entities from public, anon, authenticated, service_role, bortys_worker;
+
+insert into app.extensible_entities
+  (entity, table_name, label, kind_column, kind_values, scope_mode, scoped_perms, required_mode, required_statuses, events)
+values
+  ('customer_asset', 'customer_assets', 'Itens de clientes', 'kind', '{animal,equipment,vehicle,other}', 'legal_entity',
+   '{customers.read,customers.write}', 'on_write', '{}', '{}'),
+  ('work_order', 'work_orders', 'Ordens de serviço', null, null, 'unit',
+   '{workorders.read,workorders.write}', 'on_status', '{in_progress,done}', '{work_orders.status_changed}'),
+  ('catalog_item', 'catalog_items', 'Itens do catálogo', 'kind', '{product,service}', 'none',
+   '{}', 'on_write', '{}', '{}');
+
+create function app.extensible_entity(p_entity text) returns app.extensible_entities
+language plpgsql stable security definer set search_path = '' as
+$$
+declare r app.extensible_entities;
+begin
+  select * into r from app.extensible_entities e where e.entity = p_entity;
+  if not found then
+    raise exception 'unknown extensible entity' using errcode = '22023';
+  end if;
+  return r;
+end $$;
+revoke all on function app.extensible_entity(text) from public, anon, authenticated, service_role;
+
+-- valida o escopo (tipo) de uma definição contra o registro; '__all__' só vale para leitura
+create function app.extensible_check_kind(p_entity text, p_kind text, p_allow_all boolean) returns void
+language plpgsql stable security definer set search_path = '' as
+$$
+declare r app.extensible_entities;
+begin
+  r := app.extensible_entity(p_entity);
+  if p_kind is null then
+    raise exception 'invalid custom field scope' using errcode = '22023';
+  end if;
+  if p_kind = '*' or (p_allow_all and p_kind = '__all__') then return; end if;
+  if r.kind_column is null
+     or p_kind !~ '^[a-z][a-z0-9_]{1,39}$'
+     or (r.kind_values is not null and not p_kind = any (r.kind_values)) then
+    raise exception 'invalid custom field scope for %', p_entity using errcode = '22023';
+  end if;
+end $$;
+revoke all on function app.extensible_check_kind(text, text, boolean) from public, anon, authenticated, service_role;
 
 create table public.field_definitions (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null references public.tenants(id) on delete cascade,
-  entity text not null check (entity in ('customer_asset', 'work_order')),
+  entity text not null check (entity ~ '^[a-z][a-z0-9_]{1,39}$'),
   kind text not null default '*',
   field_key text not null,
   label text not null,
@@ -30,10 +81,7 @@ create table public.field_definitions (
   active boolean not null default true,
   created_at timestamptz not null default now(),
   created_by uuid,
-  constraint field_definitions_kind_check check (
-    (kind = '*' or kind ~ '^[a-z][a-z0-9_]{1,39}$')
-    and (entity <> 'work_order' or kind = '*')
-  ),
+  constraint field_definitions_kind_check check (kind = '*' or kind ~ '^[a-z][a-z0-9_]{1,39}$'),
   constraint field_definitions_key_check check (field_key ~ '^[a-z][a-z0-9_]{1,39}$'),
   constraint field_definitions_label_check check (length(btrim(label)) between 1 and 80),
   constraint field_definitions_options_check check (
@@ -78,38 +126,32 @@ stable
 security definer
 set search_path = ''
 as $$
+declare
+  v_entity_def app.extensible_entities;
 begin
-  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
-     or p_kind is null then
+  v_entity_def := app.extensible_entity(p_entity);
+  perform app.extensible_check_kind(p_entity, p_kind, true);
+  if p_tenant is null then
     raise exception 'invalid field definition scope' using errcode = '22023';
   end if;
 
-  if p_entity = 'customer_asset' then
-    if p_kind not in ('*', '__all__') and p_kind !~ '^[a-z][a-z0-9_]{1,39}$' then
-      raise exception 'invalid asset kind' using errcode = '22023';
-    end if;
+  if not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null)) then
     if p_kind = '__all__' then
-      if not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null)) then
-        raise exception 'permission required to read custom fields' using errcode = '42501';
-      end if;
-    elsif not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null))
-       and not (p_legal_entity is not null and (
-         app.has_perm_entity(p_tenant, 'customers.read', p_legal_entity)
-         or app.has_perm_entity(p_tenant, 'customers.write', p_legal_entity))) then
       raise exception 'permission required to read custom fields' using errcode = '42501';
     end if;
-  else
-    if p_kind not in ('*', '__all__') then
-      raise exception 'work order fields use the global scope' using errcode = '22023';
-    end if;
-    if p_kind = '__all__' then
-      if not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null)) then
+    if v_entity_def.scope_mode = 'legal_entity' then
+      if p_legal_entity is null or not exists (
+        select 1 from unnest(v_entity_def.scoped_perms) perm
+        where app.has_perm_entity(p_tenant, perm, p_legal_entity)) then
         raise exception 'permission required to read custom fields' using errcode = '42501';
       end if;
-    elsif not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null))
-       and not (p_unit is not null and (
-         app.has_perm(p_tenant, 'workorders.read', p_unit)
-         or app.has_perm(p_tenant, 'workorders.write', p_unit))) then
+    elsif v_entity_def.scope_mode = 'unit' then
+      if p_unit is null or not exists (
+        select 1 from unnest(v_entity_def.scoped_perms) perm
+        where app.has_perm(p_tenant, perm, p_unit)) then
+        raise exception 'permission required to read custom fields' using errcode = '42501';
+      end if;
+    else
       raise exception 'permission required to read custom fields' using errcode = '42501';
     end if;
   end if;
@@ -149,15 +191,14 @@ declare
   v_has_current boolean := false;
   v_active_count integer;
 begin
+  p_options := case when pg_catalog.jsonb_typeof(p_options) = 'null' then null else p_options end;
   perform app.require_write(p_tenant, 'catalog.write', null);
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_tenant::text || ':' || p_entity || ':' || p_field_key, 0)
   );
 
-  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
-     or p_kind is null
-     or (p_entity = 'work_order' and p_kind <> '*')
-     or (p_entity = 'customer_asset' and p_kind <> '*' and p_kind !~ '^[a-z][a-z0-9_]{1,39}$')
+  perform app.extensible_check_kind(p_entity, p_kind, false);
+  if p_tenant is null
      or p_field_key is null or p_field_key !~ '^[a-z][a-z0-9_]{1,39}$'
      or p_field_key = any(array['id','tenant_id','legal_entity_id','customer_id','unit_id','kind','label','status',
        'created_at','updated_at','attributes','attributes_versions'])
@@ -264,10 +305,8 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(p_tenant::text || ':' || p_entity || ':' || p_field_key, 0)
   );
-  if p_tenant is null or p_entity is null or p_entity not in ('customer_asset', 'work_order')
-     or p_kind is null
-     or (p_entity = 'work_order' and p_kind <> '*')
-     or (p_entity = 'customer_asset' and p_kind <> '*' and p_kind !~ '^[a-z][a-z0-9_]{1,39}$')
+  perform app.extensible_check_kind(p_entity, p_kind, false);
+  if p_tenant is null
      or p_field_key is null or p_field_key !~ '^[a-z][a-z0-9_]{1,39}$' then
     raise exception 'invalid custom field scope' using errcode = '22023';
   end if;
@@ -287,8 +326,9 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_entity text := case when tg_table_name = 'customer_assets' then 'customer_asset' else 'work_order' end;
-  v_kind text := case when tg_table_name = 'customer_assets' then to_jsonb(new) ->> 'kind' else '*' end;
+  v_def app.extensible_entities;
+  v_entity text;
+  v_kind text;
   v_old_attributes jsonb := '{}'::jsonb;
   v_old_versions jsonb := '{}'::jsonb;
   v_versions jsonb := '{}'::jsonb;
@@ -302,6 +342,12 @@ declare
   v_required record;
   v_date date;
 begin
+  select * into v_def from app.extensible_entities e where e.table_name = tg_table_name;
+  if not found or tg_table_schema <> 'public' then
+    raise exception 'table is not a registered extensible entity' using errcode = '22023';
+  end if;
+  v_entity := v_def.entity;
+  v_kind := case when v_def.kind_column is null then '*' else to_jsonb(new) ->> v_def.kind_column end;
   if tg_op = 'UPDATE' then
     v_old_attributes := old.attributes;
     v_old_versions := old.attributes_versions;
@@ -366,10 +412,10 @@ begin
     v_versions := v_versions || jsonb_build_object(v_key, v_definition.version);
   end loop;
 
-  if tg_table_name = 'customer_assets' then
+  if v_def.required_mode = 'on_write' then
     v_required_check := tg_op = 'INSERT' or v_attributes_changed;
   else
-    v_required_check := v_status in ('in_progress', 'done')
+    v_required_check := v_status = any (v_def.required_statuses)
       and (tg_op = 'INSERT' or v_attributes_changed or v_status is distinct from v_old_status);
   end if;
 
@@ -396,10 +442,64 @@ begin
 end
 $$;
 
-create trigger z_custom_fields before insert or update on public.customer_assets
-  for each row execute function app.validate_custom_fields();
-create trigger z_custom_fields before insert or update on public.work_orders
-  for each row execute function app.validate_custom_fields();
+-- Habilita a entidade registrada: colunas, limites e gatilho de validação. Idempotente e aditiva.
+create function app.enable_extensible_entity(p_entity text) returns void
+language plpgsql security definer set search_path = '' as
+$$
+declare
+  r app.extensible_entities;
+  t text;
+  v_rel regclass;
+begin
+  r := app.extensible_entity(p_entity);
+  t := r.table_name;
+  v_rel := pg_catalog.to_regclass(pg_catalog.format('public.%I', t));
+  if v_rel is null
+     or not exists (select 1 from pg_attribute a where a.attrelid = v_rel and a.attname = 'tenant_id' and not a.attisdropped)
+     or (r.kind_column is not null and not exists (select 1 from pg_attribute a where a.attrelid = v_rel and a.attname = r.kind_column and not a.attisdropped)) then
+    raise exception 'entity table must exist in public with tenant_id and its kind column' using errcode = '22023';
+  end if;
+  execute pg_catalog.format('alter table public.%I add column if not exists attributes jsonb not null default %L::jsonb', t, '{}');
+  execute pg_catalog.format('alter table public.%I add column if not exists attributes_versions jsonb not null default %L::jsonb', t, '{}');
+  if not exists (select 1 from pg_constraint c where c.conrelid = v_rel and c.conname = t || '_attributes_check') then
+    execute pg_catalog.format('alter table public.%I add constraint %I check (jsonb_typeof(attributes) = %L and pg_column_size(attributes) <= 8192)',
+      t, t || '_attributes_check', 'object');
+  end if;
+  if not exists (select 1 from pg_constraint c where c.conrelid = v_rel and c.conname = t || '_attributes_versions_check') then
+    execute pg_catalog.format('alter table public.%I add constraint %I check (jsonb_typeof(attributes_versions) = %L and pg_column_size(attributes_versions) <= 4096)',
+      t, t || '_attributes_versions_check', 'object');
+  end if;
+  if not exists (select 1 from pg_trigger g where g.tgrelid = v_rel and g.tgname = 'z_custom_fields') then
+    execute pg_catalog.format('create trigger z_custom_fields before insert or update on public.%I
+                    for each row execute function app.validate_custom_fields()', t);
+  end if;
+end $$;
+revoke all on function app.enable_extensible_entity(text) from public, anon, authenticated, service_role;
+
+do $$
+declare e text;
+begin
+  for e in select entity from app.extensible_entities order by entity loop
+    perform app.enable_extensible_entity(e);
+  end loop;
+end $$;
+
+-- Lista as entidades que aceitam campos configuráveis (telas e formulários consomem este contrato).
+create function public.extensible_entities_list(p_tenant uuid)
+returns table (entity text, label text, registry_version integer, kind_column text, kind_values text[],
+               scope_mode text, required_mode text, events text[])
+language plpgsql stable security definer set search_path = '' as
+$$
+begin
+  if p_tenant is null or not (app.has_perm(p_tenant, 'catalog.read', null) or app.has_perm(p_tenant, 'catalog.write', null)) then
+    raise exception 'permission required to read custom fields' using errcode = '42501';
+  end if;
+  return query
+  select e.entity, e.label, e.registry_version, e.kind_column, e.kind_values, e.scope_mode, e.required_mode, e.events
+  from app.extensible_entities e order by e.label;
+end $$;
+revoke all on function public.extensible_entities_list(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.extensible_entities_list(uuid) to authenticated;
 
 revoke all on function public.field_definitions_list(uuid, text, text, uuid, uuid) from public, anon, authenticated, service_role;
 revoke all on function public.save_field_definition(uuid, text, text, text, text, text, boolean, jsonb) from public, anon, authenticated, service_role;
@@ -412,4 +512,5 @@ revoke all on function app.validate_custom_fields() from public, anon, authentic
 comment on table public.field_definitions is 'Definições versionadas de campos personalizados por empresa, entidade e tipo de item.';
 comment on column public.customer_assets.attributes_versions is 'Versão da definição usada para validar cada valor de attributes; 0 identifica legado não validado.';
 comment on column public.work_orders.attributes is 'Campos personalizados da ordem de serviço, validados contra field_definitions.';
+comment on table app.extensible_entities is 'Registro declarativo das entidades que aceitam campos configuráveis; habilitar uma entidade nova é uma linha aqui + app.enable_extensible_entity.';
 comment on column public.work_orders.attributes_versions is 'Versão da definição usada para validar cada valor de attributes.';

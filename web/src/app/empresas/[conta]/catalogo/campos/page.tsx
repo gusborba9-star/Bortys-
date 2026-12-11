@@ -3,9 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
-import { fieldDefinitions } from "@/lib/data/custom-fields";
-import { ASSET_KINDS, assetKindLabel } from "@/lib/customers";
-import { fieldDefinitionNotice, type FieldDefinition } from "@/lib/custom-fields";
+import { extensibleEntities, fieldDefinitions } from "@/lib/data/custom-fields";
+import { fieldDefinitionNotice, type ExtensibleEntity, type FieldDefinition } from "@/lib/custom-fields";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { deactivateFieldDefinition, saveFieldDefinition } from "./actions";
@@ -24,7 +23,7 @@ function DefinitionList({
   t,
 }: {
   tenant: string;
-  entity: "customer_asset" | "work_order";
+  entity: string;
   definitions: FieldDefinition[];
   t: Awaited<ReturnType<typeof getT>>;
 }) {
@@ -66,11 +65,10 @@ export default async function CustomFieldsPage({
   const t = await getT();
   const account = isUuid(conta) ? (await myAccounts()).find((item) => item.id === conta) : undefined;
   if (!account) notFound();
-  const [assetDefinitions, orderDefinitions] = await Promise.all([
-    fieldDefinitions(account.id, "customer_asset", "__all__"),
-    fieldDefinitions(account.id, "work_order", "__all__"),
-  ]);
-  if (assetDefinitions === null || orderDefinitions === null) notFound();
+  const entities = await extensibleEntities(account.id);
+  if (entities === null) notFound();
+  const loaded = await Promise.all(entities.map(async (entity) => [entity, await fieldDefinitions(account.id, entity.entity, "__all__")] as const));
+  if (loaded.some(([, definitions]) => definitions === null)) notFound();
   const notice = fieldDefinitionNotice(one((await searchParams).aviso));
 
   return (
@@ -80,64 +78,61 @@ export default async function CustomFieldsPage({
       <p><Link href={`/empresas/${account.id}/catalogo`}>{t("Voltar ao catálogo")}</Link></p>
       {notice ? <p role={notice.failed ? "alert" : "status"} className={notice.failed ? "error" : "ok"}>{t(notice.text)}</p> : null}
 
-      <section className="card">
-        <h2>{t("Itens de clientes")}</h2>
-        <form action={saveFieldDefinition} className="stack">
-          <input type="hidden" name="tenant" value={account.id} />
-          <input type="hidden" name="entity" value="customer_asset" />
-          <label>{t("Tipo de item")}
-            <select name="kind" defaultValue="*">
-              <option value="*">{t("Todos os tipos")}</option>
-              {ASSET_KINDS.map((kind) => <option key={kind} value={kind}>{t(assetKindLabel(kind))}</option>)}
-            </select>
-          </label>
-          <label>{t("Chave técnica")}
-            <input name="field_key" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" placeholder={t("ex.: numero_serie")} />
-          </label>
-          <label>{t("Rótulo")}
-            <input name="label" required maxLength={80} />
-          </label>
-          <label>{t("Tipo de campo")}
-            <select name="field_type" defaultValue="text">
-              {FIELD_TYPES.map((type) => <option key={type} value={type}>{t(type === "text" ? "Texto" : type === "number" ? "Número" : type === "date" ? "Data" : "Lista de opções")}</option>)}
-            </select>
-          </label>
-          <label>{t("Opções da lista")}
-            <textarea name="options" rows={3} placeholder={t("Separe as opções por vírgulas ou linhas.")} />
-          </label>
-          <label><input type="checkbox" name="required" /> {t("Obrigatório")}</label>
-          <button type="submit">{t("Adicionar ou atualizar definição")}</button>
-        </form>
-        <h3>{t("Definições de itens")}</h3>
-        <DefinitionList tenant={account.id} entity="customer_asset" definitions={assetDefinitions} t={t} />
-      </section>
-
-      <section className="card">
-        <h2>{t("Ordens de serviço")}</h2>
-        <form action={saveFieldDefinition} className="stack">
-          <input type="hidden" name="tenant" value={account.id} />
-          <input type="hidden" name="entity" value="work_order" />
-          <input type="hidden" name="kind" value="*" />
-          <label>{t("Chave técnica")}
-            <input name="field_key" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" placeholder={t("ex.: numero_serie")} />
-          </label>
-          <label>{t("Rótulo")}
-            <input name="label" required maxLength={80} />
-          </label>
-          <label>{t("Tipo de campo")}
-            <select name="field_type" defaultValue="text">
-              {FIELD_TYPES.map((type) => <option key={type} value={type}>{t(type === "text" ? "Texto" : type === "number" ? "Número" : type === "date" ? "Data" : "Lista de opções")}</option>)}
-            </select>
-          </label>
-          <label>{t("Opções da lista")}
-            <textarea name="options" rows={3} placeholder={t("Separe as opções por vírgulas ou linhas.")} />
-          </label>
-          <label><input type="checkbox" name="required" /> {t("Obrigatório")}</label>
-          <button type="submit">{t("Adicionar ou atualizar definição")}</button>
-        </form>
-        <h3>{t("Definições de ordens")}</h3>
-        <DefinitionList tenant={account.id} entity="work_order" definitions={orderDefinitions} t={t} />
-      </section>
+      {loaded.map(([entity, definitions]) => (
+        <EntitySection key={entity.entity} tenant={account.id} entity={entity} definitions={definitions ?? []} t={t} />
+      ))}
     </main>
+  );
+}
+
+function EntitySection({
+  tenant,
+  entity,
+  definitions,
+  t,
+}: {
+  tenant: string;
+  entity: ExtensibleEntity;
+  definitions: FieldDefinition[];
+  t: Awaited<ReturnType<typeof getT>>;
+}) {
+  return (
+    <section className="card" aria-label={entity.label}>
+      <h2>{entity.label}</h2>
+      <form action={saveFieldDefinition} className="stack">
+        <input type="hidden" name="tenant" value={tenant} />
+        <input type="hidden" name="entity" value={entity.entity} />
+        {entity.kind_column ? (
+          <label>{t("Tipo do registro")}
+            {entity.kind_values ? (
+              <select name="kind" defaultValue="*">
+                <option value="*">{t("Todos os tipos")}</option>
+                {entity.kind_values.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+              </select>
+            ) : (
+              <input name="kind" defaultValue="*" required maxLength={40} />
+            )}
+          </label>
+        ) : <input type="hidden" name="kind" value="*" />}
+        <label>{t("Chave técnica")}
+          <input name="field_key" required minLength={2} maxLength={40} pattern="[a-z][a-z0-9_]{1,39}" placeholder={t("ex.: numero_serie")} />
+        </label>
+        <label>{t("Rótulo")}
+          <input name="label" required maxLength={80} />
+        </label>
+        <label>{t("Tipo de campo")}
+          <select name="field_type" defaultValue="text">
+            {FIELD_TYPES.map((type) => <option key={type} value={type}>{t(type === "text" ? "Texto" : type === "number" ? "Número" : type === "date" ? "Data" : "Lista de opções")}</option>)}
+          </select>
+        </label>
+        <label>{t("Opções da lista")}
+          <textarea name="options" rows={3} placeholder={t("Separe as opções por vírgulas ou linhas.")} />
+        </label>
+        <label><input type="checkbox" name="required" /> {t("Obrigatório")}</label>
+        <button type="submit">{t("Adicionar ou atualizar definição")}</button>
+      </form>
+      <h3>{t("Definições")}</h3>
+      <DefinitionList tenant={tenant} entity={entity.entity} definitions={definitions} t={t} />
+    </section>
   );
 }

@@ -1,7 +1,17 @@
-import { ASSET_KINDS } from "@/lib/customers";
 import type { Message } from "@/lib/i18n/translate";
 
-export type CustomFieldEntity = "customer_asset" | "work_order";
+// Qualquer chave registrada em app.extensible_entities; o banco valida a entidade e o tipo de cada definição.
+export type CustomFieldEntity = string;
+export type ExtensibleEntity = {
+  entity: string;
+  label: string;
+  registry_version: number;
+  kind_column: string | null;
+  kind_values: string[] | null;
+  scope_mode: "none" | "legal_entity" | "unit";
+  required_mode: "on_write" | "on_status";
+  events: string[];
+};
 export type CustomFieldType = "text" | "number" | "date" | "choice";
 export type FieldDefinition = {
   id: string;
@@ -130,8 +140,8 @@ export function readFieldDefinitionForm(form: FormData): {
   const fieldType = String(form.get("field_type") ?? "") as CustomFieldType;
   const required = form.get("required") === "on" || form.get("required") === "true";
   const optionsRaw = String(form.get("options") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(tenant) || !["customer_asset", "work_order"].includes(entity)) return null;
-  if (entity === "work_order" ? kind !== "*" : kind !== "*" && !(ASSET_KINDS as readonly string[]).includes(kind)) return null;
+  if (!/^[0-9a-f-]{36}$/i.test(tenant) || !/^[a-z][a-z0-9_]{1,39}$/.test(entity)) return null;
+  if (kind !== "*" && !/^[a-z][a-z0-9_]{1,39}$/.test(kind)) return null;
   if (!/^[a-z][a-z0-9_]{1,39}$/.test(fieldKey) || RESERVED.has(fieldKey) || !label || label.length > 80) return null;
   if (!["text", "number", "date", "choice"].includes(fieldType)) return null;
   let options: string[] | null = null;
