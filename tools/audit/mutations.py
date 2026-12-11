@@ -1840,4 +1840,4 @@ m('externa: referência sem vínculo com a tabela', R2, "  add foreign key (tena
 # --- A1b: o isolamento da auditoria enxerga as telas (rotas e RPCs literais), e a falha de rota é detectada ---
 m('rota: tela sem registro no contrato', 'contracts/schema-registry.json', '"ref": "web:/empresas/[conta]/financeiro/recebiveis"', '"ref": "web:/empresas/[conta]/financeiro/recebiveis-fantasma"')
 m('rota: chamada de RPC da tela sem registro', 'web/src/app/empresas/[conta]/financeiro/recebiveis/actions.ts', 'rpc("cancel_receivable_plan", {', 'rpc("cancel_receivable_plan_nao_registrada", {')
-m('rota: tela existente retirada do contrato', 'contracts/schema-registry.json', '      "kind": "screen",\n      "ref": "web:/preferencias",', '      "kind": "integration",\n      "ref": "web:/preferencias",')
+m('rota: tela existente retirada do contrato', 'contracts/schema-registry.json', '    {"kind": "screen", "ref": "web:/preferencias",', '    {"kind": "integration", "ref": "web:/preferencias",')
