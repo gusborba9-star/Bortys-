@@ -1,6 +1,6 @@
 # BORTYS — Blueprint Mestre do Produto
-**Versão:** 1.2  
-**Data:** 2026-12-10  
+**Versão:** 1.3  
+**Data:** 2026-12-11  
 **Status:** Documento mestre vigente — direção estratégica e funcional  
 
 > **Dono do status (2026-12-10):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
@@ -82,6 +82,27 @@ A plataforma será horizontal e deverá atender diferentes atividades e portes. 
 10. **Evolução mensurável:** roadmap guiado por uso, retenção, custo de servir e resultado do cliente.
 
 **Princípios de execução e diferenciação (2026-12-09, sem alterar decisões arquiteturais):** (a) cada capacidade é entregue completa e integrada (Definition of Done em [EXECUTION_GOVERNANCE.md §8](EXECUTION_GOVERNANCE.md)); (b) paridade é o piso e a vantagem operacional mensurável é o objetivo, com evidência ([PARIDADE_COMPETITIVA.md §1A](PARIDADE_COMPETITIVA.md)); (c) uma operação deve alimentar as demais nativamente (venda, serviço, financeiro, estoque, agenda, histórico), sem redigitação; (d) simulação nunca é apresentada como integração real.
+
+### 4.1 Diretriz estratégica permanente (2026-12-11)
+
+> **Princípio central do Bortys:** «O Bortys deve entregar a amplitude de uma plataforma empresarial, a profundidade de soluções especializadas e a inteligência de um ecossistema operacional integrado.»
+
+Esta diretriz orienta **todas as etapas ainda não concluídas** e a evolução futura. O objetivo não é somar módulos nem copiar funcionalidades de concorrentes, e sim entregar:
+
+1. **Paridade competitiva:** as capacidades essenciais das melhores soluções horizontais e verticais.
+2. **Profundidade operacional:** funcionalidades completas, que executam o processo real de cada segmento, e não só cadastros e telas.
+3. **Integração transversal:** módulos que compartilham dados e executam processos conectados, sem duplicidade nem trabalho manual.
+4. **Inteligência operacional:** agentes especializados, automações e sentinelas que identificam eventos, entendem consequências e executam ações autorizadas, pedindo aprovação humana quando necessário (sempre dentro do princípio 9 e do §5.2.1, item 6).
+5. **Diferenciação baseada em problemas reais:** recurso próprio quando houver dor operacional mal resolvida pelas soluções atuais, com evidência.
+6. **Experiência superior:** menos complexidade de implantação e de uso, sem perder profundidade.
+
+A superioridade não depende de inventar todas as funcionalidades: depende de entregar capacidades competitivas com mais conexão, consistência, profundidade e eficiência.
+
+**Efeito em cada etapa funcional (quando aplicável)** — a etapa só se fecha se contemplar: (i) as funcionalidades completas do domínio; (ii) profundidade comparável às melhores soluções especializadas; (iii) integração com os demais módulos e com o núcleo adaptativo (§17); (iv) automações, agentes e sentinelas que agreguem valor operacional; (v) diferenciais ligados a problemas concretos do mercado; (vi) segurança, isolamento entre organizações, permissões, integridade dos dados e validação dos fluxos reais.
+
+**Exemplo de nível de integração esperado:** numa oficina, o processo não termina no cadastro da ordem de serviço. Conecta agendamento, entrada do veículo, checklist, orçamento, aprovação, ordem, reserva de peças, execução, consumo real, financeiro, comunicação com o cliente, histórico e próxima revisão.
+
+**Regras de aplicação:** (a) cada domínio recebe essas melhorias **na sua própria etapa**; não se acumulam para o final; (b) etapas concluídas **não são reabertas** sem lacuna crítica (defeito reproduzível, risco de segurança/integridade ou requisito fundamental não atendido); (c) a diretriz não amplia, por si, o escopo de nenhuma etapa em curso: o que entra vem de instrução de desenvolvimento explícita; (d) a pesquisa competitiva que alimenta as decisões é conduzida **fora do desenvolvimento** (ChatGPT) e chega como instruções objetivas por domínio e etapa; o material já reunido (`docs/COMPETITIVE_AUDIT.md`, `docs/PARIDADE_COMPETITIVA.md`, `docs/pesquisa-competitiva/`, `docs/onda-3/22` e `23`) permanece como insumo e não é refeito; (e) decisões arquiteturais aprovadas (I-1, I-2, I-3, ADRs) ficam preservadas.
 
 ## 5. Os seis pilares do ecossistema
 
@@ -455,13 +476,14 @@ Uma funcionalidade só será considerada concluída quando:
 - documentação estiver atualizada;
 - migrações e rollback estiverem considerados;
 - testes automatizados passarem;
-- não houver segredos no código ou histórico.
+- não houver segredos no código ou histórico;
+- (quando aplicável, §4.1) profundidade operacional do domínio, integração com os demais módulos e o núcleo adaptativo, e automações/sentinelas que agreguem valor, com validação do fluxo real de ponta a ponta.
 
 ## 16. Governança deste blueprint
 
 Este é o documento mestre de direção. Alterações estruturais devem ser registradas em decisões arquiteturais (ADRs), com contexto, opções, decisão, consequências e data.
 
-O roadmap detalha sequência e critérios de passagem. Nenhuma fase deve ser considerada concluída apenas por telas ou código produzido: exige integração funcional, testes e validação com usuários reais.
+A diretriz estratégica do §4.1 é permanente; só muda por decisão registrada. O roadmap detalha sequência e critérios de passagem. Nenhuma fase deve ser considerada concluída apenas por telas ou código produzido: exige integração funcional, testes e validação com usuários reais.
 
 ---
 **Próxima revisão:** após consolidação da implementação do escopo completo e antes dos pilotos externos.
