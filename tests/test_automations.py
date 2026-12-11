@@ -85,7 +85,8 @@ def test_followup_task_is_linked_to_the_source_and_uses_event_time(db, a):
         "where tenant_id=%s and rule_id=%s and event_id=%s",
         [a["tenant"], rule, event[0]],
     )[0]
-    assert task[:6] == ("work_orders", order_id, a["unit"], a["customer"], "Confirmar satisfação", "open")
+    assert [str(x) for x in task[:4]] == ["work_orders", str(order_id), str(a["unit"]), str(a["customer"])]
+    assert task[4:6] == ("Confirmar satisfação", "open")
     assert abs((task[6] - event[1]).total_seconds() - 12 * 3600) < 2
 
 
@@ -109,7 +110,7 @@ def test_conditions_skip_nonmatching_events_and_rule_toggle_is_audited(db, a):
 
 
 def test_rule_validation_limits_and_permission_boundaries(db, a, b):
-    reader, _, _ = db.member(a["tenant"], a["owner"], 783101, ["catalog.read"], role_key="automation-reader")
+    reader, _, _ = db.member(a["tenant"], a["owner"], 783101, ["catalog.read"], role_key="automation_reader")
     dashboard = db.one(reader, "select public.automation_dashboard(%s)", [a["tenant"]])
     assert set(dashboard) == {"can_manage", "rules", "runs", "tasks", "notifications"}
     assert dashboard["can_manage"] is False
@@ -135,16 +136,14 @@ def test_tenant_hourly_execution_limit_is_enforced_before_creating_actions(db, a
     rule = create_rule(db, a, name="Limite por hora")
     order_id = create_order(db, a)
     db.admin(
-        "do $$ declare i integer; begin for i in 1..200 loop "
-        "perform app.emit_event(%s,'work_orders.status_changed','work_orders',%s,"
-        "jsonb_build_object('from','open','to','in_progress','unit_id',%s)); "
-        "end loop; end $$",
-        [a["tenant"], order_id, a["unit"]],
+        "select app.emit_event(%s::uuid,'work_orders.status_changed','work_orders',%s::uuid,"
+        "jsonb_build_object('from','open','to','in_progress','unit_id',%s::text)) from generate_series(1,200)",
+        [str(a["tenant"]), str(order_id), str(a["unit"])],
     )
     db.admin(
         "insert into public.automation_runs (tenant_id,rule_id,event_id,event_type,rule_version,outcome,details) "
-        "select %s,%s,e.id,e.event_type,1,'succeeded','{}'::jsonb from public.outbox_events e "
-        "where e.tenant_id=%s and e.aggregate_type='work_orders' and e.aggregate_id=%s "
+        "select %s::uuid,%s::uuid,e.id,e.event_type,1,'succeeded','{}'::jsonb from public.outbox_events e "
+        "where e.tenant_id=%s::uuid and e.aggregate_type='work_orders' and e.aggregate_id=%s::uuid "
         "and e.event_type='work_orders.status_changed'",
         [a["tenant"], rule, a["tenant"], order_id],
     )
@@ -152,9 +151,9 @@ def test_tenant_hourly_execution_limit_is_enforced_before_creating_actions(db, a
                     [a["tenant"], rule])[0][0] == 200
 
     db.admin(
-        "select app.emit_event(%s,'work_orders.status_changed','work_orders',%s,"
-        "jsonb_build_object('from','open','to','in_progress','unit_id',%s))",
-        [a["tenant"], order_id, a["unit"]],
+        "select app.emit_event(%s::uuid,'work_orders.status_changed','work_orders',%s::uuid,"
+        "jsonb_build_object('from','open','to','in_progress','unit_id',%s::text))",
+        [str(a["tenant"]), str(order_id), str(a["unit"])],
     )
     event_id = db.admin(
         "select id from public.outbox_events where tenant_id=%s and aggregate_type='work_orders' "

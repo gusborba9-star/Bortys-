@@ -121,7 +121,7 @@ def test_new_preset_version_adds_only_missing_items_and_never_rewrites_existing_
 
 
 def test_preset_read_and_apply_permissions_are_separate_and_tenant_scoped(db, a, b):
-    reader, _, _ = db.member(a["tenant"], a["owner"], 782101, ["catalog.read"], role_key="preset-reader")
+    reader, _, _ = db.member(a["tenant"], a["owner"], 782101, ["catalog.read"], role_key="preset_reader")
     rows = preset_rows(db, a, reader)
     assert rows and all(row[7] is False for row in rows)
     db.fails("42501", reader, "select public.apply_activity_preset(%s,'clinic')", [a["tenant"]])

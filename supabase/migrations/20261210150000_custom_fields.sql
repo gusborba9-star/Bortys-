@@ -50,8 +50,7 @@ create index field_definitions_lookup
 alter table public.field_definitions enable row level security;
 revoke all on table public.field_definitions from public, anon, authenticated, service_role;
 
-create trigger a0_account_gate before insert or update or delete on public.field_definitions
-  for each row execute function app.gate_account_writes();
+-- configuração da empresa, como o catálogo: sem a fila de conta/unidade (só o dado operacional que a usa a segue)
 create trigger zz_audit after insert or update or delete on public.field_definitions
   for each row execute function app.audit_row('keys');
 

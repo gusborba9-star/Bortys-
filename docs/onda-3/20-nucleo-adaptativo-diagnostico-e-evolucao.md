@@ -78,9 +78,9 @@ Eventos iniciais de mudança de status: ordens de serviço, orçamentos, agendam
 |---|---|
 | Branch `etapa-3-adaptativo` | Implementação I-1/I-2/I-3 presente |
 | PR #102 | Draft, não aprovado e não mesclado |
-| CI de aplicação, banco e proteções | Em validação; resultado final ainda não declarado |
+| CI de aplicação, banco e proteções | Em 2026-12-11: 16 falhas do PG17 corrigidas localmente (registro de exportação, allowlist de funções, índices de FK, trava de unidade e de titular apagado, 3 testes); suíte completa local verde; CI da nova rodada em acompanhamento |
 | `main` | PR #101 já integrado; Etapa 3 adaptativa ainda fora da main |
-| Supabase hospedado | 66 migrations; última `20261210124417` |
+| Supabase hospedado | 66 migrations; última `20261210124417` (igual à main); nenhuma migration aplicada nesta rodada |
 | Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado |
 | Produção | Sem deploy desta etapa |
 
@@ -100,3 +100,11 @@ Eventos iniciais de mudança de status: ordens de serviço, orçamentos, agendam
 - Não criar preços, receitas de consumo ou níveis mínimos de estoque sem dados confiáveis.
 - Não forçar a escolha de preset: a configuração inicial oferece a seleção, mas a empresa pode seguir sem aplicar um modelo.
 - Entrevistas, disposição a pagar e revisão jurídica permanecem gates comerciais/externos, não substituem a validação técnica desta etapa.
+
+## 9. Rodada de 2026-12-11 (correções e F3)
+
+- Tabelas de configuração (campos, presets, regras, avisos) seguem a convenção do catálogo: sem trava de conta/unidade; só `automation_tasks` (tem unidade e cliente) usa fila, estado da unidade e trava de titular apagado. Execução pula tarefa de cliente apagado (`customer_erased`).
+- `automation_*.event_id` deixou de ser FK para `outbox_events` (a tabela não tem unicidade por empresa; o contrato de isolamento exige chave composta); o vínculo é lógico e a idempotência segue pela unicidade `(tenant, rule, event)`.
+- `app.export_sections()` inclui as oito tabelas novas; `app.activity_presets` entrou como catálogo global em NO_TENANT.
+- Limite conhecido (B): `purge_customer` não remove `automation_tasks`; as linhas não guardam dado pessoal (apenas ids e o título da regra).
+- F3 **não** declarada concluída: ver `21-universalidade-e-segmentos-novos.md` e `22-matriz-competitiva-f3.md`.

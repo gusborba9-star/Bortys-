@@ -11258,21 +11258,6 @@
       "provenance": "database_constraint"
     },
     {
-      "name": "automation_runs_event_id_fkey",
-      "from": "automation_run",
-      "to": "domain_event",
-      "columns": [
-        "event_id"
-      ],
-      "references": [
-        "id"
-      ],
-      "cardinality": "many_to_one",
-      "optional": false,
-      "validity": "record",
-      "provenance": "database_constraint"
-    },
-    {
       "name": "automation_runs_tenant_id_rule_id_fkey",
       "from": "automation_run",
       "to": "automation_rule",
@@ -11295,21 +11280,6 @@
       "to": "tenant",
       "columns": [
         "tenant_id"
-      ],
-      "references": [
-        "id"
-      ],
-      "cardinality": "many_to_one",
-      "optional": false,
-      "validity": "record",
-      "provenance": "database_constraint"
-    },
-    {
-      "name": "automation_tasks_event_id_fkey",
-      "from": "automation_task",
-      "to": "domain_event",
-      "columns": [
-        "event_id"
       ],
       "references": [
         "id"
@@ -11376,21 +11346,6 @@
       "to": "tenant",
       "columns": [
         "tenant_id"
-      ],
-      "references": [
-        "id"
-      ],
-      "cardinality": "many_to_one",
-      "optional": false,
-      "validity": "record",
-      "provenance": "database_constraint"
-    },
-    {
-      "name": "automation_notifications_event_id_fkey",
-      "from": "automation_notification",
-      "to": "domain_event",
-      "columns": [
-        "event_id"
       ],
       "references": [
         "id"

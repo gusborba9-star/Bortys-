@@ -84,8 +84,11 @@ def test_hostile_text_is_stored_as_data(db, a):
     assert db.admin("select name from public.customers where id = %s", [new])[0][0] == hostile
     db.fails("23514", a["owner"], "insert into public.customers (tenant_id, name) values (%s, %s)",
              [a["tenant"], "x" * 201])
-    db.fails("23514", a["owner"], "update public.customer_assets set attributes = jsonb_build_object('a', "
+    # o validador de campos recusa antes (22023: chave sem definição); a trava de tamanho da tabela continua como segunda defesa
+    db.fails("22023", a["owner"], "update public.customer_assets set attributes = jsonb_build_object('a', "
              "(select string_agg(md5(i::text), '') from generate_series(1, 2000) i)) where id = %s", [a["asset"]])
+    assert db.admin("select count(*) from pg_constraint where conrelid = 'public.customer_assets'::regclass and contype = 'c' "
+                    "and pg_get_constraintdef(oid) like '%%pg_column_size(attributes)%%'")[0][0] >= 1
 
 
 def test_extreme_amounts_fail_closed(db, a):

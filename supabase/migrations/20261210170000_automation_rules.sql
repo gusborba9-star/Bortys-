@@ -32,7 +32,7 @@ create table public.automation_runs (
   tenant_id    uuid not null references public.tenants (id),
   id           uuid not null default gen_random_uuid(),
   rule_id      uuid not null,
-  event_id     uuid not null references public.outbox_events (id),
+  event_id     uuid not null, -- vínculo lógico com outbox_events (sem FK: a tabela do outbox não tem unicidade por tenant)
   event_type   text not null,
   rule_version int not null,
   outcome      text not null check (outcome in ('succeeded', 'skipped', 'rate_limited')),
@@ -42,6 +42,7 @@ create table public.automation_runs (
   unique (tenant_id, rule_id, event_id),
   foreign key (tenant_id, rule_id) references public.automation_rules (tenant_id, id)
 );
+create index automation_runs_rule on public.automation_runs (tenant_id, rule_id);
 create index automation_runs_recent on public.automation_runs (tenant_id, created_at desc);
 create index automation_runs_event on public.automation_runs (tenant_id, event_id);
 
@@ -49,7 +50,7 @@ create table public.automation_tasks (
   tenant_id    uuid not null references public.tenants (id),
   id           uuid not null default gen_random_uuid(),
   rule_id      uuid not null,
-  event_id     uuid not null references public.outbox_events (id),
+  event_id     uuid not null, -- vínculo lógico com outbox_events (sem FK: a tabela do outbox não tem unicidade por tenant)
   related_type text not null check (related_type in ('work_orders','quotes','bookings','service_requests','customers')),
   related_id   uuid not null,
   unit_id      uuid,
@@ -68,12 +69,14 @@ create table public.automation_tasks (
   check ((status = 'done') = (completed_at is not null))
 );
 create index automation_tasks_due on public.automation_tasks (tenant_id, status, due_at);
+create index automation_tasks_unit on public.automation_tasks (tenant_id, unit_id);
+create index automation_tasks_customer on public.automation_tasks (tenant_id, customer_id);
 
 create table public.automation_notifications (
   tenant_id    uuid not null references public.tenants (id),
   id           uuid not null default gen_random_uuid(),
   rule_id      uuid not null,
-  event_id     uuid not null references public.outbox_events (id),
+  event_id     uuid not null, -- vínculo lógico com outbox_events (sem FK: a tabela do outbox não tem unicidade por tenant)
   title        text not null check (length(btrim(title)) between 3 and 120),
   body         text not null check (length(body) between 1 and 300),
   severity     text not null default 'info' check (severity in ('info','warning')),
@@ -84,6 +87,7 @@ create table public.automation_notifications (
   unique (tenant_id, rule_id, event_id),
   foreign key (tenant_id, rule_id) references public.automation_rules (tenant_id, id)
 );
+create index automation_notifications_rule on public.automation_notifications (tenant_id, rule_id);
 create index automation_notifications_recent on public.automation_notifications (tenant_id, created_at desc);
 
 do $$
@@ -95,10 +99,14 @@ begin
     execute format('create trigger no_truncate before truncate on public.%I
                     for each statement execute function app.forbid_change()', t);
   end loop;
-  foreach t in array array['automation_rules', 'automation_tasks', 'automation_notifications'] loop
-    execute format('create trigger a0_account_gate before insert or update or delete on public.%I
-                    for each row execute function app.gate_account_writes()', t);
-  end loop;
+  -- regras e avisos são configuração/registro da empresa (como o catálogo); só a tarefa, que tem unidade, segue a fila
+  create trigger a0_account_gate before insert or update or delete on public.automation_tasks
+    for each row execute function app.gate_account_writes();
+  -- a tarefa tem unidade e cliente: segue o estado da unidade (como as demais tabelas operacionais) e a trava de titular apagado
+  create trigger q_unit_state after insert or update or delete on public.automation_tasks
+    for each row execute function app.guard_unit_state();
+  create trigger b_guard_erased before insert or update or delete on public.automation_tasks
+    for each row execute function app.guard_erased();
   create trigger append_only before update or delete on public.automation_runs
     for each row execute function app.forbid_change();
 end $$;
@@ -354,6 +362,9 @@ begin
       elsif v_unit is not null and not exists (select 1 from public.units u
         where u.tenant_id=p_event.tenant_id and u.id=v_unit and u.state='active') then
         v_reason := 'unit_inactive';
+      elsif v_customer is not null and exists (select 1 from public.customers c
+        where c.tenant_id=p_event.tenant_id and c.id=v_customer and c.erased_at is not null) then
+        v_reason := 'customer_erased';
       end if;
     end if;
 
@@ -440,3 +451,114 @@ comment on table public.automation_rules is 'Regras de automação por tenant, e
 comment on table public.automation_runs is 'Execução idempotente de uma regra para um evento do outbox.';
 comment on table public.automation_tasks is 'Tarefas internas criadas por automações; não alteram o estado do domínio.';
 comment on table public.automation_notifications is 'Notificações internas criadas por automações; sem envio externo.';
+
+-- Cópia da empresa: as tabelas de campos, presets e automações entram na exportação (registro único em app.export_sections).
+create or replace function app.export_sections() returns table (section text, kind text, omit text[])
+language sql immutable set search_path = '' as
+$$
+  select * from (values
+    ('activity_preset_items', 'row', '{}'),
+    ('activity_preset_recipes', 'row', '{}'),
+    ('agenda_absences', 'uuid', '{}'),
+    ('agenda_hours', 'uuid', '{}'),
+    ('applied_activity_presets', 'row', '{}'),
+    ('attachments', 'uuid', '{storage_key}'),
+    ('audit_events', 'bigint', '{}'::text[]),
+    ('automation_notifications', 'uuid', '{}'),
+    ('automation_rules', 'uuid', '{}'),
+    ('automation_runs', 'uuid', '{}'),
+    ('automation_tasks', 'uuid', '{}'),
+    ('bookings', 'uuid', '{}'),
+    ('care_closures', 'uuid', '{}'),
+    ('care_plans', 'uuid', '{}'),
+    ('care_tasks', 'uuid', '{}'),
+    ('care_template_steps', 'row', '{}'),
+    ('care_templates', 'uuid', '{}'),
+    ('catalog_items', 'uuid', '{}'),
+    ('channel_checkins', 'uuid', '{}'),
+    ('channel_events', 'uuid', '{}'),
+    ('channel_holds', 'row', '{}'),
+    ('channel_mutes', 'row', '{}'),
+    ('channel_policies', 'row', '{}'),
+    ('channel_replies', 'uuid', '{}'),
+    ('channel_requests', 'uuid', '{}'),
+    ('consent_records', 'uuid', '{}'),
+    ('conversations', 'uuid', '{}'),
+    ('customer_accesses', 'uuid', '{}'),
+    ('customer_assets', 'uuid', '{}'),
+    ('customer_guardians', 'uuid', '{cpf,declared_ip}'),
+    ('customer_imports', 'uuid', '{}'),
+    ('customer_links', 'uuid', '{token_hash}'),
+    ('customer_relationships', 'row', '{}'),
+    ('customer_reports', 'uuid', '{}'),
+    ('customer_share_views', 'row', '{}'),
+    ('customer_shares', 'uuid', '{}'),
+    ('customer_transfers', 'uuid', '{}'),
+    ('customers', 'uuid', '{}'),
+    ('data_requests', 'uuid', '{}'),
+    ('external_links', 'uuid', '{}'),
+    ('field_definitions', 'uuid', '{}'),
+    ('field_visits', 'uuid', '{}'),
+    ('fiscal_documents', 'uuid', '{idempotency_key}'),
+    ('fiscal_events', 'uuid', '{}'),
+    ('incident_notices', 'uuid', '{}'),
+    ('ledger_entries', 'uuid', '{}'),
+    ('legal_entities', 'uuid', '{}'),
+    ('memberships', 'uuid', '{}'),
+    ('messages', 'uuid', '{}'),
+    ('payable_payments', 'uuid', '{idempotency_key}'),
+    ('payables', 'uuid', '{}'),
+    ('payment_attempts', 'uuid', '{idempotency_key}'),
+    ('payment_disputes', 'uuid', '{}'),
+    ('payment_events', 'uuid', '{}'),
+    ('payment_references', 'uuid', '{}'),
+    ('payment_refunds', 'uuid', '{}'),
+    ('provider_accounts', 'uuid', '{secret_ref,secret_fingerprint}'),
+    ('provider_settlements', 'uuid', '{}'),
+    ('public_booking_policy', 'row', '{}'),
+    ('public_booking_services', 'row', '{}'),
+    ('public_contact_requests', 'uuid', '{contact_key}'),
+    ('public_profile_services', 'row', '{}'),
+    ('public_profiles', 'row', '{}'),
+    ('purchase_order_items', 'uuid', '{}'),
+    ('purchase_orders', 'uuid', '{idempotency_key}'),
+    ('purchase_quote_items', 'uuid', '{}'),
+    ('purchase_quotes', 'uuid', '{}'),
+    ('purchase_receipt_items', 'uuid', '{}'),
+    ('purchase_receipts', 'uuid', '{idempotency_key}'),
+    ('purchase_request_items', 'uuid', '{}'),
+    ('purchase_requests', 'uuid', '{idempotency_key}'),
+    ('purchase_settings', 'row', '{}'),
+    ('quote_cancellations', 'uuid', '{}'),
+    ('quote_lines', 'uuid', '{}'),
+    ('quotes', 'uuid', '{}'),
+    ('receivable_events', 'uuid', '{}'),
+    ('receivable_payments', 'uuid', '{idempotency_key}'),
+    ('receivables', 'uuid', '{}'),
+    ('reconciliation_issues', 'uuid', '{}'),
+    ('resource_services', 'row', '{}'),
+    ('resources', 'uuid', '{}'),
+    ('role_assignments', 'uuid', '{}'),
+    ('role_permissions', 'row', '{}'),
+    ('roles', 'uuid', '{}'),
+    ('sentinel_decisions', 'row', '{}'),
+    ('service_recipes', 'uuid', '{}'),
+    ('service_requests', 'uuid', '{}'),
+    ('stock_items', 'uuid', '{}'),
+    ('stock_movements', 'uuid', '{}'),
+    ('stock_rules', 'row', '{}'),
+    ('supplier_items', 'uuid', '{}'),
+    ('suppliers', 'uuid', '{}'),
+    ('support_access', 'uuid', '{}'),
+    ('support_access_log', 'bigint', '{}'),
+    ('tenant_entitlements', 'row', '{}'),
+    ('tenant_features', 'row', '{}'),
+    ('tenant_limits', 'row', '{}'),
+    ('tenant_modules', 'row', '{}'),
+    ('unit_closures', 'uuid', '{}'),
+    ('units', 'uuid', '{}'),
+    ('work_order_materials', 'uuid', '{}'),
+    ('work_order_recipe_snapshots', 'row', '{}'),
+    ('work_orders', 'uuid', '{}')
+  ) as s(section, kind, omit)
+$$;

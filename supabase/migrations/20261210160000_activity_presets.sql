@@ -62,6 +62,10 @@ create table public.activity_preset_recipes (
   check (service_item_id <> material_item_id)
 );
 
+create index activity_preset_items_entity on public.activity_preset_items (tenant_id, entity_id);
+create index activity_preset_recipes_service on public.activity_preset_recipes (tenant_id, service_item_id);
+create index activity_preset_recipes_material on public.activity_preset_recipes (tenant_id, material_item_id);
+
 alter table public.applied_activity_presets enable row level security;
 alter table public.activity_preset_items enable row level security;
 alter table public.activity_preset_recipes enable row level security;
@@ -71,8 +75,6 @@ do $$
 declare t text;
 begin
   foreach t in array array['applied_activity_presets', 'activity_preset_items', 'activity_preset_recipes'] loop
-    execute format('create trigger a0_account_gate before insert or update or delete on public.%I
-                    for each row execute function app.gate_account_writes()', t);
     execute format('create trigger no_truncate before truncate on public.%I
                     for each statement execute function app.forbid_change()', t);
   end loop;

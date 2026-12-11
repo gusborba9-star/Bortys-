@@ -103,8 +103,13 @@ def test_deactivated_field_preserves_history_but_cannot_be_changed(db, a):
     assert db.one(a["owner"], "select public.deactivate_field_definition(%s,'customer_asset','animal','chip')", [a["tenant"]])
     db.run(a["owner"], "update public.customer_assets set label='Rex atualizado' where id=%s", [asset_id])
     assert db.one(a["owner"], "select attributes->>'chip' from public.customer_assets where id=%s", [asset_id]) == "123"
-    db.run(a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s",
-           [json.dumps({"breed": "Beagle"}), asset_id])
+    # o valor histórico pode ser reenviado igual, mas não alterado nem acompanhado de campo novo/inativo
+    db.run(a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s", [json.dumps({"chip": "123"}), asset_id])
+    db.fails("22023", a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s",
+             [json.dumps({"chip": "456"}), asset_id])
+    db.fails("22023", a["owner"], "update public.customer_assets set attributes=%s::jsonb where id=%s",
+             [json.dumps({"chip": "123", "breed": "Beagle"}), asset_id])
+    assert db.one(a["owner"], "select attributes->>'chip' from public.customer_assets where id=%s", [asset_id]) == "123"
 
 def test_work_order_required_fields_are_checked_before_execution(db, a):
     define(db, a, "work_order", "*", "inspection", "Inspeção", required=True)
@@ -137,7 +142,7 @@ def test_date_fields_reject_impossible_calendar_dates_and_accept_leap_days(db, a
     assert db.one(a["owner"], "select attributes->>'inspection_date' from public.customer_assets where id=%s", [valid]) == "2024-02-29"
 
 def test_field_definitions_require_catalog_write_and_are_not_directly_readable(db, a):
-    reader, _, _ = db.member(a["tenant"], a["owner"], 781001, ["catalog.read"], role_key="catalog-reader")
+    reader, _, _ = db.member(a["tenant"], a["owner"], 781001, ["catalog.read"], role_key="catalog_reader")
     db.fails("42501", reader,
              "select public.save_field_definition(%s,'customer_asset','animal','breed','Raça','text',false,null)",
              [a["tenant"]])
@@ -149,13 +154,13 @@ def test_field_definitions_require_catalog_write_and_are_not_directly_readable(d
 
 def test_field_definition_reads_follow_customer_and_unit_permissions(db, a):
     legal_entity = db.admin("select legal_entity_id from public.customers where id=%s", [a["customer"]])[0][0]
-    customer_reader, _, _ = db.member(a["tenant"], a["owner"], 781002, ["customers.read"], role_key="customer-reader")
+    customer_reader, _, _ = db.member(a["tenant"], a["owner"], 781002, ["customers.read"], role_key="customer_reader")
     define(db, a, "customer_asset", "animal", "breed")
     assert list_fields(db, a, kind="animal", legal_entity=legal_entity, user=customer_reader)
     db.fails("42501", customer_reader,
              "select * from public.field_definitions_list(%s,'work_order','*',%s,null)", [a["tenant"], a["unit"]])
 
-    order_reader, _, _ = db.member(a["tenant"], a["owner"], 781003, ["workorders.read"], role_key="order-reader")
+    order_reader, _, _ = db.member(a["tenant"], a["owner"], 781003, ["workorders.read"], role_key="order_reader")
     define(db, a, "work_order", "*", "inspection")
     assert list_fields(db, a, entity="work_order", unit=a["unit"], user=order_reader)
 
