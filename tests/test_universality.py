@@ -157,3 +157,110 @@ def test_industry_bom_specialization_connects_components_to_catalog_with_tenant_
                     "foreign key (tenant_id, product_id) references public.catalog_items(tenant_id, id), "
                     "foreign key (tenant_id, component_id) references public.catalog_items(tenant_id, id))",
                     "zz_bom", "zz_bom", ["estrutura"], scenario)
+
+
+def test_lot_and_bom_specializations_coexist_in_one_organization_without_conflict(db, a, b):
+    """Duas especializações com tabela própria na mesma empresa (lote ligado ao estoque, BOM ligada ao catálogo):
+    campos de mesma chave sem colisão, chaves compostas, isolamento, permissão, auditoria, eventos e proteção do núcleo."""
+    product = mk_item(db, a, "product", "Xarope composto")
+    component, stock = mk_stock(db, a, "Princípio ativo", 0)
+    reader, _, _ = db.member(a["tenant"], a["owner"], 785101, ["workorders.read"], role_key="coexist_no_catalog")
+    outsider_owner = b["owner"]
+    audit_before = db.admin("select count(*) from public.audit_events where tenant_id=%s and entity_type='field_definitions'", [a["tenant"]])[0][0]
+
+    def as_user(conn, user):
+        conn.execute("set local role authenticated")
+        conn.execute("select set_config('request.jwt.claims', %s, true)", [json.dumps({"sub": user, "aal": "aal1"})])
+
+    with db.pooled() as conn:
+        with conn.transaction(force_rollback=True):
+            owner = conn.execute(SPECIALIZATION_OWNER_SQL).fetchone()[0]
+            conn.execute("create table public.zz_lot (tenant_id uuid not null references public.tenants(id), unit_id uuid not null, id uuid not null default gen_random_uuid(), "
+                         "stock_item_id uuid not null, kind text not null, primary key (tenant_id, id), "
+                         "foreign key (tenant_id, unit_id, stock_item_id) references public.stock_items(tenant_id, unit_id, id))")
+            conn.execute("create table public.zz_bom (tenant_id uuid not null references public.tenants(id), id uuid not null default gen_random_uuid(), product_id uuid not null, "
+                         "component_id uuid not null, quantity numeric(14,3) not null, kind text not null, primary key (tenant_id, id), "
+                         "foreign key (tenant_id, product_id) references public.catalog_items(tenant_id, id), "
+                         "foreign key (tenant_id, component_id) references public.catalog_items(tenant_id, id))")
+            for table in ("zz_lot", "zz_bom"):
+                conn.execute(f"alter table public.{table} owner to {owner}")
+            for entity, kind in (("zz_lot", "lote"), ("zz_bom", "estrutura")):
+                conn.execute("insert into app.extensible_entities (entity, table_name, label, kind_column, kind_values, scope_mode, scoped_perms, required_mode, required_statuses) "
+                             "values (%s,%s,%s,'kind',%s,'none','{}','on_write','{}')", [entity, entity, entity, [kind]])
+                conn.execute("select app.enable_extensible_entity(%s)", [entity])
+            # habilitar a segunda não pode ter alterado a primeira (idempotência e independência)
+            conn.execute("select app.enable_extensible_entity('zz_lot')")
+
+            # campos de MESMA chave com tipos diferentes em cada entidade, sem colisão
+            as_user(conn, a["owner"])
+            conn.execute("select public.save_field_definition(%s,'zz_lot','lote','codigo','Código do lote','text',true,null)", [a["tenant"]])
+            conn.execute("select public.save_field_definition(%s,'zz_lot','lote','validade','Validade','date',true,null)", [a["tenant"]])
+            conn.execute("select public.save_field_definition(%s,'zz_bom','estrutura','codigo','Revisão','number',true,null)", [a["tenant"]])
+            lot_fields = conn.execute("select field_key, field_type from public.field_definitions_list(%s,'zz_lot','lote')", [a["tenant"]]).fetchall()
+            bom_fields = conn.execute("select field_key, field_type from public.field_definitions_list(%s,'zz_bom','estrutura')", [a["tenant"]]).fetchall()
+            assert dict(lot_fields) == {"codigo": "text", "validade": "date"} and dict(bom_fields) == {"codigo": "number"}
+            # permissão: quem só lê ordens não define campos nem lista as definições das duas
+            as_user(conn, reader)
+            for entity, kind in (("zz_lot", "lote"), ("zz_bom", "estrutura")):
+                with pytest.raises(psycopg.Error) as err:
+                    with conn.transaction():
+                        conn.execute("select public.save_field_definition(%s,%s,%s,'x1','X1','text',false,null)", [a["tenant"], entity, kind])
+                assert err.value.sqlstate == "42501", entity
+                with pytest.raises(psycopg.Error) as err:
+                    with conn.transaction():
+                        conn.execute("select * from public.field_definitions_list(%s,%s,%s)", [a["tenant"], entity, kind])
+                assert err.value.sqlstate == "42501", entity
+            # isolamento: outra empresa não enxerga as definições nem define para a empresa A
+            conn.execute("reset role")
+            as_user(conn, outsider_owner)
+            with pytest.raises(psycopg.Error) as err:
+                with conn.transaction():
+                    conn.execute("select * from public.field_definitions_list(%s,'zz_lot','lote')", [a["tenant"]])
+            assert err.value.sqlstate == "42501"
+            with pytest.raises(psycopg.Error) as err:
+                with conn.transaction():
+                    conn.execute("select public.save_field_definition(%s,'zz_lot','lote','x1','X1','text',false,null)", [a["tenant"]])
+            assert err.value.sqlstate == "42501"
+            conn.execute("reset role")
+
+            # dados: lote e BOM da mesma empresa, ambos apontando para o MESMO núcleo (estoque e catálogo)
+            lot = conn.execute("insert into public.zz_lot (tenant_id, unit_id, stock_item_id, kind, attributes) values (%s,%s,%s,'lote',%s::jsonb) returning id",
+                               [a["tenant"], a["unit"], stock, json.dumps({"codigo": "L-1", "validade": "2027-06-30"})]).fetchone()[0]
+            conn.execute("insert into public.zz_bom (tenant_id, product_id, component_id, quantity, kind, attributes) values (%s,%s,%s,2,'estrutura',%s::jsonb)",
+                         [a["tenant"], product, component, json.dumps({"codigo": 3})])
+            assert conn.execute("select attributes_versions->>'codigo' from public.zz_lot where id=%s", [lot]).fetchone()[0] == "1"
+            # a chave 'codigo' do lote (texto) não vale na BOM (número) e vice-versa: cada entidade valida pela própria definição
+            for table, kind, bad in (("zz_bom", "estrutura", {"codigo": "R-A"}), ("zz_lot", "lote", {"codigo": 7, "validade": "2027-06-30"})):
+                with pytest.raises(psycopg.Error) as err:
+                    with conn.transaction():
+                        conn.execute(f"insert into public.{table} (tenant_id, {'unit_id, stock_item_id' if table == 'zz_lot' else 'product_id, component_id, quantity'}, kind, attributes) "
+                                     f"values (%s, {'%s,%s' if table == 'zz_lot' else '%s,%s,1'}, %s, %s::jsonb)",
+                                     [a["tenant"], *( [a["unit"], stock] if table == "zz_lot" else [product, component]), kind, json.dumps(bad)])
+                assert err.value.sqlstate in ("22023", "23514"), table
+            # integridade referencial entre empresas, nas duas
+            with pytest.raises(psycopg.Error) as err:
+                with conn.transaction():
+                    conn.execute("insert into public.zz_lot (tenant_id, unit_id, stock_item_id, kind) values (%s,%s,%s,'lote')", [b["tenant"], b["unit"], stock])
+            assert err.value.sqlstate == "23503"
+            with pytest.raises(psycopg.Error) as err:
+                with conn.transaction():
+                    conn.execute("insert into public.zz_bom (tenant_id, product_id, component_id, quantity, kind) values (%s,%s,%s,1,'estrutura')", [b["tenant"], product, component])
+            assert err.value.sqlstate == "23503"
+            # o núcleo não perde a proteção: o estoque com lote e o item com BOM não somem por baixo das especializações
+            for sql, args in (("delete from public.stock_items where tenant_id=%s and id=%s", [a["tenant"], stock]),
+                              ("delete from public.catalog_items where tenant_id=%s and id=%s", [a["tenant"], product])):
+                with pytest.raises(psycopg.Error) as err:
+                    with conn.transaction():
+                        conn.execute(sql, args)
+                assert err.value.sqlstate in ("23503", "42501", "23514"), sql
+            # eventos: tipos distintos, mesma empresa, mesmo canal
+            conn.execute("select app.emit_event(%s,'lots.received','zz_lot',%s,%s::jsonb)", [a["tenant"], lot, json.dumps({"stock_item_id": str(stock)})])
+            conn.execute("select app.emit_event(%s,'bom.revised','zz_bom',gen_random_uuid(),%s::jsonb)", [a["tenant"], json.dumps({"product_id": str(product)})])
+            counts = dict(conn.execute("select event_type, count(*) from public.outbox_events where tenant_id=%s and event_type in ('lots.received','bom.revised') group by 1", [a["tenant"]]).fetchall())
+            assert counts == {"lots.received": 1, "bom.revised": 1}
+            assert conn.execute("select count(*) from public.outbox_events where tenant_id=%s and event_type in ('lots.received','bom.revised')", [b["tenant"]]).fetchone()[0] == 0
+            # auditoria: as três definições deixaram rastro na empresa A
+            audited = conn.execute("select count(*) from public.audit_events where tenant_id=%s and entity_type='field_definitions'", [a["tenant"]]).fetchone()[0]
+            assert audited - audit_before >= 3
+    assert db.admin("select to_regclass('public.zz_lot'), to_regclass('public.zz_bom')")[0] == (None, None)
+    assert db.admin("select count(*) from app.extensible_entities where entity in ('zz_lot','zz_bom')")[0][0] == 0
