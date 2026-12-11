@@ -2,6 +2,8 @@
 
 Consulta em 2026-12-11, por busca na web. **Tipo de evidência:** **F** = documentação ou página oficial do fornecedor; **P** = notícia/avaliação de terceiros; **I** = inferência técnica minha; **H** = hipótese não validada. Nada aqui é opinião de usuário coletada em Reclame Aqui, G2 ou Capterra: essas fontes **não foram analisadas** nesta rodada (apenas a existência de uma reclamação sobre um concorrente vertical foi vista, sem leitura do caso).
 
+> **Atualização 2026-12-11 (tarde):** a pesquisa foi ampliada e cruzada com o código em [23](23-auditoria-competitiva-aplicacoes.md); os dados brutos estão em `docs/pesquisa-competitiva/2026-12-11/`. A cobertura abaixo é a da primeira rodada.
+
 ## 1. Cobertura da pesquisa
 
 | Grupo | Consultado nesta rodada | Não consultado (pendente) |
