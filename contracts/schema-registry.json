@@ -1,5 +1,5 @@
 {
-  "registryVersion": 32,
+  "registryVersion": 33,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -539,8 +539,59 @@
         "cancel_reason": {"type": "text", "required": false, "classification": "confidential"}
       }
     },
+    "wallet_instrument": {
+      "table": "wallet_instruments", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261211200000 registra instrumentos da carteira do cliente (crédito, vale, sinal e pacote pré-pago); o saldo nunca é gravado.", "rollback": "Cancelar os instrumentos sem uso e preservar o livro de movimentações; o livro nunca é apagado."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "legal_entity_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "customer_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "measure": {"type": "text", "required": true, "classification": "confidential"},
+        "title": {"type": "text", "required": true, "classification": "confidential"},
+        "initial_amount": {"type": "bigint", "required": true, "classification": "confidential"},
+        "currency": {"type": "text", "required": false, "classification": "confidential"},
+        "origin": {"type": "text", "required": true, "classification": "confidential"},
+        "status": {"type": "text", "required": false, "classification": "confidential"},
+        "receivable_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "restricted_to": {"type": "text", "required": false, "classification": "confidential"},
+        "catalog_item_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "source_type": {"type": "text", "required": false, "classification": "confidential"},
+        "source_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "valid_until": {"type": "date", "required": false, "classification": "confidential"},
+        "reason": {"type": "text", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "cancel_reason": {"type": "text", "required": false, "classification": "confidential"},
+        "cancelled_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
+    "wallet_entry": {
+      "table": "wallet_entries", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261211200000 registra o livro de movimentações da carteira, somente de acréscimo; o saldo é derivado dele.", "rollback": "Cancelar os instrumentos sem uso e preservar o livro de movimentações; o livro nunca é apagado."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "instrument_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "amount": {"type": "bigint", "required": true, "classification": "confidential"},
+        "hold_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "reverses_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "ref_type": {"type": "text", "required": false, "classification": "confidential"},
+        "ref_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "reason": {"type": "text", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+      }
+    },
     "receivable_payment": {
-      "table": "receivable_payments", "owner": "finance", "version": 3, "sourceOfTruth": "bortys",
+      "table": "receivable_payments", "owner": "finance", "version": 4, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261211200000 aceita o meio e a origem carteira e torna o lançamento de caixa opcional: a baixa pela carteira liga ao livro de movimentações, sem caixa novo.", "rollback": "Estornar as baixas pela carteira, restaurar a obrigatoriedade do lançamento de caixa e retirar a coluna wallet_entry_id depois de preservar o livro de movimentações."},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
@@ -551,7 +602,8 @@
         "method": {"type": "text", "required": true, "classification": "confidential"},
         "received_on": {"type": "date", "required": true, "classification": "confidential"},
         "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
-        "ledger_entry_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "ledger_entry_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "wallet_entry_id": {"type": "uuid", "required": false, "classification": "confidential"},
         "reverses_id": {"type": "uuid", "required": false, "classification": "confidential"},
         "note": {"type": "text", "required": false, "classification": "confidential"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
@@ -1790,6 +1842,14 @@
     }
   },
   "relations": [
+    {"name": "receivable_payments_tenant_id_wallet_entry_id_fkey", "from": "receivable_payment", "to": "wallet_entry", "columns": ["tenant_id", "wallet_entry_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_instruments_tenant_id_legal_entity_id_unit_id_fkey", "from": "wallet_instrument", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_instruments_tenant_id_legal_entity_id_customer_id_fkey", "from": "wallet_instrument", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_instruments_tenant_id_unit_id_receivable_id_fkey", "from": "wallet_instrument", "to": "receivable", "columns": ["tenant_id", "unit_id", "receivable_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_instruments_tenant_id_catalog_item_id_fkey", "from": "wallet_instrument", "to": "catalog_item", "columns": ["tenant_id", "catalog_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_entries_tenant_id_unit_id_instrument_id_fkey", "from": "wallet_entry", "to": "wallet_instrument", "columns": ["tenant_id", "unit_id", "instrument_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_entries_tenant_id_hold_id_fkey", "from": "wallet_entry", "to": "wallet_entry", "columns": ["tenant_id", "hold_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "wallet_entries_tenant_id_reverses_id_fkey", "from": "wallet_entry", "to": "wallet_entry", "columns": ["tenant_id", "reverses_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "agenda_absences_tenant_id_fkey", "from": "agenda_absence", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "agenda_absences_tenant_id_unit_id_fkey", "from": "agenda_absence", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "agenda_absences_tenant_id_unit_id_resource_id_fkey", "from": "agenda_absence", "to": "resource", "columns": ["tenant_id", "unit_id", "resource_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
@@ -1932,7 +1992,7 @@
     {"name": "receivable_payments_tenant_id_payment_reference_id_fkey", "from": "receivable_payment", "to": "payment_reference", "columns": ["tenant_id", "payment_reference_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "receivable_payments_tenant_id_refund_of_fkey", "from": "receivable_payment", "to": "receivable_payment", "columns": ["tenant_id", "refund_of"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "receivable_payments_tenant_id_reverses_id_fkey", "from": "receivable_payment", "to": "receivable_payment", "columns": ["tenant_id", "reverses_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
-    {"name": "receivable_payments_tenant_id_unit_id_ledger_entry_id_fkey", "from": "receivable_payment", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "ledger_entry_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "receivable_payments_tenant_id_unit_id_ledger_entry_id_fkey", "from": "receivable_payment", "to": "ledger_entry", "columns": ["tenant_id", "unit_id", "ledger_entry_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "receivable_payments_tenant_id_unit_id_receivable_id_fkey", "from": "receivable_payment", "to": "receivable", "columns": ["tenant_id", "unit_id", "receivable_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "receivables_tenant_id_legal_entity_id_customer_id_fkey", "from": "receivable", "to": "customer", "columns": ["tenant_id", "legal_entity_id", "customer_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "receivables_tenant_id_legal_entity_id_unit_id_fkey", "from": "receivable", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
@@ -2094,6 +2154,7 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/agenda/disponibilidade", "fields": ["tenant.id", "tenant.timezone"], "functions": ["agenda_setup", "set_public_booking_policy", "set_public_booking_mode", "set_resource_booking", "set_agenda_hours", "add_agenda_absence", "remove_agenda_absence"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/pedidos-de-contato", "fields": [], "functions": ["public_contact_inbox", "handle_public_contact", "public_contact_pending", "public_contact_matches", "convert_public_contact", "public_booking_requests", "decide_public_booking"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/recebiveis", "fields": ["quote.id", "quote.customer_id", "quote.total_cents", "quote.status", "quote.unit_id", "quote.tenant_id"], "functions": ["receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable", "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report", "receivables_integrity"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/carteira", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.active", "catalog_item.tenant_id"], "functions": ["customer_wallet", "wallet_alerts", "wallet_integrity", "create_wallet_instrument", "apply_wallet_to_receivable", "wallet_consume", "wallet_reverse", "reverse_wallet_application", "cancel_wallet_instrument"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/cobranca", "fields": [], "functions": ["provider_accounts_list", "register_provider_account", "disable_provider_account", "payment_attempts_list", "create_payment_attempt", "cancel_payment_attempt", "payments_reconciliation", "resolve_reconciliation_issue", "fiscal_documents_list", "request_fiscal_document", "request_fiscal_cancellation", "payments_simulator_gate"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/caixa", "fields": [], "functions": ["cash_report"]},
     {"kind": "workflow", "ref": "web:/empresas/[conta]/financeiro/caixa/csv", "fields": [], "functions": ["cash_report"]},

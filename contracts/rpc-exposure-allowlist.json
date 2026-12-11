@@ -106,7 +106,17 @@
       "category": "payments_a2_pending_provider",
       "reason": "RPCs do A2 (tentativas de pagamento, conciliação e fiscal) que aguardam a tela e a decisão de provedor (dependência externa); todas passam por app.finance_gate ou pela leitura de finance.read com módulo ligado, só operam em modo simulador ou sandbox e registram auditoria.",
       "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
+      "names": [],
+      "status": "static_reviewed_guarded"
+    },
+    {
+      "category": "wallet_pending_integration",
+      "reason": "RPCs da carteira (reserva e liberação de unidades do pacote e vencimento de saldos) que aguardam o gancho na agenda e a rotina agendada; todas passam por app.finance_gate, travam a linha do instrumento e registram o livro de movimentações.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
+        "wallet_hold",
+        "wallet_release",
+        "expire_wallet_instruments"
       ],
       "status": "static_reviewed_guarded"
     }

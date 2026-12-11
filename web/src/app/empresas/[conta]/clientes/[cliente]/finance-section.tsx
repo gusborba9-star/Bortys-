@@ -61,6 +61,8 @@ export async function CustomerFinanceSection({
           ) : null}
           <p>
             <Link href={`/empresas/${tenant}/financeiro/cobranca?unidade=${unit.id}`}>{t("Abrir cobrança e conciliação")}</Link>
+            {" · "}
+            <Link href={`/empresas/${tenant}/financeiro/carteira?unidade=${unit.id}&cliente=${customer}`}>{t("Abrir carteira do cliente")}</Link>
           </p>
         </div>
       ))}

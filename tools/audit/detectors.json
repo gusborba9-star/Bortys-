@@ -1633,5 +1633,18 @@
  "pagamento: reembolso acima do pago": "test_payments_a2.py::test_partial_and_total_refunds_mirror_in_the_ledger_and_never_exceed_the_payment",
  "pagamento: reembolso repetido estorna de novo": "test_payments_a2.py::test_partial_and_total_refunds_mirror_in_the_ledger_and_never_exceed_the_payment",
  "pagamento: evento atrasado volta o estado": "test_payments_a2.py::test_fiscal_document_lifecycle_with_cancellation_and_stale_events",
- "pagamento: identidade dispensada sem marca do sistema": "test_payments_a2.py::test_the_system_write_needs_the_mark_and_a_named_grant_of_that_row"
+ "pagamento: identidade dispensada sem marca do sistema": "test_payments_a2.py::test_the_system_write_needs_the_mark_and_a_named_grant_of_that_row",
+ "carteira: cliente alheio paga com o saldo": "test_wallet.py::test_cross_customer_use_is_refused_and_merge_keeps_the_wallet",
+ "carteira: compra paga cancelada sem estorno": "test_wallet.py::test_cancel_only_unused_non_purchase_instrument",
+ "carteira: cortesia sem motivo": "test_wallet.py::test_courtesy_and_refund_credit_need_reason_and_reverse_permission",
+ "carteira: cortesia sem permissão de estorno": "test_wallet.py::test_courtesy_and_refund_credit_need_reason_and_reverse_permission",
+ "carteira: estorno de uso sem repetição": "test_wallet.py::test_apply_reversal_restores_balance_receivable_and_is_once_only",
+ "carteira: pagamento da carteira entra no caixa": "test_wallet.py::test_cash_report_excludes_wallet_payments_but_reports_them",
+ "carteira: pagamento da carteira estornado pelo caixa do pacote": "test_wallet.py::test_apply_reversal_restores_balance_receivable_and_is_once_only",
+ "carteira: saldo negativo no livro": "test_wallet.py::test_no_negative_balance_and_amount_limits",
+ "carteira: sinal paga outra operação": "test_wallet.py::test_deposit_is_tied_to_its_operation_and_not_free_credit",
+ "carteira: uso estornado duas vezes": "test_wallet.py::test_package_hold_consume_release_and_booking_lifecycle",
+ "carteira: vale sem limite do que cobre": "test_wallet.py::test_restricted_voucher_only_covers_its_kind_of_line",
+ "carteira: validade acima de dez anos": "test_wallet.py::test_expiry_blocks_use_and_sweeps_free_balance_but_honors_holds",
+ "carteira: último pagamento conta a carteira": "test_wallet.py::test_cash_report_excludes_wallet_payments_but_reports_them"
 }
