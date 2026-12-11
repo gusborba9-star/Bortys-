@@ -32,6 +32,8 @@ jobs:
         run: |
           # o espelho do sistema falha de vez em quando; o apt repete em vez de derrubar a execução
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-bortys-retries >/dev/null
+          # o repositório de pacotes da Microsoft, presente na imagem do runner, já devolveu 403 e derruba o apt update; não usamos nada dele
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get install -y -q postgresql-common >/dev/null
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
           sudo apt-get install -y -q postgresql-17 >/dev/null
