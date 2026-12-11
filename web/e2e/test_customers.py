@@ -72,9 +72,12 @@ def test_assets_and_consent_by_channel(page, backend, world):
     signed_in(page, world, "dona-a")
     register(page, world, "Cliente com itens")
     consent = page.locator("section", has=page.get_by_role("heading", name="Consentimento por canal"))
-    page.get_by_label("Nome ou descrição").fill("Rex")
-    press(page, page.get_by_role("button", name="Adicionar item"))
-    page.get_by_text("Rex").wait_for()
+    # o item agora nasce na tela própria (com os campos configurados do tipo); o primeiro tipo vem aberto
+    page.get_by_role("link", name="Adicionar item").click()
+    form = page.locator("details[open]").first
+    form.get_by_label("Nome ou descrição").fill("Rex")
+    press(page, form.get_by_role("button", name="Adicionar item"))
+    page.get_by_role("link", name="Rex").wait_for()
     page.locator("select[name=channel]").select_option("whatsapp")
     page.get_by_label("Resposta do cliente").select_option("false")
     press(page, page.get_by_role("button", name="Registrar"))
