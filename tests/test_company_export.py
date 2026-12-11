@@ -268,6 +268,8 @@ def test_omitted_columns_exist(db):
 # Tabelas SEM tenant_id (public e app). Cada uma precisa de decisão: ou não pertence a nenhuma empresa, ou liga a uma
 # por chave estrangeira (relação indireta) e então a decisão diz por que sai ou não sai da cópia.
 NO_TENANT = {
+    "app.activity_presets": "catálogo global de presets de atividade (versionado no banco; o que cada empresa aplicou sai em applied_activity_presets)",
+    "app.extensible_entities": "registro técnico das entidades que aceitam campos configuráveis (catálogo da plataforma, sem dado da empresa)",
     "app.block_registry": "catálogo técnico de bloqueios",
     "app.closing_transitions": "catálogo técnico de fechamento",
     "app.event_handlers": "catálogo técnico de eventos",

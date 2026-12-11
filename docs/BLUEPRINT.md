@@ -1,9 +1,9 @@
 # BORTYS — Blueprint Mestre do Produto
-**Versão:** 1.1  
-**Data:** 2026-11-30  
+**Versão:** 1.2  
+**Data:** 2026-12-10  
 **Status:** Documento mestre vigente — direção estratégica e funcional  
 
-> **Dono do status (2026-12-09):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
+> **Dono do status (2026-12-10):** o andamento real (estado, evidências, pendências) vive no [PAINEL_DE_PROGRESSO](PAINEL_DE_PROGRESSO.md) e na [MATRIZ_FECHAMENTO](MATRIZ_FECHAMENTO.md). Os banners de «Progresso» abaixo são **históricos** e não refletem o estado atual.
 
 **Repositório:** `gusborba9-star/Bortys-`
 
@@ -3149,3 +3149,59 @@ The Control Center is accepted only when:
 ## 45. Paridade competitiva como princípio permanente
 
 O Bortys combina a amplitude de uma plataforma horizontal com a profundidade operacional de soluções verticais, sobre um único Core adaptativo (sem produtos, bancos ou motores por nicho). Em cada segmento atendido, os fluxos essenciais devem ter profundidade equivalente ou superior às alternativas consolidadas, comprovada por implementação, teste e integração; paridade e superioridade nunca são declaradas a partir de documentação ou plano. Lacunas são registradas com impacto, gravidade, dependências, esforço, prioridade e decisão (implementar, integrar, melhorar, adiar ou excluir com justificativa); ausência que impede a operação fundamental de um segmento-alvo é bloqueador. Matriz, critérios de aceitação e registro vivo: [PARIDADE_COMPETITIVA.md](PARIDADE_COMPETITIVA.md). Esta seção não altera decisões anteriores nem amplia as seis ondas; define critério de aceitação e prioridade dentro delas.
+
+
+## 15. Núcleo adaptativo — dados, presets e automações
+
+O núcleo adaptativo é uma capacidade horizontal da Bortys. Ele configura a operação de cada empresa sem criar uma versão do produto, um conjunto de telas ou um código separado por segmento.
+
+### 15.1 Invariantes
+
+- A mesma estrutura de navegação, módulos, componentes e contratos atende todos os segmentos.
+- A adaptação acontece por dados versionados e configurações validadas, não por forks de código.
+- Um preset é um ponto de partida operacional; nunca é uma barreira para configuração manual nem uma imposição permanente.
+- A empresa pode usar a Bortys como sistema principal ou como camada integrada, sem perder a identidade do núcleo compartilhado.
+
+### 15.2 Registro de campos configuráveis
+
+Cada definição pertence a uma empresa, entidade e escopo de tipo quando aplicável. O registro controla chave estável, rótulo, tipo, obrigatoriedade, opções, estado ativo e versão.
+
+Tipos iniciais: texto, número, data, booleano e escolha controlada. O banco valida o valor; o frontend apenas apresenta o controle adequado. A definição de tipo é imutável depois de criada. Uma alteração incompatível exige nova chave, não conversão silenciosa.
+
+Os valores carregam a versão da definição que os validou. Desativar um campo impede novos usos, mas não apaga nem reinterpreta o histórico. A evolução inicial cobre ativos vinculados a clientes e ordens de serviço; novas entidades entram pelo mesmo contrato, sem um mecanismo paralelo.
+
+### 15.3 Presets de atividade
+
+O catálogo de presets é versionado e centralizado. Cada empresa registra a versão aplicada por preset. A aplicação é idempotente e aditiva:
+
+- cria apenas definições e itens que ainda não existem;
+- registra o vínculo entre o item do preset e o registro criado;
+- preserva nomes, preços, durações, campos e escolhas que a empresa já personalizou;
+- apresenta versões posteriores como atualização disponível, sem sobrescrever dados;
+- permite aplicar mais de um preset quando a operação for híbrida.
+
+Os presets iniciais cobrem clínica, pet shop, oficina e lavanderia. A seleção aparece na configuração inicial da empresa e pode ser ignorada; a aplicação não substitui dados existentes.
+
+Receitas de materiais e níveis mínimos de estoque não devem ser inventados. Quantidade de insumo varia por procedimento, produto, porte, equipamento, unidade e fornecedor. O motor admite receitas versionadas quando houver uma composição validada; regras de estoque dependem dos itens e limites reais de cada unidade. Até lá, o preset cria campos e serviços de referência, com preço inicial neutro.
+
+### 15.4 Automações por evento
+
+A automação é declarativa, limitada e auditável. A empresa escolhe um evento de um catálogo autorizado, condições simples e uma ação de uma lista fixa.
+
+Princípios obrigatórios:
+
+- execução idempotente por empresa, regra e evento;
+- versão da regra registrada em cada execução;
+- histórico append-only e auditoria;
+- limite de regras e de execuções por empresa;
+- condições validadas, sem expressões arbitrárias;
+- ações sem SQL, código, URL ou webhook fornecido pelo usuário;
+- proteção contra ciclos: ações internas não emitem novamente os eventos de domínio que as acionaram.
+
+A primeira entrega permite tarefas internas de acompanhamento e notificações internas. Não envia mensagens ao cliente nem altera ordens, estoque ou financeiro. Novas ações exigem contrato, permissão, auditoria e testes próprios.
+
+### 15.5 Critério de universalidade e evolução
+
+A capacidade só é considerada adaptativa quando dois segmentos materialmente diferentes operam com o mesmo esquema, as mesmas telas e os mesmos serviços de aplicação, diferenciando-se por definições e presets — sem alteração de código por cliente.
+
+Toda nova versão deve provar: isolamento entre empresas e unidades, preservação do histórico, aplicação idempotente, ausência de sobrescrita de personalizações, limites de execução e auditoria. A sequência de implementação é campos configuráveis → presets versionados → automações por evento.

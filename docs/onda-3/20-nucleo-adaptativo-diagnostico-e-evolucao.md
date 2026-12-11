@@ -1,49 +1,114 @@
-# Núcleo adaptativo: diagnóstico e evolução mínima (Etapa 3)
+# Núcleo adaptativo: implementação e fechamento da Etapa 3
 
-Estado (2026-12-10): **diagnóstico verificado no código; evolução proposta, não implementada** (exceto o que está marcado como entregue). Referência de princípio: BLUEPRINT §17 (camadas e teste de universalidade §17.6).
+**Atualização:** 2026-12-10  
+**Estado:** I-1, I-2 e I-3 implementados na branch `etapa-3-adaptativo`; PR #102 em Draft; validação integrada ainda pendente. Não está integrado à `main`, não foi homologado e não foi aplicado ao Supabase hospedado.
 
-## 1. O que existe hoje (verificado)
+Referência de produto: [BLUEPRINT §15](../BLUEPRINT.md). Este documento substitui o diagnóstico anterior que descrevia I-1/I-2/I-3 apenas como proposta.
 
-| Camada (BLUEPRINT §17.3) | Existe? | Evidência |
-|---|---|---|
-| 1. Núcleo compartilhado | Sim | tenants, unidades, entidades legais, papéis por unidade, auditoria, clientes, catálogo |
-| 2. Capacidades | Sim | agenda, orçamento→ordem, estoque, compras, recebíveis/pagáveis, canal do cliente |
-| 3. Modelos de processo configuráveis (estados, formulários, campos, regras, automações, SLAs) | **Quase não** | Estados são fixos em código/SQL por entidade; regras configuráveis só pontuais: alçada de compra por unidade (`purchase_settings`), mínimo/máximo por item (`stock_rules`), prazo da fila; sem campo configurável, sem automação configurável |
-| 4. Presets por atividade | **Não** | O onboarding não carrega modelo de segmento |
-| 5. Extensões de domínio | Parte | tipos de ativo e anexos tipados; `customer_assets.attributes` é JSON livre (sem definição, validação ou versão) |
-| 6. Identidade/experiência | Parte | rótulo da equipe por empresa, módulos e direitos por empresa (`tenant_modules`, `tenant_features`), menu por papel, idioma/tema |
+## 1. Objetivo e invariantes
 
-Diagnóstico em uma frase: o núcleo e as capacidades são sólidos e isolados; **a adaptação por empresa está só em «o que liga/desliga» e «como se chama»**, não em «que dados e que regras» — a camada 3 e a 4 são a lacuna estrutural.
+A Etapa 3 fecha a lacuna entre um núcleo operacional compartilhado e uma plataforma realmente adaptável. O objetivo não é criar versões verticais, mas permitir que empresas de segmentos diferentes configurem seus dados, serviços e acompanhamentos sobre os mesmos contratos e telas.
 
-## 2. Teste de universalidade (§17.6) — resultado desta etapa
+- Nenhum fork de código por segmento.
+- Definições validadas no banco; o frontend não é a autoridade de integridade.
+- Presets versionados, aditivos e idempotentes.
+- Automações limitadas a eventos e ações autorizados.
+- Histórico, isolamento por empresa e auditoria preservados.
 
-Medido, não declarado. Com a receita de serviço (entregue) quatro segmentos diferentes (pet shop, oficina, clínica, lavanderia) e um sem material (consultoria) percorrem **o mesmo** caminho de banco — receita → baixa → custo → margem — sem versão separada, sem entidade duplicada e sem exceção por cliente (`test_the_same_recipe_and_costing_serve_different_businesses`, 4 casos + 1). Isso prova **configuração do que se consome**; **não** prova campos, regras de estado nem automações por segmento (ainda não existem). A palavra «adaptativo» só se aplica ao que foi medido.
+## 2. I-1 — Campos configuráveis
 
-## 3. Evolução mínima proposta (sem construtor visual, sem produto por nicho)
+**Migration:** `20261210150000_custom_fields.sql`.
 
-Três incrementos independentes, cada um pequeno, testável e reversível; **nenhum é construtor visual**: a configuração é dado validado pelo banco, editado por formulário simples.
+- Registro de definições por empresa, entidade e tipo de ativo, com chave estável, tipo, obrigatoriedade, opções, estado ativo e versão.
+- Entidades iniciais: `customer_assets` e `work_orders`.
+- Tipos: texto, número, data, booleano e escolha controlada.
+- Validação no banco, inclusive datas reais, limites, opções e campos obrigatórios.
+- Versão do valor preservada junto ao registro; alterações de definição não reescrevem valores antigos.
+- Desativação impede novos usos sem apagar histórico.
+- ACL, isolamento por tenant, auditoria e formulários integrados às telas de ativos do cliente e ordens de serviço.
+- Schema Registry e testes de banco/web atualizados.
 
-### I-1 Definições de campo validadas (camada 3 → dados)
-- Tabela `field_definitions (tenant_id, entity, kind, key, label, type, required, options, version, active)`; `entity` ∈ {`customer_asset`, `work_order`}; `type` ∈ {texto, número, data, escolha}; limites de tamanho e de quantidade por empresa.
-- Gatilho valida `customer_assets.attributes` e o novo `work_orders.attributes` contra as definições vigentes; chave desconhecida é recusada (não grava lixo); definição **nunca é apagada**, só inativada (histórico preservado); mudar tipo exige nova `key` (compatibilidade: dado antigo continua legível).
-- Versionamento: cada definição guarda `version`; o registro guarda as definições com que foi validado; mudança incompatível = nova chave + migração explícita (regra do `schema_check`).
-- Permissão: `catalog.write` define; quem opera apenas preenche. Isolamento por RLS/funções como as demais.
-- Efeito para segmentos: oficina (placa, km), pet (porte, vacinas), lavanderia (peso, tipo de tecido) com o **mesmo** código.
+**Estado:** implementação na branch; não contar como concluída até CI verde, merge e validação integrada.
 
-### I-2 Presets de atividade, versionados e aditivos (camada 4)
-- `activity_presets (key, version, payload jsonb)` mantidos no repositório e carregados por migration; `apply_activity_preset(tenant, key)` cria **só o que não existe** (serviços exemplo, receitas, definições de campo, mínimos de estoque, rótulo da equipe) e registra `applied_presets (tenant, key, version, applied_at)`.
-- Nunca sobrescreve o que a empresa editou; reaplicar é seguro (idempotente); nova versão do preset só acrescenta, e oferece o que mudou sem impor.
-- Custa uma tela de escolha no onboarding e é o que reduz o tempo de implantação por segmento.
+## 3. I-2 — Presets versionados
 
-### I-3 Automação por evento, só com ações de uma lista fixa (camada 3)
-- O outbox já entrega eventos confiáveis (ordem por agregado, lease, fila morta). Uma regra liga `event_type` + condição simples a **uma ação permitida** (enviar aviso, criar tarefa de acompanhamento); sem código livre, sem chamada externa arbitrária.
-- Cada execução é idempotente por (regra, evento) e auditada; limite de regras e de execuções por empresa.
+**Migration:** `20261210160000_activity_presets.sql`.
 
-### Por que esta ordem e não um construtor
-I-1 resolve a maior dor (cada segmento precisa de campos próprios) com o menor risco; I-2 só vale depois de I-1 (o preset precisa ter o que carregar); I-3 depende de I-2 para ter casos reais. Um construtor visual de fluxos fica **fora**: sem demanda medida, ele multiplica estados possíveis que o banco precisaria validar (BLUEPRINT §17.4).
+Catálogo inicial: clínica, pet shop, oficina e lavanderia.
 
-## 4. Critério de aceitação da evolução (quando for construída)
-Dois segmentos configuram campos, preset e uma automação **sem alteração de código**; teste negativo de cada recusa (chave desconhecida, tipo inválido, empresa alheia, limite); migração de definição com dado antigo preservado; documentação separando especificado, implementado, testado, integrado, implantado e homologado.
+- Cada empresa registra a versão aplicada por preset.
+- Aplicação idempotente: reaplicar a versão atual é um no-op.
+- Aplicação aditiva: cria apenas campos e itens ausentes; não altera preços, nomes, durações, definições ou escolhas existentes.
+- Mapeamento persistente dos itens criados pelo preset.
+- Versões posteriores podem acrescentar campos e serviços sem impor mudanças.
+- A configuração inicial é apresentada na entrada da empresa; o usuário escolhe aplicar ou seguir sem preset.
 
-## 5. Classificação
-I-1, I-2, I-3: **B** (evolução do núcleo; não bloqueia o fechamento do ciclo venda/compra, mas é condição para chamar o núcleo de «adaptativo» além do consumo de material). Decisão de ordem e momento: Onda 3→4, sem antecipar Onda 5/6.
+**Limite deliberado:** os presets iniciais não inventam consumo de materiais nem mínimos de estoque. Essas quantidades dependem do procedimento, produto, porte, equipamento, fornecedor e unidade. A estrutura admite receitas quando houver composição validada; regras de estoque dependem de dados reais por unidade. Os serviços de referência começam com preço zero.
+
+**Estado:** implementação na branch; testes de aplicação, preservação e idempotência adicionados; validação integrada pendente.
+
+## 4. I-3 — Automações configuráveis
+
+**Migration:** `20261210170000_automation_rules.sql`.
+
+Eventos iniciais de mudança de status: ordens de serviço, orçamentos, agendamentos, solicitações e clientes.
+
+- Condições exatas e limitadas (`from`, `to`, `unit_id`).
+- Ações autorizadas: criar tarefa interna ou notificação interna.
+- Idempotência por tenant/regra/evento; histórico append-only com versão da regra.
+- Auditoria de cadastro, ativação, execução e mudança de tarefa.
+- Limite de 20 regras e 200 execuções bem-sucedidas por empresa por hora.
+- Pausa/ativação e monitoramento na interface.
+- Ações não emitem eventos de domínio; não há ciclo.
+- Nenhuma execução de SQL, URL, webhook ou código arbitrário; não há envio externo ao cliente nem alteração de ordem, estoque ou financeiro.
+
+**Estado:** implementação na branch; testes de execução, idempotência, limite, permissões e ausência de ciclos adicionados; validação integrada pendente.
+
+## 5. Segurança e limites de acesso
+
+- Tabelas internas sem acesso direto do cliente; operações expostas por funções com `SECURITY DEFINER`, `search_path` fixo e validação de permissão.
+- Leitura exige `catalog.read`; criação/alteração exige `catalog.write`.
+- Tenant suspenso e unidade inativa não recebem novas ações operacionais.
+- Execuções são registradas em tabela append-only; tarefas e notificações têm chaves únicas por regra/evento.
+- Nenhuma migration desta etapa foi aplicada ao banco hospedado.
+
+## 6. Estado de integração e validação
+
+| Controle | Estado em 2026-12-10 |
+|---|---|
+| Branch `etapa-3-adaptativo` | Implementação I-1/I-2/I-3 presente |
+| PR #102 | Draft, não aprovado e não mesclado |
+| CI de aplicação, banco e proteções | Em 2026-12-11: 16 falhas do PG17 corrigidas localmente (registro de exportação, allowlist de funções, índices de FK, trava de unidade e de titular apagado, 3 testes); suíte completa local verde; CI da nova rodada em acompanhamento |
+| `main` | PR #101 já integrado; Etapa 3 adaptativa ainda fora da main |
+| Supabase hospedado | 66 migrations; última `20261210124417` (igual à main); nenhuma migration aplicada nesta rodada |
+| Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado |
+| Produção | Sem deploy desta etapa |
+
+## 7. Critérios para fechar a Etapa 3
+
+1. I-1: migration válida; tipos, obrigatoriedade, opções, datas, versionamento, histórico, ACL, RLS, auditoria e formulários aprovados.
+2. I-2: quatro presets aplicáveis; reaplicação sem escrita; atualização aditiva; personalizações preservadas; pelo menos dois segmentos diferentes configurados sem alteração de código.
+3. I-3: eventos e condições validados; ações autorizadas; idempotência; limite por empresa; histórico e auditoria; nenhuma emissão cíclica.
+4. Integração: I-1/I-2/I-3 funcionando em conjunto; testes PostgreSQL 17, web, build, CI de proteções, schema registry e migrations verdes.
+5. Homologação em banco descartável/ambiente representativo antes de qualquer aplicação no Supabase hospedado.
+6. Merge e eventual aplicação no banco hospedado somente após os gates e autorização explícita. Nenhum deploy de produção é autorizado por este documento.
+
+## 8. Decisões deliberadas
+
+- Não criar construtor visual de fluxos.
+- Não permitir SQL, código, URLs ou ações livres.
+- Não criar preços, receitas de consumo ou níveis mínimos de estoque sem dados confiáveis.
+- Não forçar a escolha de preset: a configuração inicial oferece a seleção, mas a empresa pode seguir sem aplicar um modelo.
+- Entrevistas, disposição a pagar e revisão jurídica permanecem gates comerciais/externos, não substituem a validação técnica desta etapa.
+
+## 9. Rodada de 2026-12-11 (correções e F3)
+
+- Tabelas de configuração (campos, presets, regras, avisos) seguem a convenção do catálogo: sem trava de conta/unidade; só `automation_tasks` (tem unidade e cliente) usa fila, estado da unidade e trava de titular apagado. Execução pula tarefa de cliente apagado (`customer_erased`).
+- `automation_*.event_id` deixou de ser FK para `outbox_events` (a tabela não tem unicidade por empresa; o contrato de isolamento exige chave composta); o vínculo é lógico e a idempotência segue pela unicidade `(tenant, rule, event)`.
+- `app.export_sections()` inclui as oito tabelas novas; `app.activity_presets` entrou como catálogo global em NO_TENANT.
+- **Decisão de privacidade (supera o limite anterior):** `automation_tasks` liga um titular a um evento (ids de cliente e título da regra) e por isso é dado pessoal. Ao apagar o titular (`erased_at`) as tarefas abertas são canceladas; ao expurgar (`purged_at`, `purge_customer`) as tarefas dele são excluídas, sem tocar nas de outros titulares; a exportação do titular (`customer_data_export`) inclui a seção `automation_tasks`. Avisos (`automation_notifications`) e execuções (`automation_runs`) não guardam id de titular e ficam como estão. Teste: `tests/test_automation_privacy.py`.
+- **Defeito pré-existente corrigido (classe A):** `purge_customer` de quem tinha orçamento não rascunho falhava com 23514 (`guard_quote_line` barrava a exclusão da linha e `recompute_quote_total` esbarrava no congelamento do orçamento). Ambas as funções passaram a liberar a exclusão apenas quando `app.erasing = 'on'`. Coberto no mesmo teste, com orçamento aprovado.
+- **F3 — registro declarativo:** `app.extensible_entities` (migration `20261210150000`) com `customer_asset`, `work_order` e `catalog_item`; nova entidade = uma linha + `app.enable_extensible_entity`. Detalhes e limites em `21-universalidade-e-segmentos-novos.md`. A UI de definição lista as entidades do registro; o item de catálogo ganhou a tela "Campos do item".
+- **Defeitos de ponta a ponta achados e corrigidos:** (a) `save_field_definition` rejeitava `p_options` JSON `null` (enviado pelo cliente web para campos que não são lista); passou a tratá-lo como ausente (teste novo); (b) `deactivate_field_definition` no web só aceitava duas entidades fixas; agora aceita qualquer entidade do registro (o banco valida); (c) o stub do e2e não serializava objetos em PATCH.
+- **Onde cada validação foi feita:** localmente, em PG17 descartável: `test_custom_fields`, `test_automations`, `test_activity_presets`, `test_extensible_entities`, `test_universality`, `test_automation_privacy`, `test_schema_registry`, `test_isolation`, `test_company_export`, `test_block_scopes`; e2e `test_zz_extensible`, `test_operations`, `test_customers`; `tsc`, `eslint`, `vitest`, `npm run build`, `dead_check` (1638/1638), `migration_check`, `schema_check`. Na CI (commit `2e533ac`): todos os jobs verdes (PG17 1/2 e 2/2, sabotagens, ataques de navegador e de Supabase descartável, Gitleaks, tipos/lint/testes/build). A CI do commit desta rodada ainda precisa ser conferida. Nada foi aplicado ao Supabase hospedado.
+- **Estado:** I-1, I-2 e I-3 implementados e testados; F3 implementada e provada para o registro de atributos; especializações de segmentos (lote/validade, BOM/ordem de produção, caixa) **não construídas** — apenas a viabilidade de ligação ao núcleo foi provada (doc 21).

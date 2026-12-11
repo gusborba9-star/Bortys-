@@ -1,5 +1,5 @@
 {
-  "registryVersion": 21,
+  "registryVersion": 32,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -44,7 +44,7 @@
       }
     },
     "catalog_item": {
-      "table": "catalog_items", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "table": "catalog_items", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -54,8 +54,11 @@
         "duration_min": {"type": "integer", "required": false, "classification": "internal"},
         "buffer_before": {"type": "integer", "required": false, "classification": "internal"},
         "buffer_after": {"type": "integer", "required": false, "classification": "internal"},
-        "active": {"type": "boolean", "required": false, "classification": "internal"}
-      }
+        "active": {"type": "boolean", "required": false, "classification": "internal"},
+        "attributes": {"type": "jsonb", "required": false, "classification": "personal"},
+        "attributes_versions": {"type": "jsonb", "required": false, "classification": "internal"}
+      },
+      "migration": {"up": "Migration 20261210150000 adiciona attributes e attributes_versions com defaults vazios e validação por trigger, via registro app.extensible_entities.", "rollback": "Somente em ambiente descartável ou após exportação: remover trigger e colunas attributes/attributes_versions; não descartar valores de itens em uso."}
     },
     "consent": {
       "table": "consent_records", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
@@ -88,7 +91,7 @@
       }
     },
     "customer_asset": {
-      "table": "customer_assets", "owner": "crm", "version": 1, "sourceOfTruth": "bortys",
+      "table": "customer_assets", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "id": {"type": "uuid", "required": false, "classification": "internal"},
@@ -96,8 +99,10 @@
         "customer_id": {"type": "uuid", "required": true, "classification": "internal"},
         "kind": {"type": "text", "required": true, "classification": "internal"},
         "label": {"type": "text", "required": true, "classification": "personal"},
-        "attributes": {"type": "jsonb", "required": false, "classification": "personal"}
-      }
+        "attributes": {"type": "jsonb", "required": false, "classification": "personal"},
+        "attributes_versions": {"type": "jsonb", "required": false, "classification": "internal"}
+      },
+      "migration": {"up": "Migration 20261210150000 adiciona attributes_versions com default {} e validação por trigger.", "rollback": "Somente em ambiente descartável ou após exportação: remover trigger e coluna attributes_versions; valores históricos não podem ser descartados em ambiente com uso."}
     },
     "customer_import": {
       "table": "customer_imports", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
@@ -1092,7 +1097,7 @@
       }
     },
     "work_order": {
-      "table": "work_orders", "owner": "service", "version": 1, "sourceOfTruth": "bortys",
+      "table": "work_orders", "owner": "service", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
         "unit_id": {"type": "uuid", "required": true, "classification": "internal"},
@@ -1103,8 +1108,11 @@
         "quote_id": {"type": "uuid", "required": false, "classification": "internal"},
         "booking_id": {"type": "uuid", "required": false, "classification": "internal"},
         "status": {"type": "text", "required": false, "classification": "internal"},
-        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
-      }
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "attributes": {"type": "jsonb", "required": false, "classification": "personal"},
+        "attributes_versions": {"type": "jsonb", "required": false, "classification": "internal"}
+      },
+      "migration": {"up": "Migration 20261210150000 adiciona attributes e attributes_versions com defaults vazios e validação por trigger.", "rollback": "Somente em ambiente descartável ou após exportação: remover trigger e colunas attributes/attributes_versions; não descartar valores de ordens em uso."}
     },
     "public_profile": {
       "table": "public_profiles", "owner": "crm", "version": 2, "sourceOfTruth": "bortys",
@@ -1653,6 +1661,132 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
       }
+    },
+    "field_definition": {
+      "table": "field_definitions", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "entity": {"type": "text", "required": true, "classification": "internal"},
+        "kind": {"type": "text", "required": false, "classification": "internal"},
+        "field_key": {"type": "text", "required": true, "classification": "internal"},
+        "label": {"type": "text", "required": true, "classification": "internal"},
+        "field_type": {"type": "text", "required": true, "classification": "internal"},
+        "required": {"type": "boolean", "required": false, "classification": "internal"},
+        "options": {"type": "jsonb", "required": false, "classification": "internal"},
+        "version": {"type": "integer", "required": true, "classification": "internal"},
+        "active": {"type": "boolean", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": false, "classification": "internal"}
+      }
+    },
+    "applied_activity_preset": {
+      "table": "applied_activity_presets", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210160000 registra a versão do preset aplicada por tenant; aplicação aditiva e idempotente.", "rollback": "Somente em ambiente descartável; remover primeiro os mapas de itens e não apagar configurações já utilizadas."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "preset_key": {"type": "text", "required": true, "classification": "internal"},
+        "applied_version": {"type": "integer", "required": false, "classification": "internal"},
+        "applied_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "applied_by": {"type": "uuid", "required": false, "classification": "internal"}
+      }
+    },
+    "activity_preset_item": {
+      "table": "activity_preset_items", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210160000 mapeia chaves do preset para itens reais do catálogo sem sobrescrever personalizações.", "rollback": "Somente em ambiente descartável; preservar os itens de catálogo vinculados."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "preset_key": {"type": "text", "required": true, "classification": "internal"},
+        "item_key": {"type": "text", "required": true, "classification": "internal"},
+        "entity_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "created_by_preset": {"type": "boolean", "required": true, "classification": "internal"},
+        "introduced_version": {"type": "integer", "required": true, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "activity_preset_recipe": {
+      "table": "activity_preset_recipes", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210160000 registra a proveniência das receitas aplicadas por presets e evita reaplicação após edição ou remoção.", "rollback": "Somente em ambiente descartável; preservar receitas e seu histórico."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "preset_key": {"type": "text", "required": true, "classification": "internal"},
+        "recipe_key": {"type": "text", "required": true, "classification": "internal"},
+        "service_item_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "material_item_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "created_by_preset": {"type": "boolean", "required": true, "classification": "internal"},
+        "introduced_version": {"type": "integer", "required": true, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "automation_rule": {
+      "table": "automation_rules", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210170000 registra regras por evento, condições limitadas e ações internas autorizadas.", "rollback": "Desativar regras e preservar histórico de execução antes de remover as tabelas."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "internal"},
+        "event_type": {"type": "text", "required": true, "classification": "internal"},
+        "conditions": {"type": "jsonb", "required": false, "classification": "internal"},
+        "action_type": {"type": "text", "required": true, "classification": "internal"},
+        "action_config": {"type": "jsonb", "required": true, "classification": "internal"},
+        "enabled": {"type": "boolean", "required": false, "classification": "internal"},
+        "rule_version": {"type": "integer", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "created_by": {"type": "uuid", "required": false, "classification": "internal"},
+        "updated_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "updated_by": {"type": "uuid", "required": false, "classification": "internal"}
+      }
+    },
+    "automation_run": {
+      "table": "automation_runs", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210170000 registra o resultado idempotente de cada regra por evento do outbox.", "rollback": "Histórico append-only; não remover em empresa com execução."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "rule_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "event_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "event_type": {"type": "text", "required": true, "classification": "internal"},
+        "rule_version": {"type": "integer", "required": true, "classification": "internal"},
+        "outcome": {"type": "text", "required": true, "classification": "internal"},
+        "details": {"type": "jsonb", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "automation_task": {
+      "table": "automation_tasks", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210170000 cria tarefas internas idempotentes a partir de eventos; não altera registros de domínio.", "rollback": "Preservar tarefas e histórico antes de remover."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "rule_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "event_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "related_type": {"type": "text", "required": true, "classification": "internal"},
+        "related_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "unit_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "customer_id": {"type": "uuid", "required": false, "classification": "internal"},
+        "title": {"type": "text", "required": true, "classification": "internal"},
+        "description": {"type": "text", "required": false, "classification": "internal"},
+        "due_at": {"type": "timestamp with time zone", "required": true, "classification": "internal"},
+        "status": {"type": "text", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "completed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
+    },
+    "automation_notification": {
+      "table": "automation_notifications", "owner": "tenant", "version": 1, "sourceOfTruth": "bortys",
+      "migration": {"up": "Migration 20261210170000 cria notificações internas por evento, sem envio externo.", "rollback": "Preservar notificações e seus registros de leitura antes de remover."},
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "id": {"type": "uuid", "required": false, "classification": "internal"},
+        "rule_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "event_id": {"type": "uuid", "required": true, "classification": "internal"},
+        "title": {"type": "text", "required": true, "classification": "internal"},
+        "body": {"type": "text", "required": true, "classification": "internal"},
+        "severity": {"type": "text", "required": false, "classification": "internal"},
+        "read_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "read_by": {"type": "uuid", "required": false, "classification": "internal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
+      }
     }
   },
   "relations": [
@@ -1873,7 +2007,23 @@
     {"name": "stock_rules_tenant_id_unit_id_stock_item_id_fkey", "from": "stock_rule", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "supplier_items_tenant_id_unit_id_stock_item_id_fkey", "from": "supplier_item", "to": "stock_item", "columns": ["tenant_id", "unit_id", "stock_item_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "supplier_items_tenant_id_unit_id_supplier_id_fkey", "from": "supplier_item", "to": "supplier", "columns": ["tenant_id", "unit_id", "supplier_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
-    {"name": "suppliers_tenant_id_legal_entity_id_unit_id_fkey", "from": "supplier", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
+    {"name": "suppliers_tenant_id_legal_entity_id_unit_id_fkey", "from": "supplier", "to": "unit", "columns": ["tenant_id", "legal_entity_id", "unit_id"], "references": ["tenant_id", "legal_entity_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "field_definitions_tenant_id_fkey", "from": "field_definition", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "applied_activity_presets_tenant_id_fkey", "from": "applied_activity_preset", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "activity_preset_items_tenant_id_preset_key_fkey", "from": "activity_preset_item", "to": "applied_activity_preset", "columns": ["tenant_id", "preset_key"], "references": ["tenant_id", "preset_key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "activity_preset_items_tenant_id_entity_id_fkey", "from": "activity_preset_item", "to": "catalog_item", "columns": ["tenant_id", "entity_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "activity_preset_recipes_tenant_id_preset_key_fkey", "from": "activity_preset_recipe", "to": "applied_activity_preset", "columns": ["tenant_id", "preset_key"], "references": ["tenant_id", "preset_key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "activity_preset_recipes_tenant_id_service_item_id_fkey", "from": "activity_preset_recipe", "to": "catalog_item", "columns": ["tenant_id", "service_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "activity_preset_recipes_tenant_id_material_item_id_fkey", "from": "activity_preset_recipe", "to": "catalog_item", "columns": ["tenant_id", "material_item_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_rules_tenant_id_fkey", "from": "automation_rule", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_runs_tenant_id_fkey", "from": "automation_run", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_runs_tenant_id_rule_id_fkey", "from": "automation_run", "to": "automation_rule", "columns": ["tenant_id", "rule_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_tasks_tenant_id_fkey", "from": "automation_task", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_tasks_tenant_id_rule_id_fkey", "from": "automation_task", "to": "automation_rule", "columns": ["tenant_id", "rule_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_tasks_tenant_id_unit_id_fkey", "from": "automation_task", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_tasks_tenant_id_customer_id_fkey", "from": "automation_task", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_notifications_tenant_id_fkey", "from": "automation_notification", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "automation_notifications_tenant_id_rule_id_fkey", "from": "automation_notification", "to": "automation_rule", "columns": ["tenant_id", "rule_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
@@ -1948,6 +2098,16 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/caixa", "fields": [], "functions": ["cash_report"]},
     {"kind": "workflow", "ref": "web:/empresas/[conta]/financeiro/caixa/csv", "fields": [], "functions": ["cash_report"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/estoque/compras", "fields": [], "functions": ["purchasing_overview", "purchase_needs", "compare_purchase_quotes", "upsert_supplier", "set_supplier_price", "set_stock_rule", "set_purchase_settings", "create_purchase_request", "add_purchase_quote", "award_purchase_request", "cancel_purchase_request", "create_purchase_order", "approve_purchase_order", "send_purchase_order", "close_purchase_order", "receive_purchase_order"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/pagar", "fields": [], "functions": ["payables_overview", "payables_report", "payables_integrity", "purchasing_overview", "bill_purchase_receipt", "open_payable", "pay_payable", "reverse_payable_payment", "cancel_payable"]}
+    {"kind": "screen", "ref": "web:/empresas/[conta]/financeiro/pagar", "fields": [], "functions": ["payables_overview", "payables_report", "payables_integrity", "purchasing_overview", "bill_purchase_receipt", "open_payable", "pay_payable", "reverse_payable_payment", "cancel_payable"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/campos", "fields": [], "functions": ["extensible_entities_list", "field_definitions_list", "save_field_definition", "deactivate_field_definition"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]/itens/novo", "fields": ["customer_asset.tenant_id", "customer_asset.customer_id", "customer_asset.kind", "customer_asset.label", "customer_asset.attributes", "customer.id", "customer.name", "customer.legal_entity_id"], "functions": ["field_definitions_list"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/clientes/[cliente]/itens/[asset]/editar", "fields": ["customer_asset.id", "customer_asset.tenant_id", "customer_asset.customer_id", "customer_asset.kind", "customer_asset.label", "customer_asset.attributes", "customer_asset.attributes_versions", "customer.id", "customer.name", "customer.legal_entity_id"], "functions": ["field_definitions_list"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/ordens/[ordem]/campos", "fields": ["work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.status", "work_order.attributes", "work_order.attributes_versions", "work_order.customer_id"], "functions": ["field_definitions_list"]},
+    {"kind": "automation", "ref": "tenant-automation-rules", "fields": ["domain_event.id", "domain_event.tenant_id", "domain_event.event_type", "domain_event.version", "domain_event.occurred_at", "domain_event.actor_id", "domain_event.source", "domain_event.correlation_id", "domain_event.aggregate_type", "domain_event.aggregate_id", "domain_event.aggregate_seq", "domain_event.payload", "domain_event.status", "domain_event.attempts", "domain_event.next_attempt_at", "domain_event.locked_until", "domain_event.lease_token", "domain_event.last_error", "automation_rule.tenant_id", "automation_rule.id", "automation_rule.name", "automation_rule.event_type", "automation_rule.conditions", "automation_rule.action_type", "automation_rule.action_config", "automation_rule.enabled", "automation_rule.rule_version", "automation_rule.created_at", "automation_rule.created_by", "automation_rule.updated_at", "automation_rule.updated_by", "automation_run.tenant_id", "automation_run.id", "automation_run.rule_id", "automation_run.event_id", "automation_run.event_type", "automation_run.rule_version", "automation_run.outcome", "automation_run.details", "automation_run.created_at", "automation_task.tenant_id", "automation_task.id", "automation_task.rule_id", "automation_task.event_id", "automation_task.related_type", "automation_task.related_id", "automation_task.unit_id", "automation_task.customer_id", "automation_task.title", "automation_task.description", "automation_task.due_at", "automation_task.status", "automation_task.created_at", "automation_task.completed_at", "automation_notification.tenant_id", "automation_notification.id", "automation_notification.rule_id", "automation_notification.event_id", "automation_notification.title", "automation_notification.body", "automation_notification.severity", "automation_notification.read_at", "automation_notification.read_by", "automation_notification.created_at"], "handler": "app.process_automation_event"},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/configuracao/atividade", "functions": ["activity_presets_list", "apply_activity_preset"], "fields": ["catalog_item.id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/automacoes", "functions": ["automation_dashboard", "save_automation_rule", "set_automation_rule_enabled", "set_automation_task_status", "mark_automation_notification_read"], "fields": ["customer.id", "unit.id"]},
+    {"ref": "tenant-custom-field-definition-lifecycle", "kind": "workflow", "fields": ["field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "customer_asset.id", "customer_asset.tenant_id", "customer_asset.customer_id", "customer_asset.kind", "customer_asset.attributes", "customer_asset.attributes_versions", "work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.attributes", "work_order.attributes_versions"], "functions": ["field_definitions_list", "save_field_definition", "deactivate_field_definition"]},
+    {"ref": "tenant-activity-preset-application", "kind": "workflow", "fields": ["applied_activity_preset.tenant_id", "applied_activity_preset.preset_key", "applied_activity_preset.applied_version", "applied_activity_preset.applied_at", "applied_activity_preset.applied_by", "activity_preset_item.tenant_id", "activity_preset_item.preset_key", "activity_preset_item.item_key", "activity_preset_item.entity_id", "activity_preset_item.created_by_preset", "activity_preset_item.introduced_version", "activity_preset_item.created_at", "activity_preset_recipe.tenant_id", "activity_preset_recipe.preset_key", "activity_preset_recipe.recipe_key", "activity_preset_recipe.service_item_id", "activity_preset_recipe.material_item_id", "activity_preset_recipe.created_by_preset", "activity_preset_recipe.introduced_version", "activity_preset_recipe.created_at", "field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "catalog_item.tenant_id", "catalog_item.id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active", "service_recipe.tenant_id", "service_recipe.id", "service_recipe.service_item_id", "service_recipe.material_item_id", "service_recipe.qty", "service_recipe.updated_at", "service_recipe.updated_by"], "functions": ["activity_presets_list", "apply_activity_preset"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/[item]/campos", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.tenant_id", "catalog_item.attributes", "catalog_item.attributes_versions"], "functions": ["field_definitions_list"]}
   ]
 }

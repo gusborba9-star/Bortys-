@@ -6,9 +6,9 @@
 
 | Item | Valor | Como foi verificado |
 |---|---|---|
-| `main` | `dd537ed0960e09df459cdc1f6c1564223d494658` (PR #100); PR #101 na branch `etapa-3` em `4c6cb499ebb3bdfba47f0411e8bb7cc1ff3f8d59` | API do GitHub; CI da branch #101: auditoria e app verdes |
+| `main` | `26e959888d59828a4cd05be6a688880e5a5f2ee5` (PR #101 integrado); PR #102 Draft na branch `etapa-3-adaptativo` | API do GitHub; PR #102 ainda sem aprovação/merge; CI final pendente |
 | Produção (Vercel `bortys`) | `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA `89dcb5ff827c3fa8032a382f01fc3820492dfa18`; produção está atrás da `main` e do PR #101 | API da Vercel; 0 erros de runtime registrados; `/entrar` 200 |
-| Supabase hospedado | 66 migrations: 63 anteriores + `20261210122523` (janela de idempotência de e-mail) + `20261210122536` (materiais por ordem) + `20261210124417` (classificação segura de retry). Os três arquivos da branch #101 foram renomeados para as versões registradas pelo servidor; a `main` ainda aguarda o merge | `list_migrations` e alinhamento dos arquivos na branch `etapa-3` |
+| Supabase hospedado | 66 migrations; última `20261210124417`. As três migrations do PR #101 estão aplicadas. As migrations adaptativas `20261210150000`, `20261210160000` e `20261210170000` não foram aplicadas | `list_migrations`; conferência dos três identificadores ausentes |
 | Segurança do banco (advisors) | RLS sem policy (INFO, desenho do projeto: acesso só por função); funções `SECURITY DEFINER` executáveis por `authenticated` (WARN, cada uma checa permissão); 1 WARN de `anon` não examinado em detalhe; senha vazada desativada (Auth) | `get_advisors` (segurança); a revisão fina por função está nos testes de ACL e isolamento |
 | Performance do banco (advisors) | só índices sem uso (INFO), esperado sem tráfego real | `get_advisors` (performance) |
 | Estado máximo de qualquer capacidade | 4 (testada). Nenhuma passou de revisão independente (5), homologação (6) ou liberação (7) | Painel §1 e §2 |
@@ -64,8 +64,8 @@
 | F3-12 | Parecer jurídico: compartilhamento pontual, contato pós-atendimento, exportação | EXT | Não | Parecer do advogado |
 | F3-13 | Homologação dos fluxos dos dois nichos por quem opera | EXT | Não | Rodada registrada com dados sintéticos |
 | F3-14 | **Devolução ao fornecedor** (estoque sai, crédito/abatimento na conta a pagar) | **LACUNA B (aberta, 2026-12-10)** | Sim | Hoje o erro de recebimento se corrige com ajuste de estoque e cancelamento/estorno da conta; **não há** registro de devolução com crédito. Escopo proposto: devolução por item do recebimento (limite = recebido − devolvido), saída de estoque, abatimento das contas abertas mais distantes e saldo de crédito quando já pagas; teste de concorrência e integridade |
-| F3-15 | Núcleo adaptativo além do consumo de material (campos, presets, automação por evento) | **DIAGNOSTICADO; evolução desenhada, não implementada (B)** | Sim | I-1, I-2, I-3 em [20](onda-3/20-nucleo-adaptativo-diagnostico-e-evolucao.md); critério: dois segmentos sem alterar código |
-| F3-16 | Aplicação ao banco hospedado das migrations da Etapa 3 | **FECHADA (2026-12-10)** | Não | Aplicadas e verificadas: `20261210122523` (janela de e-mail), `20261210122536` (materiais) e `20261210124417` (somente HTTP 429 repetível após a janela); branch #101 alinhada às versões do servidor; CI da auditoria verde, CI do app em validação; nenhum deploy executado |
+| F3-15 | Núcleo adaptativo além do consumo de material (campos, presets, automação por evento) | **IMPLEMENTADO NA BRANCH; CI/merge pendentes (B)** | Sim | I-1, I-2 e I-3 em [20](onda-3/20-nucleo-adaptativo-diagnostico-e-evolucao.md); PR #102 Draft; só passa a estado 3 no painel após merge; critério: dois segmentos sem alterar código; F3: registro declarativo implementado (`catalog_item` como terceira entidade), especializações de segmento NÃO construídas — ver [21](onda-3/21-universalidade-e-segmentos-novos.md) e [22](onda-3/22-matriz-competitiva-f3.md) |
+| F3-16 | Aplicação ao banco hospedado das migrations da Etapa 3 | **PARCIAL: PR #101 aplicado; I-1/I-2/I-3 não aplicados** | Não | No banco: `20261210122523`, `20261210122536` e `20261210124417`. Ausentes: `20261210150000`, `20261210160000`, `20261210170000`. Não aplicar as novas migrations antes de CI verde e homologação em banco descartável |
 
 ## 4. Itens legitimamente posteriores (não tocados neste programa)
 
@@ -75,7 +75,7 @@ Ondas 5 e 6 inteiras (portal e site completos, assinaturas, comissões e repasse
 
 1. **Etapa 1 (Onda 1):** F1-3 e F1-4 (parte interna), registro de F1-1, F1-2, F1-5.
 2. **Etapa 2 (Onda 2):** F2-5 e F2-6 primeiro (verificação e testes), registro de F2-1 a F2-4.
-3. **Etapa 3 (Onda 3):** F3-9 e F3-4 (integração real), depois F3-1, F3-3, F3-2, F3-5/F3-6 e F3-7 (XML), por impacto e dependência.
+3. **Etapa 3 (Onda 3):** F3-9 e F3-4 (integração real), depois fechar I-1 → I-2 → I-3 (núcleo adaptativo), e seguir F3-1, F3-3, F3-2, F3-5/F3-6 e F3-7 (XML), por impacto e dependência.
 
 Cada item só muda de classe com evidência; a coluna «a confirmar» significa que a lacuna foi inferida e será verificada no código e nos testes antes de qualquer implementação.
 

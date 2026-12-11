@@ -1,6 +1,6 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `dd537ed0960e09df459cdc1f6c1564223d494658` (PR #100); PR #101 na branch `etapa-3` = `4c6cb499ebb3bdfba47f0411e8bb7cc1ff3f8d59`; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 65 migrations, incluindo as duas da Etapa 3, ainda não integradas à `main`; nenhum deploy da Etapa 3). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `26e959888d59828a4cd05be6a688880e5a5f2ee5` (PR #101 integrado); PR #102 Draft na branch `etapa-3-adaptativo`, com I-1/I-2/I-3 em validação e fora da main; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 66 migrations, última `20261210124417`; as três migrations adaptativas ainda não foram aplicadas). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -19,13 +19,13 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 
 **Porcentagens deste painel** usam só a matriz da seção 4 (capacidades das Ondas 1 a 3 e da trilha do canal do cliente) e contam o que está no estado pedido ou acima. As marcações do `ROADMAP.md` (1.037 itens + 37 transversais) são históricas e **não** entram no cálculo.
 
-## 2. Situação geral (2026-12-09)
+## 2. Situação geral (2026-12-10)
 
-- **Construído e testado:** Ondas 1, 2 e 3 do plano de execução e a trilha do canal do cliente (PRs intitulados «Onda 4/4.1», ver seção 3) estão implementadas e testadas na CI.
+- **Construído e testado na main:** Ondas 1, 2 e 3 do plano de execução e a trilha do canal do cliente (PRs intitulados «Onda 4/4.1», ver seção 3) permanecem no estado documentado. **Etapa 3 adaptativa (I-1/I-2/I-3):** implementação presente na branch `etapa-3-adaptativo`, PR #102 Draft; CI e validação integrada ainda pendentes. Pela regra da seção 1, não conta como estado 3 até integrar à `main`.
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.
-- **Banco hospedado `bortys-teste`:** 66 migrations aplicadas. As 63 anteriores incluem `20261210001226` (jitter do outbox); a Etapa 3 acrescentou `20261210122523` (janela de idempotência de e-mail), `20261210122536` (materiais por ordem) e `20261210124417` (correção: somente HTTP 429 permanece repetível após a janela). Os três arquivos da branch foram renomeados para as versões efetivamente registradas pelo servidor; aguardam integração pelo PR #101. Nenhum deploy da Etapa 3; dados sintéticos apenas. Advisors de segurança sem alerta novo do A5; de performance, só índices ainda sem uso (INFO, esperado sem tráfego).
+- **Banco hospedado `bortys-teste`:** 66 migrations aplicadas; última `20261210124417`. As migrations `20261210122523`, `20261210122536` e `20261210124417` pertencem ao trabalho integrado pelo PR #101. As novas migrations adaptativas `20261210150000`, `20261210160000` e `20261210170000` **não** constam no histórico hospedado e não foram aplicadas. Nenhum deploy da Etapa 3 adaptativa; dados sintéticos apenas.
 - **Aplicação:** produção na Vercel (projeto `bortys`) está em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, 0 erros de runtime, deploy autorizado exatamente para esse SHA em 2026-12-09); inclui os blocos A1 a A5. Rollback de referência: `dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS` (A3/A4, `2384903`). Sem liberação para uso externo, sem dado real, sem piloto.
 
 ### Contagem (matriz da seção 4)
@@ -43,7 +43,7 @@ Leitura: o progresso **construído** das ondas já entregues é alto; o progress
 
 ## 2.1 Implantação em produção (registro)
 
-**Vigente (2026-12-09):** commit `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`main`, PR #98), `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, alvo production, região gru1, READY, 0 erros de runtime; deploy por `gitSource` no SHA exato, sem migrations nem configuração alteradas; `/entrar` responde 200 com cabeçalhos de segurança e CSP. Não validado em produção: telas autenticadas (exigiriam escrever no banco hospedado); cobertas por testes de banco, mutações, e2e e CI. Histórico anterior: A3/A4 em `2384903` (`dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS`).
+**Vigente (2026-12-10):** commit `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`main`, PR #98), `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, alvo production, região gru1, READY, 0 erros de runtime; deploy por `gitSource` no SHA exato, sem migrations nem configuração alteradas; `/entrar` responde 200 com cabeçalhos de segurança e CSP. Não validado em produção: telas autenticadas (exigiriam escrever no banco hospedado); cobertas por testes de banco, mutações, e2e e CI. Histórico anterior: A3/A4 em `2384903` (`dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS`).
 
 **Registro anterior (O3-11, 2026-12-07), mantido como histórico:**
 

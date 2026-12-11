@@ -52,7 +52,7 @@ export default async function OrderMaterialsPage({
       <h1>{t("Materiais da ordem")}</h1>
       <p className="muted">
         {people.get(head.customer_id) ?? t("Cliente")} · {unit?.name ?? ""} · {t(orderStatusLabel(head.status))} ·{" "}
-        <Link href={`/empresas/${account.id}/ordens`}>{t("Voltar às ordens")}</Link>
+        <Link href={`/empresas/${account.id}/ordens`}>{t("Voltar às ordens")}</Link> · <Link href={`/empresas/${account.id}/ordens/${head.id}/campos`}>{t("Campos da ordem")}</Link>
       </p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>

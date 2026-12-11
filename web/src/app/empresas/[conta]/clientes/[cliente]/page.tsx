@@ -5,7 +5,6 @@ import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { accessLog, customer as readCustomer, memberNames, mergedRecords, recordView, responsibles, teamTerm, timeline, transfers } from "@/lib/data/customers";
 import {
-  ASSET_KINDS,
   CHANNELS,
   PURPOSES,
   TRANSFER_REASONS,
@@ -33,7 +32,6 @@ import { personLabel } from "@/lib/customers";
 import { formatDate, isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import {
-  addAsset,
   addResponsible,
   editCustomer,
   recordConsent,
@@ -178,29 +176,15 @@ export default async function CustomerPage({
           <ul>
             {assets.map((asset) => (
               <li key={asset.id}>
-                {asset.label} <span className="muted">· {t(assetKindLabel(asset.kind))}</span>
+                <Link href={`/empresas/${account.id}/clientes/${cliente}/itens/${asset.id}/editar`}>{asset.label}</Link>
+                <span className="muted"> · {t(assetKindLabel(asset.kind))}</span>
               </li>
             ))}
           </ul>
         )}
-        <form action={addAsset} className="stack">
-          {hidden}
-          <label>
-            {t("Tipo")}
-            <select name="kind" defaultValue="animal">
-              {ASSET_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(assetKindLabel(kind))}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("Nome ou descrição")}
-            <input name="label" required maxLength={200} autoComplete="off" />
-          </label>
-          <button type="submit">{t("Adicionar item")}</button>
-        </form>
+        <p>
+          <Link href={`/empresas/${account.id}/clientes/${cliente}/itens/novo`}>{t("Adicionar item")}</Link>
+        </p>
       </section>
       <section className="card" aria-label={t("Consentimento por canal")}>
         <h2>{t("Consentimento por canal")}</h2>
