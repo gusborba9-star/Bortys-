@@ -44,8 +44,9 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     assert backend.sql("select total_cents, paid_cents, status from public.receivables where id = %s", [receivable]) == [(12000, 0, "open")]
     # o pagamento da cobrança libera o saldo (o caixa entra uma vez só)
     unit = backend.sql("select unit_id from public.receivables where id = %s", [receivable])[0][0]
-    backend.sql("select public.receive_receivable(%s, %s, %s, 12000, 'pix', current_date, %s, null)",
-                [tenant, unit, receivable, uuid.uuid4().hex + uuid.uuid4().hex[:8]], user=owner)
+    today = backend.sql("select app.tenant_today(%s)", [tenant])[0][0]
+    backend.sql("select public.receive_receivable(%s, %s, %s, 12000, 'pix', %s, %s, null)",
+                [tenant, unit, receivable, today, uuid.uuid4().hex + uuid.uuid4().hex[:8]], user=owner)
     assert wallet_state(backend, instrument) == (3, 0)
     cash = backend.sql("select count(*), coalesce(sum(amount_cents), 0) from public.ledger_entries where tenant_id = %s and source_type like 'receivable_%%'", [tenant])[0]
     # agenda: a cliente com pacote ganha o botão; quem não tem não ganha
