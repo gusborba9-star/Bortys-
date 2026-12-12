@@ -65,8 +65,8 @@ saldo, usar unidade do pacote, devolução em dinheiro e seu estorno, desfazer u
   a agenda registra o serviço ao agendar, o pedido público grava o serviço escolhido e `set_booking_services` troca o conjunto enquanto o agendamento está aberto.
   A reserva do pacote exige que o serviço do pacote esteja no agendamento e o serviço do pacote não pode sair enquanto há reserva. Agendamentos antigos continuam
   sem serviço (nada é presumido): a agenda pede para registrar o serviço antes de reservar.
-- Concorrência: ordem de travas única nas operações que juntam carteira e recebível e repetição do impasse (40P01) no banco (até 4 tentativas, espera crescente) e no servidor web;
-  a repetição usa a mesma chave de idempotência, então nunca duplica. Cobertura da repetição no banco: reembolso (o mesmo molde gera as outras três).
+- Concorrência: ordem de travas única nas operações que juntam carteira e recebível e repetição do impasse (40P01) implementada no banco (até 4 tentativas, espera crescente) e no servidor web;
+  a repetição usa a mesma chave de idempotência, então não duplica. **Cobertura comprovada da repetição (limitada):** no banco, só o reembolso tem teste de repetição (o mesmo molde existe nas outras três operações, sem teste próprio); no servidor, só o teste unitário genérico da `withRetry`, sem teste da repetição em nenhuma operação da carteira. Não há declaração de cobertura geral.
 
 ## Verificação
 
