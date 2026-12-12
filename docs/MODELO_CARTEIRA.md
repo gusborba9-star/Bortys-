@@ -1,0 +1,63 @@
+# Carteira do cliente
+
+Capacidade transversal sobre o financeiro: o cliente guarda crédito, vale, sinal ou pacote pré-pago, e cada
+uso fica no livro de movimentações. Estado: **implementada e testada em banco descartável (PostgreSQL 16 local e PostgreSQL 17 na integração contínua)**;
+não aplicada no banco hospedado, não implantada, não homologada com usuário real.
+
+## O que existe
+
+| Instrumento | Medida | Nasce de | Consome |
+|---|---|---|---|
+| Crédito | dinheiro | compra paga, cortesia ou estorno em crédito | paga qualquer conta do mesmo cliente na unidade |
+| Vale | dinheiro | cortesia ou compra | só a parte de serviço ou de produto do orçamento da conta |
+| Sinal | dinheiro | recebível de sinal ligado a orçamento ou ordem | só a operação para a qual foi recebido; não é crédito livre |
+| Pacote | unidades de um serviço | compra paga ou cortesia | reserva por agendamento, uso na conclusão, liberação ou consumo ao cancelar ou faltar, conforme a política |
+
+## Regras (no banco, não na tela)
+
+- O saldo **nunca é gravado**: sai do livro `wallet_entries` (entrada, retirada, reserva, liberação, uso, estorno, vencimento), somente de acréscimo.
+- Cada movimento trava a linha do instrumento: não há saldo negativo, uso em duplicidade nem reserva acima do saldo, nem em acesso simultâneo.
+- Compra: o instrumento fica pendente até o recebível ligado estar pago; estornar o pagamento retira o saldo se ninguém usou, e recusa se já houve uso (desfaz-se o uso antes).
+- Uso em dinheiro vira baixa do recebível com meio «carteira», sem lançamento de caixa novo (o caixa entrou na compra). O relatório de caixa separa o que foi pago com a carteira; adiantamento não vira receita realizada por conta própria.
+- Cortesia e estorno em crédito exigem motivo e a permissão de estorno do financeiro; compra e uso pedem a permissão de escrita.
+- Chave de repetição em toda operação: repetir devolve o mesmo resultado, trocar o conteúdo com a mesma chave é recusado.
+- Validade: instrumento vencido não se usa; a rotina de vencimento retira só o saldo livre e honra reservas já feitas.
+- Cliente unido a outro (união de cadastros) mantém a carteira do grupo. Empresas independentes nunca veem nem usam o saldo uma da outra.
+- Tabelas fechadas ao aplicativo, acesso só por funções com porta de permissão, módulo financeiro obrigatório, tudo na trilha de auditoria e na cópia da empresa.
+
+## Decisões comerciais implementadas
+
+**Falta e cancelamento (pacote).** Cancelar dentro do prazo libera a unidade; cancelar fora do prazo e faltar sem cancelar consomem a unidade
+por padrão. A empresa define, por padrão e por serviço, o aviso mínimo (0 a 720 horas) e, para cancelamento tardio e para falta, se a unidade
+é consumida ou devolvida ao saldo. Agendamento expirado sempre libera. O livro grava o motivo, a hora e quem operou; uma reserva se encerra
+uma única vez (índice único), então não há consumo em duplicidade. A política mora em `wallet_policies` (função `set_wallet_policy`, permissão de estorno).
+
+**Unidades da mesma empresa.** Por padrão o saldo vale em todas as unidades da mesma empresa legal (matriz e filiais); a empresa pode
+restringir (linha padrão da política) ou prender um instrumento à unidade de origem (`unit_only`). Empresas independentes nunca compartilham saldo.
+O livro guarda a unidade de origem do instrumento e, à parte, a unidade onde a operação ocorreu; a baixa da conta fica na unidade que a recebeu.
+Risco residual: o acerto financeiro entre matriz e filial pelo saldo usado na outra unidade não é feito pelo sistema (só registrado e conferido).
+
+**Reembolso.** Nunca automático e nunca por conversão de crédito em dinheiro. É uma operação própria (`refund_wallet_instrument`): permissão de
+estorno, motivo, apontando a baixa de dinheiro da compra e dentro do que ela pagou (em pacote, proporcional às unidades devolvidas). Tira o saldo
+do livro e grava a saída de caixa própria na unidade que recebeu; o estorno do reembolso devolve o saldo e grava a entrada espelho. O estorno da
+baixa da compra continua recusado depois que o saldo foi mexido, então não há devolução dupla.
+
+**Vencimento.** Saldo vencido nunca é usado (conferido na hora). A rotina `app.expire_wallet_all` retira o saldo livre vencido de todas as empresas
+(agendada às 05:25 pelo agendador do banco, quando existir; no banco descartável roda por chamada) e a tela mostra quantos ainda estão no livro.
+
+## Telas
+
+`Financeiro → Carteira do cliente` (e atalho na ficha do cliente): sinais da unidade (vencendo, saldo baixo, parado há mais de 90 dias), saldos,
+venda de crédito ou pacote pela cobrança (abre a cobrança e o instrumento numa só transação; o pagamento ativa), lançar cortesia, pagar conta com o
+saldo, usar unidade do pacote, devolução em dinheiro e seu estorno, desfazer uso, política de falta e cancelamento, histórico.
+`Agenda`: ao lado de cada agendamento aberto, quem lê o financeiro reserva uma unidade do pacote do cliente; concluir consome e cancelar segue a política.
+
+## Ainda não ligado
+
+- Avisos automáticos ao cliente (saldo baixo, vencendo): hoje só os sinais para a equipe na tela.
+- Aplicação das migrações no banco hospedado, implantação e homologação com usuário real: dependem de autorização específica.
+- O serviço do agendamento não é gravado na reserva do agendamento; a política usa o serviço do pacote reservado.
+
+## Verificação
+
+Teste de banco `tests/test_wallet.py` (34 casos: compra, uso parcial e total, concorrência, repetição, reserva e liberação por agendamento, estorno, validade, vale restrito, pacote, sinal, isolamento, permissões, caixa, auditoria, imutabilidade), as sabotagens em `tools/audit/mutations.py` e teste de leitura dos formulários em `web/tests/wallet.test.ts`.

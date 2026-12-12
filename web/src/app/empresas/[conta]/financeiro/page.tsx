@@ -85,6 +85,8 @@ export default async function FinancePage({
       <p>
         <Link href={`/empresas/${account.id}/financeiro/recebiveis?unidade=${unit.id}`}>{t("Contas a receber")}</Link>
         {" · "}
+        <Link href={`/empresas/${account.id}/financeiro/carteira?unidade=${unit.id}`}>{t("Carteira do cliente")}</Link>
+        {" · "}
         <Link href={`/empresas/${account.id}/financeiro/cobranca?unidade=${unit.id}`}>{t("Cobrança e conciliação")}</Link>
         {" · "}
         <Link href={`/empresas/${account.id}/financeiro/pagar?unidade=${unit.id}`}>{t("Contas a pagar")}</Link>

@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { tenantZone } from "@/lib/data/operations";
 import { isUuid } from "@/lib/invitations";
 import { operationsNoticeFor, readBooking, readBookingStatus, readResource } from "@/lib/operations";
+import { readHold } from "@/lib/wallet";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -102,4 +103,23 @@ export async function moveBooking(form: FormData): Promise<void> {
     f.day,
     error ? operationsNoticeFor(error.code, error.message) : data?.length ? "salvo" : "negado",
   );
+}
+
+/** Reserva uma unidade do pacote do cliente para este agendamento; concluir consome, cancelar segue a política da empresa. */
+export async function reserveFromPackage(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readHold(form);
+  if (!input) return invalid(form);
+  const { error } = await (await createClient()).rpc("wallet_hold", {
+    p_tenant: input.tenant,
+    p_unit: input.unit,
+    p_instrument: input.instrument,
+    p_amount: 1,
+    p_ref_type: "booking",
+    p_ref: input.booking,
+    p_key: input.key,
+  });
+  const expected = ["42501", "22023", "23514", "23505"];
+  if (error && !expected.includes(error.code)) await reportFailure("wallet_hold", error);
+  back(input.tenant, input.unit, input.day, error ? operationsNoticeFor(error.code, error.message) : "salvo");
 }

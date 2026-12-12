@@ -185,6 +185,8 @@ def test_function_surface_is_exactly_the_expected(db):
         "receivables_overview", "receivable_payments_list", "open_receivable", "receive_receivable", "reverse_receivable_payment", "cancel_receivable",
         "open_receivable_plan", "cancel_receivable_plan", "reschedule_receivable", "receivable_history", "receivables_report",
         "receivables_integrity",
+        "create_wallet_instrument", "wallet_hold", "wallet_release", "wallet_consume", "wallet_reverse", "apply_wallet_to_receivable",
+        "reverse_wallet_application", "cancel_wallet_instrument", "expire_wallet_instruments", "customer_wallet", "wallet_alerts", "wallet_integrity", "set_wallet_policy", "wallet_policies_list", "refund_wallet_instrument", "reverse_wallet_refund", "sell_wallet_instrument",
         "register_provider_account", "disable_provider_account", "create_payment_attempt", "cancel_payment_attempt", "payment_attempts_list",
         "provider_accounts_list", "payments_reconciliation", "payments_simulator_gate", "customer_finance", "cash_report", "resolve_reconciliation_issue", "request_fiscal_document",
         "request_fiscal_cancellation", "fiscal_documents_list",
