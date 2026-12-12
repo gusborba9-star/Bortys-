@@ -1,6 +1,10 @@
 # Painel de progresso do Bortys
 
-**Documento oficial de status.** Atualizado em 2026-12-10 (estado verificado: `main` = `26e959888d59828a4cd05be6a688880e5a5f2ee5` (PR #101 integrado); PR #102 Draft na branch `etapa-3-adaptativo`, com I-1/I-2/I-3 em validação e fora da main; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 66 migrations, última `20261210124417`; as três migrations adaptativas ainda não foram aplicadas). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
+**Documento oficial de status.**
+
+> **Estado atual medido em 2026-12-12:** `main` = `02ec2c4f81e15af38578d000abfdcb93988d11c8` (PR #107; a PR #102, da Etapa 3 adaptativa, foi mergeada em 2026-12-11 às 19:22 UTC, e a PR #106, da carteira, em 2026-12-12 às 03:45 UTC); Supabase hospedado com 71 migrations, última `20261212000000`, esquema idêntico ao da `main` nas 8 categorias da impressão digital; produção (Vercel) ainda em `89dcb5ff827c3fa8032a382f01fc3820492dfa18`, 37 commits atrás da `main`; PR #108 (somente documentação) aberta. Medições e limites em [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6. Pela regra da seção 1, I-1/I-2/I-3 passam a contar como estado 3 desde o merge da PR #102; **a contagem da seção 4 e os percentuais não foram recalculados** e continuam os de 2026-12-10. Tudo o que está abaixo desta faixa, até indicação contrária, é o **snapshot histórico de 2026-12-10**.
+
+Snapshot de 2026-12-10, preservado como histórico (estado verificado então: `main` = `26e959888d59828a4cd05be6a688880e5a5f2ee5` (PR #101 integrado); PR #102 Draft na branch `etapa-3-adaptativo`, com I-1/I-2/I-3 em validação e fora da main; produção permanece em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`); Supabase hospedado com 66 migrations, última `20261210124417`; as três migrations adaptativas ainda não foram aplicadas). Atualizar a cada entrega integrada (regra no fim). Em caso de conflito com outro documento de status, este prevalece até que o outro seja corrigido; ele não altera decisões de produto, ADRs nem o histórico dos PRs.
 
 ## 1. Estados e regra de contagem
 
@@ -19,9 +23,9 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 
 **Porcentagens deste painel** usam só a matriz da seção 4 (capacidades das Ondas 1 a 3 e da trilha do canal do cliente) e contam o que está no estado pedido ou acima. As marcações do `ROADMAP.md` (1.037 itens + 37 transversais) são históricas e **não** entram no cálculo.
 
-## 2. Situação geral (2026-12-10)
+## 2. Situação geral (snapshot histórico de 2026-12-10; o estado atual está na faixa do topo)
 
-- **Construído e testado na main:** Ondas 1, 2 e 3 do plano de execução e a trilha do canal do cliente (PRs intitulados «Onda 4/4.1», ver seção 3) permanecem no estado documentado. **Etapa 3 adaptativa (I-1/I-2/I-3):** implementação presente na branch `etapa-3-adaptativo`, PR #102 Draft; CI e validação integrada ainda pendentes. Pela regra da seção 1, não conta como estado 3 até integrar à `main`.
+- **Construído e testado na main:** Ondas 1, 2 e 3 do plano de execução e a trilha do canal do cliente (PRs intitulados «Onda 4/4.1», ver seção 3) permanecem no estado documentado. **Etapa 3 adaptativa (I-1/I-2/I-3):** implementação presente na branch `etapa-3-adaptativo`, PR #102 Draft; CI e validação integrada ainda pendentes. Pela regra da seção 1, não contava como estado 3 até integrar à `main` (**integrada em 2026-12-11, PR #102**).
 - **Homologado, liberado, operacional:** nada. Nenhuma capacidade passou do estado 4 para o 5 ou além. Não há usuário externo, dado real nem piloto.
 - **Ondas 5 e 6:** não iniciadas como ondas (a trilha antecipada do canal do cliente cobre apenas uma parte do tema relacionamento/atendimento da Onda 5).
 - **Onda 4 (pilotos externos):** bloqueada por regra até as demais ondas serem homologadas.

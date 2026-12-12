@@ -2,7 +2,7 @@
 
 Capacidade transversal sobre o financeiro: o cliente guarda crédito, vale, sinal ou pacote pré-pago, e cada
 uso fica no livro de movimentações. Estado: **implementada e testada em banco descartável (PostgreSQL 16 local e PostgreSQL 17 na integração contínua)**;
-migrations aplicadas no banco hospedado (2026-12-12, pela integração Supabase↔GitHub no merge das PRs #106 e #107; ver [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6), aplicação não implantada, não homologada com usuário real, não liberada para uso real.
+migrations aplicadas no banco hospedado (2026-12-12, cerca de 36 s após o merge das PRs #106 e #107; origem e autoria não identificadas, ver [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6), aplicação não implantada, não homologada com usuário real, não liberada para uso real.
 
 ## O que existe
 
