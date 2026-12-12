@@ -8,6 +8,7 @@
 -- 3) Serviço no agendamento: histórico append-only de serviços (1..N por agendamento); reservar pacote exige serviço compatível.
 
 
+-- risco: move quatro funções da carteira para o esquema interno e recria os nomes públicos como envoltórios com repetição de impasse; a volta é devolver as funções internas ao esquema público e remover os envoltórios, sem perda de dados.
 -- ───────────────────────── 1. ordem de travas ─────────────────────────
 -- Ordem canônica: o recebível; depois os instrumentos ligados (o da operação e o da compra desse recebível) em ordem de id.
 create function app.wallet_lock_set(p_tenant uuid, p_receivable uuid, p_instrument uuid) returns void

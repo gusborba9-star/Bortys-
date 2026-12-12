@@ -1,5 +1,5 @@
 {
-  "registryVersion": 33,
+  "registryVersion": 34,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -587,7 +587,7 @@
       }
     },
     "wallet_entry": {
-      "table": "wallet_entries", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "table": "wallet_entries", "owner": "finance", "version": 2, "sourceOfTruth": "bortys",
       "migration": {"up": "Migration 20261211200000 registra o livro de movimentações da carteira, somente de acréscimo; o saldo é derivado dele. A migration 20261212000000 acrescenta settle_cents, o valor gerencial de cada consumo para a compensação entre unidades.", "rollback": "Cancelar os instrumentos sem uso e preservar o livro de movimentações; o livro nunca é apagado."},
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
