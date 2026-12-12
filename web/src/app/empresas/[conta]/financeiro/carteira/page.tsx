@@ -224,13 +224,16 @@ export default async function WalletPage({
                   ))}
                 </ul>
               )}
+              {Number(settlement.refunded_cents) > 0 ? (
+                <p>{t("Devolvido a clientes no período (fora da compensação)")}: {formatMoney(settlement.refunded_cents)}</p>
+              ) : null}
               {settlement.open.length > 0 ? (
                 <>
                   <h3>{t("Vendido aqui e ainda não consumido")}</h3>
                   <ul>
                     {settlement.open.map((o) => (
                       <li key={o.instrument}>
-                        {o.title} · {o.units_left} {t("unidades")} · {formatMoney(o.unconsumed_cents)}
+                        {o.title} · {o.units_left} {t("unidades")} · {t("disponível")} {formatMoney(o.unconsumed_cents)} · {t("consumido")} {formatMoney(o.consumed_cents)} · {t("devolvido ao cliente")} {formatMoney(o.refunded_cents)}
                       </li>
                     ))}
                   </ul>

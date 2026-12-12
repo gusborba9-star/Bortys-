@@ -1886,7 +1886,7 @@ m('fechamento: estorno de reembolso sem a trava do recebível', WAL2, "  perform
 m('fechamento: pagamento com a carteira sem a trava do recebível', WAL2, "  perform app.wallet_lock_set(p_tenant, p_receivable, p_instrument);\n", "")
 m('fechamento: estorno do pagamento com a carteira sem a trava do recebível', WAL2, "  perform app.wallet_lock_set(p_tenant, p.receivable_id, o.instrument_id);\n", "")
 m('fechamento: impasse do reembolso não é repetido', WAL2, "return app.refund_wallet_instrument_once(p_tenant, p_unit, p_instrument, p_amount, p_cents, p_payment, p_reason, p_key);\n    exception when deadlock_detected then", "return app.refund_wallet_instrument_once(p_tenant, p_unit, p_instrument, p_amount, p_cents, p_payment, p_reason, p_key);\n    exception when no_data_found then")
-m('fechamento: última unidade sem o resto do preço', WAL2, "return greatest(v_total - v_settled, 0); end if;", "return (v_total / i.initial_amount) * p_amount; end if;")
+m('fechamento: última unidade sem o resto do preço', WAL2, "i.initial_amount then return v_room; end if;", "i.initial_amount then return (v_total / i.initial_amount) * p_amount; end if;")
 m('fechamento: estorno de consumo sem o valor', WAL2, "    new.settle_cents := o.settle_cents;", "    new.settle_cents := 0;")
 m('fechamento: consumo sem valor', WAL2, "    new.settle_cents := app.wallet_settle_value(new.tenant_id, new.instrument_id, new.amount);", "    new.settle_cents := 0;")
 m('fechamento: a pagar soma o que a unidade vendeu', WAL2, "coalesce(sum(r.v) filter (where r.used_unit = p_unit), 0)::bigint as pay", "coalesce(sum(r.v), 0)::bigint as pay")
@@ -1900,3 +1900,8 @@ m('fechamento: histórico de serviços alterável', WAL2, "  raise exception 'bo
 m('fechamento: leitura de serviços sem permissão', WAL2, "  if p_unit is null or not app.has_perm(p_tenant, 'schedule.read', p_unit) then", "  if false then")
 m('fechamento: reserva sem travar o agendamento', WAL2, "x.id = p_ref for share;", "x.id = p_ref;")
 m('fechamento: pedido público sem o serviço', WAL2, "      perform app.booking_service_event(v_tenant, v_unit.id, v_booking, v_item.id, 'add', 'serviço escolhido no perfil público');\n", "")
+m('fechamento: reembolso não desconta do que pode ser consumido', WAL2, "  v_room := greatest(v_total - v_settled - v_ref_cents, 0);", "  v_room := greatest(v_total - v_settled, 0);")
+m('fechamento: reembolso ignorado na última unidade', WAL2, "  if v_before + v_ref_units + p_amount >= i.initial_amount then return v_room; end if;", "  if v_before + p_amount >= i.initial_amount then return v_room; end if;")
+# 'consumo sem teto do valor restante' é equivalente: o reembolso já é limitado ao valor proporcional da unidade, então o rateio nunca passa do que resta; o teto fica como defesa em profundidade
+m('fechamento: reembolso estornado continua contando', WAL2, "     and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id)\n$$;", "$$;")
+m('fechamento: disponível sem descontar o devolvido', WAL2, "greatest(q.total - q.consumed - q.refunded, 0)", "greatest(q.total - q.consumed, 0)")

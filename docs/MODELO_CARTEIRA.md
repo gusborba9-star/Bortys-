@@ -39,7 +39,7 @@ Compensação gerencial (fechamento da carteira, implementada na branch `carteir
 ele representa para a unidade que vendeu (preço pago da compra rateado pelas unidades; a última unidade leva o resto, então o total consumido fecha exatamente
 no preço; o estorno repete o valor do consumo). `wallet_settlement` (permissão de leitura do financeiro) mostra, por unidade e período, o que a unidade tem a
 receber (vendeu, outra consumiu), a pagar (consumiu o que outra vendeu), o saldo por unidade da outra ponta, os movimentos com vínculo ao agendamento ou à conta e o
-valor ainda não consumido do que ela vendeu. É só leitura: não grava caixa nem receita, então nada se duplica; o acerto em dinheiro entre as unidades continua
+valor do que ela vendeu e ainda resta (consumido, devolvido ao cliente e disponível, separados: o disponível é o preço pago menos o consumido e menos o reembolso efetivo, já descontados os reembolsos estornados). O consumo nunca passa do que sobra do preço: o rateio considera as unidades devolvidas, e a última unidade fecha no que resta. O dinheiro devolvido no período aparece como total informativo (`refunded_cents`), fora da compensação. É só leitura: não grava caixa nem receita, então nada se duplica; o acerto em dinheiro entre as unidades continua
 sendo decisão da empresa. Não entram: cortesia e crédito sem compra (valor zero), uso na própria unidade e reembolso (fica no caixa da unidade que devolveu).
 
 **Reembolso.** Nunca automático e nunca por conversão de crédito em dinheiro. É uma operação própria (`refund_wallet_instrument`): permissão de

@@ -426,3 +426,115 @@ def test_instruments_of_one_operation_are_locked_by_id_after_the_receivable(db, 
     pay = db.admin("select id from public.receivable_payments where receivable_id = %s and origin = 'wallet' and kind = 'payment'", [recB])[0][0]
     box = _blocked(db, LOCK_I, [insB], lambda: db.one(a["owner"], UNAPPLY, [a["tenant"], a["unit"], str(pay), "desfaz", key()]), LOCK_I, [insA])
     assert "err" not in box and state(db, insA) == (2000, 0)
+
+
+# ───────────── reembolso × compensação: o valor não consumido desconta o que voltou ao cliente ─────────────
+def _payment_of(db, rec):
+    return db.admin("select id from public.receivable_payments where receivable_id = %s and kind = 'payment' order by created_at limit 1", [rec])[0][0]
+
+
+def _use_in(db, a, ins, cat, unit):
+    bk = booking_at(db, a, unit)
+    db.one(a["owner"], SET_SERVICES, [a["tenant"], unit, bk, [str(cat)], None])
+    db.one(a["owner"], HOLD, [a["tenant"], unit, ins, 1, "booking", bk, key()])
+    db.run(a["owner"], "update public.bookings set status = 'in_progress' where id = %s", [bk])
+    db.run(a["owner"], "update public.bookings set status = 'completed' where id = %s", [bk])
+
+
+def _rep(db, a):
+    rep = db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])
+    op = rep["open"][0] if rep["open"] else {"consumed_cents": 0, "refunded_cents": 0, "unconsumed_cents": 0}
+    return rep["to_receive_cents"], op["consumed_cents"], op["refunded_cents"], op["unconsumed_cents"], rep["refunded_cents"]
+
+
+def test_partial_refund_before_any_use_is_not_a_debt_between_units(db, a):
+    ins, cat, rec = sold_package(db, a, 4, 4000)
+    assert _rep(db, a) == (0, 0, 0, 4000, 0)
+    p = _payment_of(db, rec)
+    ref = db.one(a["owner"], REFUND, [a["tenant"], a["unit"], ins, 1, 1000, p, "devolve uma", key()])["refund"]
+    # devolvido ao cliente: sai do disponível; nada vira dívida entre unidades
+    assert _rep(db, a) == (0, 0, 1000, 3000, 1000)
+    rep = db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])
+    assert rep["pairs"] == [] and rep["to_pay_cents"] == 0 and rep["open"][0]["units_left"] == 3
+    # o estorno do reembolso devolve o valor ao disponível
+    db.one(a["owner"], UNREFUND, [a["tenant"], a["unit"], str(ref), "voltou atrás", key()])
+    assert _rep(db, a) == (0, 0, 0, 4000, 0)
+
+
+def test_use_in_another_unit_then_refund_of_the_remaining_balance(db, a):
+    ins, cat, rec = sold_package(db, a, 3, 3000)
+    p = _payment_of(db, rec)
+    _use_in(db, a, ins, cat, a["unit2"])
+    assert _rep(db, a) == (1000, 1000, 0, 2000, 0)
+    ref = db.one(a["owner"], REFUND, [a["tenant"], a["unit"], ins, 2, 2000, p, "devolve o resto", key()])["refund"]
+    # a compensação continua só com o consumido; o devolvido não entra; sobra nada disponível (saldo zerado some da lista aberta)
+    rep = db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])
+    assert rep["to_receive_cents"] == 1000 and rep["open"] == [] and rep["refunded_cents"] == 2000
+    assert db.one(a["owner"], CASH, [a["tenant"], a["unit"], None, None])["wallet_refunded_cents"] == 2000
+    # desfazer o reembolso devolve 2 unidades; consumir uma delas fecha com o que falta, sem passar do preço
+    db.one(a["owner"], UNREFUND, [a["tenant"], a["unit"], str(ref), "voltou atrás", key()])
+    _use_in(db, a, ins, cat, a["unit2"])
+    _use_in(db, a, ins, cat, a["unit2"])
+    assert db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])["to_receive_cents"] == 3000
+
+
+def test_consumption_while_a_refund_is_active_never_exceeds_the_paid_price(db, a):
+    ins, cat, rec = sold_package(db, a, 3, 3000)
+    p = _payment_of(db, rec)
+    db.one(a["owner"], REFUND, [a["tenant"], a["unit"], ins, 1, 1000, p, "devolve uma", key()])
+    _use_in(db, a, ins, cat, a["unit2"])
+    _use_in(db, a, ins, cat, a["unit2"])
+    # 3000 pagos = 1000 devolvidos + 2000 consumidos; a última unidade fecha no que resta
+    assert _rep(db, a)[0] == 2000 and db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])["open"] == []
+    total = db.admin("select coalesce(sum(settle_cents) filter (where kind = 'consume'), 0) - coalesce(sum(settle_cents) filter (where kind = 'reverse'), 0) from public.wallet_entries where instrument_id = %s", [ins])[0][0]
+    assert total == 2000
+    # refund de dinheiro maior que o proporcional continua barrado
+    ins2, cat2, rec2 = sold_package(db, a, 3, 3000)
+    db.fails("23514", a["owner"], REFUND, [a["tenant"], a["unit"], ins2, 1, 1500, _payment_of(db, rec2), "acima do pago", key()])
+
+
+def test_refund_and_use_racing_keep_the_total_within_the_price(db, a):
+    for _ in range(6):
+        ins, cat, rec = sold_package(db, a, 2, 2000)
+        p = _payment_of(db, rec)
+        bk = booking_at(db, a, a["unit2"])
+        db.one(a["owner"], SET_SERVICES, [a["tenant"], a["unit2"], bk, [str(cat)], None])
+        db.one(a["owner"], HOLD, [a["tenant"], a["unit2"], ins, 1, "booking", bk, key()])
+        out = {}
+
+        def refund():
+            try:
+                db.one(a["owner"], REFUND, [a["tenant"], a["unit"], ins, 1, 1000, p, "devolução concorrente", key()])
+                out["r"] = True
+            except psycopg.Error:
+                out["r"] = False
+
+        def use():
+            try:
+                db.run(a["owner"], "update public.bookings set status = 'in_progress' where id = %s", [bk])
+                db.run(a["owner"], "update public.bookings set status = 'completed' where id = %s", [bk])
+                out["u"] = True
+            except psycopg.Error:
+                out["u"] = False
+        ts = [threading.Thread(target=refund), threading.Thread(target=use)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        rep = db.one(a["owner"], SETTLE, [a["tenant"], a["unit"], None, None])
+        op = [o for o in rep["open"] if o["instrument"] == str(ins)]
+        refunded = db.admin("select coalesce(sum(l.amount_cents), 0) from public.wallet_entries f join public.ledger_entries l on l.id = f.payout_ledger_id where f.instrument_id = %s and f.kind = 'refund'", [ins])[0][0]
+        consumed = db.admin("select coalesce(sum(settle_cents), 0) from public.wallet_entries where instrument_id = %s and kind = 'consume'", [ins])[0][0]
+        assert consumed + refunded <= 2000, (consumed, refunded, out)
+        assert db.one(a["owner"], INTEGRITY, [a["tenant"], a["unit"]])["inconsistent"] == []
+        if op:
+            assert op[0]["consumed_cents"] + op[0]["refunded_cents"] + op[0]["unconsumed_cents"] == 2000
+
+
+def test_last_unit_after_a_refund_closes_exactly_on_what_is_left(db, a):
+    ins, cat, rec = sold_package(db, a, 3, 1000)  # 333 por unidade, a última leva o resto
+    db.one(a["owner"], REFUND, [a["tenant"], a["unit"], ins, 1, 333, _payment_of(db, rec), "devolve uma", key()])
+    _use_in(db, a, ins, cat, a["unit2"])
+    _use_in(db, a, ins, cat, a["unit2"])
+    # 1000 pagos = 333 devolvidos + 667 consumidos (333 + 334)
+    assert _rep(db, a)[0] == 667

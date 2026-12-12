@@ -322,11 +322,24 @@ alter table public.wallet_entries add column settle_cents bigint
 comment on column public.wallet_entries.settle_cents is
   'Consumo e estorno de consumo: valor que a movimentação representa para a unidade que vendeu (gerencial; nunca caixa nem receita).';
 
+-- Reembolso efetivo do instrumento: unidades e dinheiro devolvidos ao cliente, sem os reembolsos já estornados. Não é compensação entre unidades.
+create function app.wallet_refunded(p_tenant uuid, p_instrument uuid) returns table (units bigint, cents bigint)
+language sql stable security definer set search_path = '' as
+$$
+  select coalesce(sum(f.amount), 0)::bigint, coalesce(sum(l.amount_cents), 0)::bigint
+    from public.wallet_entries f
+    join public.ledger_entries l on l.tenant_id = f.tenant_id and l.unit_id = f.operated_unit_id and l.id = f.payout_ledger_id
+   where f.tenant_id = p_tenant and f.instrument_id = p_instrument and f.kind = 'refund'
+     and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id)
+$$;
+revoke all on function app.wallet_refunded(uuid, uuid) from public, anon, authenticated;
+
 -- Valor de um consumo: o preço pago da compra rateado pelas unidades; a última unidade leva o que sobrar, então o total consumido fecha no preço.
+-- O que já foi devolvido ao cliente (reembolso efetivo) sai do que pode ser consumido: consumo + reembolso nunca passa do preço pago.
 create function app.wallet_settle_value(p_tenant uuid, p_instrument uuid, p_amount bigint) returns bigint
 language plpgsql stable security definer set search_path = '' as
 $$
-declare i public.wallet_instruments; v_total bigint; v_before bigint; v_settled bigint;
+declare i public.wallet_instruments; v_total bigint; v_before bigint; v_settled bigint; v_ref_units bigint; v_ref_cents bigint; v_room bigint;
 begin
   select * into i from public.wallet_instruments w where w.tenant_id = p_tenant and w.id = p_instrument;
   if not found or i.origin <> 'purchase' or i.receivable_id is null then return 0; end if;
@@ -337,8 +350,10 @@ begin
     from public.wallet_entries e
     left join public.wallet_entries o on o.tenant_id = e.tenant_id and o.id = e.reverses_id
    where e.tenant_id = p_tenant and e.instrument_id = i.id and (e.kind = 'consume' or (e.kind = 'reverse' and o.kind = 'consume'));
-  if v_before + p_amount >= i.initial_amount then return greatest(v_total - v_settled, 0); end if;
-  return (v_total / i.initial_amount) * p_amount;
+  select f.units, f.cents into v_ref_units, v_ref_cents from app.wallet_refunded(p_tenant, i.id) f;
+  v_room := greatest(v_total - v_settled - v_ref_cents, 0);
+  if v_before + v_ref_units + p_amount >= i.initial_amount then return v_room; end if;
+  return least((v_total / i.initial_amount) * p_amount, v_room);
 end $$;
 revoke all on function app.wallet_settle_value(uuid, uuid, bigint) from public, anon, authenticated;
 
@@ -872,7 +887,7 @@ create function public.wallet_settlement(p_tenant uuid, p_unit uuid, p_from date
 language plpgsql stable security definer set search_path = '' as
 $$
 declare v_today date; v_from date; v_to date; v_tz text := coalesce((select t.timezone from public.tenants t where t.id = p_tenant), 'America/Sao_Paulo');
-  v_pairs jsonb; v_entries jsonb; v_open jsonb;
+  v_pairs jsonb; v_entries jsonb; v_open jsonb; v_refunded bigint;
 begin
   if p_unit is null or not app.has_perm(p_tenant, 'finance.read', p_unit) or not app.module_enabled(p_tenant, 'finance') then
     raise exception 'permission finance.read required' using errcode = '42501';
@@ -893,19 +908,27 @@ begin
                                                'sold_unit', d.sold_unit, 'used_unit', d.used_unit, 'cents', d.v, 'ref_type', d.ref_type,
                                                'ref', d.ref_id, 'reverses', d.reverses_id) order by d.created_at desc, d.id), '[]'::jsonb)
     into v_entries from (select * from app.wallet_settle_rows(p_tenant, p_unit, v_from, v_to, v_tz) order by created_at desc, id limit 200) d;
-  -- do que esta unidade vendeu e ainda não foi consumido (inclui o que será consumido aqui mesmo): valor e unidades
-  select coalesce(jsonb_agg(jsonb_build_object('instrument', q.id, 'title', q.title, 'units_left', q.balance, 'unconsumed_cents', q.unconsumed) order by q.id), '[]'::jsonb)
+  -- do que esta unidade vendeu e ainda não foi consumido: valor já consumido, já devolvido ao cliente (reembolso) e o que resta disponível
+  select coalesce(jsonb_agg(jsonb_build_object('instrument', q.id, 'title', q.title, 'units_left', q.balance, 'consumed_cents', q.consumed,
+                                               'refunded_cents', q.refunded, 'unconsumed_cents', greatest(q.total - q.consumed - q.refunded, 0)) order by q.id), '[]'::jsonb)
     into v_open
-    from (select w.id, w.title, s.balance,
-                 greatest(r.total_cents - coalesce((select sum(case e.kind when 'consume' then e.settle_cents else -e.settle_cents end)
-                                                      from public.wallet_entries e where e.tenant_id = w.tenant_id and e.instrument_id = w.id
-                                                       and e.settle_cents is not null), 0), 0) as unconsumed
+    from (select w.id, w.title, s.balance, r.total_cents as total,
+                 coalesce((select sum(case e.kind when 'consume' then e.settle_cents else -e.settle_cents end)
+                             from public.wallet_entries e where e.tenant_id = w.tenant_id and e.instrument_id = w.id and e.settle_cents is not null), 0) as consumed,
+                 (select f.cents from app.wallet_refunded(w.tenant_id, w.id) f) as refunded
             from public.wallet_instruments w
             join public.receivables r on r.tenant_id = w.tenant_id and r.id = w.receivable_id
             cross join lateral app.wallet_state(w.tenant_id, w.id) s
            where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status = 'active' and w.origin = 'purchase' and s.balance > 0
            order by w.id limit 200) q;
-  return jsonb_build_object('from', v_from, 'to', v_to, 'unit', p_unit, 'pairs', v_pairs, 'entries', v_entries, 'open', v_open,
+  -- dinheiro devolvido a clientes das compras desta unidade no período (reembolsos não estornados): informativo, fora da compensação
+  select coalesce(sum(l.amount_cents), 0)::bigint into v_refunded
+    from public.wallet_entries f
+    join public.wallet_instruments w on w.tenant_id = f.tenant_id and w.id = f.instrument_id
+    join public.ledger_entries l on l.tenant_id = f.tenant_id and l.unit_id = f.operated_unit_id and l.id = f.payout_ledger_id
+   where f.tenant_id = p_tenant and f.kind = 'refund' and w.unit_id = p_unit and (f.created_at at time zone v_tz)::date between v_from and v_to
+     and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id);
+  return jsonb_build_object('from', v_from, 'to', v_to, 'unit', p_unit, 'pairs', v_pairs, 'entries', v_entries, 'open', v_open, 'refunded_cents', v_refunded,
     'to_receive_cents', (select coalesce(sum((x->>'to_receive_cents')::bigint), 0) from jsonb_array_elements(v_pairs) x),
     'to_pay_cents', (select coalesce(sum((x->>'to_pay_cents')::bigint), 0) from jsonb_array_elements(v_pairs) x));
 end $$;

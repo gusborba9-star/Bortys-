@@ -120,10 +120,10 @@ export async function bookingServices(tenant: string, unit: string, bookings: st
 
 export type SettlementPair = { unit: string; unit_name: string; to_receive_cents: number | string; to_pay_cents: number | string; net_cents: number | string; entries: number };
 export type SettlementEntry = { entry: string; at: string; kind: string; instrument: string; sold_unit: string; used_unit: string; cents: number | string; ref_type: string | null; ref: string | null; reverses: string | null };
-export type SettlementOpen = { instrument: string; title: string; units_left: number | string; unconsumed_cents: number | string };
+export type SettlementOpen = { instrument: string; title: string; units_left: number | string; consumed_cents: number | string; refunded_cents: number | string; unconsumed_cents: number | string };
 export type Settlement = {
   from: string; to: string; unit: string; pairs: SettlementPair[]; entries: SettlementEntry[]; open: SettlementOpen[];
-  to_receive_cents: number | string; to_pay_cents: number | string;
+  to_receive_cents: number | string; to_pay_cents: number | string; refunded_cents: number | string;
 };
 /** Compensação gerencial entre unidades no período. `null` para quem não lê o financeiro. */
 export async function walletSettlement(tenant: string, unit: string, from: string | null, to: string | null): Promise<Settlement | null> {

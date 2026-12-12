@@ -1681,5 +1681,9 @@
  "fechamento: histórico de serviços alterável": "test_wallet_closure.py::test_booking_services_history_is_append_only_and_only_open_bookings_change",
  "fechamento: leitura de serviços sem permissão": "test_wallet_closure.py::test_booking_services_history_is_append_only_and_only_open_bookings_change",
  "fechamento: reserva sem travar o agendamento": "test_wallet_closure.py::test_hold_waits_for_a_booking_that_is_being_edited",
- "fechamento: pedido público sem o serviço": "test_public_booking.py::test_a_public_booking_records_the_service_the_visitor_chose"
+ "fechamento: pedido público sem o serviço": "test_public_booking.py::test_a_public_booking_records_the_service_the_visitor_chose",
+ "fechamento: reembolso não desconta do que pode ser consumido": "test_wallet_closure.py::test_consumption_while_a_refund_is_active_never_exceeds_the_paid_price",
+ "fechamento: reembolso ignorado na última unidade": "test_wallet_closure.py::test_last_unit_after_a_refund_closes_exactly_on_what_is_left",
+ "fechamento: reembolso estornado continua contando": "test_wallet_closure.py::test_partial_refund_before_any_use_is_not_a_debt_between_units",
+ "fechamento: disponível sem descontar o devolvido": "test_wallet_closure.py::test_partial_refund_before_any_use_is_not_a_debt_between_units"
 }
