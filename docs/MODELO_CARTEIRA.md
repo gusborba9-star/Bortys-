@@ -35,7 +35,12 @@ uma única vez (índice único), então não há consumo em duplicidade. A polí
 **Unidades da mesma empresa.** Por padrão o saldo vale em todas as unidades da mesma empresa legal (matriz e filiais); a empresa pode
 restringir (linha padrão da política) ou prender um instrumento à unidade de origem (`unit_only`). Empresas independentes nunca compartilham saldo.
 O livro guarda a unidade de origem do instrumento e, à parte, a unidade onde a operação ocorreu; a baixa da conta fica na unidade que a recebeu.
-Risco residual: o acerto financeiro entre matriz e filial pelo saldo usado na outra unidade não é feito pelo sistema (só registrado e conferido).
+Compensação gerencial (fechamento da carteira, implementada na branch `carteira-fechamento`, ainda não integrada): cada consumo grava `settle_cents`, o valor que
+ele representa para a unidade que vendeu (preço pago da compra rateado pelas unidades; a última unidade leva o resto, então o total consumido fecha exatamente
+no preço; o estorno repete o valor do consumo). `wallet_settlement` (permissão de leitura do financeiro) mostra, por unidade e período, o que a unidade tem a
+receber (vendeu, outra consumiu), a pagar (consumiu o que outra vendeu), o saldo por unidade da outra ponta, os movimentos com vínculo ao agendamento ou à conta e o
+valor ainda não consumido do que ela vendeu. É só leitura: não grava caixa nem receita, então nada se duplica; o acerto em dinheiro entre as unidades continua
+sendo decisão da empresa. Não entram: cortesia e crédito sem compra (valor zero), uso na própria unidade e reembolso (fica no caixa da unidade que devolveu).
 
 **Reembolso.** Nunca automático e nunca por conversão de crédito em dinheiro. É uma operação própria (`refund_wallet_instrument`): permissão de
 estorno, motivo, apontando a baixa de dinheiro da compra e dentro do que ela pagou (em pacote, proporcional às unidades devolvidas). Tira o saldo
@@ -56,7 +61,12 @@ saldo, usar unidade do pacote, devolução em dinheiro e seu estorno, desfazer u
 
 - Avisos automáticos ao cliente (saldo baixo, vencendo): hoje só os sinais para a equipe na tela.
 - Aplicação das migrações no banco hospedado, implantação e homologação com usuário real: dependem de autorização específica.
-- O serviço do agendamento não é gravado na reserva do agendamento; a política usa o serviço do pacote reservado.
+- Serviço no agendamento (branch `carteira-fechamento`): `booking_service_events` guarda o histórico (adiciona/retira) de um ou mais serviços por agendamento;
+  a agenda registra o serviço ao agendar, o pedido público grava o serviço escolhido e `set_booking_services` troca o conjunto enquanto o agendamento está aberto.
+  A reserva do pacote exige que o serviço do pacote esteja no agendamento e o serviço do pacote não pode sair enquanto há reserva. Agendamentos antigos continuam
+  sem serviço (nada é presumido): a agenda pede para registrar o serviço antes de reservar.
+- Concorrência: ordem de travas única nas operações que juntam carteira e recebível e repetição do impasse (40P01) no banco (até 4 tentativas, espera crescente) e no servidor web;
+  a repetição usa a mesma chave de idempotência, então nunca duplica. Cobertura da repetição no banco: reembolso (o mesmo molde gera as outras três).
 
 ## Verificação
 

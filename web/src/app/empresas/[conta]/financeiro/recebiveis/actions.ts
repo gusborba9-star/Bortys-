@@ -1,5 +1,6 @@
 "use server";
 
+import { withRetry } from "@/lib/retry";
 import { requireUser } from "@/lib/auth/session";
 import { readCancel, readOpen, readPay, readReschedule, readReverse, receivableNoticeFor } from "@/lib/receivables";
 import { reportFailure } from "@/lib/report";
@@ -63,12 +64,12 @@ export async function reversePayment(form: FormData): Promise<void> {
   await requireUser();
   const input = readReverse(form);
   if (!input) invalidUnit(form, SECTION);
-  const { error } = await (await createClient()).rpc("reverse_receivable_payment", {
+  const { error } = await withRetry(async () => (await createClient()).rpc("reverse_receivable_payment", {
     p_tenant: input!.tenant,
     p_unit: input!.unit,
     p_payment: input!.payment,
     p_key: input!.key,
-  });
+  }));
   return done(input!.tenant, input!.unit, "reverse_receivable_payment", error);
 }
 

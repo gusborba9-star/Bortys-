@@ -104,3 +104,32 @@ export async function walletPolicies(tenant: string, unit: string): Promise<Wall
   if (error) throw await readFailed("wallet_policies_list", error, "Não foi possível ler a política da carteira.");
   return data as WalletPolicies;
 }
+
+export type BookingService = { booking: string; item: string; name: string };
+/** Serviços registrados nos agendamentos do dia (um agendamento pode ter vários; os antigos podem não ter nenhum). */
+export async function bookingServices(tenant: string, unit: string, bookings: string[]): Promise<Map<string, BookingService[]>> {
+  const out = new Map<string, BookingService[]>();
+  if (bookings.length === 0) return out;
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("booking_services_of", { p_tenant: tenant, p_unit: unit, p_bookings: bookings });
+  if (error && error.code === "42501") return out;
+  if (error) throw await readFailed("booking_services_of", error, "Não foi possível ler os serviços dos agendamentos.");
+  for (const row of (data ?? []) as BookingService[]) out.set(row.booking, [...(out.get(row.booking) ?? []), row]);
+  return out;
+}
+
+export type SettlementPair = { unit: string; unit_name: string; to_receive_cents: number | string; to_pay_cents: number | string; net_cents: number | string; entries: number };
+export type SettlementEntry = { entry: string; at: string; kind: string; instrument: string; sold_unit: string; used_unit: string; cents: number | string; ref_type: string | null; ref: string | null; reverses: string | null };
+export type SettlementOpen = { instrument: string; title: string; units_left: number | string; unconsumed_cents: number | string };
+export type Settlement = {
+  from: string; to: string; unit: string; pairs: SettlementPair[]; entries: SettlementEntry[]; open: SettlementOpen[];
+  to_receive_cents: number | string; to_pay_cents: number | string;
+};
+/** Compensação gerencial entre unidades no período. `null` para quem não lê o financeiro. */
+export async function walletSettlement(tenant: string, unit: string, from: string | null, to: string | null): Promise<Settlement | null> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("wallet_settlement", { p_tenant: tenant, p_unit: unit, p_from: from, p_to: to });
+  if (error && (error.code === "42501" || error.code === "22023")) return null;
+  if (error) throw await readFailed("wallet_settlement", error, "Não foi possível ler a compensação entre unidades.");
+  return data as Settlement;
+}
