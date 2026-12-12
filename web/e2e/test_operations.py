@@ -43,12 +43,14 @@ def add_item(page, world, name, kind="service", price="50,00", duration="60", be
     press(page, form.get_by_role("button", name="Adicionar ao catálogo"))
 
 
-def book(page, customer, start, resource=None, hold=False):
+def book(page, customer, start, resource=None, hold=False, service=None):
     form = page.locator("form", has=page.get_by_role("button", name="Agendar"))
     # o formulário volta ao padrão quando a ação anterior termina: só então se preenche
     expect(form.get_by_label("Início")).to_have_value(f"{DAY}T09:00")
     if resource:
         form.get_by_label("Recurso").select_option(label=resource)
+    if service:
+        form.get_by_label("Serviço").select_option(label=f"{service} (60 min)")
     form.get_by_label("Cliente").select_option(label=customer)
     form.get_by_label("Início").fill(start)
     if hold:

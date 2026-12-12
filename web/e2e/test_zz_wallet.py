@@ -51,13 +51,19 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     cash = backend.sql("select count(*), coalesce(sum(amount_cents), 0) from public.ledger_entries where tenant_id = %s and source_type like 'receivable_%%'", [tenant])[0]
     # agenda: a cliente com pacote ganha o botão; quem não tem não ganha
     page.goto(agenda(world))
-    book(page, f"Ana {marker}", f"{DAY}T09:00")
+    book(page, f"Ana {marker}", f"{DAY}T09:00", service=f"Banho {marker}")
     page.get_by_text(SAVED).wait_for()
-    book(page, f"Bia {marker}", f"{DAY}T11:00")
+    book(page, f"Bia {marker}", f"{DAY}T11:00", service=f"Banho {marker}")
     page.get_by_text(SAVED).wait_for()
     ana = page.locator("li", has_text=f"Ana {marker}")
     bia = page.locator("li", has_text=f"Bia {marker}")
     expect(bia.get_by_role("button", name="Reservar do pacote")).to_have_count(0)
+    try:
+        expect(ana.get_by_role("button", name="Reservar do pacote")).to_have_count(1)
+    except AssertionError:
+        raise AssertionError(("sem botão para a Ana", [x.inner_text() for x in page.locator("li").all()],
+                              backend.sql("select b.status, b.customer_id, (select count(*) from public.booking_service_events e where e.booking_id = b.id) from public.bookings b where b.tenant_id = %s order by b.starts_at", [tenant]),
+                              backend.sql("select kind, amount from public.wallet_entries where tenant_id = %s", [tenant])))
     press(page, ana.get_by_role("button", name="Reservar do pacote"))
     page.get_by_text(SAVED).wait_for()
     expect(page.locator("li", has_text=f"Ana {marker}").get_by_text("Pacote reservado")).to_be_visible()
@@ -66,18 +72,23 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     press(page, page.locator("li", has_text=f"Ana {marker}").get_by_role("button", name="Iniciar atendimento"))
     press(page, page.locator("li", has_text="Em atendimento").get_by_role("button", name="Concluir"))
     assert wallet_state(backend, instrument) == (2, 0)
-    # outro agendamento da mesma cliente: cancelar com antecedência devolve a unidade
-    book(page, f"Ana {marker}", f"{DAY}T14:00")
+    # o serviço do agendamento aparece na agenda e ficou no histórico
+    assert backend.sql("""select count(*) from public.booking_service_events e join public.bookings b on b.tenant_id = e.tenant_id and b.id = e.booking_id
+                           join public.customers c on c.tenant_id = b.tenant_id and c.id = b.customer_id
+                           where e.tenant_id = %s and e.action = 'add' and c.name = %s""", [tenant, f"Ana {marker}"])[0][0] >= 1
+    # agendamento antigo, de antes do registro de serviço: a agenda pede o serviço antes de reservar; depois reserva e cancela no prazo
+    backend.sql("""insert into public.bookings (tenant_id, unit_id, resource_id, customer_id, starts_at, ends_at, status)
+                   select b.tenant_id, b.unit_id, b.resource_id, b.customer_id, b.starts_at + interval '8 hours', b.ends_at + interval '8 hours', 'confirmed'
+                   from public.bookings b join public.customers c on c.tenant_id = b.tenant_id and c.id = b.customer_id
+                   where b.tenant_id = %s and b.status = 'completed' and c.name = %s limit 1""", [tenant, f"Ana {marker}"])
+    page.goto(agenda(world))
+    old = page.locator("li", has_text=f"Ana {marker}").filter(has=page.get_by_role("button", name="Registrar serviço"))
+    expect(old).to_have_count(1)
+    expect(old.get_by_role("button", name="Reservar do pacote")).to_have_count(0)
+    press(page, old.get_by_role("button", name="Registrar serviço"))
     page.get_by_text(SAVED).wait_for()
-    page.wait_for_load_state("networkidle")
-    page.reload()
     second = page.locator("li", has_text=f"Ana {marker}").filter(has=page.get_by_role("button", name="Reservar do pacote"))
-    try:
-        expect(second).to_have_count(1)
-    except AssertionError:
-        raise AssertionError(("sem botão", [x.inner_text() for x in page.locator("li").all()], backend.sql(
-            "select status, starts_at from public.bookings where tenant_id = %s order by starts_at", [tenant]),
-            backend.sql("select kind, amount from public.wallet_entries where tenant_id = %s", [tenant])))
+    expect(second).to_have_count(1)
     press(page, second.get_by_role("button", name="Reservar do pacote"))
     page.get_by_text(SAVED).wait_for()
     assert wallet_state(backend, instrument) == (2, 1)

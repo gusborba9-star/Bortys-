@@ -143,6 +143,19 @@ export function readHold(form: FormData): HoldInput | null {
   return isUuid(tenant) && isUuid(unit) && isUuid(booking) && isUuid(instrument) && isUuid(key) ? { tenant, unit, day, booking, instrument, key } : null;
 }
 
+export type ServicesInput = { tenant: string; unit: string; day: string | null; booking: string; items: string[] };
+/** Serviços de um agendamento aberto: de 1 a 10, só identificadores válidos e sem repetição. */
+export function readServices(form: FormData): ServicesInput | null {
+  const tenant = form.get("tenant");
+  const unit = form.get("unit");
+  const booking = form.get("booking");
+  const day = typeof form.get("day") === "string" && /^\d{4}-\d{2}-\d{2}$/.test(form.get("day") as string) ? (form.get("day") as string) : null;
+  const items = [...new Set(form.getAll("item").filter((v): v is string => typeof v === "string"))];
+  return isUuid(tenant) && isUuid(unit) && isUuid(booking) && items.length >= 1 && items.length <= 10 && items.every(isUuid)
+    ? { tenant, unit, day, booking, items }
+    : null;
+}
+
 export const SALE_KINDS = ["credit", "package"] as const;
 export type SellInput = {
   tenant: string;

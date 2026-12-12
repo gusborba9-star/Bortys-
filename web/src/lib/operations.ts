@@ -197,6 +197,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   vencida: { text: "A reserva venceu. Faça uma nova.", failed: true },
   passou: { text: "Esse passo não é permitido para a situação atual.", failed: true },
   semservico: { text: "Esse serviço não está disponível para agendar.", failed: true },
+  servicoincompativel: { text: "O serviço deste agendamento não é o do pacote. Registre o serviço do pacote no agendamento para reservar.", failed: true },
 };
 
 export const operationsNotice = (code: unknown) =>
@@ -207,5 +208,6 @@ export const operationsNoticeFor = (code: string | undefined, message = ""): str
   code === "42501" ? "negado"
   : code === "23P01" ? "ocupado"
   : code === "23514" && /expired/.test(message) ? "vencida"
+  : code === "23514" && /service does not match|has no service/.test(message) ? "servicoincompativel"
   : code === "23514" || code === "22023" || code === "23502" || code === "23503" ? "invalido"
   : "falha";

@@ -285,6 +285,7 @@ def test_package_hold_consume_release_and_booking_lifecycle(db, a):
     db.fails("23514", a["owner"], RELEASE, [a["tenant"], a["unit"], h, "de novo", key()])
     # agendamento: reservar, concluir consome, cancelar libera
     bk = a["booking"]
+    serve(db, a, ins, bk)
     hb = db.one(a["owner"], HOLD, [a["tenant"], a["unit"], ins, 1, "booking", bk, key()])["hold"]
     db.fails("23514", a["owner"], HOLD, [a["tenant"], a["unit"], ins, 1, "booking", bk, key()])  # mesma reserva duas vezes
     assert state(db, ins) == (5, 1)
@@ -297,6 +298,7 @@ def test_package_hold_consume_release_and_booking_lifecycle(db, a):
     bk2 = str(db.admin("""insert into public.bookings (tenant_id, unit_id, resource_id, customer_id, starts_at, ends_at, status)
                           select %s, %s, resource_id, customer_id, '2031-02-10 10:00+00', '2031-02-10 11:00+00', 'confirmed'
                           from public.bookings where id = %s returning id""", [a["tenant"], a["unit"], bk])[0][0])
+    serve(db, a, ins, bk2)
     db.one(a["owner"], HOLD, [a["tenant"], a["unit"], ins, 2, "booking", bk2, key()])
     assert state(db, ins) == (4, 2)
     db.run(a["owner"], "update public.bookings set status = 'cancelled' where id = %s", [bk2])
@@ -526,6 +528,13 @@ def new_booking(db, a, hours_ahead=None, unit=None):
                           from public.bookings where id = %s returning id""", [a["tenant"], unit or a["unit"], a["booking"]])[0][0])
 
 
+def serve(db, a, ins, booking):
+    """Registra no agendamento o serviço do pacote (o que a agenda faz ao agendar): a reserva exige serviço compatível."""
+    item = db.admin("select catalog_item_id from public.wallet_instruments where id = %s", [ins])[0][0]
+    if item:
+        db.one(a["owner"], "select public.set_booking_services(%s, %s, %s, %s, null)", [a["tenant"], a["unit"], booking, [str(item)]])
+
+
 def package(db, a, units=5, cat=None, **kw):
     return instrument(db, a, "package", units, catalog=cat or service(db, a), title="Pacote", **kw)
 
@@ -539,6 +548,7 @@ def test_cancellation_in_time_releases_late_and_no_show_consume_by_default(db, a
     ins = package(db, a)
     far, near, absent = new_booking(db, a), new_booking(db, a, hours_ahead=3), new_booking(db, a, hours_ahead=60)
     for bk in (far, near, absent):
+        serve(db, a, ins, bk)
         db.one(a["owner"], HOLD, [a["tenant"], a["unit"], ins, 1, "booking", bk, key()])
     assert state(db, ins) == (5, 3)
     db.run(a["owner"], "update public.bookings set status = 'cancelled' where id = %s", [far])      # a tempo: libera
@@ -568,6 +578,7 @@ def test_policy_per_company_and_service_changes_the_outcome(db, a, b):
     db.one(a["owner"], POLICY, [a["tenant"], a["unit"], None, 72, "consume", "release", True])
     near, absent = new_booking(db, a, hours_ahead=60), new_booking(db, a, hours_ahead=61)
     for bk in (near, absent):
+        serve(db, a, ins, bk)
         db.one(a["owner"], HOLD, [a["tenant"], a["unit"], ins, 1, "booking", bk, key()])
     db.run(a["owner"], "update public.bookings set status = 'cancelled' where id = %s", [near])     # 60 h < 72 h: tardio → consome
     db.run(a["owner"], "update public.bookings set status = 'no_show' where id = %s", [absent])     # ausência → libera
@@ -575,6 +586,7 @@ def test_policy_per_company_and_service_changes_the_outcome(db, a, b):
     db.one(a["owner"], POLICY, [a["tenant"], a["unit"], cat, 0, "release", "consume", True])
     late, absent2 = new_booking(db, a, hours_ahead=2), new_booking(db, a, hours_ahead=5)
     for bk in (late, absent2):
+        serve(db, a, ins, bk)
         db.one(a["owner"], HOLD, [a["tenant"], a["unit"], ins, 1, "booking", bk, key()])
     db.run(a["owner"], "update public.bookings set status = 'cancelled' where id = %s", [late])     # serviço: aviso 0 h → no prazo, libera
     db.run(a["owner"], "update public.bookings set status = 'no_show' where id = %s", [absent2])    # serviço: falta consome
@@ -722,6 +734,7 @@ def test_sale_through_the_charge_to_payment_to_booking_use_is_one_flow(db, a):
     cash_before = db.one(a["owner"], CASH, [a["tenant"], a["unit"], None, None])
     assert cash_before["received_cents"] == 12000
     bk = new_booking(db, a, hours_ahead=100)
+    serve(db, a, pkg, bk)
     h = db.one(a["owner"], HOLD, [a["tenant"], a["unit"], pkg, 1, "booking", bk, key()])["hold"]
     assert h and state(db, pkg) == (3, 1)
     db.run(a["owner"], "update public.bookings set status = 'in_progress' where id = %s", [bk])

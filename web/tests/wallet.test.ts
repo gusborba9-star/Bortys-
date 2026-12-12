@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readApply, readCancel, readConsume, readCreate, readHold, readPolicy, readRefund, readSell, readUndo, readUndoRefund, walletNoticeFor } from "../src/lib/wallet";
+import { readApply, readCancel, readConsume, readCreate, readHold, readPolicy, readServices, readRefund, readSell, readUndo, readUndoRefund, walletNoticeFor } from "../src/lib/wallet";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const form = (o: Record<string, string>) => {
@@ -81,5 +81,27 @@ describe("carteira: agenda, venda, política e devolução", () => {
     expect(readRefund(form({ ...ok, measure: "units", units: "0,5" }))).toBeNull();
     expect(readUndoRefund(form({ ...base, entry: id(7), reason: "engano" }))?.entry).toBe(id(7));
     expect(readUndoRefund(form({ ...base, entry: id(7), reason: "" }))).toBeNull();
+  });
+});
+
+describe("agendamento: serviços", () => {
+  const build = (items: string[], extra: Record<string, string> = {}) => {
+    const f = form({ tenant: id(1), unit: id(2), booking: id(3), day: "2031-03-10", ...extra });
+    for (const i of items) f.append("item", i);
+    return f;
+  };
+  it("aceita de 1 a 10 serviços e tira repetidos", () => {
+    expect(readServices(build([id(4)]))?.items).toEqual([id(4)]);
+    expect(readServices(build([id(4), id(4), id(5)]))?.items).toEqual([id(4), id(5)]);
+    expect(readServices(build(Array.from({ length: 10 }, (_, n) => id(10 + n))))?.items).toHaveLength(10);
+  });
+  it("recusa vazio, mais de 10, identificador inválido e agendamento inválido", () => {
+    expect(readServices(build([]))).toBeNull();
+    expect(readServices(build(Array.from({ length: 11 }, (_, n) => id(10 + n))))).toBeNull();
+    expect(readServices(build([id(4), "x"]))).toBeNull();
+    expect(readServices(build([id(4)], { booking: "x" }))).toBeNull();
+  });
+  it("o dia só vale se for uma data", () => {
+    expect(readServices(build([id(4)], { day: "amanhã" }))?.day).toBeNull();
   });
 });

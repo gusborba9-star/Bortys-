@@ -7,7 +7,8 @@ import { requireUser } from "@/lib/auth/session";
 import { tenantZone } from "@/lib/data/operations";
 import { isUuid } from "@/lib/invitations";
 import { operationsNoticeFor, readBooking, readBookingStatus, readResource } from "@/lib/operations";
-import { readHold } from "@/lib/wallet";
+import { readHold, readServices } from "@/lib/wallet";
+import { withRetry } from "@/lib/retry";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,10 +68,11 @@ export async function createBooking(form: FormData): Promise<void> {
     return back(input.tenant, input.unit, f.day, "semservico");
   }
   const start = new Date(input.start);
+  const bookingId = randomUUID();
   const { error } = await supabase.from("bookings").insert({
     tenant_id: input.tenant,
     unit_id: input.unit,
-    id: randomUUID(),
+    id: bookingId,
     resource_id: input.resource,
     customer_id: input.customer,
     starts_at: start.toISOString(),
@@ -81,7 +83,32 @@ export async function createBooking(form: FormData): Promise<void> {
     hold_expires_at: input.hold ? new Date(Date.now() + HOLD_MINUTES * 60000).toISOString() : null,
   });
   if (error) await reportFailure("bookings_insert", error);
+  if (!error) {
+    // o serviço efetivamente agendado fica no histórico do agendamento; sem ele o agendamento não vale (volta a cancelado)
+    const { error: serviceError } = await withRetry(async () =>
+      supabase.rpc("set_booking_services", { p_tenant: input.tenant, p_unit: input.unit, p_booking: bookingId, p_items: [input.item], p_reason: null }),
+    );
+    if (serviceError) {
+      await reportFailure("set_booking_services", serviceError);
+      await supabase.from("bookings").update({ status: "cancelled" }).eq("tenant_id", input.tenant).eq("id", bookingId);
+      return back(input.tenant, input.unit, f.day, operationsNoticeFor(serviceError.code, serviceError.message));
+    }
+  }
   back(input.tenant, input.unit, f.day, error ? operationsNoticeFor(error.code, error.message) : "salvo");
+}
+
+/** Registra (ou troca) os serviços de um agendamento aberto; o histórico de trocas fica no banco. */
+export async function setBookingServices(form: FormData): Promise<void> {
+  await requireUser();
+  const input = readServices(form);
+  if (!input) return invalid(form);
+  const { error } = await withRetry(async () =>
+    (await createClient()).rpc("set_booking_services", {
+      p_tenant: input.tenant, p_unit: input.unit, p_booking: input.booking, p_items: input.items, p_reason: null,
+    }),
+  );
+  if (error && !["42501", "22023", "23514"].includes(error.code)) await reportFailure("set_booking_services", error);
+  back(input.tenant, input.unit, input.day, error ? operationsNoticeFor(error.code, error.message) : "salvo");
 }
 
 export async function moveBooking(form: FormData): Promise<void> {
@@ -110,7 +137,7 @@ export async function reserveFromPackage(form: FormData): Promise<void> {
   await requireUser();
   const input = readHold(form);
   if (!input) return invalid(form);
-  const { error } = await (await createClient()).rpc("wallet_hold", {
+  const { error } = await withRetry(async () => (await createClient()).rpc("wallet_hold", {
     p_tenant: input.tenant,
     p_unit: input.unit,
     p_instrument: input.instrument,
@@ -118,7 +145,7 @@ export async function reserveFromPackage(form: FormData): Promise<void> {
     p_ref_type: "booking",
     p_ref: input.booking,
     p_key: input.key,
-  });
+  }));
   const expected = ["42501", "22023", "23514", "23505"];
   if (error && !expected.includes(error.code)) await reportFailure("wallet_hold", error);
   back(input.tenant, input.unit, input.day, error ? operationsNoticeFor(error.code, error.message) : "salvo");
