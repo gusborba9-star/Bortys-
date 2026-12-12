@@ -4,7 +4,7 @@ Atualizado em 2026-12-11 (após o merge da PR #102); **§6 atualizado em 2026-12
 
 ## 1. Ambientes reais (não há homologação separada)
 
-| Ambiente | O que é | Estado medido |
+| Ambiente | O que é | Estado medido (2026-12-11; o de 2026-12-12 está no §6) |
 |---|---|---|
 | Desenvolvimento | sandbox da sessão: PostgreSQL **16** descartável + testes; CI do GitHub com PostgreSQL **17** | `main` = `1b137b8` |
 | Banco hospedado | projeto Supabase único `bortys-teste` (PG 17.12), com dados sintéticos, uma empresa | 69 migrations; última `20261210170000` |
@@ -92,9 +92,9 @@ Medido em 2026-12-12 (somente leitura; nada foi aplicado, implantado ou alterado
 
 *Confirmação ainda necessária (não feita):* abrir o painel do Supabase (Integrations → GitHub: se o repositório está conectado, qual a branch de produção e se a aplicação automática de migrations está ligada) e as configurações de aplicativos instalados do repositório no GitHub. Sem isso, outros mecanismos ou clientes com a mesma conexão não ficam excluídos.
 
-*Autoria:* **não identificada.** Os registros mostram o disparo temporal (merge das PRs #106 e #107 pela conta `gusborba9-star`), não quem ou o que executou o DDL. Nenhuma atribuição a pessoa, ferramenta de IA ou sessão anterior é sustentada pelas evidências; essas hipóteses ficam **não confirmadas**.
+*Autoria:* **não identificada.** Os registros mostram apenas que as aplicações ocorreram cerca de 36 s depois dos merges das PRs #106 e #107 (mergeadas pela conta `gusborba9-star`); isso é coincidência temporal, e o **mecanismo executor ainda não foi identificado**, assim como quem ou o que executou o DDL. Nenhuma atribuição a pessoa, ferramenta de IA ou sessão anterior é sustentada pelas evidências; essas hipóteses ficam **não confirmadas**.
 
 **Governança: decisão pendente, nada alterado.** Se a hipótese se confirmar, todo merge na `main` com arquivo em `supabase/migrations/` é aplicado sozinho no banco único, antes de qualquer autorização específica, o que diverge da regra do §3 (aplicar só após autorização, pela versão exata). O ADR-0012 já anota que torná-lo controlado exige desligar a implantação automática no painel do Supabase, ação do responsável. **A aplicação automática precisa ser investigada** e a decisão de governança (manter, restringir ou desligar) **está pendente do responsável**. Até lá não há autorização para desligar integrações, alterar configurações do Supabase, alterar permissões do GitHub, aplicar migrations ou fazer deploy, e nada disso foi feito. A PR #108 não traz migration.
 
-Estado por camada da carteira em 2026-12-12: código **integrado na `main`**; migrations **aplicadas no banco hospedado** (origem do disparo: merge, autoria pessoal não identificada); aplicação **não implantada na Vercel**; **não homologada** com usuário real; **não liberada para uso real**.
+Estado por camada da carteira em 2026-12-12: código **integrado na `main`**; migrations **aplicadas no banco hospedado** (aplicadas cerca de 36 s depois dos merges das PRs #106 e #107; mecanismo executor e autoria não identificados; a integração Supabase↔GitHub é a hipótese mais provável, não um fato comprovado); aplicação **não implantada na Vercel**; **não homologada** com usuário real; **não liberada para uso real**.
 

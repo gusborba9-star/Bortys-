@@ -32,7 +32,9 @@ Documento, migration, tabela ou feature flag não elevam o estado. Teste automat
 - **Banco hospedado `bortys-teste`:** 66 migrations aplicadas; última `20261210124417`. As migrations `20261210122523`, `20261210122536` e `20261210124417` pertencem ao trabalho integrado pelo PR #101. As novas migrations adaptativas `20261210150000`, `20261210160000` e `20261210170000` **não** constam no histórico hospedado e não foram aplicadas (**estado de 2026-12-10; em 2026-12-12 estão aplicadas, 71 migrations no hospedado**, ver [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6). Nenhum deploy da Etapa 3 adaptativa; dados sintéticos apenas.
 - **Aplicação:** produção na Vercel (projeto `bortys`) está em `89dcb5ff827c3fa8032a382f01fc3820492dfa18` (`dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, 0 erros de runtime, deploy autorizado exatamente para esse SHA em 2026-12-09); inclui os blocos A1 a A5. Rollback de referência: `dpl_hKCq1CzCLJoNJvuVskAHQ5G6mAvS` (A3/A4, `2384903`). Sem liberação para uso externo, sem dado real, sem piloto.
 
-### Contagem (matriz da seção 4)
+### Contagem (matriz da seção 4) — percentuais históricos de 2026-12-10, não recalculados
+
+Os números desta tabela são do snapshot de 2026-12-10 e **não** refletem a integração da PR #102 nem as entregas posteriores; só serão atualizados quando a matriz completa da seção 4 for recalculada.
 
 | Medida | Resultado |
 |---|---|
