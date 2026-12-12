@@ -81,7 +81,7 @@ Eventos iniciais de mudança de status: ordens de serviço, orçamentos, agendam
 | CI de aplicação, banco e proteções | Em 2026-12-11: 16 falhas do PG17 corrigidas localmente (registro de exportação, allowlist de funções, índices de FK, trava de unidade e de titular apagado, 3 testes); suíte completa local verde; CI da nova rodada em acompanhamento |
 | `main` | PR #101 já integrado; Etapa 3 adaptativa ainda fora da main |
 | Supabase hospedado | 66 migrations; última `20261210124417` (igual à main); nenhuma migration aplicada nesta rodada |
-| Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado |
+| Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado em 2026-12-10 (aplicadas em 2026-12-11, ver [controle](../CONTROLE_DE_IMPLANTACAO.md) §6) |
 | Produção | Sem deploy desta etapa |
 
 ## 7. Critérios para fechar a Etapa 3

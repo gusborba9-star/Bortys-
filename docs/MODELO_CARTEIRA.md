@@ -2,7 +2,7 @@
 
 Capacidade transversal sobre o financeiro: o cliente guarda crédito, vale, sinal ou pacote pré-pago, e cada
 uso fica no livro de movimentações. Estado: **implementada e testada em banco descartável (PostgreSQL 16 local e PostgreSQL 17 na integração contínua)**;
-não aplicada no banco hospedado, não implantada, não homologada com usuário real.
+migrations aplicadas no banco hospedado (2026-12-12, pela integração Supabase↔GitHub no merge das PRs #106 e #107; ver [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6), aplicação não implantada, não homologada com usuário real, não liberada para uso real.
 
 ## O que existe
 
@@ -48,7 +48,7 @@ do livro e grava a saída de caixa própria na unidade que recebeu; o estorno do
 baixa da compra continua recusado depois que o saldo foi mexido, então não há devolução dupla.
 
 **Vencimento.** Saldo vencido nunca é usado (conferido na hora). A rotina `app.expire_wallet_all` retira o saldo livre vencido de todas as empresas
-(agendada às 05:25 pelo agendador do banco, quando existir; no banco descartável roda por chamada) e a tela mostra quantos ainda estão no livro.
+(agendada às 05:25 UTC pelo agendador do banco, job `bortys-wallet-expiry` ativo no hospedado; no banco descartável roda por chamada) e a tela mostra quantos ainda estão no livro.
 
 ## Telas
 
