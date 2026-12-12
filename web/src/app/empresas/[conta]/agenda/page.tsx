@@ -58,7 +58,10 @@ export default async function SchedulePage({
   // É um complemento: se a leitura falhar, a agenda continua funcionando sem o botão.
   const openIds = [...new Set(bookings.filter((b) => b.customer_id && ["held", "confirmed", "in_progress"].includes(b.status)).map((b) => b.customer_id as string))];
   const wallets = new Map<string, CustomerWallet | null>(await Promise.all(openIds.map(async (id) => [id, await customerWallet(account.id, unit.id, id).catch(() => null)] as const)));
-  const bookingItems = await bookingServices(account.id, unit.id, bookings.map((b) => b.id)).catch(() => new Map());
+  const bookingItems = await bookingServices(account.id, unit.id, bookings.map((b) => b.id)).catch((e: unknown) => {
+    console.error("booking_services_of", e);
+    return new Map<string, Awaited<ReturnType<typeof bookingServices>> extends Map<string, infer V> ? V : never>();
+  });
   const reserved = (w: CustomerWallet | null | undefined, booking: string) =>
     (w?.entries ?? []).filter((e) => e.kind === "hold" && e.ref_id === booking).length > (w?.entries ?? []).filter((e) => (e.kind === "release" || e.kind === "consume") && e.ref_id === booking).length;
   const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });

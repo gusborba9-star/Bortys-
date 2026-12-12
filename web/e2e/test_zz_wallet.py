@@ -58,6 +58,12 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     ana = page.locator("li", has_text=f"Ana {marker}")
     bia = page.locator("li", has_text=f"Bia {marker}")
     expect(bia.get_by_role("button", name="Reservar do pacote")).to_have_count(0)
+    try:
+        expect(ana.get_by_role("button", name="Reservar do pacote")).to_have_count(1)
+    except AssertionError:
+        raise AssertionError(("sem botão para a Ana", [x.inner_text() for x in page.locator("li").all()],
+                              backend.sql("select b.status, b.customer_id, (select count(*) from public.booking_service_events e where e.booking_id = b.id) from public.bookings b where b.tenant_id = %s order by b.starts_at", [tenant]),
+                              backend.sql("select kind, amount from public.wallet_entries where tenant_id = %s", [tenant])))
     press(page, ana.get_by_role("button", name="Reservar do pacote"))
     page.get_by_text(SAVED).wait_for()
     expect(page.locator("li", has_text=f"Ana {marker}").get_by_text("Pacote reservado")).to_be_visible()
