@@ -72,6 +72,12 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     page.wait_for_load_state("networkidle")
     page.reload()
     second = page.locator("li", has_text=f"Ana {marker}").filter(has=page.get_by_role("button", name="Reservar do pacote"))
+    try:
+        expect(second).to_have_count(1)
+    except AssertionError:
+        raise AssertionError(("sem botão", [x.inner_text() for x in page.locator("li").all()], backend.sql(
+            "select status, starts_at from public.bookings where tenant_id = %s order by starts_at", [tenant]),
+            backend.sql("select kind, amount from public.wallet_entries where tenant_id = %s", [tenant])))
     press(page, second.get_by_role("button", name="Reservar do pacote"))
     page.get_by_text(SAVED).wait_for()
     assert wallet_state(backend, instrument) == (2, 1)
