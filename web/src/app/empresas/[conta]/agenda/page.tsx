@@ -7,7 +7,9 @@ import { bookingsOfDay, catalogItems, customerNames, pickableCustomers, resource
 import { isUuid } from "@/lib/invitations";
 import { NEXT_STATUS, bookingStatusLabel, operationsNotice, readDay } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
-import { createBooking, createResource, moveBooking } from "./actions";
+import { customerWallet, type CustomerWallet } from "@/lib/data/wallet";
+import { randomUUID } from "node:crypto";
+import { createBooking, createResource, moveBooking, reserveFromPackage } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Agenda · Bortys") };
@@ -52,6 +54,11 @@ export default async function SchedulePage({
     pickableCustomers(account.id),
   ]);
   const names = await customerNames(account.id, bookings.flatMap((b) => (b.customer_id ? [b.customer_id] : [])));
+  // Carteira do cliente: pacotes com saldo para reservar no agendamento (só aparece a quem lê o financeiro)
+  const openIds = [...new Set(bookings.filter((b) => b.customer_id && ["held", "confirmed", "in_progress"].includes(b.status)).map((b) => b.customer_id as string))];
+  const wallets = new Map<string, CustomerWallet | null>(await Promise.all(openIds.map(async (id) => [id, await customerWallet(account.id, unit.id, id)] as const)));
+  const reserved = (w: CustomerWallet | null | undefined, booking: string) =>
+    (w?.entries ?? []).filter((e) => e.kind === "hold" && e.ref_id === booking).length > (w?.entries ?? []).filter((e) => (e.kind === "release" || e.kind === "consume") && e.ref_id === booking).length;
   const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   const link = (d: string) => `/empresas/${account.id}/agenda?unidade=${unit.id}&dia=${d}`;
   const services = items.filter((i) => i.kind === "service" && i.active);
@@ -112,6 +119,30 @@ export default async function SchedulePage({
                           {" "}
                           <Link href={`/empresas/${account.id}/pedidos-de-contato`}>{t("Tratar nos pedidos de contato")}</Link>
                         </>
+                      ) : null}
+                      {b.customer_id && ["held", "confirmed", "in_progress"].includes(b.status) && wallets.get(b.customer_id) ? (
+                        reserved(wallets.get(b.customer_id), b.id) ? (
+                          <> · <strong>{t("Pacote reservado")}</strong></>
+                        ) : (
+                          (() => {
+                            const packs = wallets.get(b.customer_id as string)!.instruments.filter((i) => i.measure === "units" && i.situation === "active" && Number(i.available) > 0);
+                            return packs.length > 0 ? (
+                              <form action={reserveFromPackage} className="inline">
+                                <input type="hidden" name="tenant" value={account.id} />
+                                <input type="hidden" name="unit" value={unit.id} />
+                                <input type="hidden" name="day" value={day} />
+                                <input type="hidden" name="booking" value={b.id} />
+                                <input type="hidden" name="key" value={randomUUID()} />
+                                <select name="instrument" aria-label={t("Pacote do cliente")}>
+                                  {packs.map((i) => (
+                                    <option key={i.id} value={i.id}>{i.title} · {i.service_name ?? ""} · {t("restam")} {i.available}</option>
+                                  ))}
+                                </select>
+                                <button type="submit">{t("Reservar do pacote")}</button>
+                              </form>
+                            ) : null;
+                          })()
+                        )
                       ) : null}
                       {(NEXT_STATUS[b.status] ?? [])
                         .filter((next) => b.customer_id !== null || next.to !== "confirmed")

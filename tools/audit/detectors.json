@@ -1646,5 +1646,22 @@
  "carteira: uso estornado duas vezes": "test_wallet.py::test_package_hold_consume_release_and_booking_lifecycle",
  "carteira: vale sem limite do que cobre": "test_wallet.py::test_restricted_voucher_only_covers_its_kind_of_line",
  "carteira: validade acima de dez anos": "test_wallet.py::test_expiry_blocks_use_and_sweeps_free_balance_but_honors_holds",
- "carteira: último pagamento conta a carteira": "test_wallet.py::test_cash_report_excludes_wallet_payments_but_reports_them"
+ "carteira: último pagamento conta a carteira": "test_wallet.py::test_cash_report_excludes_wallet_payments_but_reports_them",
+ "carteira: cancelamento tardio libera como se fosse no prazo": "test_wallet.py::test_cancellation_in_time_releases_late_and_no_show_consume_by_default",
+ "carteira: falta ignora a política": "test_wallet.py::test_cancellation_in_time_releases_late_and_no_show_consume_by_default",
+ "carteira: política do serviço ignorada": "test_wallet.py::test_policy_per_company_and_service_changes_the_outcome",
+ "carteira: política sem permissão de estorno": "test_wallet.py::test_policy_per_company_and_service_changes_the_outcome",
+ "carteira: saldo preso à unidade vale em outra": "test_wallet.py::test_unit_only_instrument_stays_in_its_unit",
+ "carteira: restrição da empresa ignorada": "test_wallet.py::test_balance_is_shared_between_units_of_the_company_unless_restricted",
+ "carteira: unidade vê saldo restrito": "test_wallet.py::test_unit_only_instrument_stays_in_its_unit",
+ "carteira: reembolso sem permissão de estorno": "test_wallet.py::test_refund_is_explicit_audited_tied_to_the_payment_and_reversible",
+ "carteira: reembolso acima da baixa": "test_wallet.py::test_refund_never_exceeds_the_payment_it_points_to",
+ "carteira: reembolso de cortesia": "test_wallet.py::test_refund_limits_courtesy_units_and_total_per_payment",
+ "carteira: reembolso de pacote acima do valor pago": "test_wallet.py::test_refund_limits_courtesy_units_and_total_per_payment",
+ "carteira: estorno de reembolso sem caixa": "test_wallet.py::test_refund_is_explicit_audited_tied_to_the_payment_and_reversible",
+ "carteira: reembolso fora do relatório de caixa": "test_wallet.py::test_refund_is_explicit_audited_tied_to_the_payment_and_reversible",
+ "carteira: venda de crédito por valor diferente do cobrado": "test_wallet.py::test_sale_rpc_opens_charge_and_instrument_atomically_and_is_idempotent",
+ "carteira: vencimento deixa saldo no livro": "test_wallet.py::test_expiry_job_sweeps_every_expired_instrument_once",
+ "carteira: conferência sem o caixa da devolução": "test_wallet.py::test_integrity_check_flags_an_orphan_cash_movement",
+ "carteira: venda duplica a cobrança no reenvio": "test_wallet.py::test_sale_rpc_opens_charge_and_instrument_atomically_and_is_idempotent"
 }

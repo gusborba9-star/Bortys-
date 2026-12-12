@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readApply, readCancel, readConsume, readCreate, readUndo, walletNoticeFor } from "../src/lib/wallet";
+import { readApply, readCancel, readConsume, readCreate, readHold, readPolicy, readRefund, readSell, readUndo, readUndoRefund, walletNoticeFor } from "../src/lib/wallet";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const form = (o: Record<string, string>) => {
@@ -44,5 +44,42 @@ describe("carteira: leitura dos formulários", () => {
     expect(walletNoticeFor("23514")).toBe("recusado");
     expect(walletNoticeFor("22023")).toBe("invalido");
     expect(walletNoticeFor("XX000")).toBe("falha");
+  });
+});
+
+describe("carteira: agenda, venda, política e devolução", () => {
+  it("reserva do pacote pede agendamento, pacote e chave", () => {
+    const ok = { tenant: id(1), unit: id(2), booking: id(3), instrument: id(4), key: id(9), day: "2031-03-01" };
+    expect(readHold(form(ok))?.booking).toBe(id(3));
+    expect(readHold(form({ ...ok, booking: "x" }))).toBeNull();
+    expect(readHold(form({ ...ok, day: "ontem" }))?.day).toBeNull();
+  });
+  it("venda pela cobrança: crédito vale o que se cobra, pacote exige serviço e unidades inteiras", () => {
+    const credit = { ...base, kind: "credit", title: "Crédito", total: "80,00", due: "2031-04-01" };
+    expect(readSell(form(credit))).toMatchObject({ amount: 8000, total: 8000, catalogItem: null });
+    expect(readSell(form({ ...credit, kind: "voucher" }))).toBeNull();
+    expect(readSell(form({ ...credit, due: "" }))).toBeNull();
+    const pack = { ...base, kind: "package", title: "5 banhos", amount: "5", total: "180,00", due: "2031-04-01", catalog_item: id(5), unit_only: "on" };
+    expect(readSell(form(pack))).toMatchObject({ amount: 5, total: 18000, unitOnly: true });
+    expect(readSell(form({ ...pack, catalog_item: "" }))).toBeNull();
+    expect(readSell(form({ ...pack, amount: "2,5" }))).toBeNull();
+  });
+  it("política: horas de 0 a 720, ações conhecidas; restrição de unidade só no padrão", () => {
+    const ok = { tenant: id(1), unit: id(2), notice_hours: "24", late: "consume", no_show: "release", share_units: "on" };
+    expect(readPolicy(form(ok))).toMatchObject({ notice: 24, late: "consume", noShow: "release", share: true, catalogItem: null });
+    expect(readPolicy(form({ ...ok, share_units: "", catalog_item: id(5) }))?.share).toBe(true);
+    expect(readPolicy(form({ ...ok, notice_hours: "721" }))).toBeNull();
+    expect(readPolicy(form({ ...ok, late: "x" }))).toBeNull();
+    expect(readPolicy(form({ ...ok, notice_hours: "-1" }))).toBeNull();
+  });
+  it("devolução exige baixa, motivo e valor; em pacote, unidades inteiras", () => {
+    const ok = { ...base, instrument: id(4), payment: id(6), measure: "money", cents: "30,00", reason: "cliente pediu" };
+    expect(readRefund(form(ok))).toMatchObject({ amount: 3000, cents: 3000 });
+    expect(readRefund(form({ ...ok, reason: "" }))).toBeNull();
+    expect(readRefund(form({ ...ok, payment: "" }))).toBeNull();
+    expect(readRefund(form({ ...ok, measure: "units", units: "2", cents: "80,00" }))).toMatchObject({ amount: 2, cents: 8000 });
+    expect(readRefund(form({ ...ok, measure: "units", units: "0,5" }))).toBeNull();
+    expect(readUndoRefund(form({ ...base, entry: id(7), reason: "engano" }))?.entry).toBe(id(7));
+    expect(readUndoRefund(form({ ...base, entry: id(7), reason: "" }))).toBeNull();
   });
 });

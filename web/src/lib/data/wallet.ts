@@ -22,6 +22,9 @@ export type WalletInstrument = {
   held: number | string;
   available: number | string;
   situation: string;
+  unit_id: string;
+  unit_only: boolean;
+  catalog_item_id: string | null;
 };
 export type WalletEntry = {
   id: string;
@@ -32,6 +35,10 @@ export type WalletEntry = {
   ref_id: string | null;
   reason: string | null;
   created_at: string;
+  operated_unit_id: string | null;
+  payment_id: string | null;
+  payout_ledger_id: string | null;
+  reverses_id: string | null;
 };
 export type CustomerWallet = {
   today: string;
@@ -43,8 +50,11 @@ export type WalletAlerts = {
   expiring: { id: string; customer_id: string; kind: string; title: string; available: number | string; valid_until: string }[];
   low_balance: { id: string; customer_id: string; kind: string; title: string; available: number | string; initial_amount: number | string }[];
   idle: { id: string; customer_id: string; kind: string; title: string; available: number | string; last_movement: string }[];
+  expired_pending: number;
 };
-export type WalletIntegrity = { checked: number; inconsistent: unknown[]; payments_inconsistent: unknown[] };
+export type WalletIntegrity = { checked: number; inconsistent: unknown[]; payments_inconsistent: unknown[]; cash_inconsistent: unknown[] };
+export type PolicyRow = { id: string; catalog_item_id: string | null; service_name: string | null; notice_hours: number; late_cancel_action: string; no_show_action: string; share_units: boolean };
+export type WalletPolicies = { share_units: boolean; default: { notice_hours: number; late_cancel_action: string; no_show_action: string }; items: PolicyRow[] };
 
 /** Carteira de um cliente numa unidade. `null` para quem não lê o financeiro ou não o tem ligado. */
 export async function customerWallet(tenant: string, unit: string, customer: string): Promise<CustomerWallet | null> {
@@ -85,4 +95,12 @@ export async function serviceItems(tenant: string): Promise<ServiceItem[]> {
     .limit(200);
   if (error) throw await readFailed("catalog_items", error, "Não foi possível ler o catálogo.");
   return data as ServiceItem[];
+}
+
+export async function walletPolicies(tenant: string, unit: string): Promise<WalletPolicies | null> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("wallet_policies_list", { p_tenant: tenant, p_unit: unit });
+  if (error && error.code === "42501") return null;
+  if (error) throw await readFailed("wallet_policies_list", error, "Não foi possível ler a política da carteira.");
+  return data as WalletPolicies;
 }

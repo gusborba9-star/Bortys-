@@ -45,6 +45,8 @@ create table public.wallet_instruments (
   source_type     text check (source_type in ('quote', 'work_order')),
   source_id       uuid,
   valid_until     date,
+  -- a empresa pode prender o instrumento à unidade de origem; sem isso ele vale nas unidades da mesma empresa (matriz e filiais)
+  unit_only       boolean not null default false,
   reason          text check (reason is null or length(reason) between 3 and 2000),
   idempotency_key text not null check (idempotency_key ~ '^[A-Za-z0-9_-]{22,64}$'),
   cancel_reason   text check (cancel_reason is null or length(cancel_reason) between 3 and 200),
@@ -84,13 +86,17 @@ create table public.wallet_entries (
   unit_id         uuid not null,
   id              uuid not null default gen_random_uuid(),
   instrument_id   uuid not null,
-  kind            text not null check (kind in ('grant', 'revoke', 'hold', 'release', 'consume', 'reverse', 'expire')),
+  kind            text not null check (kind in ('grant', 'revoke', 'hold', 'release', 'consume', 'reverse', 'expire', 'refund')),
   amount          bigint not null check (amount between 1 and 1000000000000),
   hold_id         uuid,
   reverses_id     uuid,
-  ref_type        text check (ref_type in ('booking', 'receivable', 'manual')),
+  ref_type        text check (ref_type in ('booking', 'receivable', 'manual', 'payment')),
   ref_id          uuid,
   reason          text check (reason is null or length(reason) between 3 and 2000),
+  -- unidade onde a operação aconteceu (pode não ser a de origem do instrumento) e, no reembolso, a saída de caixa correspondente
+  operated_unit_id uuid,
+  payout_ledger_id uuid,
+  payment_id       uuid, -- reembolso: a baixa de dinheiro de origem que está sendo devolvida
   idempotency_key text check (idempotency_key is null or length(idempotency_key) between 8 and 90),
   created_at      timestamptz not null default now(),
   created_by      uuid,
@@ -100,10 +106,19 @@ create table public.wallet_entries (
   check ((kind = 'release') = (hold_id is not null) or kind = 'consume'),
   check ((kind = 'reverse') = (reverses_id is not null)),
   check ((ref_type is null) = (ref_id is null) or ref_type = 'manual'),
+  check ((kind = 'refund') <= (payout_ledger_id is not null) and (payout_ledger_id is null or kind in ('refund', 'reverse'))),
+  check (payout_ledger_id is null or operated_unit_id is not null),
+  check ((kind = 'refund') = (payment_id is not null)),
   foreign key (tenant_id, unit_id, instrument_id) references public.wallet_instruments (tenant_id, unit_id, id),
   foreign key (tenant_id, hold_id) references public.wallet_entries (tenant_id, id),
-  foreign key (tenant_id, reverses_id) references public.wallet_entries (tenant_id, id)
+  foreign key (tenant_id, reverses_id) references public.wallet_entries (tenant_id, id),
+  foreign key (tenant_id, operated_unit_id) references public.units (tenant_id, id),
+  foreign key (tenant_id, operated_unit_id, payout_ledger_id) references public.ledger_entries (tenant_id, unit_id, id),
+  foreign key (tenant_id, payment_id) references public.receivable_payments (tenant_id, id)
 );
+create index wallet_entries_payment_fk on public.wallet_entries (tenant_id, payment_id);
+create index wallet_entries_operated_fk on public.wallet_entries (tenant_id, operated_unit_id);
+create index wallet_entries_payout_fk on public.wallet_entries (tenant_id, operated_unit_id, payout_ledger_id);
 create index wallet_entries_instrument_fk on public.wallet_entries (tenant_id, unit_id, instrument_id, created_at);
 create index wallet_entries_hold_fk on public.wallet_entries (tenant_id, hold_id);
 create index wallet_entries_reverses_fk on public.wallet_entries (tenant_id, reverses_id);
@@ -111,6 +126,33 @@ create index wallet_entries_ref on public.wallet_entries (tenant_id, ref_type, r
 -- uma reserva se encerra uma vez (liberada OU consumida); uma baixa pela carteira se estorna uma vez
 create unique index wallet_entries_one_closure on public.wallet_entries (tenant_id, hold_id) where hold_id is not null;
 create unique index wallet_entries_one_reversal on public.wallet_entries (tenant_id, reverses_id) where reverses_id is not null;
+-- cada saída (ou devolução) de caixa pertence a uma única movimentação da carteira
+create unique index wallet_entries_one_payout on public.wallet_entries (tenant_id, payout_ledger_id) where payout_ledger_id is not null;
+
+-- Política da carteira por empresa (CNPJ raiz: matriz e filiais) e, se quiser, por serviço do pacote.
+-- A linha sem serviço é o padrão da empresa e também diz se o saldo vale entre as unidades.
+create table public.wallet_policies (
+  tenant_id        uuid not null,
+  id               uuid not null default gen_random_uuid(),
+  legal_entity_id  uuid not null,
+  catalog_item_id  uuid,
+  share_units      boolean not null default true,
+  notice_hours     int not null default 24 check (notice_hours between 0 and 720),
+  late_cancel_action text not null default 'consume' check (late_cancel_action in ('consume', 'release')),
+  no_show_action   text not null default 'consume' check (no_show_action in ('consume', 'release')),
+  updated_at       timestamptz not null default now(),
+  updated_by       uuid,
+  primary key (tenant_id, id),
+  unique (tenant_id, id),
+  check (catalog_item_id is null or share_units),
+  foreign key (tenant_id, legal_entity_id) references public.legal_entities (tenant_id, id),
+  foreign key (tenant_id, catalog_item_id) references public.catalog_items (tenant_id, id)
+);
+create unique index wallet_policies_scope on public.wallet_policies (tenant_id, legal_entity_id, coalesce(catalog_item_id, '00000000-0000-0000-0000-000000000000'::uuid));
+create index wallet_policies_catalog_fk on public.wallet_policies (tenant_id, catalog_item_id);
+alter table public.wallet_policies enable row level security;
+revoke all on public.wallet_policies from public, anon, authenticated;
+create trigger no_truncate before truncate on public.wallet_policies for each statement execute function app.forbid_change();
 
 alter table public.receivable_payments
   add foreign key (tenant_id, wallet_entry_id) references public.wallet_entries (tenant_id, id);
@@ -153,11 +195,11 @@ begin
   if tg_op = 'UPDATE' then
     if (new.tenant_id, new.unit_id, new.id, new.legal_entity_id, new.customer_id, new.kind, new.measure, new.title,
         new.initial_amount, new.currency, new.origin, new.receivable_id, new.restricted_to, new.catalog_item_id,
-        new.source_type, new.source_id, new.valid_until, new.reason, new.idempotency_key, new.created_at, new.created_by)
+        new.source_type, new.source_id, new.valid_until, new.unit_only, new.reason, new.idempotency_key, new.created_at, new.created_by)
        is distinct from
        (old.tenant_id, old.unit_id, old.id, old.legal_entity_id, old.customer_id, old.kind, old.measure, old.title,
         old.initial_amount, old.currency, old.origin, old.receivable_id, old.restricted_to, old.catalog_item_id,
-        old.source_type, old.source_id, old.valid_until, old.reason, old.idempotency_key, old.created_at, old.created_by) then
+        old.source_type, old.source_id, old.valid_until, old.unit_only, old.reason, old.idempotency_key, old.created_at, old.created_by) then
       raise exception 'only the status of a wallet instrument changes' using errcode = '23514';
     end if;
     if not ((old.status = 'pending' and new.status in ('active', 'cancelled'))
@@ -177,7 +219,7 @@ language sql stable security definer set search_path = '' as
 $$
   select coalesce(sum(case e.kind when 'grant' then e.amount when 'reverse' then e.amount
                                   when 'revoke' then -e.amount when 'consume' then -e.amount when 'expire' then -e.amount
-                                  else 0 end), 0)::bigint,
+                                  when 'refund' then -e.amount else 0 end), 0)::bigint,
          coalesce(sum(case when e.kind = 'hold' then e.amount
                            when e.kind = 'release' then -e.amount
                            when e.kind = 'consume' and e.hold_id is not null then -e.amount
@@ -214,9 +256,38 @@ begin
   end if;
   if new.kind = 'reverse' then
     select * into o from public.wallet_entries x where x.tenant_id = new.tenant_id and x.id = new.reverses_id;
-    if not found or o.kind <> 'consume' or o.instrument_id <> new.instrument_id or o.amount <> new.amount then
-      raise exception 'reversal must mirror a consumption' using errcode = '23514';
+    if not found or o.kind not in ('consume', 'refund') or o.instrument_id <> new.instrument_id or o.amount <> new.amount then
+      raise exception 'reversal must mirror a consumption or a refund' using errcode = '23514';
     end if;
+    -- estorno de reembolso devolve o caixa (traz o lançamento de entrada); estorno de consumo nunca mexe no caixa
+    if (o.kind = 'refund') <> (new.payout_ledger_id is not null) then
+      raise exception 'cash movement does not match the reversed entry' using errcode = '23514';
+    end if;
+    if o.kind = 'refund' and (select l.direction from public.ledger_entries l where l.tenant_id = new.tenant_id and l.unit_id = new.operated_unit_id and l.id = new.payout_ledger_id)
+         is distinct from 'in' then
+      raise exception 'a refund is reversed by an inflow' using errcode = '23514';
+    end if;
+  end if;
+  if new.kind = 'refund' then
+    -- reembolso é dinheiro de compra paga, de instrumento ativo, com saída de caixa própria e dentro do que foi pago naquela baixa
+    declare v_paid bigint; v_out bigint; v_this bigint; v_pay public.receivable_payments;
+    begin
+      select * into v_pay from public.receivable_payments x where x.tenant_id = new.tenant_id and x.id = new.payment_id;
+      if i.status <> 'active' or i.origin <> 'purchase' or not found or v_pay.kind <> 'payment' or v_pay.origin = 'wallet'
+         or v_pay.receivable_id is distinct from i.receivable_id or v_pay.unit_id is distinct from new.operated_unit_id then
+        raise exception 'refund must return the paid money of an active purchase' using errcode = '23514';
+      end if;
+      select l.amount_cents into v_this from public.ledger_entries l
+       where l.tenant_id = new.tenant_id and l.unit_id = new.operated_unit_id and l.id = new.payout_ledger_id and l.direction = 'out' and l.source_type = 'wallet_refund';
+      if v_this is null then raise exception 'refund without its cash outflow' using errcode = '23514'; end if;
+      select coalesce(sum(l.amount_cents), 0) into v_out
+        from public.wallet_entries f join public.ledger_entries l on l.tenant_id = f.tenant_id and l.unit_id = f.operated_unit_id and l.id = f.payout_ledger_id
+       where f.tenant_id = new.tenant_id and f.payment_id = new.payment_id and f.kind = 'refund'
+         and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id);
+      if v_out + v_this > v_pay.amount_cents then
+        raise exception 'refund exceeds what was paid' using errcode = '23514';
+      end if;
+    end;
   end if;
   if new.kind = 'grant' and exists (select 1 from public.wallet_entries x
                                      where x.tenant_id = new.tenant_id and x.instrument_id = new.instrument_id and x.kind = 'grant') then
@@ -225,7 +296,7 @@ begin
   select * into s from app.wallet_state(new.tenant_id, new.instrument_id);
   v_balance := s.balance + case new.kind when 'grant' then new.amount when 'reverse' then new.amount
                                           when 'revoke' then -new.amount when 'consume' then -new.amount
-                                          when 'expire' then -new.amount else 0 end;
+                                          when 'expire' then -new.amount when 'refund' then -new.amount else 0 end;
   v_held := s.held + case when new.kind = 'hold' then new.amount when new.kind = 'release' then -new.amount
                           when new.kind = 'consume' and new.hold_id is not null then -new.amount else 0 end;
   if v_balance < 0 or v_held < 0 or v_held > v_balance then
@@ -250,16 +321,19 @@ revoke all on function app.wallet_same_customer(uuid, uuid, uuid) from public, a
 
 create function app.wallet_entry(p_tenant uuid, p_unit uuid, p_instrument uuid, p_kind text, p_amount bigint,
                                  p_hold uuid default null, p_reverses uuid default null, p_ref_type text default null,
-                                 p_ref uuid default null, p_reason text default null, p_key text default null) returns uuid
+                                 p_ref uuid default null, p_reason text default null, p_key text default null,
+                                 p_operated uuid default null, p_payout uuid default null, p_payment uuid default null) returns uuid
 language plpgsql security definer set search_path = '' as
 $$
 declare v_id uuid := gen_random_uuid();
 begin
-  insert into public.wallet_entries (tenant_id, unit_id, id, instrument_id, kind, amount, hold_id, reverses_id, ref_type, ref_id, reason, idempotency_key)
-  values (p_tenant, p_unit, v_id, p_instrument, p_kind, p_amount, p_hold, p_reverses, p_ref_type, p_ref, p_reason, p_key);
+  insert into public.wallet_entries (tenant_id, unit_id, id, instrument_id, kind, amount, hold_id, reverses_id, ref_type, ref_id, reason, idempotency_key,
+                                     operated_unit_id, payout_ledger_id, payment_id)
+  values (p_tenant, p_unit, v_id, p_instrument, p_kind, p_amount, p_hold, p_reverses, p_ref_type, p_ref, p_reason, p_key,
+          coalesce(p_operated, p_unit), p_payout, p_payment);
   return v_id;
 end $$;
-revoke all on function app.wallet_entry(uuid, uuid, uuid, text, bigint, uuid, uuid, text, uuid, text, text) from public, anon, authenticated;
+revoke all on function app.wallet_entry(uuid, uuid, uuid, text, bigint, uuid, uuid, text, uuid, text, text, uuid, uuid, uuid) from public, anon, authenticated;
 
 -- instrumento utilizável hoje (ativo e dentro da validade)
 create function app.wallet_usable(i public.wallet_instruments, p_today date) returns boolean
@@ -267,11 +341,58 @@ language sql immutable set search_path = '' as
 $$ select i.status = 'active' and (i.valid_until is null or i.valid_until >= p_today) $$;
 revoke all on function app.wallet_usable(public.wallet_instruments, date) from public, anon, authenticated;
 
+-- O saldo vale entre as unidades da mesma empresa por padrão; a empresa pode restringir (linha padrão da política).
+create function app.wallet_shared(p_tenant uuid, p_entity uuid) returns boolean
+language sql stable security definer set search_path = '' as
+$$ select coalesce((select q.share_units from public.wallet_policies q
+                     where q.tenant_id = p_tenant and q.legal_entity_id = p_entity and q.catalog_item_id is null), true) $$;
+revoke all on function app.wallet_shared(uuid, uuid) from public, anon, authenticated;
+
+-- Política efetiva de um serviço: a do serviço, senão a padrão da empresa, senão 24 h e cobrar o que não foi cancelado a tempo.
+create function app.wallet_policy(p_tenant uuid, p_entity uuid, p_catalog_item uuid)
+returns table (notice_hours int, late_cancel_action text, no_show_action text)
+language sql stable security definer set search_path = '' as
+$$
+  select coalesce(x.notice_hours, 24), coalesce(x.late_cancel_action, 'consume'), coalesce(x.no_show_action, 'consume')
+    from (select 1) one
+    left join lateral (select q.notice_hours, q.late_cancel_action, q.no_show_action from public.wallet_policies q
+                        where q.tenant_id = p_tenant and q.legal_entity_id = p_entity
+                          and (q.catalog_item_id = p_catalog_item or q.catalog_item_id is null)
+                        order by (q.catalog_item_id is null) limit 1) x on true
+$$;
+revoke all on function app.wallet_policy(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- Abre e trava o instrumento para uma operação feita na unidade p_unit: precisa ser da mesma empresa (matriz e filiais) e,
+-- fora da unidade de origem, a empresa não pode ter restringido o uso. Empresas independentes nunca chegam aqui.
+create function app.wallet_open(p_tenant uuid, p_unit uuid, p_instrument uuid) returns public.wallet_instruments
+language plpgsql security definer set search_path = '' as
+$$
+declare i public.wallet_instruments; v_entity uuid;
+begin
+  select u.legal_entity_id into v_entity from public.units u where u.tenant_id = p_tenant and u.id = p_unit;
+  select * into i from public.wallet_instruments w
+   where w.tenant_id = p_tenant and w.id = p_instrument and w.legal_entity_id = v_entity
+     and (w.unit_id = p_unit or (not w.unit_only and app.wallet_shared(p_tenant, v_entity))) for update;
+  if not found then raise exception 'unknown wallet instrument' using errcode = '22023'; end if;
+  return i;
+end $$;
+revoke all on function app.wallet_open(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- Quem opera na unidade p_unit enxerga o instrumento da própria unidade e os da mesma empresa quando o saldo é compartilhado.
+create function app.wallet_visible(w public.wallet_instruments, p_unit uuid) returns boolean
+language sql stable security definer set search_path = '' as
+$$
+  select w.unit_id = p_unit or (not w.unit_only and app.wallet_shared(w.tenant_id, w.legal_entity_id)
+         and exists (select 1 from public.units u where u.tenant_id = w.tenant_id and u.id = p_unit and u.legal_entity_id = w.legal_entity_id))
+$$;
+revoke all on function app.wallet_visible(public.wallet_instruments, uuid) from public, anon, authenticated;
+
 -- ───────────────────────── criar instrumento ─────────────────────────
 create function public.create_wallet_instrument(
   p_tenant uuid, p_unit uuid, p_customer uuid, p_kind text, p_title text, p_amount bigint, p_origin text, p_key text,
   p_receivable uuid default null, p_valid_until date default null, p_restricted_to text default null,
-  p_catalog_item uuid default null, p_source_type text default null, p_source uuid default null, p_reason text default null)
+  p_catalog_item uuid default null, p_source_type text default null, p_source uuid default null, p_reason text default null,
+  p_unit_only boolean default false)
 returns jsonb
 language plpgsql security definer set search_path = '' as
 $$
@@ -300,7 +421,7 @@ begin
   select * into v_old from public.wallet_instruments w where w.tenant_id = p_tenant and w.idempotency_key = p_key;
   if found then
     if v_old.unit_id <> p_unit or v_old.customer_id <> p_customer or v_old.kind <> p_kind or v_old.initial_amount <> p_amount
-       or v_old.origin <> p_origin or v_old.receivable_id is distinct from p_receivable then
+       or v_old.origin <> p_origin or v_old.receivable_id is distinct from p_receivable or v_old.unit_only <> coalesce(p_unit_only, false) then
       raise exception 'idempotency key reused for another instrument' using errcode = '22023';
     end if;
     return jsonb_build_object('instrument', v_old.id, 'status', v_old.status, 'replayed', true);
@@ -337,10 +458,10 @@ begin
     v_status := case when r.status = 'paid' then 'active' else 'pending' end;
   end if;
   insert into public.wallet_instruments (tenant_id, unit_id, id, legal_entity_id, customer_id, kind, measure, title, initial_amount, origin,
-                                         status, receivable_id, restricted_to, catalog_item_id, source_type, source_id, valid_until, reason,
+                                         status, receivable_id, restricted_to, catalog_item_id, source_type, source_id, valid_until, unit_only, reason,
                                          idempotency_key, created_by)
   values (p_tenant, p_unit, v_id, v_entity, p_customer, p_kind, v_measure, btrim(p_title), p_amount, p_origin, 'pending', p_receivable,
-          p_restricted_to, p_catalog_item, p_source_type, p_source, p_valid_until, btrim(p_reason), p_key, app.uid());
+          p_restricted_to, p_catalog_item, p_source_type, p_source, p_valid_until, coalesce(p_unit_only, false), btrim(p_reason), p_key, app.uid());
   if v_status = 'active' then
     perform app.wallet_entry(p_tenant, p_unit, v_id, 'grant', p_amount, p_key => 'g-' || v_id::text);
     update public.wallet_instruments set status = 'active' where tenant_id = p_tenant and id = v_id;
@@ -348,6 +469,32 @@ begin
   perform app.audit(p_tenant, 'wallet_instrument_created', 'wallet_instruments', v_id::text, null,
                     jsonb_build_object('kind', p_kind, 'origin', p_origin, 'amount', p_amount, 'status', v_status), 'instrumento da carteira criado');
   return jsonb_build_object('instrument', v_id, 'status', v_status, 'replayed', false);
+end $$;
+
+-- Venda pela cobrança: abre a cobrança do cliente e o instrumento (pendente) numa só transação. O pagamento da cobrança o ativa.
+-- Crédito vale o que se cobra; pacote tem preço próprio. Reenvio com a mesma chave devolve a venda já feita, sem abrir outra cobrança.
+create function public.sell_wallet_instrument(p_tenant uuid, p_unit uuid, p_customer uuid, p_kind text, p_title text, p_amount bigint, p_total bigint,
+                                              p_due date, p_catalog_item uuid, p_valid_until date, p_unit_only boolean, p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare v_old public.wallet_instruments; v_rec uuid; v_out jsonb;
+begin
+  perform app.finance_gate(p_tenant, p_unit, 'finance.write');
+  if p_kind is null or p_kind not in ('credit', 'package') or p_total is null or p_total < 1 or p_amount is null or p_due is null
+     or (p_kind = 'credit' and p_total <> p_amount) or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$' then
+    raise exception 'invalid sale' using errcode = '22023';
+  end if;
+  select * into v_old from public.wallet_instruments w where w.tenant_id = p_tenant and w.idempotency_key = p_key;
+  if found then
+    if v_old.unit_id <> p_unit or v_old.customer_id <> p_customer or v_old.kind <> p_kind or v_old.initial_amount <> p_amount or v_old.origin <> 'purchase' then
+      raise exception 'idempotency key reused for another sale' using errcode = '22023';
+    end if;
+    return jsonb_build_object('instrument', v_old.id, 'receivable', v_old.receivable_id, 'status', v_old.status, 'replayed', true);
+  end if;
+  v_rec := public.open_receivable(p_tenant, p_unit, 'manual', null, 'charge', btrim(p_title), p_total, p_due, p_customer);
+  v_out := public.create_wallet_instrument(p_tenant, p_unit, p_customer, p_kind, p_title, p_amount, 'purchase', p_key, v_rec, p_valid_until, null,
+                                           p_catalog_item, null, null, null, p_unit_only);
+  return v_out || jsonb_build_object('receivable', v_rec);
 end $$;
 
 -- ───────────────────────── ativação e revogação pelo recebível da compra ─────────────────────────
@@ -402,8 +549,7 @@ begin
     end if;
     return jsonb_build_object('hold', v_old.id, 'replayed', true);
   end if;
-  select * into i from public.wallet_instruments w where w.tenant_id = p_tenant and w.unit_id = p_unit and w.id = p_instrument for update;
-  if not found then raise exception 'unknown wallet instrument' using errcode = '22023'; end if;
+  i := app.wallet_open(p_tenant, p_unit, p_instrument);
   select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'h-' || p_key;
   if found then return jsonb_build_object('hold', v_old.id, 'replayed', true); end if;
   if i.kind <> 'package' or not app.wallet_usable(i, v_today) then
@@ -422,7 +568,7 @@ begin
   end if;
   select * into s from app.wallet_state(p_tenant, i.id);
   if p_amount > s.balance - s.held then raise exception 'insufficient wallet balance' using errcode = '23514'; end if;
-  v_id := app.wallet_entry(p_tenant, p_unit, i.id, 'hold', p_amount, p_ref_type => p_ref_type, p_ref => p_ref, p_key => 'h-' || p_key);
+  v_id := app.wallet_entry(p_tenant, i.unit_id, i.id, 'hold', p_amount, p_ref_type => p_ref_type, p_ref => p_ref, p_key => 'h-' || p_key, p_operated => p_unit);
   perform app.audit(p_tenant, 'wallet_hold', 'wallet_instruments', i.id::text, null, jsonb_build_object('amount', p_amount, 'ref', p_ref), 'reserva na carteira');
   return jsonb_build_object('hold', v_id, 'replayed', false);
 end $$;
@@ -441,16 +587,16 @@ begin
     if v_old.kind <> 'release' or v_old.hold_id <> p_hold then raise exception 'idempotency key reused for another release' using errcode = '22023'; end if;
     return jsonb_build_object('release', v_old.id, 'replayed', true);
   end if;
-  select * into h from public.wallet_entries e where e.tenant_id = p_tenant and e.unit_id = p_unit and e.id = p_hold and e.kind = 'hold';
+  select * into h from public.wallet_entries e where e.tenant_id = p_tenant and e.id = p_hold and e.kind = 'hold';
   if not found then raise exception 'unknown hold' using errcode = '22023'; end if;
-  perform 1 from public.wallet_instruments w where w.tenant_id = p_tenant and w.id = h.instrument_id for update;
+  perform app.wallet_open(p_tenant, p_unit, h.instrument_id);
   select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'l-' || p_key;
   if found then return jsonb_build_object('release', v_old.id, 'replayed', true); end if;
   if exists (select 1 from public.wallet_entries z where z.tenant_id = p_tenant and z.hold_id = h.id) then
     raise exception 'hold already closed' using errcode = '23514';
   end if;
-  v_id := app.wallet_entry(p_tenant, p_unit, h.instrument_id, 'release', h.amount, p_hold => h.id, p_ref_type => h.ref_type, p_ref => h.ref_id,
-                           p_reason => btrim(p_reason), p_key => 'l-' || p_key);
+  v_id := app.wallet_entry(p_tenant, h.unit_id, h.instrument_id, 'release', h.amount, p_hold => h.id, p_ref_type => h.ref_type, p_ref => h.ref_id,
+                           p_reason => btrim(p_reason), p_key => 'l-' || p_key, p_operated => p_unit);
   perform app.audit(p_tenant, 'wallet_release', 'wallet_instruments', h.instrument_id::text, null, jsonb_build_object('amount', h.amount), 'reserva liberada');
   return jsonb_build_object('release', v_id, 'replayed', false);
 end $$;
@@ -473,8 +619,7 @@ begin
     end if;
     return jsonb_build_object('consumption', v_old.id, 'replayed', true);
   end if;
-  select * into i from public.wallet_instruments w where w.tenant_id = p_tenant and w.unit_id = p_unit and w.id = p_instrument for update;
-  if not found then raise exception 'unknown wallet instrument' using errcode = '22023'; end if;
+  i := app.wallet_open(p_tenant, p_unit, p_instrument);
   select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'c-' || p_key;
   if found then return jsonb_build_object('consumption', v_old.id, 'replayed', true); end if;
   if i.kind <> 'package' then raise exception 'money is consumed by paying a receivable' using errcode = '23514'; end if;
@@ -492,7 +637,8 @@ begin
     select * into s from app.wallet_state(p_tenant, i.id);
     if v_amount > s.balance - s.held then raise exception 'insufficient wallet balance' using errcode = '23514'; end if;
   end if;
-  v_id := app.wallet_entry(p_tenant, p_unit, i.id, 'consume', v_amount, p_hold => p_hold, p_ref_type => h.ref_type, p_ref => h.ref_id, p_key => 'c-' || p_key);
+  v_id := app.wallet_entry(p_tenant, i.unit_id, i.id, 'consume', v_amount, p_hold => p_hold, p_ref_type => h.ref_type, p_ref => h.ref_id, p_key => 'c-' || p_key,
+                           p_operated => p_unit);
   perform app.audit(p_tenant, 'wallet_consume', 'wallet_instruments', i.id::text, null, jsonb_build_object('amount', v_amount), 'unidades consumidas');
   return jsonb_build_object('consumption', v_id, 'amount', v_amount, 'replayed', false);
 end $$;
@@ -512,9 +658,9 @@ begin
     if v_old.kind <> 'reverse' or v_old.reverses_id <> p_entry then raise exception 'idempotency key reused for another reversal' using errcode = '22023'; end if;
     return jsonb_build_object('reversal', v_old.id, 'replayed', true);
   end if;
-  select * into o from public.wallet_entries e where e.tenant_id = p_tenant and e.unit_id = p_unit and e.id = p_entry and e.kind = 'consume';
+  select * into o from public.wallet_entries e where e.tenant_id = p_tenant and e.id = p_entry and e.kind = 'consume';
   if not found then raise exception 'unknown consumption' using errcode = '22023'; end if;
-  perform 1 from public.wallet_instruments w where w.tenant_id = p_tenant and w.id = o.instrument_id for update;
+  perform app.wallet_open(p_tenant, p_unit, o.instrument_id);
   select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'v-' || p_key;
   if found then return jsonb_build_object('reversal', v_old.id, 'replayed', true); end if;
   if o.ref_type = 'receivable' or exists (select 1 from public.receivable_payments p where p.tenant_id = p_tenant and p.wallet_entry_id = o.id) then
@@ -523,7 +669,8 @@ begin
   if exists (select 1 from public.wallet_entries z where z.tenant_id = p_tenant and z.reverses_id = o.id) then
     raise exception 'consumption already reversed' using errcode = '23514';
   end if;
-  v_id := app.wallet_entry(p_tenant, p_unit, o.instrument_id, 'reverse', o.amount, p_reverses => o.id, p_reason => btrim(p_reason), p_key => 'v-' || p_key);
+  v_id := app.wallet_entry(p_tenant, o.unit_id, o.instrument_id, 'reverse', o.amount, p_reverses => o.id, p_reason => btrim(p_reason), p_key => 'v-' || p_key,
+                           p_operated => p_unit);
   perform app.audit(p_tenant, 'wallet_reverse', 'wallet_instruments', o.instrument_id::text, null, jsonb_build_object('amount', o.amount), 'consumo estornado');
   return jsonb_build_object('reversal', v_id, 'replayed', false);
 end $$;
@@ -575,8 +722,7 @@ begin
     return jsonb_build_object('payment', v_old.id, 'status', r.status, 'paid_cents', r.paid_cents, 'replayed', true);
   end if;
   -- ordem de trava fixa: instrumento, depois recebível
-  select * into i from public.wallet_instruments w where w.tenant_id = p_tenant and w.unit_id = p_unit and w.id = p_instrument for update;
-  if not found then raise exception 'unknown wallet instrument' using errcode = '22023'; end if;
+  i := app.wallet_open(p_tenant, p_unit, p_instrument);
   select * into r from public.receivables x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_receivable for update;
   if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;
   select * into v_old from public.receivable_payments p where p.tenant_id = p_tenant and p.idempotency_key = p_key;
@@ -600,7 +746,8 @@ begin
   end if;
   select * into s from app.wallet_state(p_tenant, i.id);
   if p_amount > s.balance - s.held then raise exception 'insufficient wallet balance' using errcode = '23514'; end if;
-  v_entry := app.wallet_entry(p_tenant, p_unit, i.id, 'consume', p_amount, p_ref_type => 'receivable', p_ref => r.id, p_key => 'c-' || p_key);
+  v_entry := app.wallet_entry(p_tenant, i.unit_id, i.id, 'consume', p_amount, p_ref_type => 'receivable', p_ref => r.id, p_key => 'c-' || p_key,
+                              p_operated => p_unit);
   insert into public.receivable_payments (tenant_id, unit_id, id, receivable_id, kind, amount_cents, method, received_on, idempotency_key,
                                           ledger_entry_id, origin, wallet_entry_id, note, created_by)
   values (p_tenant, p_unit, v_pay, r.id, 'payment', p_amount, 'wallet', v_today, p_key, null, 'wallet', v_entry, null, app.uid());
@@ -644,8 +791,8 @@ begin
   if exists (select 1 from public.receivable_payments x where x.tenant_id = p_tenant and x.reverses_id = p.id) then
     raise exception 'payment already reversed' using errcode = '23514';
   end if;
-  v_entry := app.wallet_entry(p_tenant, p_unit, o.instrument_id, 'reverse', o.amount, p_reverses => o.id, p_ref_type => 'receivable', p_ref => r.id,
-                              p_reason => btrim(p_reason), p_key => 'v-' || p_key);
+  v_entry := app.wallet_entry(p_tenant, o.unit_id, o.instrument_id, 'reverse', o.amount, p_reverses => o.id, p_ref_type => 'receivable', p_ref => r.id,
+                              p_reason => btrim(p_reason), p_key => 'v-' || p_key, p_operated => p_unit);
   insert into public.receivable_payments (tenant_id, unit_id, id, receivable_id, kind, amount_cents, method, received_on, idempotency_key,
                                           ledger_entry_id, origin, wallet_entry_id, reverses_id, note, created_by)
   values (p_tenant, p_unit, v_id, r.id, 'reversal', p.amount_cents, 'wallet', app.tenant_today(p_tenant), p_key, null, 'wallet', v_entry, p.id,
@@ -656,6 +803,137 @@ begin
   perform app.receivable_event(p_tenant, p_unit, r.id, 'payment_reversed', p.amount_cents, null, null, v_id, btrim(p_reason));
   perform app.audit(p_tenant, 'wallet_application_reversed', 'receivables', r.id::text, null, null, 'baixa pela carteira estornada');
   return jsonb_build_object('reversal', v_id, 'status', v_status, 'paid_cents', v_paid, 'replayed', false);
+end $$;
+
+
+-- ───────────────────────── política: aviso mínimo, falta e cancelamento tardio, uso entre unidades ─────────────────────────
+create function public.set_wallet_policy(p_tenant uuid, p_unit uuid, p_catalog_item uuid, p_notice_hours int, p_late text, p_no_show text,
+                                         p_share_units boolean default true) returns uuid
+language plpgsql security definer set search_path = '' as
+$$
+declare v_entity uuid; v_id uuid;
+begin
+  perform app.finance_gate(p_tenant, p_unit, 'finance.reverse');
+  select u.legal_entity_id into v_entity from public.units u where u.tenant_id = p_tenant and u.id = p_unit;
+  if p_notice_hours is null or p_notice_hours not between 0 and 720 or p_late is null or p_late not in ('consume', 'release')
+     or p_no_show is null or p_no_show not in ('consume', 'release') or p_share_units is null or (p_catalog_item is not null and not p_share_units) then
+    raise exception 'invalid wallet policy' using errcode = '22023';
+  end if;
+  if p_catalog_item is not null and not exists (select 1 from public.catalog_items c where c.tenant_id = p_tenant and c.id = p_catalog_item) then
+    raise exception 'unknown service' using errcode = '22023';
+  end if;
+  insert into public.wallet_policies (tenant_id, legal_entity_id, catalog_item_id, share_units, notice_hours, late_cancel_action, no_show_action, updated_by)
+  values (p_tenant, v_entity, p_catalog_item, p_share_units, p_notice_hours, p_late, p_no_show, app.uid())
+  on conflict (tenant_id, legal_entity_id, (coalesce(catalog_item_id, '00000000-0000-0000-0000-000000000000'::uuid)))
+  do update set share_units = excluded.share_units, notice_hours = excluded.notice_hours, late_cancel_action = excluded.late_cancel_action,
+                no_show_action = excluded.no_show_action, updated_at = clock_timestamp(), updated_by = app.uid()
+  returning id into v_id;
+  perform app.audit(p_tenant, 'wallet_policy_set', 'wallet_policies', v_id::text, null,
+                    jsonb_build_object('notice_hours', p_notice_hours, 'late', p_late, 'no_show', p_no_show, 'share_units', p_share_units), 'política da carteira');
+  return v_id;
+end $$;
+
+create function public.wallet_policies_list(p_tenant uuid, p_unit uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as
+$$
+declare v_entity uuid;
+begin
+  if p_unit is null or not app.has_perm(p_tenant, 'finance.read', p_unit) or not app.module_enabled(p_tenant, 'finance') then
+    raise exception 'permission finance.read required' using errcode = '42501';
+  end if;
+  select u.legal_entity_id into v_entity from public.units u where u.tenant_id = p_tenant and u.id = p_unit;
+  return jsonb_build_object(
+    'share_units', app.wallet_shared(p_tenant, v_entity),
+    'default', (select to_jsonb(d) from app.wallet_policy(p_tenant, v_entity, null) d),
+    'items', coalesce((select jsonb_agg(to_jsonb(x) order by x.service_name, x.id) from (
+        select q.id, q.catalog_item_id, (select c.name from public.catalog_items c where c.tenant_id = q.tenant_id and c.id = q.catalog_item_id) as service_name,
+               q.notice_hours, q.late_cancel_action, q.no_show_action, q.share_units
+          from public.wallet_policies q where q.tenant_id = p_tenant and q.legal_entity_id = v_entity) x), '[]'::jsonb));
+end $$;
+
+-- ───────────────────────── reembolso: explícito, autorizado e ligado à compra ─────────────────────────
+-- Nunca é automático. Devolve dinheiro de uma compra paga (a baixa de origem), tira o valor do saldo e grava a saída de caixa
+-- na unidade que recebeu. Um estorno de baixa de compra com saldo já mexido continua negado (o saldo não volta ao valor inicial).
+create function public.refund_wallet_instrument(p_tenant uuid, p_unit uuid, p_instrument uuid, p_amount bigint, p_cents bigint, p_payment uuid,
+                                                p_reason text, p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare i public.wallet_instruments; v_old public.wallet_entries; pay public.receivable_payments; s record; v_ledger uuid := gen_random_uuid(); v_entry uuid; v_cap bigint;
+begin
+  perform app.finance_gate(p_tenant, p_unit, 'finance.reverse');
+  if p_amount is null or p_amount < 1 or p_cents is null or p_cents < 1 or p_payment is null or p_reason is null
+     or length(btrim(p_reason)) not between 3 and 200 or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$' then
+    raise exception 'invalid refund' using errcode = '22023';
+  end if;
+  select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'f-' || p_key;
+  if found then
+    if v_old.kind <> 'refund' or v_old.instrument_id <> p_instrument or v_old.amount <> p_amount or v_old.payment_id <> p_payment then
+      raise exception 'idempotency key reused for another refund' using errcode = '22023';
+    end if;
+    return jsonb_build_object('refund', v_old.id, 'replayed', true);
+  end if;
+  i := app.wallet_open(p_tenant, p_unit, p_instrument);
+  select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'f-' || p_key;
+  if found then return jsonb_build_object('refund', v_old.id, 'replayed', true); end if;
+  if i.origin <> 'purchase' or i.status <> 'active' or i.receivable_id is null then
+    raise exception 'only the balance of a paid purchase is refunded' using errcode = '23514';
+  end if;
+  select * into pay from public.receivable_payments x
+   where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_payment and x.receivable_id = i.receivable_id and x.kind = 'payment' and x.origin <> 'wallet' for update;
+  if not found or exists (select 1 from public.receivable_payments z where z.tenant_id = p_tenant and z.reverses_id = pay.id) then
+    raise exception 'unknown payment for this purchase' using errcode = '22023';
+  end if;
+  select * into s from app.wallet_state(p_tenant, i.id);
+  if p_amount > s.balance - s.held then raise exception 'refund exceeds the available balance' using errcode = '23514'; end if;
+  -- dinheiro devolvido nunca passa do valor proporcional ao que sobra do instrumento
+  v_cap := (pay.amount_cents * p_amount) / i.initial_amount;
+  if i.measure = 'money' then
+    if p_cents <> p_amount then raise exception 'a money refund returns the same amount' using errcode = '23514'; end if;
+  elsif p_cents > greatest(v_cap, 1) then
+    raise exception 'refund exceeds the paid value of the units' using errcode = '23514';
+  end if;
+  perform app.grant_write('ledger_entries', v_ledger, 'insert');
+  insert into public.ledger_entries (tenant_id, unit_id, id, legal_entity_id, direction, amount_cents, currency, source_type, source_id)
+  values (p_tenant, p_unit, v_ledger, i.legal_entity_id, 'out', p_cents, i.currency, 'wallet_refund', v_ledger::text);
+  perform app.consume_grant('ledger_entries', v_ledger, 'insert');
+  v_entry := app.wallet_entry(p_tenant, i.unit_id, i.id, 'refund', p_amount, p_ref_type => 'payment', p_ref => pay.id, p_reason => btrim(p_reason),
+                              p_key => 'f-' || p_key, p_operated => p_unit, p_payout => v_ledger, p_payment => pay.id);
+  perform app.audit(p_tenant, 'wallet_refund', 'wallet_instruments', i.id::text, null, jsonb_build_object('amount', p_amount, 'cents', p_cents), btrim(p_reason));
+  return jsonb_build_object('refund', v_entry, 'ledger_entry', v_ledger, 'replayed', false);
+end $$;
+
+-- estorno do reembolso (a devolução foi desfeita): o saldo volta e o caixa recebe a entrada espelho
+create function public.reverse_wallet_refund(p_tenant uuid, p_unit uuid, p_entry uuid, p_reason text, p_key text) returns jsonb
+language plpgsql security definer set search_path = '' as
+$$
+declare o public.wallet_entries; v_old public.wallet_entries; l public.ledger_entries; v_ledger uuid := gen_random_uuid(); v_id uuid;
+begin
+  perform app.finance_gate(p_tenant, p_unit, 'finance.reverse');
+  if p_reason is null or length(btrim(p_reason)) not between 3 and 200 or p_key is null or p_key !~ '^[A-Za-z0-9_-]{22,64}$' then
+    raise exception 'invalid reversal' using errcode = '22023';
+  end if;
+  select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'v-' || p_key;
+  if found then
+    if v_old.kind <> 'reverse' or v_old.reverses_id <> p_entry then raise exception 'idempotency key reused for another reversal' using errcode = '22023'; end if;
+    return jsonb_build_object('reversal', v_old.id, 'replayed', true);
+  end if;
+  select * into o from public.wallet_entries e where e.tenant_id = p_tenant and e.id = p_entry and e.kind = 'refund' and e.operated_unit_id = p_unit;
+  if not found then raise exception 'unknown refund' using errcode = '22023'; end if;
+  perform app.wallet_open(p_tenant, p_unit, o.instrument_id);
+  select * into v_old from public.wallet_entries e where e.tenant_id = p_tenant and e.idempotency_key = 'v-' || p_key;
+  if found then return jsonb_build_object('reversal', v_old.id, 'replayed', true); end if;
+  if exists (select 1 from public.wallet_entries z where z.tenant_id = p_tenant and z.reverses_id = o.id) then
+    raise exception 'refund already reversed' using errcode = '23514';
+  end if;
+  select * into l from public.ledger_entries x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = o.payout_ledger_id;
+  perform app.grant_write('ledger_entries', v_ledger, 'insert');
+  insert into public.ledger_entries (tenant_id, unit_id, id, legal_entity_id, direction, amount_cents, currency, source_type, source_id, reverses_id)
+  values (p_tenant, p_unit, v_ledger, l.legal_entity_id, 'in', l.amount_cents, l.currency, 'wallet_refund_reversal', v_ledger::text, l.id);
+  perform app.consume_grant('ledger_entries', v_ledger, 'insert');
+  v_id := app.wallet_entry(p_tenant, o.unit_id, o.instrument_id, 'reverse', o.amount, p_reverses => o.id, p_reason => btrim(p_reason),
+                           p_key => 'v-' || p_key, p_operated => p_unit, p_payout => v_ledger);
+  perform app.audit(p_tenant, 'wallet_refund_reversed', 'wallet_instruments', o.instrument_id::text, null, jsonb_build_object('amount', o.amount), btrim(p_reason));
+  return jsonb_build_object('reversal', v_id, 'ledger_entry', v_ledger, 'replayed', false);
 end $$;
 
 -- ───────────────────────── cancelar e vencer ─────────────────────────
@@ -706,25 +984,70 @@ begin
   return v_n;
 end $$;
 
+-- Rotina de vencimento: zera o saldo livre de todos os instrumentos vencidos (a reserva já feita continua honrada). Idempotente.
+-- Mesmo sem a rotina rodar, saldo vencido nunca é usado (wallet_usable confere a validade na hora); a rotina só tira o saldo do livro.
+create function app.expire_wallet_all(p_limit int default 1000) returns int
+language plpgsql security definer set search_path = '' as
+$$
+declare i public.wallet_instruments; s record; v_n int := 0;
+begin
+  for i in select w.* from public.wallet_instruments w
+            where w.status = 'active' and w.valid_until < app.tenant_today(w.tenant_id)
+              and exists (select 1 from app.wallet_state(w.tenant_id, w.id) q where q.balance - q.held > 0)
+            order by w.valid_until, w.id limit greatest(least(coalesce(p_limit, 1000), 5000), 1) loop
+    perform 1 from public.wallet_instruments w where w.tenant_id = i.tenant_id and w.id = i.id for update;
+    select * into s from app.wallet_state(i.tenant_id, i.id);
+    if s.balance - s.held > 0 then
+      perform app.wallet_entry(i.tenant_id, i.unit_id, i.id, 'expire', s.balance - s.held, p_reason => 'validade vencida',
+                               p_key => 'x-' || i.id::text || '-' || (select count(*) from public.wallet_entries e where e.tenant_id = i.tenant_id and e.instrument_id = i.id and e.kind = 'expire')::text);
+      v_n := v_n + 1;
+    end if;
+  end loop;
+  return v_n;
+end $$;
+revoke all on function app.expire_wallet_all(int) from public, anon, authenticated;
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobid) from cron.job where jobname = 'bortys-wallet-expiry';
+    perform cron.schedule('bortys-wallet-expiry', '25 5 * * *', 'select app.expire_wallet_all()');
+  end if;
+end $$;
+
 -- ───────────────────────── agenda: a conclusão consome e o cancelamento libera ─────────────────────────
--- Cancelamento, expiração e ausência liberam a reserva (a política de cobrança por ausência é decisão comercial pendente).
+-- Conclusão consome. Cancelamento no prazo libera; fora do prazo e ausência seguem a política da empresa (padrão: consome).
+-- Expiração do agendamento sempre libera. Cada reserva se encerra uma vez (índice único), então não há consumo duplicado.
 create function app.wallet_on_booking_status() returns trigger
 language plpgsql security definer set search_path = '' as
 $$
-declare h public.wallet_entries;
+declare h public.wallet_entries; i public.wallet_instruments; pol record; v_action text; v_reason text;
 begin
   for h in select e.* from public.wallet_entries e
             where e.tenant_id = new.tenant_id and e.kind = 'hold' and e.ref_type = 'booking' and e.ref_id = new.id
               and not exists (select 1 from public.wallet_entries z where z.tenant_id = e.tenant_id and z.hold_id = e.id)
             order by e.created_at, e.id loop
-    perform 1 from public.wallet_instruments w where w.tenant_id = h.tenant_id and w.id = h.instrument_id for update;
+    select * into i from public.wallet_instruments w where w.tenant_id = h.tenant_id and w.id = h.instrument_id for update;
     if exists (select 1 from public.wallet_entries z where z.tenant_id = h.tenant_id and z.hold_id = h.id) then continue; end if;
+    select * into pol from app.wallet_policy(i.tenant_id, i.legal_entity_id, i.catalog_item_id);
     if new.status = 'completed' then
+      v_action := 'consume'; v_reason := 'atendimento concluído';
+    elsif new.status = 'cancelled' then
+      if clock_timestamp() <= new.starts_at - make_interval(hours => pol.notice_hours) then
+        v_action := 'release'; v_reason := 'cancelamento dentro do prazo';
+      else
+        v_action := pol.late_cancel_action; v_reason := 'cancelamento fora do prazo';
+      end if;
+    elsif new.status = 'no_show' then
+      v_action := pol.no_show_action; v_reason := 'ausência sem cancelamento';
+    else
+      v_action := 'release'; v_reason := 'agendamento ' || new.status;
+    end if;
+    if v_action = 'consume' then
       perform app.wallet_entry(h.tenant_id, h.unit_id, h.instrument_id, 'consume', h.amount, p_hold => h.id, p_ref_type => 'booking', p_ref => new.id,
-                               p_key => 'auto-c-' || h.id::text);
+                               p_reason => v_reason, p_key => 'auto-c-' || h.id::text, p_operated => new.unit_id);
     else
       perform app.wallet_entry(h.tenant_id, h.unit_id, h.instrument_id, 'release', h.amount, p_hold => h.id, p_ref_type => 'booking', p_ref => new.id,
-                               p_reason => 'agendamento ' || new.status, p_key => 'auto-l-' || h.id::text);
+                               p_reason => v_reason, p_key => 'auto-l-' || h.id::text, p_operated => new.unit_id);
     end if;
   end loop;
   return null;
@@ -750,7 +1073,7 @@ begin
     'today', v_today,
     'instruments', coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at desc, x.id) from (
         select w.id, w.kind, w.measure, w.title, w.origin, w.status, w.initial_amount, w.currency, w.valid_until, w.restricted_to,
-               w.catalog_item_id, (select ci.name from public.catalog_items ci where ci.tenant_id = w.tenant_id and ci.id = w.catalog_item_id) as service_name,
+               w.catalog_item_id, w.unit_id, w.unit_only, (select ci.name from public.catalog_items ci where ci.tenant_id = w.tenant_id and ci.id = w.catalog_item_id) as service_name,
                w.source_type, w.source_id, w.receivable_id, w.created_at, s.balance, s.held, s.balance - s.held as available,
                case when w.status <> 'active' then w.status
                     when w.valid_until < v_today then 'expired'
@@ -758,18 +1081,18 @@ begin
                     else 'active' end as situation
           from public.wallet_instruments w
           cross join lateral app.wallet_state(w.tenant_id, w.id) s
-         where w.tenant_id = p_tenant and w.unit_id = p_unit and w.customer_id = any (v_group)
+         where w.tenant_id = p_tenant and app.wallet_visible(w, p_unit) and w.customer_id = any (v_group)
          order by w.created_at desc, w.id limit 100) x), '[]'::jsonb),
     'entries', coalesce((select jsonb_agg(to_jsonb(y) order by y.created_at desc, y.id) from (
-        select e.id, e.instrument_id, e.kind, e.amount, e.ref_type, e.ref_id, e.reason, e.created_at
+        select e.id, e.instrument_id, e.kind, e.amount, e.ref_type, e.ref_id, e.reason, e.created_at, e.operated_unit_id, e.payment_id, e.payout_ledger_id, e.reverses_id
           from public.wallet_entries e join public.wallet_instruments w on w.tenant_id = e.tenant_id and w.id = e.instrument_id
-         where e.tenant_id = p_tenant and e.unit_id = p_unit and w.customer_id = any (v_group)
+         where e.tenant_id = p_tenant and app.wallet_visible(w, p_unit) and w.customer_id = any (v_group)
          order by e.created_at desc, e.id limit 100) y), '[]'::jsonb),
     'totals', (select jsonb_build_object(
         'money_available_cents', coalesce(sum(s.balance - s.held) filter (where w.measure = 'money'), 0),
         'units_available', coalesce(sum(s.balance - s.held) filter (where w.measure = 'units'), 0))
       from public.wallet_instruments w cross join lateral app.wallet_state(w.tenant_id, w.id) s
-     where w.tenant_id = p_tenant and w.unit_id = p_unit and w.customer_id = any (v_group)
+     where w.tenant_id = p_tenant and app.wallet_visible(w, p_unit) and w.customer_id = any (v_group)
        and w.status = 'active' and (w.valid_until is null or w.valid_until >= v_today)));
 end $$;
 
@@ -788,7 +1111,7 @@ begin
       select w.id, w.customer_id, w.kind, w.measure, w.title, w.initial_amount, w.valid_until, s.balance - s.held as available,
              (select max(e.created_at) from public.wallet_entries e where e.tenant_id = w.tenant_id and e.instrument_id = w.id) as last_movement
         from public.wallet_instruments w cross join lateral app.wallet_state(w.tenant_id, w.id) s
-       where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status = 'active' and (w.valid_until is null or w.valid_until >= v_today))
+       where w.tenant_id = p_tenant and app.wallet_visible(w, p_unit) and w.status = 'active' and (w.valid_until is null or w.valid_until >= v_today))
     select jsonb_build_object(
       'expiring', coalesce((select jsonb_agg(to_jsonb(b) order by b.valid_until, b.id) from (
           select id, customer_id, kind, title, available, valid_until from base
@@ -796,6 +1119,8 @@ begin
       'low_balance', coalesce((select jsonb_agg(to_jsonb(b) order by b.available, b.id) from (
           select id, customer_id, kind, title, available, initial_amount from base
            where available > 0 and available * 5 <= initial_amount order by available, id limit 100) b), '[]'::jsonb),
+      'expired_pending', (select count(*) from public.wallet_instruments w cross join lateral app.wallet_state(w.tenant_id, w.id) s
+                           where w.tenant_id = p_tenant and w.unit_id = p_unit and w.status = 'active' and w.valid_until < v_today and s.balance - s.held > 0),
       'idle', coalesce((select jsonb_agg(to_jsonb(b) order by b.last_movement, b.id) from (
           select id, customer_id, kind, title, available, last_movement from base
            where available > 0 and last_movement < clock_timestamp() - interval '90 days' order by last_movement, id limit 100) b), '[]'::jsonb)));
@@ -805,7 +1130,7 @@ end $$;
 create function public.wallet_integrity(p_tenant uuid, p_unit uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as
 $$
-declare v_bad jsonb; v_pay jsonb;
+declare v_bad jsonb; v_pay jsonb; v_cash jsonb;
 begin
   if p_unit is null or not app.has_perm(p_tenant, 'finance.read', p_unit) or not app.module_enabled(p_tenant, 'finance') then
     raise exception 'permission finance.read required' using errcode = '42501';
@@ -821,13 +1146,23 @@ begin
     select p.id from public.receivable_payments p
       left join public.wallet_entries e on e.tenant_id = p.tenant_id and e.id = p.wallet_entry_id
      where p.tenant_id = p_tenant and p.unit_id = p_unit and p.origin = 'wallet'
-       and (e.id is null or e.amount <> p.amount_cents or e.unit_id <> p.unit_id
+       and (e.id is null or e.amount <> p.amount_cents or coalesce(e.operated_unit_id, e.unit_id) <> p.unit_id
             or e.kind <> case when p.kind = 'payment' then 'consume' else 'reverse' end)) x;
+  -- toda saída/devolução de caixa da carteira tem sua movimentação, e toda movimentação com caixa tem seu lançamento
+  select coalesce(jsonb_agg(x.id), '[]'::jsonb) into v_cash from (
+    select l.id from public.ledger_entries l
+     where l.tenant_id = p_tenant and l.unit_id = p_unit and l.source_type in ('wallet_refund', 'wallet_refund_reversal')
+       and not exists (select 1 from public.wallet_entries e where e.tenant_id = l.tenant_id and e.payout_ledger_id = l.id)
+    union all
+    select e.id from public.wallet_entries e
+     where e.tenant_id = p_tenant and e.operated_unit_id = p_unit and e.payout_ledger_id is not null
+       and not exists (select 1 from public.ledger_entries l where l.tenant_id = e.tenant_id and l.unit_id = e.operated_unit_id and l.id = e.payout_ledger_id
+                          and l.source_type = case when e.kind = 'refund' then 'wallet_refund' else 'wallet_refund_reversal' end)) x;
   return jsonb_build_object('checked', (select count(*) from public.wallet_instruments w where w.tenant_id = p_tenant and w.unit_id = p_unit),
-                            'inconsistent', v_bad, 'payments_inconsistent', v_pay);
+                            'inconsistent', v_bad, 'payments_inconsistent', v_pay, 'cash_inconsistent', v_cash);
 end $$;
 
-revoke all on function public.create_wallet_instrument(uuid, uuid, uuid, text, text, bigint, text, text, uuid, date, text, uuid, text, uuid, text),
+revoke all on function public.create_wallet_instrument(uuid, uuid, uuid, text, text, bigint, text, text, uuid, date, text, uuid, text, uuid, text, boolean),
   public.wallet_hold(uuid, uuid, uuid, bigint, text, uuid, text),
   public.wallet_release(uuid, uuid, uuid, text, text),
   public.wallet_consume(uuid, uuid, uuid, bigint, uuid, text),
@@ -838,8 +1173,13 @@ revoke all on function public.create_wallet_instrument(uuid, uuid, uuid, text, t
   public.expire_wallet_instruments(uuid, uuid),
   public.customer_wallet(uuid, uuid, uuid),
   public.wallet_alerts(uuid, uuid, int),
-  public.wallet_integrity(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.create_wallet_instrument(uuid, uuid, uuid, text, text, bigint, text, text, uuid, date, text, uuid, text, uuid, text),
+  public.wallet_integrity(uuid, uuid),
+  public.set_wallet_policy(uuid, uuid, uuid, int, text, text, boolean),
+  public.wallet_policies_list(uuid, uuid),
+  public.refund_wallet_instrument(uuid, uuid, uuid, bigint, bigint, uuid, text, text),
+  public.reverse_wallet_refund(uuid, uuid, uuid, text, text),
+  public.sell_wallet_instrument(uuid, uuid, uuid, text, text, bigint, bigint, date, uuid, date, boolean, text) from public, anon, authenticated;
+grant execute on function public.create_wallet_instrument(uuid, uuid, uuid, text, text, bigint, text, text, uuid, date, text, uuid, text, uuid, text, boolean),
   public.wallet_hold(uuid, uuid, uuid, bigint, text, uuid, text),
   public.wallet_release(uuid, uuid, uuid, text, text),
   public.wallet_consume(uuid, uuid, uuid, bigint, uuid, text),
@@ -850,7 +1190,12 @@ grant execute on function public.create_wallet_instrument(uuid, uuid, uuid, text
   public.expire_wallet_instruments(uuid, uuid),
   public.customer_wallet(uuid, uuid, uuid),
   public.wallet_alerts(uuid, uuid, int),
-  public.wallet_integrity(uuid, uuid) to authenticated;
+  public.wallet_integrity(uuid, uuid),
+  public.set_wallet_policy(uuid, uuid, uuid, int, text, text, boolean),
+  public.wallet_policies_list(uuid, uuid),
+  public.refund_wallet_instrument(uuid, uuid, uuid, bigint, bigint, uuid, text, text),
+  public.reverse_wallet_refund(uuid, uuid, uuid, text, text),
+  public.sell_wallet_instrument(uuid, uuid, uuid, text, text, bigint, bigint, date, uuid, date, boolean, text) to authenticated;
 revoke all on function app.guard_wallet_entry(), app.guard_wallet_instrument(), app.guard_wallet_append_only(),
   app.wallet_on_receivable_change(), app.wallet_on_booking_status() from public, anon, authenticated;
 
@@ -878,7 +1223,12 @@ begin
     'period', jsonb_build_object('from', v_from, 'to', v_to), 'today', v_today,
     'received_cents', v_received, 'reversed_cents', v_reversed,
     'paid_cents', v_paid, 'paid_reversed_cents', v_paid_rev,
-    'net_cents', v_received - v_reversed - v_paid + v_paid_rev,
+    'net_cents', v_received - v_reversed - v_paid + v_paid_rev - (select coalesce(sum(case when l.direction = 'out' then l.amount_cents else -l.amount_cents end), 0)
+                                from public.ledger_entries l where l.tenant_id = p_tenant and l.unit_id = p_unit
+                                 and l.source_type in ('wallet_refund', 'wallet_refund_reversal') and (l.created_at at time zone v_tz)::date between v_from and v_to),
+    'wallet_refunded_cents', (select coalesce(sum(case when l.direction = 'out' then l.amount_cents else -l.amount_cents end), 0)
+                                from public.ledger_entries l where l.tenant_id = p_tenant and l.unit_id = p_unit
+                                 and l.source_type in ('wallet_refund', 'wallet_refund_reversal') and (l.created_at at time zone v_tz)::date between v_from and v_to),
     'wallet_applied_cents', (select coalesce(sum(case when p.kind = 'payment' then p.amount_cents else -p.amount_cents end), 0)
                                from public.receivable_payments p where p.tenant_id = p_tenant and p.unit_id = p_unit
                                 and p.origin = 'wallet' and p.received_on between v_from and v_to),
@@ -1072,6 +1422,7 @@ $$
     ('units', 'uuid', '{}'),
     ('wallet_entries', 'uuid', '{idempotency_key}'),
     ('wallet_instruments', 'uuid', '{idempotency_key}'),
+    ('wallet_policies', 'uuid', '{}'),
     ('work_order_materials', 'uuid', '{}'),
     ('work_order_recipe_snapshots', 'row', '{}'),
     ('work_orders', 'uuid', '{}')

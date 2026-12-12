@@ -111,12 +111,10 @@
     },
     {
       "category": "wallet_pending_integration",
-      "reason": "RPCs da carteira (reserva e liberação de unidades do pacote e vencimento de saldos) que aguardam o gancho na agenda e a rotina agendada; todas passam por app.finance_gate, travam a linha do instrumento e registram o livro de movimentações.",
+      "reason": "RPCs da carteira (liberação manual de uma reserva do pacote; a liberação automática já acontece pelo agendamento) sem tela própria; todas passam por app.finance_gate, travam a linha do instrumento e registram o livro de movimentações.",
       "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
       "names": [
-        "wallet_hold",
-        "wallet_release",
-        "expire_wallet_instruments"
+        "wallet_release"
       ],
       "status": "static_reviewed_guarded"
     }

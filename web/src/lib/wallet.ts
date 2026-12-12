@@ -26,6 +26,7 @@ export const entryLabel = (k: string): Message =>
       consume: "Uso",
       reverse: "Uso estornado",
       expire: "Vencimento",
+      refund: "Devolução em dinheiro",
     },
     k,
     "Entrada",
@@ -128,6 +129,95 @@ export function readCancel(form: FormData): CancelInput | null {
   const instrument = form.get("instrument");
   const reason = text(form, "reason", 3, 200);
   return b && isUuid(instrument) && reason ? { ...b, instrument, reason } : null;
+}
+
+export type HoldInput = { tenant: string; unit: string; day: string | null; booking: string; instrument: string; key: string };
+/** Reserva de uma unidade do pacote para um agendamento; a conclusão consome e o cancelamento segue a política. */
+export function readHold(form: FormData): HoldInput | null {
+  const tenant = form.get("tenant");
+  const unit = form.get("unit");
+  const booking = form.get("booking");
+  const instrument = form.get("instrument");
+  const key = form.get("key");
+  const day = typeof form.get("day") === "string" && /^\d{4}-\d{2}-\d{2}$/.test(form.get("day") as string) ? (form.get("day") as string) : null;
+  return isUuid(tenant) && isUuid(unit) && isUuid(booking) && isUuid(instrument) && isUuid(key) ? { tenant, unit, day, booking, instrument, key } : null;
+}
+
+export const SALE_KINDS = ["credit", "package"] as const;
+export type SellInput = {
+  tenant: string;
+  unit: string;
+  customer: string;
+  kind: (typeof SALE_KINDS)[number];
+  title: string;
+  amount: number;
+  total: number;
+  due: string;
+  catalogItem: string | null;
+  validUntil: string | null;
+  unitOnly: boolean;
+  key: string;
+};
+/** Venda de crédito ou pacote pela cobrança: crédito vale o que se cobra; pacote tem unidades e preço próprio. */
+export function readSell(form: FormData): SellInput | null {
+  const b = base(form);
+  const kind = SALE_KINDS.find((k) => k === form.get("kind"));
+  const title = text(form, "title", 2, 120);
+  const key = form.get("key");
+  const due = parseDate(form.get("due"));
+  const until = form.get("valid_until") ? parseDate(form.get("valid_until")) : null;
+  if (form.get("valid_until") && !until) return null;
+  const rawUnits = typeof form.get("amount") === "string" ? (form.get("amount") as string).trim() : "";
+  const total = parseMoney(form.get("total"));
+  const amount = kind === "package" ? (/^\d{1,6}$/.test(rawUnits) ? Number(rawUnits) : null) : total;
+  const item = form.get("catalog_item");
+  if (!b || !kind || !title || !isUuid(key) || !due || total === null || total < 1 || amount === null || amount < 1) return null;
+  if (kind === "package" && !isUuid(item)) return null;
+  return { ...b, kind, title, amount, total, due, catalogItem: kind === "package" ? (item as string) : null, validUntil: until, unitOnly: form.get("unit_only") === "on", key };
+}
+
+export type RefundInput = { tenant: string; unit: string; customer: string; instrument: string; payment: string; amount: number; cents: number; reason: string; key: string };
+/** Devolução em dinheiro: explícita, com motivo, ligada à baixa da compra; nunca automática. */
+export function readRefund(form: FormData): RefundInput | null {
+  const b = base(form);
+  const instrument = form.get("instrument");
+  const payment = form.get("payment");
+  const key = form.get("key");
+  const reason = text(form, "reason", 3, 200);
+  const measure = form.get("measure");
+  const cents = parseMoney(form.get("cents"));
+  const rawUnits = typeof form.get("units") === "string" ? (form.get("units") as string).trim() : "";
+  const amount = measure === "units" ? (/^\d{1,6}$/.test(rawUnits) ? Number(rawUnits) : null) : cents;
+  return b && isUuid(instrument) && isUuid(payment) && isUuid(key) && reason && cents !== null && cents >= 1 && amount !== null && amount >= 1
+    ? { ...b, instrument, payment, key, reason, cents, amount }
+    : null;
+}
+
+export type UndoRefundInput = { tenant: string; unit: string; customer: string; entry: string; reason: string; key: string };
+export function readUndoRefund(form: FormData): UndoRefundInput | null {
+  const b = base(form);
+  const entry = form.get("entry");
+  const key = form.get("key");
+  const reason = text(form, "reason", 3, 200);
+  return b && isUuid(entry) && isUuid(key) && reason ? { ...b, entry, key, reason } : null;
+}
+
+export const ACTIONS = ["consume", "release"] as const;
+export const actionLabel = (a: string): Message => pick({ consume: "Consome a unidade", release: "Devolve a unidade ao saldo" }, a, "Consome a unidade");
+export type PolicyInput = { tenant: string; unit: string; customer: string; catalogItem: string | null; notice: number; late: string; noShow: string; share: boolean };
+/** Política de falta e cancelamento tardio (por empresa ou por serviço) e se o saldo vale entre as unidades da empresa. */
+export function readPolicy(form: FormData): PolicyInput | null {
+  const tenant = form.get("tenant");
+  const unit = form.get("unit");
+  const item = form.get("catalog_item");
+  const rawNotice = typeof form.get("notice_hours") === "string" ? (form.get("notice_hours") as string).trim() : "";
+  const notice = /^\d{1,3}$/.test(rawNotice) ? Number(rawNotice) : -1;
+  const late = ACTIONS.find((a) => a === form.get("late"));
+  const noShow = ACTIONS.find((a) => a === form.get("no_show"));
+  const catalogItem = isUuid(item) ? item : null;
+  const share = catalogItem ? true : form.get("share_units") === "on";
+  if (!isUuid(tenant) || !isUuid(unit) || notice < 0 || notice > 720 || !late || !noShow) return null;
+  return { tenant, unit, customer: "", catalogItem, notice, late, noShow, share };
 }
 
 const NOTICES: Record<string, { text: Message; failed: boolean }> = {
