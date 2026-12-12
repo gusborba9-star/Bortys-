@@ -409,3 +409,20 @@ def test_hold_waits_for_a_booking_that_is_being_edited(db, a):
         holder.close()
     t.join(30)
     assert "err" not in box and state(db, ins) == (3, 1)
+
+
+def test_instruments_of_one_operation_are_locked_by_id_after_the_receivable(db, a):
+    """Pagar a compra pendente de B com o crédito de A: as duas travas seguem a ordem de id, para duas operações cruzadas nunca fecharem ciclo."""
+    insB, recB = purchase(db, a, "credit", 2000, 2000)  # compra de B segue em aberto: B fica pendente
+    for _ in range(30):
+        insA, recA = purchase(db, a, "credit", 2000, 2000)
+        db.one(a["owner"], PAY, [a["tenant"], a["unit"], recA, 2000, "pix", TODAY, key(), None])
+        if str(insA) > str(insB):
+            break
+    else:
+        pytest.skip("sem identificador maior em 30 tentativas")
+    box = _blocked(db, LOCK_I, [insB], lambda: db.one(a["owner"], APPLY, [a["tenant"], a["unit"], insA, recB, 500, key()]), LOCK_I, [insA])
+    assert "err" not in box and state(db, insA) == (1500, 0)
+    pay = db.admin("select id from public.receivable_payments where receivable_id = %s and origin = 'wallet' and kind = 'payment'", [recB])[0][0]
+    box = _blocked(db, LOCK_I, [insB], lambda: db.one(a["owner"], UNAPPLY, [a["tenant"], a["unit"], str(pay), "desfaz", key()]), LOCK_I, [insA])
+    assert "err" not in box and state(db, insA) == (2000, 0)
