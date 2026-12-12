@@ -7,7 +7,7 @@ import { myAccounts } from "@/lib/data/access";
 import { customers as customerList } from "@/lib/data/customers";
 import { customerNames } from "@/lib/data/operations";
 import { receivablePayments, receivablesView } from "@/lib/data/receivables";
-import { customerWallet, serviceItems, walletAlerts, walletIntegrity, walletPolicies } from "@/lib/data/wallet";
+import { customerWallet, serviceItems, walletAlerts, walletIntegrity, walletPolicies, walletSettlement } from "@/lib/data/wallet";
 import { isUuid } from "@/lib/invitations";
 import { formatMoney } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
@@ -27,7 +27,7 @@ export default async function WalletPage({
   searchParams,
 }: {
   params: Promise<{ conta: string }>;
-  searchParams: Promise<{ unidade?: string | string[]; aviso?: string | string[]; cliente?: string | string[]; busca?: string | string[] }>;
+  searchParams: Promise<{ unidade?: string | string[]; aviso?: string | string[]; cliente?: string | string[]; busca?: string | string[]; de?: string | string[]; ate?: string | string[] }>;
 }) {
   await requireUser();
   const { conta } = await params;
@@ -56,6 +56,11 @@ export default async function WalletPage({
   }
   const integrity = await walletIntegrity(account.id, unit.id);
   const policies = await walletPolicies(account.id, unit.id);
+  const dateOrNull = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const from = dateOrNull(one(query.de));
+  const to = dateOrNull(one(query.ate));
+  // compensação gerencial entre unidades (só leitura); entre empresas independentes nunca há nada a compensar
+  const settlement = account.units.length > 1 ? await walletSettlement(account.id, unit.id, from, to) : null;
   const customerId = isUuid(one(query.cliente)) ? (one(query.cliente) as string) : null;
   const wallet = customerId ? await customerWallet(account.id, unit.id, customerId) : null;
   const term = one(query.busca) ?? "";
@@ -185,6 +190,53 @@ export default async function WalletPage({
                 </p>
               );
             })()
+          ) : null}
+          {settlement ? (
+            <section className="card" aria-label={t("Compensação entre unidades")}>
+              <h2>{t("Compensação entre unidades")}</h2>
+              <p className="muted">
+                {t("Gerencial: mostra quanto cada unidade tem a receber ou a pagar pelos pacotes vendidos numa e usados na outra. Não altera o caixa nem a receita.")}
+              </p>
+              <form method="get" className="stack">
+                {hidden("unidade", unit.id)}
+                <label>
+                  {t("De")}
+                  <input type="date" name="de" defaultValue={settlement.from} />
+                </label>
+                <label>
+                  {t("Até")}
+                  <input type="date" name="ate" defaultValue={settlement.to} />
+                </label>
+                <button type="submit">{t("Ver período")}</button>
+              </form>
+              <p>
+                {t("A receber")}: <strong>{formatMoney(settlement.to_receive_cents)}</strong> · {t("A pagar")}: <strong>{formatMoney(settlement.to_pay_cents)}</strong>
+              </p>
+              {settlement.pairs.length === 0 ? (
+                <p className="muted">{t("Nenhuma compensação no período.")}</p>
+              ) : (
+                <ul>
+                  {settlement.pairs.map((p) => (
+                    <li key={p.unit}>
+                      {p.unit_name} · {t("A receber")} {formatMoney(p.to_receive_cents)} · {t("A pagar")} {formatMoney(p.to_pay_cents)} · {t("Saldo")}{" "}
+                      <strong>{formatMoney(p.net_cents)}</strong> · {p.entries} {t("movimentos")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {settlement.open.length > 0 ? (
+                <>
+                  <h3>{t("Vendido aqui e ainda não consumido")}</h3>
+                  <ul>
+                    {settlement.open.map((o) => (
+                      <li key={o.instrument}>
+                        {o.title} · {o.units_left} {t("unidades")} · {formatMoney(o.unconsumed_cents)}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </section>
           ) : null}
           {policies ? (
             <section className="card" aria-label={t("Política da carteira")}>

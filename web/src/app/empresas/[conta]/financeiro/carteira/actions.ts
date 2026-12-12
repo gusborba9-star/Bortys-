@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { withRetry } from "@/lib/retry";
 import { requireUser } from "@/lib/auth/session";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
@@ -60,14 +61,14 @@ export async function applyToReceivable(form: FormData): Promise<void> {
   await requireUser();
   const i = readApply(form);
   if (!i) return invalid(form);
-  const { error } = await (await createClient()).rpc("apply_wallet_to_receivable", {
+  const { error } = await withRetry(async () => (await createClient()).rpc("apply_wallet_to_receivable", {
     p_tenant: i.tenant,
     p_unit: i.unit,
     p_instrument: i.instrument,
     p_receivable: i.receivable,
     p_amount: i.amount,
     p_key: i.key,
-  });
+  }));
   return done(i, "apply_wallet_to_receivable", error);
 }
 
@@ -93,13 +94,13 @@ export async function undoMovement(form: FormData): Promise<void> {
   if (!i) return invalid(form);
   const supabase = await createClient();
   if (i.payment) {
-    const { error } = await supabase.rpc("reverse_wallet_application", {
+    const { error } = await withRetry(() => supabase.rpc("reverse_wallet_application", {
       p_tenant: i.tenant,
       p_unit: i.unit,
       p_payment: i.payment,
       p_reason: i.reason,
       p_key: i.key,
-    });
+    }));
     return done(i, "reverse_wallet_application", error);
   }
   const { error } = await supabase.rpc("wallet_reverse", { p_tenant: i.tenant, p_unit: i.unit, p_entry: i.entry, p_reason: i.reason, p_key: i.key });
@@ -146,7 +147,7 @@ export async function refundInstrument(form: FormData): Promise<void> {
   await requireUser();
   const i = readRefund(form);
   if (!i) return invalid(form);
-  const { error } = await (await createClient()).rpc("refund_wallet_instrument", {
+  const { error } = await withRetry(async () => (await createClient()).rpc("refund_wallet_instrument", {
     p_tenant: i.tenant,
     p_unit: i.unit,
     p_instrument: i.instrument,
@@ -155,7 +156,7 @@ export async function refundInstrument(form: FormData): Promise<void> {
     p_payment: i.payment,
     p_reason: i.reason,
     p_key: i.key,
-  });
+  }));
   return done(i, "refund_wallet_instrument", error);
 }
 
@@ -163,13 +164,13 @@ export async function undoRefund(form: FormData): Promise<void> {
   await requireUser();
   const i = readUndoRefund(form);
   if (!i) return invalid(form);
-  const { error } = await (await createClient()).rpc("reverse_wallet_refund", {
+  const { error } = await withRetry(async () => (await createClient()).rpc("reverse_wallet_refund", {
     p_tenant: i.tenant,
     p_unit: i.unit,
     p_entry: i.entry,
     p_reason: i.reason,
     p_key: i.key,
-  });
+  }));
   return done(i, "reverse_wallet_refund", error);
 }
 

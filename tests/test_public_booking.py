@@ -581,3 +581,11 @@ def test_a_hold_that_ran_out_is_never_confirmed_even_before_anyone_swept_it(db, 
     assert "expired" in db.fails("23514", c["owner"], DECIDE, [c["tenant"], contact, "confirm", None, True])
     assert db.admin("select count(*) from public.customers where tenant_id = %s", [c["tenant"]])[0][0] == 0
     assert bookings(db, c)[0][0] == "held"
+
+
+def test_a_public_booking_records_the_service_the_visitor_chose(db, shop):
+    """O agendamento nasce com o serviço escolhido no histórico: depois de confirmado, a reserva de pacote confere esse serviço."""
+    c = shop
+    assert book(db, c, at(day(), 9), resource=c["res"])["ok"]
+    rows = db.admin("select e.catalog_item_id, e.action from public.booking_service_events e where e.tenant_id = %s", [c["tenant"]])
+    assert rows == [(uuid.UUID(c["item"]), "add")]

@@ -7,9 +7,9 @@ import { bookingsOfDay, catalogItems, customerNames, pickableCustomers, resource
 import { isUuid } from "@/lib/invitations";
 import { NEXT_STATUS, bookingStatusLabel, operationsNotice, readDay } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
-import { customerWallet, type CustomerWallet } from "@/lib/data/wallet";
+import { bookingServices, customerWallet, type CustomerWallet } from "@/lib/data/wallet";
 import { randomUUID } from "node:crypto";
-import { createBooking, createResource, moveBooking, reserveFromPackage } from "./actions";
+import { createBooking, createResource, moveBooking, reserveFromPackage, setBookingServices } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Agenda · Bortys") };
@@ -58,6 +58,10 @@ export default async function SchedulePage({
   // É um complemento: se a leitura falhar, a agenda continua funcionando sem o botão.
   const openIds = [...new Set(bookings.filter((b) => b.customer_id && ["held", "confirmed", "in_progress"].includes(b.status)).map((b) => b.customer_id as string))];
   const wallets = new Map<string, CustomerWallet | null>(await Promise.all(openIds.map(async (id) => [id, await customerWallet(account.id, unit.id, id).catch(() => null)] as const)));
+  const bookingItems = await bookingServices(account.id, unit.id, bookings.map((b) => b.id)).catch((e: unknown) => {
+    console.error("booking_services_of", e);
+    return new Map<string, Awaited<ReturnType<typeof bookingServices>> extends Map<string, infer V> ? V : never>();
+  });
   const reserved = (w: CustomerWallet | null | undefined, booking: string) =>
     (w?.entries ?? []).filter((e) => e.kind === "hold" && e.ref_id === booking).length > (w?.entries ?? []).filter((e) => (e.kind === "release" || e.kind === "consume") && e.ref_id === booking).length;
   const clock = new Intl.DateTimeFormat("pt-BR", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
@@ -115,6 +119,7 @@ export default async function SchedulePage({
                       {clock.format(new Date(b.starts_at))}–{clock.format(new Date(b.ends_at))} ·{" "}
                       {b.customer_id ? (names.get(b.customer_id) ?? t("Cliente")) : t("Reserva pelo perfil público")} ·{" "}
                       {t(bookingStatusLabel(b.status))}
+                      {(bookingItems.get(b.id) ?? []).length > 0 ? <> · {(bookingItems.get(b.id) ?? []).map((x: { name: string }) => x.name).join(", ")}</> : null}
                       {b.customer_id === null && b.status === "held" ? (
                         <>
                           {" "}
@@ -126,7 +131,26 @@ export default async function SchedulePage({
                           <> · <strong>{t("Pacote reservado")}</strong></>
                         ) : (
                           (() => {
-                            const packs = wallets.get(b.customer_id as string)!.instruments.filter((i) => i.measure === "units" && i.situation === "active" && Number(i.available) > 0);
+                            const own = new Set<string>((bookingItems.get(b.id) ?? []).map((x: { item: string }) => x.item));
+                            const open = wallets.get(b.customer_id as string)!.instruments.filter((i) => i.measure === "units" && i.situation === "active" && Number(i.available) > 0);
+                            // só reserva o pacote cujo serviço é o do agendamento; sem serviço registrado (agendamento antigo), pede para registrar
+                            const packs = open.filter((i) => i.catalog_item_id === null || own.has(i.catalog_item_id));
+                            if (open.length > 0 && packs.length === 0) {
+                              return (
+                                <form action={setBookingServices} className="inline">
+                                  <input type="hidden" name="tenant" value={account.id} />
+                                  <input type="hidden" name="unit" value={unit.id} />
+                                  <input type="hidden" name="day" value={day} />
+                                  <input type="hidden" name="booking" value={b.id} />
+                                  <select name="item" aria-label={t("Serviço do agendamento")} defaultValue={open[0]?.catalog_item_id ?? ""}>
+                                    {services.map((sv) => (
+                                      <option key={sv.id} value={sv.id}>{sv.name}</option>
+                                    ))}
+                                  </select>
+                                  <button type="submit">{t("Registrar serviço")}</button>
+                                </form>
+                              );
+                            }
                             return packs.length > 0 ? (
                               <form action={reserveFromPackage} className="inline">
                                 <input type="hidden" name="tenant" value={account.id} />
