@@ -51,9 +51,9 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
     cash = backend.sql("select count(*), coalesce(sum(amount_cents), 0) from public.ledger_entries where tenant_id = %s and source_type like 'receivable_%%'", [tenant])[0]
     # agenda: a cliente com pacote ganha o botão; quem não tem não ganha
     page.goto(agenda(world))
-    book(page, f"Ana {marker}", f"{DAY}T09:00")
+    book(page, f"Ana {marker}", f"{DAY}T09:00", service=f"Banho {marker}")
     page.get_by_text(SAVED).wait_for()
-    book(page, f"Bia {marker}", f"{DAY}T11:00")
+    book(page, f"Bia {marker}", f"{DAY}T11:00", service=f"Banho {marker}")
     page.get_by_text(SAVED).wait_for()
     ana = page.locator("li", has_text=f"Ana {marker}")
     bia = page.locator("li", has_text=f"Bia {marker}")
@@ -78,8 +78,9 @@ def test_package_sale_payment_booking_use_and_cancellation(backend, world, page)
                            where e.tenant_id = %s and e.action = 'add' and c.name = %s""", [tenant, f"Ana {marker}"])[0][0] >= 1
     # agendamento antigo, de antes do registro de serviço: a agenda pede o serviço antes de reservar; depois reserva e cancela no prazo
     backend.sql("""insert into public.bookings (tenant_id, unit_id, resource_id, customer_id, starts_at, ends_at, status)
-                   select tenant_id, unit_id, resource_id, customer_id, starts_at + interval '5 hours', ends_at + interval '5 hours', 'confirmed'
-                   from public.bookings where tenant_id = %s and status = 'completed' limit 1""", [tenant])
+                   select b.tenant_id, b.unit_id, b.resource_id, b.customer_id, b.starts_at + interval '8 hours', b.ends_at + interval '8 hours', 'confirmed'
+                   from public.bookings b join public.customers c on c.tenant_id = b.tenant_id and c.id = b.customer_id
+                   where b.tenant_id = %s and b.status = 'completed' and c.name = %s limit 1""", [tenant, f"Ana {marker}"])
     page.goto(agenda(world))
     old = page.locator("li", has_text=f"Ana {marker}").filter(has=page.get_by_role("button", name="Registrar serviço"))
     expect(old).to_have_count(1)
