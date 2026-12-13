@@ -1,10 +1,10 @@
 # Controle de implantação: código × banco × produção
 
-Atualizado em 2026-12-11 (após o merge da PR #102). Só o que foi **medido** nesta data entra como fato; o resto está marcado.
+Atualizado em 2026-12-11 (após o merge da PR #102); **§6 atualizado em 2026-12-12** (medição pós-PR #107, com a origem das aplicações no banco). Só o que foi **medido** nesta data entra como fato; o resto está marcado. As tabelas dos §1 e §2 refletem 2026-12-11; o estado de 2026-12-12 está no §6.
 
 ## 1. Ambientes reais (não há homologação separada)
 
-| Ambiente | O que é | Estado medido |
+| Ambiente | O que é | Estado medido (2026-12-11; o de 2026-12-12 está no §6) |
 |---|---|---|
 | Desenvolvimento | sandbox da sessão: PostgreSQL **16** descartável + testes; CI do GitHub com PostgreSQL **17** | `main` = `1b137b8` |
 | Banco hospedado | projeto Supabase único `bortys-teste` (PG 17.12), com dados sintéticos, uma empresa | 69 migrations; última `20261210170000` |
@@ -53,7 +53,7 @@ Regras: nenhuma escrita em produção ou no banco hospedado sem a autorização 
 
 ## 5. Pontos abertos
 
-- **Quem aplicou `150000/160000/170000` no hospedado:** não foi esta sessão de desenvolvimento. O conteúdo confere com o repositório (verificado). Para rastreabilidade, a próxima aplicação deve ser sempre registrada neste documento no mesmo dia.
+- **Quem aplicou `150000/160000/170000` no hospedado:** o registro não é o de `apply_migration` (sem `created_by`, versão igual à do arquivo). O conteúdo confere com o repositório. Em 2026-12-12 (§6) formulou-se uma **hipótese não comprovada** (aplicação disparada pelo merge, via integração Supabase↔GitHub); para essas três não há log (anteriores à janela consultada), só o formato igual do registro e a data do merge da PR #102 (2026-12-11 às 19:22 UTC). Autoria e mecanismo seguem **não identificados**.
 - **Ambiente de homologação:** decidir se basta a CI mais o banco único (situação atual) ou se um segundo projeto compensa a despesa. Enquanto for único, vale a regra de compatibilidade do §1.
 - **CI instável por fora:** o repositório de pacotes da Microsoft, presente na imagem do runner, devolveu 403 e derrubou jobs de banco duas vezes hoje (infraestrutura, não código). Os fluxos agora removem essa fonte antes do `apt`.
 
@@ -62,3 +62,39 @@ Regras: nenhuma escrita em produção ou no banco hospedado sem a autorização 
 **Decisão do responsável:** um único projeto Supabase (o atual) e um único projeto Vercel até o Bortys estar construído, validado e perto do mercado; só então upgrade de planos e avaliação de homologação separada. Até lá: Supabase atual = banco principal; PostgreSQL local = desenvolvimento; PostgreSQL descartável na CI = testes. **Todo ato no banco hospedado é ato de produção**: só com autorização específica, pela versão exata, aditivo e compatível com o app implantado.
 
 **Origem das migrations `150000`, `160000`, `170000` (investigado, sem causa fechada):** no registro do hospedado (`supabase_migrations.schema_migrations`) as 6 migrations anteriores aplicadas por `apply_migration` trazem `created_by` = e-mail da proprietária e versão gerada por carimbo de data. As três em questão têm `created_by` **vazio** e a **versão idêntica à do arquivo do repositório**, sem `idempotency_key`. Isso as distingue do caminho `apply_migration`: foram registradas por outro meio (aplicação direta com a versão do arquivo, p.ex. CLI ou SQL com inserção no registro). O conteúdo aplicado é equivalente ao do repositório (impressão digital do catálogo sem divergência). O registro não guarda quem nem de onde; não há como provar mais sem o log de auditoria do projeto (não acessível por aqui). Efeito prático: nenhum dano; regra daqui em diante: **toda aplicação usa `apply_migration` pelo nome exato e é anotada neste documento com data, versão do commit e resultado do `drift_check`**.
+
+## 6. Medição de 2026-12-12 e origem das aplicações das migrations da carteira
+
+Medido em 2026-12-12 (somente leitura; nada foi aplicado, implantado ou alterado nesta verificação).
+
+| Item | Estado medido |
+|---|---|
+| `main` | `02ec2c4f81e15af38578d000abfdcb93988d11c8` (PR #107, mergeada em 2026-12-12 às 19:35:18 UTC) |
+| Banco hospedado | 71 migrations; última `20261212000000` (`wallet_closure`); `20261211200000` (`customer_wallet`) também aplicada; lista de versões+nomes idêntica à do repositório |
+| Esquema | impressão digital do catálogo **idêntica** à construída das migrations da `main` nas 8 categorias (colunas 1387, restrições 1077, funções 622, índices 488, políticas 81, RLS 141, grants 69, gatilhos 379); local em PG16, hospedado em PG 17.12; **não cobre dados, configuração de Auth nem Storage** |
+| Dados da carteira | 0 instrumentos, 0 movimentos, 0 eventos de serviço; 1 empresa, 8 usuários (sintéticos) |
+| Agendador | job `bortys-wallet-expiry` (diário, 05:25 UTC) **ativo** no hospedado, criado pela `customer_wallet`; sem instrumentos, portanto sem efeito |
+| Produção (aplicação) | Vercel em `89dcb5f`, **37 commits atrás** da `main`; nenhuma tela ou ação da carteira está implantada |
+
+**Origem das aplicações (investigação de 2026-12-12): fatos, hipótese e confirmação pendente.**
+
+*Fatos comprovados por registros do banco e do GitHub:*
+- `20261211200000_customer_wallet`: uma sessão do usuário `postgres` no banco, iniciada em **2026-12-12 03:46:22 UTC**, que executou o preâmbulo do registro de migrations (`CREATE SCHEMA IF NOT EXISTS supabase_migrations` e ajustes em `schema_migrations`) e as instruções do arquivo. A PR #106 foi mergeada às **03:45:47 UTC**, cerca de 36 s antes.
+- `20261212000000_wallet_closure`: sessão análoga, iniciada em **2026-12-12 19:35:54 UTC**, com o mesmo preâmbulo e o texto do arquivo. A PR #107 foi mergeada às **19:35:18 UTC**, cerca de 36 s antes.
+- Nos dois commits de merge consta a verificação **"Supabase Preview"** do aplicativo `supabase` no GitHub, concluída na mesma janela de segundos (03:46:17–03:46:24 e 19:35:49–19:35:55 UTC).
+- Na janela de logs consultada (2026-12-11 20:02 UTC a 2026-12-12 20:00 UTC) **não foi identificado outro processo de DDL** além dessas duas sessões.
+- No `schema_migrations`, as duas linhas têm `created_by` vazio, versão igual à do arquivo e sem `idempotency_key`. Esse formato é o de 59 das 71 migrations; as 12 aplicadas por `apply_migration` trazem o e-mail da proprietária em `created_by` e versão por carimbo de data.
+- O repositório não contém workflow que aplique migrations (`app.yml` e `auditoria.yml`).
+- As duas PRs constam como mergeadas pela conta `gusborba9-star` na API do GitHub.
+- Documentação anterior: o [ADR-0012](onda-1/adr/ADR-0012-banco-unico-provisorio-e-migracoes.md) (aprovado em 2026-12-01) descreve a integração Supabase↔GitHub como o mecanismo de entrega das migrations ao banco principal e registra, em 2026-12-06, uma aplicação sem passo manual minutos depois do merge da PR #72. Isso mostra que o mecanismo foi **desenhado e já observado antes**; **não** prova que foi ele quem aplicou as duas migrations da carteira.
+
+*Hipótese mais provável (não comprovada):* a integração Supabase↔GitHub aplicou as migrations quando o merge chegou à `main`. É a explicação que melhor combina com a proximidade de cerca de 36 s, o mesmo padrão de sessão, a verificação "Supabase Preview" na mesma janela e o ADR-0012, mas **nenhum registro consultado nomeia o mecanismo**: os logs do Postgres não identificam a ferramenta cliente e o painel de integrações não é legível pelas ferramentas desta sessão. A associação das migrations `150000/160000/170000` ao mesmo mecanismo é mais fraca, porque ocorreram antes da janela de logs (só o formato do registro é igual e o merge da PR #102 foi em 2026-12-11 às 19:22 UTC).
+
+*Confirmação ainda necessária (não feita):* abrir o painel do Supabase (Integrations → GitHub: se o repositório está conectado, qual a branch de produção e se a aplicação automática de migrations está ligada) e as configurações de aplicativos instalados do repositório no GitHub. Sem isso, outros mecanismos ou clientes com a mesma conexão não ficam excluídos.
+
+*Autoria:* **não identificada.** Os registros mostram apenas que as aplicações ocorreram cerca de 36 s depois dos merges das PRs #106 e #107 (mergeadas pela conta `gusborba9-star`); isso é coincidência temporal, e o **mecanismo executor ainda não foi identificado**, assim como quem ou o que executou o DDL. Nenhuma atribuição a pessoa, ferramenta de IA ou sessão anterior é sustentada pelas evidências; essas hipóteses ficam **não confirmadas**.
+
+**Governança: decisão pendente, nada alterado.** Se a hipótese se confirmar, todo merge na `main` com arquivo em `supabase/migrations/` é aplicado sozinho no banco único, antes de qualquer autorização específica, o que diverge da regra do §3 (aplicar só após autorização, pela versão exata). O ADR-0012 já anota que torná-lo controlado exige desligar a implantação automática no painel do Supabase, ação do responsável. **A aplicação automática precisa ser investigada** e a decisão de governança (manter, restringir ou desligar) **está pendente do responsável**. Até lá não há autorização para desligar integrações, alterar configurações do Supabase, alterar permissões do GitHub, aplicar migrations ou fazer deploy, e nada disso foi feito. A PR #108 não traz migration.
+
+Estado por camada da carteira em 2026-12-12: código **integrado na `main`**; migrations **aplicadas no banco hospedado** (aplicadas cerca de 36 s depois dos merges das PRs #106 e #107; mecanismo executor e autoria não identificados; a integração Supabase↔GitHub é a hipótese mais provável, não um fato comprovado); aplicação **não implantada na Vercel**; **não homologada** com usuário real; **não liberada para uso real**.
+

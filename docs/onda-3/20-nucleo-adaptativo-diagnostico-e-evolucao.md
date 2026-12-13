@@ -1,7 +1,7 @@
 # Núcleo adaptativo: implementação e fechamento da Etapa 3
 
 **Atualização:** 2026-12-10  
-**Estado:** I-1, I-2 e I-3 implementados na branch `etapa-3-adaptativo`; PR #102 em Draft; validação integrada ainda pendente. Não está integrado à `main`, não foi homologado e não foi aplicado ao Supabase hospedado.
+**Estado em 2026-12-12:** integrado à `main` (PR #102, mergeada em 2026-12-11 às 19:22 UTC); as três migrations constam como aplicadas no banco hospedado ([controle](../CONTROLE_DE_IMPLANTACAO.md) §6); aplicação não implantada na Vercel; não homologado. **Estado histórico de 2026-12-10/11 (preservado):** I-1, I-2 e I-3 implementados na branch `etapa-3-adaptativo`; PR #102 em Draft; validação integrada ainda pendente. Não está integrado à `main`, não foi homologado e não foi aplicado ao Supabase hospedado.
 
 Referência de produto: [BLUEPRINT §15](../BLUEPRINT.md). Este documento substitui o diagnóstico anterior que descrevia I-1/I-2/I-3 apenas como proposta.
 
@@ -74,14 +74,14 @@ Eventos iniciais de mudança de status: ordens de serviço, orçamentos, agendam
 
 ## 6. Estado de integração e validação
 
-| Controle | Estado em 2026-12-10 |
+| Controle | Estado em 2026-12-10 (histórico; o atual está no **Estado em 2026-12-12** acima) |
 |---|---|
 | Branch `etapa-3-adaptativo` | Implementação I-1/I-2/I-3 presente |
 | PR #102 | Draft, não aprovado e não mesclado |
 | CI de aplicação, banco e proteções | Em 2026-12-11: 16 falhas do PG17 corrigidas localmente (registro de exportação, allowlist de funções, índices de FK, trava de unidade e de titular apagado, 3 testes); suíte completa local verde; CI da nova rodada em acompanhamento |
 | `main` | PR #101 já integrado; Etapa 3 adaptativa ainda fora da main |
 | Supabase hospedado | 66 migrations; última `20261210124417` (igual à main); nenhuma migration aplicada nesta rodada |
-| Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado |
+| Migrations desta etapa | `20261210150000`, `20261210160000`, `20261210170000` ausentes no histórico hospedado em 2026-12-10 (aplicadas em 2026-12-11, ver [controle](../CONTROLE_DE_IMPLANTACAO.md) §6) |
 | Produção | Sem deploy desta etapa |
 
 ## 7. Critérios para fechar a Etapa 3

@@ -2,7 +2,7 @@
 
 Capacidade transversal sobre o financeiro: o cliente guarda crédito, vale, sinal ou pacote pré-pago, e cada
 uso fica no livro de movimentações. Estado: **implementada e testada em banco descartável (PostgreSQL 16 local e PostgreSQL 17 na integração contínua)**;
-não aplicada no banco hospedado, não implantada, não homologada com usuário real.
+migrations aplicadas no banco hospedado (2026-12-12, cerca de 36 s após o merge das PRs #106 e #107; origem e autoria não identificadas, ver [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6), aplicação não implantada, não homologada com usuário real, não liberada para uso real.
 
 ## O que existe
 
@@ -48,7 +48,7 @@ do livro e grava a saída de caixa própria na unidade que recebeu; o estorno do
 baixa da compra continua recusado depois que o saldo foi mexido, então não há devolução dupla.
 
 **Vencimento.** Saldo vencido nunca é usado (conferido na hora). A rotina `app.expire_wallet_all` retira o saldo livre vencido de todas as empresas
-(agendada às 05:25 pelo agendador do banco, quando existir; no banco descartável roda por chamada) e a tela mostra quantos ainda estão no livro.
+(agendada às 05:25 UTC pelo agendador do banco, job `bortys-wallet-expiry` ativo no hospedado; no banco descartável roda por chamada) e a tela mostra quantos ainda estão no livro.
 
 ## Telas
 
@@ -65,8 +65,8 @@ saldo, usar unidade do pacote, devolução em dinheiro e seu estorno, desfazer u
   a agenda registra o serviço ao agendar, o pedido público grava o serviço escolhido e `set_booking_services` troca o conjunto enquanto o agendamento está aberto.
   A reserva do pacote exige que o serviço do pacote esteja no agendamento e o serviço do pacote não pode sair enquanto há reserva. Agendamentos antigos continuam
   sem serviço (nada é presumido): a agenda pede para registrar o serviço antes de reservar.
-- Concorrência: ordem de travas única nas operações que juntam carteira e recebível e repetição do impasse (40P01) no banco (até 4 tentativas, espera crescente) e no servidor web;
-  a repetição usa a mesma chave de idempotência, então nunca duplica. Cobertura da repetição no banco: reembolso (o mesmo molde gera as outras três).
+- Concorrência: ordem de travas única nas operações que juntam carteira e recebível e repetição do impasse (40P01) implementada no banco (até 4 tentativas, espera crescente) e no servidor web;
+  a repetição usa a mesma chave de idempotência, então não duplica. **Cobertura comprovada da repetição (limitada):** no banco, só o reembolso tem teste de repetição (o mesmo molde existe nas outras três operações, sem teste próprio); no servidor, só o teste unitário genérico da `withRetry`, sem teste da repetição em nenhuma operação da carteira. Não há declaração de cobertura geral.
 
 ## Verificação
 
