@@ -18,6 +18,15 @@ Aprovado se: 0 falhas e nenhuma exceção de versão. Qualquer falha → NÃO AP
 ## Parte 2 — Supabase local real (GoTrue e Storage), com origem e destino isolados
 Princípio: origem e destino são **dois projetos locais distintos** (pastas, `project_id`, portas e volumes Docker próprios). Não se usa `supabase stop --no-backup` + `supabase start` como prova de banco novo: só vale o que for comprovado pelos comandos abaixo.
 
+### 2.0 Versão do PostgreSQL (PG_BIN explícito, só para este procedimento)
+`tools/backup.py` usa `/usr/lib/postgresql/16/bin` quando `PG_BIN` não está definido, e o `restore_verify.sh` repassa esse padrão. Por isso, nesta validação **toda** execução do backup e da restauração deve ocorrer no mesmo terminal em que se definiu:
+```
+export PG_BIN=/usr/lib/postgresql/17/bin
+"$PG_BIN/psql" --version; "$PG_BIN/pg_dump" --version; "$PG_BIN/pg_restore" --version     # esperado: 17.x nas três
+```
+Com `PG_BIN` exportado, `backup_full.sh`, `restore_verify.sh` e `tools/backup.py` (dump/restore) usam `psql`, `pg_dump` e `pg_restore` da versão 17. O padrão 16 do Bortys **não é alterado** e a aplicação não passa a depender do 17; isto vale só para esta validação.
+Confirmar também a versão dos dois servidores locais (a chave `major_version` em `[db]` do `config.toml` de cada projeto deve ser igual nos dois e suportada pelo seu CLI): `select version()` na origem e no destino; esperado: mesma versão maior. O `backup_full.sh` recusa `pg_dump` mais antigo que o servidor (saída 2).
+
 ### 2.1 Criar os dois projetos
 ```
 mkdir -p ~/bortys-val/origem ~/bortys-val/destino
@@ -38,7 +47,7 @@ Aplicar as 71 migrations do Bortys **somente na origem**. Criar 2 usuários de t
 Marcar a origem: `psql "postgresql://postgres@127.0.0.1:54322/postgres" -c "comment on database postgres is 'origem-val'"` (senha local do Supabase CLI via `PGPASSFILE`).
 
 ### 2.3 Backup da origem
-`PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSFILE=<0600> BACKUP_AGE_RECIPIENT=<chave pública> PGSSLMODE=disable ./backup_full.sh <pasta-vazia>`
+`PG_BIN=/usr/lib/postgresql/17/bin PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGDATABASE=postgres PGPASSFILE=<0600> BACKUP_AGE_RECIPIENT=<chave pública> PGSSLMODE=disable ./backup_full.sh <pasta-vazia>`
 
 ### 2.4 Subir o destino em projeto separado
 ```
@@ -64,21 +73,38 @@ psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select count(*) from
 psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select count(*) from information_schema.tables where table_schema in ('public','app')"  # esperado: 0
 psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select shobj_description(oid,'pg_database') from pg_database where datname='postgres'"  # esperado: vazio (não 'origem-val')
 ```
-Critério: (a) sem interseção, (c) `SEPARADOS`, (d) 0, 0 e sem a marca. **Qualquer falha → parar; não restaurar.** O `restore_verify.sh` ainda reforça: recusa se `auth.users` tem linhas.
+```
+# e) papéis: o papeis.sql só CRIA papéis ausentes; não altera os que já existem (demonstrado em PostgreSQL 16 sintético). Comparar os papéis da plataforma nos dois lados ANTES de restaurar:
+Q="select rolname, concat_ws(':', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls, rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where rolname in ('anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1"
+diff <(psql "postgresql://postgres@127.0.0.1:54322/postgres" -At -c "$Q") <(psql "postgresql://postgres@127.0.0.1:54422/postgres" -At -c "$Q") && echo PAPEIS-IGUAIS
+```
+Esperado: `PAPEIS-IGUAIS` (origem e destino são o mesmo CLI/imagem). `bortys_worker` não entra nesta comparação porque só existe na origem; o `papeis.sql` o cria no destino. Se houver diferença: **parar**, anotar papel e atributo, não corrigir à mão e enviar a saída do `diff`. Causa provável: versões diferentes do CLI/imagem entre os projetos (igualar as versões e recomeçar). Papéis gerenciados pela plataforma não devem ser alterados com `alter role` sem justificativa técnica registrada; se, mesmo com versões iguais, o `verify.sql` apontar a linha `papeis`, a correção mínima a avaliar é o `alter role` do atributo divergente apenas no destino descartável, o que exige revisão do `papeis.sql` e fica como pendência, não como ajuste autorizado.
+Critério: (a) sem interseção, (c) `SEPARADOS`, (d) 0, 0 e sem a marca; (e) `PAPEIS-IGUAIS`. **Qualquer falha → parar; não restaurar.** O `restore_verify.sh` ainda reforça: recusa se `auth.users` tem linhas.
+
+### 2.5b Usuário com privilégio de superusuário (verificar, não presumir)
+A documentação do Supabase informa que o papel `postgres` **não é superusuário** (a CLI local conecta por padrão como `postgres:postgres`, porta do banco) e que `supabase_admin` é o superusuário de bootstrap. A documentação consultada não descreve como a CLI local expõe o `supabase_admin` por TCP (senha e `pg_hba`), então isso **não está confirmado**: verificar antes de restaurar.
+```
+psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select rolname, rolsuper from pg_roles where rolname in ('postgres','supabase_admin') order by 1"
+# esperado na plataforma: postgres|f e supabase_admin|t
+PGUSER=supabase_admin PGPASSFILE=<0600> psql -h 127.0.0.1 -p 54422 -d postgres -Atc "select current_user, rolsuper from pg_roles where rolname = current_user"   # esperado: supabase_admin|t
+```
+Critério: o usuário usado em `PGUSER` na restauração deve devolver `rolsuper = t`. Se `supabase_admin` não aceitar conexão TCP no seu CLI, **parar** e informar: o `restore_verify.sh` já recusa (saída 2) usuário que não seja superusuário, e a alternativa (conexão pelo soquete dentro do contêiner) não foi validada aqui e fica como pendência.
 
 ### 2.6 Selar e restaurar no destino
 ```
 psql "postgresql://postgres@127.0.0.1:54422/postgres" -c "comment on database postgres is 'bortys-descartavel:<selo de 16+ caracteres>'"
-RESTORE_MODE=plataforma_existente RESTORE_SELO=<selo> RESTORE_CONFIRMO=destruir:postgres \
+PG_BIN=/usr/lib/postgresql/17/bin RESTORE_MODE=plataforma_existente RESTORE_SELO=<selo> RESTORE_CONFIRMO=destruir:postgres \
  PGHOST=127.0.0.1 PGPORT=54422 PGUSER=supabase_admin PGDATABASE=postgres AGE_IDENTITY_FILE=<chave privada> ./restore_verify.sh <pasta-do-backup>
 ```
 O destino é o projeto de porta 54422; a origem (54322) deve permanecer em execução apenas para a comparação final e não é alvo de nenhum comando de escrita deste passo.
 
-### 2.7 Provas finais (no destino, porta da API do destino)
-Login por senha dos 2 usuários → HTTP 200; TOTP do usuário 1 → HTTP 200; download do objeto de teste do Storage → mesmo conteúdo (apenas os metadados vêm no backup; o arquivo binário não é restaurado, então esta prova depende de reenviar o objeto ou fica registrada como fora de escopo).
-Esperado: `DADOS: APROVADO`; saída 0, ou 4 se houver jobs de cron na origem.
+### 2.7 Provas finais no destino (API do destino)
+**A) Restauração dos metadados (provada pelo pacote).** `DADOS: APROVADO` confirma auth, storage (metadados: buckets e linhas de `storage.objects`) e `supabase_migrations`. Login por senha dos 2 usuários → HTTP 200 e TOTP do usuário 1 → HTTP 200 confirmam o Auth restaurado.
+**B) Arquivos binários do Storage: fora do escopo.** O pacote não armazena nem restaura o conteúdo dos arquivos; só os metadados. Portanto **não se exige** que o download funcione após a restauração. Depois da restauração, a linha do objeto existe em `storage.objects`, mas o binário está ausente no destino (esperado).
+**C) Teste de integração (separado, não é prova de restauração do binário).** Reenviar o arquivo de teste ao Storage do destino e baixá-lo, para confirmar que Storage e banco restaurados funcionam juntos; resultado esperado: conteúdo igual ao arquivo reenviado. Registrar como "integração após reenvio".
+Esperado final: `DADOS: APROVADO`; saída 0, ou 4 se houver jobs de cron na origem.
 Encerrar: `supabase stop` em cada pasta; para apagar os dados, `supabase stop --no-backup` dentro de cada projeto separadamente, nunca em ambos de uma vez sem conferir a pasta.
-Aprovado se: 2.5 passou integralmente, a restauração aprovou e os logins/TOTP funcionaram.
+Aprovado se: 2.5 e 2.5b passaram integralmente, a restauração aprovou e os logins/TOTP funcionaram (a prova C de Storage é apenas integração).
 
 ## Parte 3 — Primeiro contato real (etapa SEPARADA; NÃO autoriza backup operacional)
 **A Parte 3 não faz parte da validação local e não é autorizada por este roteiro nem pela aprovação da Etapa C.** Ela só pode começar depois das Partes 1 e 2 aprovadas e depois de uma **autorização específica e escrita** do responsável para essa execução, informando data, quem executa e o ambiente.
