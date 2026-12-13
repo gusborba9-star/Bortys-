@@ -1,0 +1,93 @@
+# Validação da Etapa C (backup/restauração) em PostgreSQL 17 e em Supabase local real. Só roda em push na branch de validação.
+# Não usa segredos, não toca o Supabase hospedado nem a Vercel; os resultados são gravados de volta só nesta branch.
+name: etapa-c-validacao
+
+on:
+  push:
+    branches: [etapa-c-validacao-ci]
+    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: etapa-c-validacao
+  cancel-in-progress: true
+
+jobs:
+  pg17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17, age e dependências de teste
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age bc jq
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-17
+          sudo systemctl stop postgresql || true
+          /usr/lib/postgresql/17/bin/postgres --version
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q -r tools/requirements-test.txt
+      - name: Ensaio completo em PostgreSQL 17
+        run: |
+          mkdir -p resultados
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          set +e
+          etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1
+          echo "saida=$?" >> resultados/ensaio_pg17.log
+          cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt 2>/dev/null
+          tail -3 resultados/ensaio_pg17.log
+      - name: Volume em PostgreSQL 17
+        run: |
+          set +e
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          etapa_c/ensaio/volume.sh /usr/lib/postgresql/17/bin 3000000 1000000 > resultados/RESULTADO_VOLUME_PG17.txt 2>&1
+          cat resultados/RESULTADO_VOLUME_PG17.txt | cut -c1-200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pg17, path: resultados}
+
+  supabase:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 (clientes), age, jq
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q postgresql-common age jq
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          sudo systemctl stop postgresql || true
+      - name: Supabase local real (origem e destino isolados)
+        run: |
+          mkdir -p resultados
+          set +e
+          VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1
+          echo "saida=$?" >> resultados/supabase_real.log
+          tail -5 resultados/supabase_real.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: supabase, path: resultados}
+
+  registrar:
+    needs: [pg17, supabase]
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: etapa-c-validacao-ci}
+      - uses: actions/download-artifact@v4
+        with: {path: etapa_c/ensaio/ci_resultados}
+        continue-on-error: true
+      - name: Gravar resultados na branch de validação
+        run: |
+          git config user.name "etapa-c-ci"; git config user.email "noreply@github.com"
+          echo "Execução ${{ github.run_id }} sobre ${{ github.sha }}" > etapa_c/ensaio/ci_resultados/EXECUCAO.txt
+          git add etapa_c/ensaio/ci_resultados
+          git commit -m "Etapa C: resultados do CI (execução ${{ github.run_id }}, base ${{ github.sha }})" || exit 0
+          git push origin HEAD:etapa-c-validacao-ci
