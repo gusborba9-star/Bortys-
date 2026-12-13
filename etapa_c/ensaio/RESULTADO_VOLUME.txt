@@ -1,0 +1,11 @@
+tamanho vol_media=412 MB vol_grande=1649 MB
+linhas: vol_media=1000000 vol_grande=4000000 (~400 bytes por linha em texto)
+ANTIGO  string_agg  1000000 linhas |     5.5 s | pico servidor    905 MB |   count  |               md5                ---------+------
+ANTIGO  string_agg  4000000 linhas |    17.9 s | pico servidor   1324 MB | ERRO: psql:/tmp/ensaio_volume/q.sql:4: ERROR:  out of memory
+NOVO    em fluxo    1000000 linhas |     5.9 s | pico servidor     71 MB |                                  ?column?                   
+NOVO    em fluxo    4000000 linhas |    23.3 s | pico servidor    281 MB |                                  ?column?                   
+NOVO    repetição (determinismo) |    22.8 s | pico servidor    282 MB |                                  ?column?                   
+NOVO    após alterar 1 célula    |    22.2 s | pico servidor    258 MB |                                  ?column?                   
+NOVO    após apagar 1 linha       |    22.0 s | pico servidor    267 MB |                                  ?column?                   
+NOVO    após incluir 1 linha      |    22.1 s | pico servidor    263 MB |                                  ?column?                   
+verify.sql COMPLETO (todas as tabelas) |    27.9 s | pico servidor    285 MB |                             c                            | n

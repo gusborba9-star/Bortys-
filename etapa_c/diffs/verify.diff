@@ -1,0 +1,64 @@
+--- /tmp/verify_antes.sql	2026-12-13 18:27:57.100660179 -0300
++++ verify.sql	2026-12-13 18:35:28.815471554 -0300
+@@ -7,7 +7,7 @@
+   select n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as k,
+          md5(regexp_replace(regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) as h,
+          coalesce((select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
+-           from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a left join pg_roles r on r.oid = a.grantee where a.grantee <> p.proowner), '') as acl
++           from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a left join pg_roles r on r.oid = a.grantee), '') as acl
+   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations') and p.prokind in ('f', 'p')
+     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+@@ -41,14 +41,24 @@
+   select n.nspname || '.' || t.typname as k, (select string_agg(enumlabel, ',' order by enumsortorder) from pg_enum where enumtypid = t.oid) as h
+   from pg_type t join pg_namespace n on n.oid = t.typnamespace
+   where t.typtype = 'e' and n.nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations')
++), prop as (     -- PROPRIEDADE: quem é o dono de cada objeto (--no-owner não a preserva; a cópia a reaplica e a verificação confere)
++  select 'schema.' || nspname as k, pg_get_userbyid(nspowner) as h from pg_namespace where nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations', 'extensions')
++  union all select 'rel.' || n.nspname || '.' || c.relname || ':' || c.relkind::text, pg_get_userbyid(c.relowner)
++    from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations') and c.relkind in ('r', 'p', 'S', 'v', 'm', 'f')
++  union all select 'fn.' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
++                   pg_get_userbyid(p.proowner) || ':secdef=' || p.prosecdef::text || ':cfg=' || coalesce(p.proconfig::text, '') || ':leakproof=' || p.proleakproof::text
++    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
++    where n.nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations') and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
++  union all select 'type.' || n.nspname || '.' || t.typname, pg_get_userbyid(t.typowner)
++    from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public', 'app', 'auth', 'storage') and t.typtype in ('e', 'd')
+ ), acl_obj as (   -- permissões de esquemas, tabelas e sequências, por nome de papel
+   select 'schema.' || nspname as k, coalesce((select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
+-           from aclexplode(coalesce(nspacl, acldefault('n', nspowner))) a left join pg_roles r on r.oid = a.grantee where a.grantee <> nspowner), '') as h
++           from aclexplode(coalesce(nspacl, acldefault('n', nspowner))) a left join pg_roles r on r.oid = a.grantee), '') as h
+   from pg_namespace where nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations', 'extensions')
+   union all
+   select case c.relkind when 'S' then 'seq.' else 'rel.' end || n.nspname || '.' || c.relname,
+          coalesce((select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
+-           from aclexplode(coalesce(c.relacl, acldefault((case c.relkind when 'S' then 's' else 'r' end)::"char", c.relowner))) a left join pg_roles r on r.oid = a.grantee where a.grantee <> c.relowner), '')
++           from aclexplode(coalesce(c.relacl, acldefault((case c.relkind when 'S' then 's' else 'r' end)::"char", c.relowner))) a left join pg_roles r on r.oid = a.grantee), '')
+   from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname in ('public', 'app', 'auth', 'storage', 'supabase_migrations') and c.relkind in ('r', 'p', 'S')
+ ), defacl as (
+@@ -62,10 +72,14 @@
+   from pg_roles r where rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
+ ), ext as (
+   select extname as k, extversion as h from pg_extension where extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
+-), tbl as (       -- TODAS as colunas de TODAS as linhas, por tabela
++), tbl as (       -- TODAS as colunas de TODAS as linhas, em fluxo: SHA-256 de cada linha, somas por faixa (memória constante, sem ordenar)
+   select schemaname || '.' || tablename as k,
+-         ((xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', schemaname, tablename), false, true, '')))[1])::text || ':' ||
+-         ((xpath('/row/h/text()', query_to_xml(format('select md5(coalesce(string_agg(t::text, E''\n'' order by t::text), '''')) h from %s t',
++         ((xpath('/row/h/text()', query_to_xml(format($q$
++            select count(*)::text || ':' || encode(sha256(convert_to(count(*)::text || ',' || coalesce(sum(l0), 0)::text || ',' || coalesce(sum(l1), 0)::text || ',' ||
++                   coalesce(sum(l2), 0)::text || ',' || coalesce(sum(l3), 0)::text, 'UTF8')), 'hex') as h
++            from (select ('x' || encode(substring(d from 1 for 8), 'hex'))::bit(64)::bigint::numeric l0, ('x' || encode(substring(d from 9 for 8), 'hex'))::bit(64)::bigint::numeric l1,
++                         ('x' || encode(substring(d from 17 for 8), 'hex'))::bit(64)::bigint::numeric l2, ('x' || encode(substring(d from 25 for 8), 'hex'))::bit(64)::bigint::numeric l3
++                  from (select sha256(convert_to(t::text, 'UTF8')) d from %s t) r) z$q$,
+            case when schemaname = 'storage' and tablename = 'migrations' then '(select id, name, hash from storage.migrations)'   -- sem executed_at: é a hora da instalação local
+                 else format('%I.%I', schemaname, tablename) end), false, true, '')))[1])::text as h
+   from pg_tables where schemaname in ('public', 'app', 'auth', 'storage', 'supabase_migrations')
+@@ -89,6 +103,7 @@
+ union all select 'estrutura.policies', count(distinct k), md5(string_agg(k||'='||h, ',' order by k collate "C")) from pol
+ union all select 'estrutura.rls', count(distinct k), md5(string_agg(k||'='||h, ',' order by k collate "C")) from rls
+ union all select 'estrutura.enums', count(distinct k), md5(coalesce(string_agg(k||'='||h, ',' order by k collate "C"), '')) from enm
++union all select 'propriedade.objetos(esquema,relacao,funcao+secdef,tipo)', count(distinct k), md5(string_agg(k||'='||h, ',' order by k collate "C")) from prop
+ union all select 'permissoes.objetos(esquema,tabela,sequencia)', count(distinct k), md5(string_agg(k||'='||h, ',' order by k collate "C")) from acl_obj
+ union all select 'permissoes.padrao(default acl)', count(distinct k), md5(coalesce(string_agg(k||'='||h, ',' order by k collate "C"), '')) from defacl
+ union all select 'papeis.atributos+membros', count(distinct k), md5(coalesce(string_agg(k||'='||h, ',' order by k collate "C"), '')) from pap

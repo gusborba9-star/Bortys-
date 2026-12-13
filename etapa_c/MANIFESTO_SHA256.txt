@@ -1,0 +1,25 @@
+# Manifesto Etapa C — sha256  tamanho(bytes)  caminho (relativo a etapa_c/)
+# base: origin/main 667f81ead187205c6f18316eab73f0a43a1211b4 (commit da Etapa B, #110). O SHA do commit do pacote é informado fora deste arquivo.
+# O ZIP etapa_c_pacote.zip contém os mesmos arquivos, exceto este manifesto e o próprio ZIP.
+cbadf6db4361f1654b6512bb8321aafe2301bde52c37ac449e9845e961ba3aee  6641  LEIAME_ESCOPO.md
+55fd2c1ccd65b386c99e919bb51aba70183e800b506df27d359018d53916e24f  6248  RELATORIO_FINAL_ETAPA_C.md
+fc1210da89c129eda88ba28cb4f094dc5ea2649c31b000426cea512db86fccf5  7338  ROTEIRO_VALIDACAO_LOCAL.md
+4474384b2c45fdd049d11f1ace204dde807824e79dcfd9ab6995088bfdc7a6c3  3509  acl_plataforma.sql
+4ee7a997c1a9e4b45f46f5e2016bbb41c342bf820d1bcaeb4f949511fe22dde3  7791  backup_full.sh
+fd9c35ab81c8591fe0ae86a930f287400a2b7785240c9da4b5425162d5210bf8  2530  cron_compare.py
+5515019fb958442cdb300a9f9fd3a3c8670adf44a2d39e8d92ad3f735e9b87c3  4943  diffs/backup_full.diff
+82fb7fb583a805d3732c8f5a1d012cead2bad7ef90e47c838b9674acf517e8bb  14885  diffs/restore_verify.diff
+9efaa2c96e031e2b33bd61265d0251b2eea8b017a3444c5e5e8ab3b8c911f0e4  7386  diffs/verify.diff
+31c80036882f2324011be67793679c85ce7ace323af1028d63531decca1bc5c0  565  ensaio/LEIAME.md
+1cff1617e268d4acc530f42f469c6a91adc5934afd8c75db4959b35f1543d671  5480  ensaio/RESULTADOS.txt
+73a04f1bff77f43d3630cfec0b8a810ec12cac8d4fc96299923fe78d54e5982e  1349  ensaio/RESULTADO_VOLUME.txt
+b93f405ad46558619658ee9cb8e075b4c7b232eb3605d3da5ee12744ef793505  7651  ensaio/deteccao.sh
+f2331e5d7b25a0efd530aeb1542a8f916260db706a04c56209b51d54ff27ae6c  31946  ensaio/plataforma_ddl_real.sql
+bbdb45ee03652f0ec36091aeab653c64b5fcd464c335798baac0ff0c3e9344fc  22620  ensaio/rodar_ensaio.sh
+7523cf5d7d016d419cefdd25523b791869e356e5e6206762b14fa63a36030ebe  5073  ensaio/seed_origem.py
+33c1885af21fcd13dd888c02f9c8361c6f763abfd10920d0261e609b172ef8d4  4870  ensaio/volume.sh
+a7fd8fd10f7d80c98a8c9235cac7c5edd20c51d87192af51c7e32aab7bb75b6a  60619  etapa_c_pacote.zip
+4a5a754aca65e74e1abb80159ed59dd605e40455fd51c3d293534d602597c05f  2723  papeis.sql
+36b96cca47b1cb9d80c320abd0d114dc054a51ca8ef1c45fdacdd7e947c0e0ea  1921  propriedade.sql
+ee5efc7e04476fd2ad1f59bc369e2878181dbb1b175e008f30818e93acb6ebb0  10965  restore_verify.sh
+503f605553ef81e114429b72e5d8fa448b5155cc2ce1173163ddd99a8d7919d8  11909  verify.sql
