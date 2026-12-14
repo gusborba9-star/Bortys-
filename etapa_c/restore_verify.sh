@@ -104,6 +104,7 @@ else
   pgx pg_restore --data-only --disable-triggers --no-owner --exit-on-error --single-transaction -L "$WORK/itens" -d "$PGDATABASE" "$WORK/plataforma_auth_storage_ledger.dump"
 fi
 pgx "${PSQL[@]}" -q -f "$WORK/acl_plataforma.sql" > /dev/null          # padrões de permissão da origem, antes de criar public/app
+pgx "${PSQL[@]}" -q -f "$HERE/limpa_defaults.sql" > /dev/null          # public/app nascem só com as permissões da cópia (os defaults da origem voltam no fim)
 ( cd "$REPO" && PG_BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}" python3 tools/backup.py restore "$WORK/bortys_public_app.dump" "$PGDATABASE" )
 # --no-owner entregou tudo ao usuário que restaurou: reaplica o dono de origem (funções SECURITY DEFINER executam como o dono)
 pgx "${PSQL[@]}" -q -f "$WORK/propriedade.sql" > /dev/null
