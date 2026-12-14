@@ -1,0 +1,140 @@
+diff --git a/.github/workflows/etapa-c-validacao.yml b/.github/workflows/etapa-c-validacao.yml
+index 0ae7fd7..66d43cc 100644
+--- a/.github/workflows/etapa-c-validacao.yml
++++ b/.github/workflows/etapa-c-validacao.yml
+@@ -1,5 +1,6 @@
+ # Validação da Etapa C (backup/restauração) em PostgreSQL 17 e em Supabase local real. Só roda em push na branch de validação.
+-# Não usa segredos, não toca o Supabase hospedado nem a Vercel; os resultados são gravados de volta só nesta branch.
++# Sem segredos; não toca o Supabase hospedado nem a Vercel. Qualquer falha de ensaio, de verificação ou resultado ausente/incompleto REPROVA o job;
++# os artefatos de diagnóstico são publicados mesmo assim.
+ name: etapa-c-validacao
+ 
+ on:
+@@ -11,10 +12,18 @@ permissions:
+   contents: read
+ 
+ concurrency:
+-  group: etapa-c-validacao
+-  cancel-in-progress: true
++  group: etapa-c-validacao-${{ github.sha }}
++  cancel-in-progress: false
+ 
+ jobs:
++  autoteste-verificador:
++    runs-on: ubuntu-24.04
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v4
++      - name: O verificador reprova entradas adulteradas de propósito
++        run: etapa_c/ensaio/autoteste_verificador.sh
++
+   pg17:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 60
+@@ -30,21 +39,32 @@ jobs:
+           /usr/lib/postgresql/17/bin/postgres --version
+           python3 -m venv "$RUNNER_TEMP/venv"
+           "$RUNNER_TEMP/venv/bin/pip" install -q -r tools/requirements-test.txt
+-      - name: Ensaio completo em PostgreSQL 17
+-        run: |
+           mkdir -p resultados
++      - name: Ensaio completo em PostgreSQL 17 (o job reprova se o ensaio terminar com código diferente de 0)
++        run: |
+           export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+-          set +e
+-          etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1
+-          echo "saida=$?" >> resultados/ensaio_pg17.log
+-          cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt 2>/dev/null
+-          tail -3 resultados/ensaio_pg17.log; grep -E "^(B|S-|R|P|M|D|X|F|C|N|DET)[0-9a-z_-]* +(OK|FALHA)" resultados/RESULTADOS_PG17.txt | cut -c1-200; head -1 resultados/RESULTADOS_PG17.txt
+-      - name: Volume em PostgreSQL 17
++          rc=0
++          etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1 || rc=$?
++          echo "$rc" > resultados/ensaio_pg17.rc
++          [ -f etapa_c/ensaio/RESULTADOS.txt ] && cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt
++          cat resultados/RESULTADOS_PG17.txt 2>/dev/null | cut -c1-220
++          exit "$rc"
++      - name: Volume em PostgreSQL 17 (código de saída também reprova o job)
++        if: always()
+         run: |
+-          set +e
+           export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+-          etapa_c/ensaio/volume.sh /usr/lib/postgresql/17/bin 3000000 1000000 > resultados/RESULTADO_VOLUME_PG17.txt 2>&1
+-          cat resultados/RESULTADO_VOLUME_PG17.txt | cut -c1-200
++          rc=0
++          etapa_c/ensaio/volume.sh /usr/lib/postgresql/17/bin 3000000 1000000 > resultados/RESULTADO_VOLUME_PG17.txt 2>&1 || rc=$?
++          echo "$rc" > resultados/volume_pg17.rc
++          cut -c1-200 resultados/RESULTADO_VOLUME_PG17.txt
++          exit "$rc"
++      - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
++        if: always()
++        run: |
++          erro=0
++          etapa_c/ensaio/verificar_resultados.sh pg17 resultados/RESULTADOS_PG17.txt "$(cat resultados/ensaio_pg17.rc 2>/dev/null || echo ausente)" || erro=1
++          etapa_c/ensaio/verificar_resultados.sh volume resultados/RESULTADO_VOLUME_PG17.txt "$(cat resultados/volume_pg17.rc 2>/dev/null || echo ausente)" || erro=1
++          exit "$erro"
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with: {name: pg17, path: resultados}
+@@ -61,16 +81,19 @@ jobs:
+           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+           sudo apt-get install -y -q postgresql-client-17
+           sudo systemctl stop postgresql || true
+-      - name: Supabase local real (origem e destino isolados)
+-        run: |
+           mkdir -p resultados
+-          set +e
+-          VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1
+-          echo "saida=$?" >> resultados/supabase_real.log
++      - name: Supabase local real, origem e destino isolados (o job reprova se o ensaio terminar com código diferente de 0)
++        run: |
++          rc=0
++          VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1 || rc=$?
++          echo "$rc" > resultados/supabase_real.rc
+           echo '=== RESULTADOS_SUPABASE.txt'; cat resultados/RESULTADOS_SUPABASE.txt
+           for f in resultados/start_*.log resultados/start2_*.log resultados/backup.log resultados/restore_r1.log resultados/restore_r2.log resultados/papeis_diff.txt resultados/cron_compare.log resultados/verify_debug.diff; do
+             [ -f "$f" ] && { echo "=== $f"; grep -viE 'key|secret|jwt|password' "$f" | tail -80 | cut -c1-260; }; done
+-          echo '=== docker ps'; docker ps -a --format '{{.Names}} {{.Status}}' | head -30
++          exit "$rc"
++      - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
++        if: always()
++        run: etapa_c/ensaio/verificar_resultados.sh supabase resultados/RESULTADOS_SUPABASE.txt "$(cat resultados/supabase_real.rc 2>/dev/null || echo ausente)"
+       - uses: actions/upload-artifact@v4
+         if: always()
+         with: {name: supabase, path: resultados}
+diff --git a/etapa_c/ensaio/supabase_real.sh b/etapa_c/ensaio/supabase_real.sh
+index fa5afc1..7fe6101 100755
+--- a/etapa_c/ensaio/supabase_real.sh
++++ b/etapa_c/ensaio/supabase_real.sh
+@@ -210,4 +210,5 @@ T R7 "restaurar de novo sobre banco já restaurado é recusado (saída 3)" 3 "$(
+ T V13 "origem continua com os usuários de teste" 2 "$(qo "select count(*) from auth.users")"
+ 
+ SB "$W/origem" stop --no-backup > "$OUT/stop_origem.log" 2>&1; SB "$W/destino" stop --no-backup >> "$OUT/stop_destino.log" 2>&1
+-echo "=== RESUMO: $(grep -c ' OK ' "$R") OK, $(grep -c ' FALHA ' "$R") FALHA" | tee -a "$R"
++NOKS="$(grep -cE '^[A-Z][0-9]+ +OK ' "$R")"; NFAL="$(grep -cE '^[A-Z][0-9]+ +FALHA ' "$R")"
++echo "=== RESUMO: $NOKS OK, $NFAL FALHA" | tee -a "$R"; [ "$NFAL" = 0 ]
+diff --git a/etapa_c/ensaio/volume.sh b/etapa_c/ensaio/volume.sh
+index de6b6a1..a202bf0 100755
+--- a/etapa_c/ensaio/volume.sh
++++ b/etapa_c/ensaio/volume.sh
+@@ -29,7 +29,8 @@ medir() { # rótulo, sql  -> imprime: rótulo | duração | pico de memória do
+   h=$(awk '/VmHWM/{print $2}' /proc/$pid/status 2>/dev/null || echo 0); [ "${h:-0}" -gt "$pico" ] && pico=$h
+   s1=$( [ -s "$W/fim" ] && cat "$W/fim" || date +%s.%N ); wait $jp 2>/dev/null
+   local res; if grep -q "ERROR" "$W/err"; then res="ERRO: $(grep -m1 ERROR "$W/err" | cut -c1-110)"; else res="$(tr -d '\n' < "$W/out" | cut -c1-70)"; fi
+-  LAST="$res"; printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
++  case "$1" in NOVO*|verify.sql*) case "$res" in ERRO*) NERR=$((NERR+1));; esac;; esac; LAST="$res"; printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
++NERR=0; FV=0
+ echo "linhas: vol_media=$MEDIA vol_grande=$GRANDE (~400 bytes por linha em texto)"
+ medir "ANTIGO  string_agg  $MEDIA linhas" "$(printf "$ANTIGO" vol_media)"
+ medir "ANTIGO  string_agg  $GRANDE linhas" "$(printf "$ANTIGO" vol_grande)"
+@@ -44,8 +45,10 @@ $P -c "insert into public.vol_grande (nome, texto, dados, valor, criado) values
+ medir "NOVO    após incluir 1 linha" "$(printf "$NOVO" vol_grande)"; D4="$LAST"
+ medir "verify.sql COMPLETO (todas as tabelas)" "@$C/verify.sql"
+ 
+-ok() { [ "$2" = "$3" ] && echo "VOLUME OK    $1" || echo "VOLUME FALHA $1"; }
++ok() { if [ "$2" = "$3" ]; then echo "VOLUME OK    $1"; else echo "VOLUME FALHA $1 (esperado: $2, obtido: $3)"; FV=1; fi; }
+ ok "resumo repetido é idêntico (determinismo)" "$D0" "$D1"
+ ok "alterar 1 célula muda o resumo" 1 "$([ "$D2" != "$D1" ] && echo 1 || echo 0)"
+ ok "apagar 1 linha muda o resumo" 1 "$([ "$D3" != "$D2" ] && [ "$D3" != "$D1" ] && echo 1 || echo 0)"
+ ok "incluir 1 linha muda o resumo" 1 "$([ "$D4" != "$D3" ] && [ "$D4" != "$D1" ] && echo 1 || echo 0)"
++ok "método novo e verify.sql completo terminam sem erro" 0 "$NERR"
++[ "$FV" = 0 ]

@@ -1,4 +1,3 @@
-=== RESULTADOS_SUPABASE.txt
 INFO    PG_BIN=/usr/lib/postgresql/17/bin (psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1))
 INFO    supabase CLI: 3.6.0
 INFO    docker: Docker version 28.0.4, build b8034c0
@@ -40,7 +39,7 @@ INFO    papéis do destino após restauração iguais aos da origem? sim
 R5      OK     propriedade: dono de public.customers e de auth.users iguais aos da origem | esperado: postgres:supabase_auth_admin | obtido: postgres:supabase_auth_admin
 A1      OK     login por senha, usuário 1, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
 A2      OK     login por senha, usuário 2, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
-A3      OK     fator TOTP presente no destino com o mesmo id | esperado: a8baa7ea-5f00-4602-9b7b-12187c552bfe | obtido: a8baa7ea-5f00-4602-9b7b-12187c552bfe
+A3      OK     fator TOTP presente no destino com o mesmo id | esperado: ac3bc204-8a2b-4c38-85c8-371563e42831 | obtido: ac3bc204-8a2b-4c38-85c8-371563e42831
 A4      OK     TOTP verificado no destino com o MESMO segredo (HTTP) | esperado: 200 | obtido: 200
 A5      OK     senha errada continua recusada no destino (HTTP) | esperado: 400 | obtido: 400
 S4      OK     metadado do objeto restaurado em storage.objects | esperado: 1 | obtido: 1

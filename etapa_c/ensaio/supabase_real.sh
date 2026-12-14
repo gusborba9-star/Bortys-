@@ -210,4 +210,5 @@ T R7 "restaurar de novo sobre banco já restaurado é recusado (saída 3)" 3 "$(
 T V13 "origem continua com os usuários de teste" 2 "$(qo "select count(*) from auth.users")"
 
 SB "$W/origem" stop --no-backup > "$OUT/stop_origem.log" 2>&1; SB "$W/destino" stop --no-backup >> "$OUT/stop_destino.log" 2>&1
-echo "=== RESUMO: $(grep -c ' OK ' "$R") OK, $(grep -c ' FALHA ' "$R") FALHA" | tee -a "$R"
+NOKS="$(grep -cE '^[A-Z][0-9]+ +OK ' "$R")"; NFAL="$(grep -cE '^[A-Z][0-9]+ +FALHA ' "$R")"
+echo "=== RESUMO: $NOKS OK, $NFAL FALHA" | tee -a "$R"; [ "$NFAL" = 0 ]

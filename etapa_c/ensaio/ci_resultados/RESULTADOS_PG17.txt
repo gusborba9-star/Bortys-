@@ -1,4 +1,4 @@
-DET   OK     30+ alterações detectadas e controles iguais | esperado: 0 | obtido: 0
+=== ENSAIO 2026-12-14T01:48:51Z · PostgreSQL 17.12 · repositório dfdd1b8
 B1    OK     backup completo termina | esperado: 0 | obtido: 0
 B2    OK     sem INCOMPLETO e com 10 arquivos cifrados (9 partes + manifesto) + SHA256SUMS + LEIAME | esperado: 10:0 | obtido: 10:0
 B3    OK     senha em linha de comando (psql/pg_dump/pg_restore) | esperado: 0 | obtido: 0
@@ -17,7 +17,7 @@ R2    OK     papéis foram criados no cluster novo (9) | esperado: 9 | obtido: 9
 R3    OK     com os 8 jobs recriados iguais no destino: tudo aprovado (saída 0) | esperado: 0:1 | obtido: 0:1
 R8    OK     destino com default privileges permissivos (como o Supabase local): restaurado igual à origem (saída 4 = só o cron) | esperado: 4:1 | obtido: 4:1
 P1    OK     controle: só --no-owner (sem reaplicar donos) é detectado pela verificação (linha 'propriedade' difere) | esperado: 2 | obtido: 2
-P2    OK     após o restore: dono de public.customers, dono do schema auth e funções SECURITY DEFINER com o dono da origem | esperado: bortys_dono|supabase_admin|537 | obtido: bortys_dono|supabase_
+P2    OK     após o restore: dono de public.customers, dono do schema auth e funções SECURITY DEFINER com o dono da origem | esperado: bortys_dono|supabase_admin|537 | obtido: bortys_dono|supabase_admin|537
 M1    OK     modo plataforma_existente, mesma versão do Auth/Storage (saída 4 = só o cron pendente) | esperado: 4 | obtido: 4
 M1b   OK     dados aprovados nesse modo | esperado: 1 | obtido: 1
 M2    OK     versão do Auth local diferente: REPROVA apontando auth.schema_migrations | esperado: 1:2 | obtido: 1:2
@@ -49,5 +49,6 @@ C4    OK     o texto do comando não é impresso | esperado: 0 | obtido: 0
 C5    OK     origem = destino: saída 0 | esperado: 0 | obtido: 0
 N1    OK     backup com escritas concorrentes (login, tokens, auditoria, negócio) restaura idêntico ao snapshot | esperado: 0:0 | obtido: 0:0
 N2    OK     a origem continuou mudando depois do snapshot (prova de que havia concorrência) | esperado: 1 | obtido: 1
+resultado: 41 ok, 0 falhas
 DET   OK     30+ alterações detectadas e controles iguais | esperado: 0 | obtido: 0
-=== ENSAIO 2026-12-14T00:57:29Z · PostgreSQL 17.12 · repositório 61ccbc6
+=== RESUMO: 51 OK, 0 FALHA
