@@ -1,0 +1,443 @@
+diff --git a/.github/workflows/etapa-c-validacao.yml b/.github/workflows/etapa-c-validacao.yml
+index c8a71a2..10b8c32 100644
+--- a/.github/workflows/etapa-c-validacao.yml
++++ b/.github/workflows/etapa-c-validacao.yml
+@@ -6,14 +6,15 @@ name: etapa-c-validacao
+ on:
+   push:
+     branches: [etapa-c-validacao-ci]
+-    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
+-  pull_request:
++  pull_request:          # sem filtro de caminhos: todo PR para a main executa esta verificação (nunca deixa de rodar por causa de paths)
+     branches: [main]
+-    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
+ 
+ permissions:
+   contents: read
+ 
++env:
++  SB_VERSAO: '3.6.0'   # Supabase CLI efetivamente validada nos ensaios (nunca 'latest')
++
+ concurrency:
+   group: etapa-c-validacao-${{ github.sha }}
+   cancel-in-progress: false
+@@ -23,7 +24,7 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 5
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+       - name: O verificador reprova entradas adulteradas de propósito
+         run: etapa_c/ensaio/autoteste_verificador.sh
+ 
+@@ -31,7 +32,7 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 60
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+       - name: PostgreSQL 17, age e dependências de teste
+         run: |
+           sudo apt-get update -q
+@@ -68,7 +69,7 @@ jobs:
+           etapa_c/ensaio/verificar_resultados.sh pg17 resultados/RESULTADOS_PG17.txt "$(cat resultados/ensaio_pg17.rc 2>/dev/null || echo ausente)" || erro=1
+           etapa_c/ensaio/verificar_resultados.sh volume resultados/RESULTADO_VOLUME_PG17.txt "$(cat resultados/volume_pg17.rc 2>/dev/null || echo ausente)" || erro=1
+           exit "$erro"
+-      - uses: actions/upload-artifact@v4
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+         if: always()
+         with: {name: pg17, path: resultados}
+ 
+@@ -76,7 +77,7 @@ jobs:
+     runs-on: ubuntu-24.04
+     timeout-minutes: 90
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+       - name: PostgreSQL 17 (clientes), age, jq
+         run: |
+           sudo apt-get update -q
+@@ -97,6 +98,6 @@ jobs:
+       - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
+         if: always()
+         run: etapa_c/ensaio/verificar_resultados.sh supabase resultados/RESULTADOS_SUPABASE.txt "$(cat resultados/supabase_real.rc 2>/dev/null || echo ausente)"
+-      - uses: actions/upload-artifact@v4
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+         if: always()
+         with: {name: supabase, path: resultados}
+diff --git a/etapa_c/ensaio/autoteste_verificador.sh b/etapa_c/ensaio/autoteste_verificador.sh
+index 0a0adbe..6708dfa 100755
+--- a/etapa_c/ensaio/autoteste_verificador.sh
++++ b/etapa_c/ensaio/autoteste_verificador.sh
+@@ -1,8 +1,8 @@
+ #!/usr/bin/env bash
+ # Prova que o verificador REPROVA: usa entradas adulteradas de propósito e exige saída diferente de 0 em cada uma.
+ set -u; V="$(cd "$(dirname "$0")" && pwd)/verificar_resultados.sh"; T="$(mktemp -d)"; F=0
+-bom() { { for i in $(seq 1 51); do echo "T$i    OK     teste $i"; done; echo "=== RESUMO: 51 OK, 0 FALHA"; } > "$T/pg.txt"
+-        { for i in $(seq 1 41); do echo "V$i      OK     verificação $i"; done; echo "=== RESUMO: 41 OK, 0 FALHA"; } > "$T/sb.txt"
++bom() { { for i in $(seq 1 57); do echo "T$i    OK     teste $i"; done; echo "=== RESUMO: 57 OK, 0 FALHA"; } > "$T/pg.txt"
++        { for i in $(seq 1 47); do echo "V$i      OK     verificação $i"; done; echo "=== RESUMO: 47 OK, 0 FALHA"; } > "$T/sb.txt"
+         { echo "NOVO  1";echo "NOVO  2";echo "NOVO  3";echo "NOVO  4";echo "NOVO  5";echo "NOVO  6"; echo "verify.sql COMPLETO"; for i in 1 2 3 4 5; do echo "VOLUME OK    c$i"; done; } > "$T/vol.txt"; }
+ espera() { # descrição, esperado (0 ou 1), comando...
+   local d="$1" e="$2"; shift 2; "$@" > /dev/null 2>&1; local r=$?; [ "$r" = "$e" ] || { echo "AUTOTESTE FALHOU: $d (saída $r, esperado $e)"; F=1; }; [ "$r" = "$e" ] && echo "autoteste ok: $d (saída $r)"; }
+@@ -15,9 +15,9 @@ espera "código de saída ausente reprova" 1 "$V" pg17 "$T/pg.txt" ausente
+ espera "arquivo ausente reprova" 1 "$V" pg17 "$T/nao_existe.txt" 0
+ : > "$T/vazio.txt"; espera "arquivo vazio reprova" 1 "$V" supabase "$T/vazio.txt" 0
+ sed -i 's/^T7    OK /T7    FALHA /' "$T/pg.txt"; espera "uma FALHA reprova" 1 "$V" pg17 "$T/pg.txt" 0; bom
+-sed -i '/^T9 /d' "$T/pg.txt"; espera "teste faltando (50 de 51) reprova" 1 "$V" pg17 "$T/pg.txt" 0; bom
++sed -i '/^T9 /d' "$T/pg.txt"; espera "teste faltando (56 de 57) reprova" 1 "$V" pg17 "$T/pg.txt" 0; bom
+ sed -i '/^=== RESUMO/d' "$T/sb.txt"; espera "resumo ausente reprova" 1 "$V" supabase "$T/sb.txt" 0; bom
+-sed -i 's/^=== RESUMO: 51 OK/=== RESUMO: 52 OK/' "$T/pg.txt"; espera "resumo inconsistente reprova" 1 "$V" pg17 "$T/pg.txt" 0; bom
++sed -i 's/^=== RESUMO: 57 OK/=== RESUMO: 52 OK/' "$T/pg.txt"; espera "resumo inconsistente reprova" 1 "$V" pg17 "$T/pg.txt" 0; bom
+ sed -i 's/^VOLUME OK    c4/VOLUME FALHA c4/' "$T/vol.txt"; espera "volume com FALHA reprova" 1 "$V" volume "$T/vol.txt" 0; bom
+ sed -i 's/^NOVO  3/NOVO  3 ERRO/' "$T/vol.txt"; espera "volume com ERRO no método novo reprova" 1 "$V" volume "$T/vol.txt" 0; bom
+ sed -i '/^NOVO  6/d' "$T/vol.txt"; espera "volume incompleto reprova" 1 "$V" volume "$T/vol.txt" 0
+diff --git a/etapa_c/ensaio/deteccao.sh b/etapa_c/ensaio/deteccao.sh
+index 922d852..597a83b 100755
+--- a/etapa_c/ensaio/deteccao.sh
++++ b/etapa_c/ensaio/deteccao.sh
+@@ -7,11 +7,13 @@ IN="${1:?pasta da cópia}"; HERE="$(cd "$(dirname "$0")/.." && pwd)"; BIN="${PG_
+ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+ age -d -i "$AGE_IDENTITY_FILE" -o "$W/origem.txt" "$IN/verificacao_origem.txt.age"
+ P=("$BIN/psql" -X -w -q -At -F '|' -v ON_ERROR_STOP=1)
+-run() { { echo "begin;"; echo "$1"; cat "$HERE/verify.sql"; echo "rollback;"; } | "${P[@]}" > "$W/saida.txt" 2> "$W/erro.txt"; }
++# a comparação usa a MESMA normalização do restore_verify.sh (modo banco_vazio: papel superusuário na origem não é comparável em PostgreSQL puro)
++python3 -I "$HERE/papeis_confere.py" norm "$W/origem.txt" "$W/origem.txt" banco_vazio > "$W/origem.n" 2>/dev/null
++run() { { echo "begin;"; echo "$1"; cat "$HERE/verify.sql"; echo "rollback;"; } | "${P[@]}" > "$W/saida.raw" 2> "$W/erro.txt"; python3 -I "$HERE/papeis_confere.py" norm "$W/saida.raw" "$W/origem.txt" banco_vazio > "$W/saida.txt" 2>/dev/null; }
+ ok=0; falha=0
+ check() { # rótulo, esperado(diff|igual), sql
+   run "$3"; if [ -s "$W/erro.txt" ] && grep -q ERROR "$W/erro.txt"; then echo "ERRO NO ENSAIO [$1]: $(head -c 200 "$W/erro.txt")"; falha=$((falha+1)); return; fi
+-  if diff -q "$W/origem.txt" "$W/saida.txt" >/dev/null; then r=igual; else r=diff; fi
++  if diff -q "$W/origem.n" "$W/saida.txt" >/dev/null; then r=igual; else r=diff; fi
+   if [ "$r" = "$2" ]; then ok=$((ok+1)); printf '  ok   %-58s -> %s\n' "$1" "$r"; else falha=$((falha+1)); printf '  FALHA %-57s -> %s (esperado %s)\n' "$1" "$r" "$2"; fi
+ }
+ check "controle: nenhuma alteração" igual "do \$\$ begin null; end \$\$;"
+@@ -41,6 +43,11 @@ check "permissão: revoga select de auth.users" diff "revoke select on auth.user
+ check "permissão: concede em storage.objects" diff "grant delete on storage.objects to anon;"
+ check "permissão: execute de função em public" diff "do \$\$ declare f oid; begin select p.oid into f from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated', p.oid, 'execute') limit 1; execute format('revoke execute on function %s from authenticated', f::regprocedure); end \$\$;"
+ check "papel: atributo bypassrls em authenticator" diff "alter role authenticator bypassrls;"
++check "papel FORA dos sete (bortys_dono, dono dos objetos): atributo createdb" diff "alter role bortys_dono nocreatedb;"
++check "papel FORA dos sete (bortys_dono): participação em anon" diff "revoke anon from bortys_dono;"
++check "papel FORA dos sete (bortys_dono): atributo connection limit" diff "alter role bortys_dono connection limit 7;"
++check "extensão de usuário: SCHEMA diferente (btree_gist movida)" diff "create schema ext_outro; alter extension btree_gist set schema ext_outro;"
++check "extensão de usuário: VERSÃO diferente (btree_gist 9.9 no catálogo)" diff "update pg_extension set extversion = '9.9' where extname = 'btree_gist';"
+ check "papel: participação removida" diff "revoke anon from authenticator;"
+ check "padrão: default ACL nova" diff "alter default privileges in schema public grant select on tables to anon;"
+ check "extensão: uma a menos" diff "drop extension btree_gist cascade;"
+diff --git a/etapa_c/ensaio/rodar_ensaio.sh b/etapa_c/ensaio/rodar_ensaio.sh
+index c5483f9..0b30a97 100755
+--- a/etapa_c/ensaio/rodar_ensaio.sh
++++ b/etapa_c/ensaio/rodar_ensaio.sh
+@@ -108,6 +108,17 @@ c="$(rest r2 banco_vazio $W/bk1)"; T R3 "com os 8 jobs recriados iguais no desti
+ # regressão do achado no Supabase real: o destino já tem default privileges permissivos em public (como o Supabase local); a restauração precisa deixá-lo igual à origem
+ mkdb r8; $SU -p $PA -d r8 -c "alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role; alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role; alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated, service_role" >/dev/null
+ c="$(rest r8 banco_vazio $W/bk1)"; T R8 "destino com default privileges permissivos (como o Supabase local): restaurado igual à origem (saída 4 = só o cron)" "4:1" "$c:$(grep -c 'DADOS: APROVADO' $W/rest.out)"
++# papéis PRÉ-EXISTENTES no destino nunca são alterados automaticamente: divergência interrompe a restauração, citando papel e atributo
++mkdb n1; $SU -p $PA -d postgres -c "alter role bortys_worker bypassrls" >/dev/null; c="$(rest n1 banco_vazio $W/bk1)"
++T RP1 "papel pré-existente com atributo divergente (bortys_worker com bypassrls): RECUSADO (saída 2), cita papel e atributo, nada restaurado e papel NÃO alterado" "2:1:0:t" "$c:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=bortys_worker atributo=rolbypassrls origem=f destino=t' $W/rest.out):$($SU -p $PA -d n1 -Atc "select count(*) from pg_tables where schemaname in ('public','app')"):$($SU -p $PA -d postgres -Atc "select rolbypassrls from pg_roles where rolname='bortys_worker'")"
++$SU -p $PA -d postgres -c "alter role bortys_worker nobypassrls; revoke anon from authenticator" >/dev/null; mkdb n2; c="$(rest n2 banco_vazio $W/bk1)"
++T RP2 "participação divergente em papel pré-existente (authenticator sem anon): RECUSADO (saída 2), cita papel e 'membros'" "2:1" "$c:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=authenticator atributo=membros' $W/rest.out)"
++$SU -p $PA -d postgres -c "grant anon to authenticator; alter role bortys_worker bypassrls" >/dev/null; mkdb n3; c="$(rest n3 banco_vazio $W/bk1 PAPEL_DIVERGENCIA_ACEITA=bortys_worker)"
++T RP3 "aceite explícito (PAPEL_DIVERGENCIA_ACEITA=bortys_worker): avisa, NÃO altera o papel e conclui (saída 4 = só o cron); superusuário da origem avisado" "4:1:1:t:1" "$c:$(grep -c 'AVISO (aceito explicitamente): papel=bortys_worker' $W/rest.out):$(grep -c 'DADOS: APROVADO' $W/rest.out):$($SU -p $PA -d postgres -Atc "select rolbypassrls from pg_roles where rolname='bortys_worker'"):$(grep -c 'AVISO: papel supabase_admin é superusuário' $W/rest.out)"
++$SU -p $PA -d postgres -c "alter role bortys_worker nobypassrls" >/dev/null
++pc="$C/papeis_confere.py"; printf 'papeis.atributos+membros|2|abc\npapel:authenticator|1|f:f:f:f:t:f:f:-1:anon\npapel:x|1|f:t:f:f:f:f:f:-1:\n' > "$W/u.txt"
++T U1 "norm: papel aceito tem os atributos mascarados e a participação continua comparada; agregado omitido; o outro papel intacto" "papel:authenticator|1|<atributos-nao-comparados>:anon|papel:x|1|f:t:f:f:f:f:f:-1:" "$(python3 -I $pc norm $W/u.txt $W/u.txt plataforma_existente authenticator 2>/dev/null | tr '\n' '|' | sed 's/|$//')"
++T U2 "norm sem aceitos em plataforma_existente não mascara nada (saída idêntica à entrada)" 0 "$(python3 -I $pc norm $W/u.txt $W/u.txt plataforma_existente 2>/dev/null | diff -q - $W/u.txt >/dev/null; echo $?)"
+ # propriedade: prova de que --no-owner sozinho NÃO basta (controle positivo) e que a restauração a corrige
+ $SU -p $PA -d postgres -c "drop database if exists sem_dono" -c "create database sem_dono" >/dev/null 2>&1
+ t="$(mktemp -d)"; for n in plataforma_auth_storage_ledger.dump bortys_public_app.dump verificacao_origem.txt; do age -d -i $W/keys/id.txt -o $t/$n $W/bk1/$n.age; done
+@@ -121,6 +132,8 @@ rm -rf "$t"
+ D="$($SU -p $PA -d r2 -At -F '|' -c "select (select pg_get_userbyid(relowner) from pg_class where oid='public.customers'::regclass), (select pg_get_userbyid(nspowner) from pg_namespace where nspname='auth'), (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'bortys_dono')")"
+ T P2 "após o restore: dono de public.customers, dono do schema auth e funções SECURITY DEFINER com o dono da origem" "bortys_dono|supabase_admin|$($SU -p $PO -d origem -Atc "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'bortys_dono'")" "$D"
+ # =============== 3. PLATAFORMA EXISTENTE ===============
++# emulação da plataforma: no Supabase os papéis já existem no destino com os atributos da origem (supabase_admin é superusuário); sem isso o novo pré-teste de papéis, corretamente, recusaria
++$SU -p $PA -d postgres -c "alter role supabase_admin superuser login" >/dev/null
+ plat pe1 "('20171026211738'), ('20171026211808')"; c="$(rest pe1 plataforma_existente $W/bk1 | head -1)"; T M1 "modo plataforma_existente, mesma versão do Auth/Storage (saída 4 = só o cron pendente)" 4 "$c"; T M1b "dados aprovados nesse modo" 1 "$(grep -c 'DADOS: APROVADO' $W/rest.out)"
+ plat pe2 "('20171026211738'), ('20991231000000')"; c="$(rest pe2 plataforma_existente $W/bk1)"; T M2 "versão do Auth local diferente: REPROVA apontando auth.schema_migrations" "1:2" "$c:$(grep -c '^[-+]tabela:auth.schema_migrations' $W/rest.out)"
+ c="$(rest pe1 plataforma_existente $W/bk1 ACEITAR_CRON_PENDENTE=sim)"; T M3 "banco que já foi restaurado não pode ser restaurado de novo por cima (recusa por não estar vazio)" 3 "$c"
+@@ -148,6 +161,7 @@ refazer $W/bk1 $W/bkE4 extensoes.txt "$ext
+ pg_cron 1.6.4 schema=pg_catalog
+ "; plat x4 "('20171026211738'), ('20171026211808')"; T X4 "extensão gerida pela plataforma ausente no modo plataforma_existente: INTERROMPE (saída 2)" 2 "$(rest x4 plataforma_existente $W/bkE4)"
+ T X5 "restore_verify.sh não contém '|| true' (fora do apagamento de temporários) nem filtros que ocultem erro" 0 "$(grep -v shred "$C/restore_verify.sh" | grep -cE '\|\| true|grep -v NOTICE|> */dev/null 2>&1')"
++WF="$REPO/.github/workflows"; T CI1 "CI reproduzível: nenhum workflow usa action por tag/branch (só SHA completo), nenhum 'supabase@latest', e a validação da Etapa C não tem filtro de caminhos no pull_request" "0:0:0" "$(grep -hE '^\s*-?\s*uses:' $WF/*.yml | grep -vE '@[0-9a-f]{40}( |$)' | wc -l):$(grep -rn 'supabase@latest' $WF $E $C 2>/dev/null | grep -v CI1 | wc -l):$(grep -c 'paths:' $WF/etapa-c-validacao.yml)"
+ # =============== 6. MANIFESTO E ARQUIVOS ===============
+ cp -r $W/bk1 $W/bkT; printf 'X' | dd of=$W/bkT/papeis.sql.age bs=1 seek=300 conv=notrunc 2>/dev/null; mkdb t1; T F1 "arquivo cifrado adulterado: REPROVA (saída 1)" 1 "$(rest t1 banco_vazio $W/bkT)"
+ rm -rf $W/bkT; cp -r $W/bk1 $W/bkT; rm $W/bkT/cron_jobs.csv.age; T F2 "arquivo ausente: REPROVA (saída 1)" 1 "$(rest t1 banco_vazio $W/bkT)"
+diff --git a/etapa_c/ensaio/supabase_real.sh b/etapa_c/ensaio/supabase_real.sh
+index 7fe6101..9578131 100755
+--- a/etapa_c/ensaio/supabase_real.sh
++++ b/etapa_c/ensaio/supabase_real.sh
+@@ -10,7 +10,7 @@ E="$REPO/etapa_c"; export PG_BIN="$PGBIN" PGSSLMODE=disable PATH="$PGBIN:$PATH"
+ SENHA_TESTE='SenhaTeste!12345'
+ T() { if [ "$3" = "$4" ]; then s=OK; else s=FALHA; fi; printf '%-7s %-6s %s | esperado: %s | obtido: %s\n' "$1" "$s" "$2" "$3" "$4" | tee -a "$R"; }
+ INFO() { echo "INFO    $*" | tee -a "$R"; }
+-SB() { local d="$1"; shift; (cd "$d" && npx -y "supabase@${SB_VERSAO:-latest}" "$@"); }
++SB() { local d="$1"; shift; (cd "$d" && npx -y "supabase@${SB_VERSAO:-3.6.0}" "$@"); }
+ cfg() { # pasta project_id deslocamento-de-portas  (config mínimo; o restante vem dos padrões da CLI)
+   mkdir -p "$1/supabase"; local a=$(( 54321 + $3 )) d=$(( 54322 + $3 )) s=$(( 54320 + $3 )) po=$(( 54329 + $3 ))
+   cat > "$1/supabase/config.toml" <<TOML
+@@ -53,7 +53,7 @@ PY
+ http() { curl -s -o "$W/body" -w '%{http_code}' "$@"; }
+ 
+ # ---------------- 0. ferramentas e projetos ----------------
+-INFO "PG_BIN=$PGBIN ($("$PGBIN/psql" --version))"; INFO "supabase CLI: $(npx -y "supabase@${SB_VERSAO:-latest}" --version 2>&1 | tail -1)"; INFO "docker: $(docker --version)"
++INFO "PG_BIN=$PGBIN ($("$PGBIN/psql" --version))"; INFO "supabase CLI: $(npx -y "supabase@${SB_VERSAO:-3.6.0}" --version 2>&1 | tail -1)"; INFO "docker: $(docker --version)"
+ cfg "$W/origem" bortys-val-origem 0; cfg "$W/destino" bortys-val-destino 100
+ mkdir -p "$W/origem/supabase/migrations"; cp "$REPO"/supabase/migrations/*.sql "$W/origem/supabase/migrations/"
+ T V0 "portas distintas entre os dois config.toml" 0 "$(grep -hE '^\s*(port|shadow_port)\s*=' "$W/origem/supabase/config.toml" "$W/destino/supabase/config.toml" | tr -d ' ' | sort | uniq -d | wc -l)"
+@@ -125,6 +125,19 @@ restaurar() { # rótulo
+     PGDATABASE=postgres AGE_IDENTITY_FILE="$W/age.key" "$E/restore_verify.sh" "$BK" "$REPO" ) > "$OUT/restore_$L.log" 2>&1; RRC=$?
+   cp "$OUT/restore_$L.log" "$W/last_restore.log"; return $RRC
+ }
++# ---------------- 4a. papéis: o destino REAL com papel pré-existente divergente interrompe a restauração, sem alterar nada ----------------
++age -d -i "$W/age.key" -o "$W/verif_origem.txt" "$BK/verificacao_origem.txt.age"
++T P1 "verificação da origem cobre os papéis FORA dos sete (dashboard_user e supabase_admin)" 2 "$(grep -cE '^papel:(dashboard_user|supabase_admin)\|' "$W/verif_origem.txt")"
++T P2 "verificação da origem compara versão e SCHEMA das extensões de usuário (btree_gist, pgcrypto, uuid-ossp em extensions)" 3 "$(grep -cE '^extensao:(btree_gist|pgcrypto|uuid-ossp)\|1\|[0-9.]+@extensions$' "$W/verif_origem.txt")"
++qd "alter role dashboard_user nocreatedb" supabase_admin >/dev/null
++restaurar pdiv1; RP1=$?
++T P3 "papel real pré-existente divergente (dashboard_user sem createdb): RECUSADO (saída 2) citando papel e atributo" "2:1" "$RP1:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=dashboard_user atributo=rolcreatedb origem=t destino=f' "$OUT/restore_pdiv1.log")"
++T P4 "nada foi restaurado nem o papel foi alterado automaticamente" "0:f" "$(qd "select count(*) from information_schema.tables where table_schema in ('public','app')"):$(qd "select rolcreatedb from pg_roles where rolname='dashboard_user'")"
++qd "alter role dashboard_user createdb; grant anon to dashboard_user" supabase_admin >/dev/null
++restaurar pdiv2; RP2=$?
++T P5 "participação divergente em papel real (dashboard_user membro de anon): RECUSADO (saída 2) citando 'membros'" "2:1" "$RP2:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=dashboard_user atributo=membros' "$OUT/restore_pdiv2.log")"
++qd "revoke anon from dashboard_user" supabase_admin >/dev/null
++T P6 "destino de volta igual à origem nos papéis da plataforma (dashboard_user, supabase_admin e os sete)" 0 "$(qo "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_o.txt"; qd "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_d.txt"; diff "$W/pa_o.txt" "$W/pa_d.txt" >/dev/null; echo $?)"
+ restaurar r1; RC1=$?
+ INFO "restauração 1: saída $RC1; $(grep -E 'DADOS:|CRON:|RESULTADO FINAL|RECUSADO|ERRO' "$OUT/restore_r1.log" | tr '\n' ' ' | cut -c1-400)"
+ T R1 "restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente)" "1" "$([ $RC1 = 0 ] || [ $RC1 = 4 ] && echo 1 || echo 0)"
+diff --git a/etapa_c/ensaio/verificar_resultados.sh b/etapa_c/ensaio/verificar_resultados.sh
+index 6cb79f6..7426143 100755
+--- a/etapa_c/ensaio/verificar_resultados.sh
++++ b/etapa_c/ensaio/verificar_resultados.sh
+@@ -5,7 +5,7 @@
+ #   verificar_resultados.sh pg17|supabase|volume <arquivo> <código de saída do ensaio>
+ set -u
+ TIPO="${1:?tipo}"; F="${2:?arquivo}"; RC="${3-ausente}"; ERRO=0
+-EXPECT_PG17=51; EXPECT_SUPABASE=41; EXPECT_VOLUME_OK=5
++EXPECT_PG17=57; EXPECT_SUPABASE=47; EXPECT_VOLUME_OK=5
+ rep() { echo "REPROVADO ($TIPO): $*"; ERRO=1; }
+ [ -s "$F" ] || { echo "REPROVADO ($TIPO): resultados ausentes ou vazios: $F"; exit 1; }
+ case "$RC" in ''|*[!0-9]*) rep "código de saída do ensaio ausente ou não numérico: '$RC'";; 0) ;; *) rep "o ensaio terminou com código de saída $RC";; esac
+diff --git a/etapa_c/papeis.sql b/etapa_c/papeis.sql
+index c477955..8104c7c 100644
+--- a/etapa_c/papeis.sql
++++ b/etapa_c/papeis.sql
+@@ -1,10 +1,24 @@
+ -- Gera SQL de reaplicação dos papéis (atributos e participação, SEM senha). Somente leitura.
++-- Conjunto = os 7 papéis fixos + os que aparecem como donos, grantees de ACL/default ACL (o mesmo conjunto que o verify.sql compara).
++-- Papéis que JÁ existem no destino NÃO são alterados aqui (o restore_verify.sh confere e interrompe se divergirem).
++-- Participação: só entre papéis do conjunto (uma participação para papel fora do conjunto apareceria como divergência no verify.sql).
+ select '-- papéis necessários ao restore (sem senha). Criados só se não existirem.';
++with sel as (select oid, rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'
++ and (rolname in ('anon','authenticated','service_role','authenticator','bortys_worker','supabase_auth_admin','supabase_storage_admin')
++   or oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
++   or oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
++   or oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
++   or oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
++   or oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))   -- donos de objetos (inclusive superusuários da plataforma, recriados SEM superusuário e SEM login)
++   or oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
++   or oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
++   or oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage'))))
+ select format('do $r$ begin if not exists (select 1 from pg_roles where rolname = %L) then create role %I %s %s %s %s %s connection limit %s; end if; end $r$;',
+-  rolname, rolname, case when rolcanlogin and not rolsuper then 'login' else 'nologin' end, case when rolinherit then 'inherit' else 'noinherit' end,
+-  case when rolcreaterole and not rolsuper then 'createrole' else 'nocreaterole' end, case when rolcreatedb and not rolsuper then 'createdb' else 'nocreatedb' end,
+-  case when rolbypassrls and not rolsuper then 'bypassrls' else 'nobypassrls' end, rolconnlimit)
+-from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'
++  r.rolname, r.rolname, case when r.rolcanlogin and not r.rolsuper then 'login' else 'nologin' end, case when r.rolinherit then 'inherit' else 'noinherit' end,
++  case when r.rolcreaterole and not r.rolsuper then 'createrole' else 'nocreaterole' end, case when r.rolcreatedb and not r.rolsuper then 'createdb' else 'nocreatedb' end,
++  case when r.rolbypassrls and not r.rolsuper then 'bypassrls' else 'nobypassrls' end, r.rolconnlimit)
++from pg_roles r join sel s on s.oid = r.oid order by r.rolname;
++with sel as (select oid, rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'
+  and (rolname in ('anon','authenticated','service_role','authenticator','bortys_worker','supabase_auth_admin','supabase_storage_admin')
+    or oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+    or oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
+@@ -13,8 +27,6 @@ from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'
+    or oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))   -- donos de objetos (inclusive superusuários da plataforma, recriados SEM superusuário e SEM login)
+    or oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+    or oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+-   or oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))
+-order by rolname;
++   or oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage'))))
+ select format('grant %I to %I;', pg_get_userbyid(m.roleid), pg_get_userbyid(m.member)) from pg_auth_members m
+- where pg_get_userbyid(m.member) in ('authenticator','supabase_auth_admin','supabase_storage_admin','bortys_worker','anon','authenticated','service_role')
+-   and pg_get_userbyid(m.roleid) !~ '^pg_' order by 1;
++ where m.member in (select oid from sel) and m.roleid in (select oid from sel) order by 1;
+diff --git a/etapa_c/papeis_confere.py b/etapa_c/papeis_confere.py
+new file mode 100644
+index 0000000..2a9b142
+--- /dev/null
++++ b/etapa_c/papeis_confere.py
+@@ -0,0 +1,100 @@
++#!/usr/bin/env python3
++"""Conferência de papéis (roles) do restore. Somente leitura de arquivos; nunca altera papéis nem conecta a banco.
++
++  papeis_confere.py pre   <verificacao_origem.txt> <papeis_destino.txt> <modo> [aceitos]
++      Antes de qualquer alteração: para cada papel da origem que JÁ EXISTE no destino, compara atributo por atributo e
++      participação. Divergência => imprime papel, atributo, origem e destino e sai com 2 (restauração interrompida).
++      Papéis geridos pela plataforma NUNCA são alterados automaticamente: ajustar um papel do Supabase pode quebrar o
++      serviço; a decisão (e a justificativa) é de quem opera. `aceitos` = lista separada por vírgula (PAPEL_DIVERGENCIA_ACEITA).
++  papeis_confere.py norm  <arquivo_de_verificacao> <verificacao_origem.txt> <modo> [aceitos]
++      Escreve em stdout o arquivo de verificação normalizado para a comparação final: papéis aceitos explicitamente e, no
++      modo banco_vazio, papéis que são SUPERUSUÁRIO na origem (o papeis.sql não cria superusuário no PostgreSQL puro) têm só
++      os atributos mascarados (a participação continua comparada); a linha agregada de papéis, no modo banco_vazio, é omitida
++      (cada papel tem a sua linha 'papel:'). No modo plataforma_existente nada é mascarado, exceto os aceitos.
++Entrada de papéis do destino: uma linha por papel, 'nome|rolsuper:rolinherit:rolcreaterole:rolcreatedb:rolcanlogin:rolreplication:rolbypassrls:rolconnlimit:membros'.
++"""
++import sys
++
++ATTR = ["rolsuper", "rolinherit", "rolcreaterole", "rolcreatedb", "rolcanlogin", "rolreplication", "rolbypassrls", "rolconnlimit", "membros"]
++MASCARA = "<atributos-nao-comparados>"
++
++
++def ler_origem(path):
++    d = {}
++    for ln in open(path, encoding="utf-8"):
++        ln = ln.rstrip("\n")
++        if ln.startswith("papel:"):
++            k, _, h = ln.split("|", 2)
++            d[k[len("papel:"):]] = h
++    return d
++
++
++def partes(h):
++    p = h.split(":", 8)
++    return p + [""] * (9 - len(p))
++
++
++def pre(origem, destino, modo, aceitos):
++    o = ler_origem(origem)
++    if not o:
++        print("ERRO: a verificação da origem não tem linhas 'papel:' (cópia anterior à cobertura ampliada de papéis?)")
++        return 2
++    dest = {}
++    for ln in open(destino, encoding="utf-8"):
++        ln = ln.rstrip("\n")
++        if "|" in ln:
++            n, h = ln.split("|", 1)
++            dest[n] = h
++    bad = 0
++    for nome in sorted(o):
++        if nome not in dest:
++            continue  # será criado pelo papeis.sql; conferido depois pela verificação
++        a, b = partes(o[nome]), partes(dest[nome])
++        # banco_vazio = PostgreSQL puro: o papeis.sql nunca cria superusuário, então papéis que são superusuário na origem
++        # (ex.: supabase_admin) só têm a participação conferida; no modo plataforma_existente tudo é conferido.
++        idx = [8] if (modo == "banco_vazio" and a[0] == "t") else range(9)
++        difs = [(ATTR[i], a[i], b[i]) for i in idx if a[i] != b[i]]
++        if not difs:
++            continue
++        for at, x, y in difs:
++            tag = "AVISO (aceito explicitamente)" if nome in aceitos else "DIVERGÊNCIA DE PAPEL"
++            print(f"{tag}: papel={nome} atributo={at} origem={x or '-'} destino={y or '-'}")
++        if nome not in aceitos:
++            bad += 1
++    if bad:
++        print(f"RECUSADO: {bad} papel(is) já existente(s) no destino diverge(m) da origem. Nenhum papel foi alterado e nada foi restaurado. "
++              "Papéis da plataforma não são ajustados automaticamente (pode quebrar o serviço): corrija o destino ou, com justificativa, "
++              "aceite explicitamente com PAPEL_DIVERGENCIA_ACEITA=<papel>[,<papel>].")
++        return 2
++    return 0
++
++
++def norm(arq, origem, modo, aceitos):
++    o = ler_origem(origem)
++    mascarar = set(aceitos)
++    if modo == "banco_vazio":
++        mascarar |= {n for n, h in o.items() if partes(h)[0] == "t"}
++    if modo == "banco_vazio":
++        for n in sorted(mascarar - set(aceitos)):
++            print(f"AVISO: papel {n} é superusuário na origem; o papeis.sql não cria superusuário no PostgreSQL puro: atributos não comparados (participação comparada)", file=sys.stderr)
++    for n in sorted(set(aceitos)):
++        print(f"AVISO: papel {n} aceito explicitamente: atributos não comparados (participação comparada)", file=sys.stderr)
++    for ln in open(arq, encoding="utf-8"):
++        ln = ln.rstrip("\n")
++        if (modo == "banco_vazio" or aceitos) and ln.startswith("papeis.atributos+membros|"):
++            continue
++        if ln.startswith("papel:"):
++            k, c, h = ln.split("|", 2)
++            if k[len("papel:"):] in mascarar:
++                p = partes(h)
++                ln = f"{k}|{c}|{MASCARA}:{p[8]}"
++        print(ln)
++    return 0
++
++
++if __name__ == "__main__":
++    if len(sys.argv) < 5 or sys.argv[1] not in ("pre", "norm"):
++        print(__doc__); sys.exit(64)
++    ac = {x for x in (sys.argv[5] if len(sys.argv) > 5 else "").split(",") if x}
++    f = pre if sys.argv[1] == "pre" else norm
++    sys.exit(f(sys.argv[2], sys.argv[3], sys.argv[4], ac))
+diff --git a/etapa_c/restore_verify.sh b/etapa_c/restore_verify.sh
+index ad58958..9c88d7b 100755
+--- a/etapa_c/restore_verify.sh
++++ b/etapa_c/restore_verify.sh
+@@ -9,6 +9,7 @@
+ #   export RESTORE_CONFIRMO="destruir:restaurado"                                       # confirmação explícita (ou digite ao ser pedido)
+ #   export RESTORE_MODE=banco_vazio            # PostgreSQL puro: a cópia cria auth/storage (padrão)
+ #           RESTORE_MODE=plataforma_existente  # Supabase local (supabase start): auth/storage já criados; só dados. Exige SUPERUSUÁRIO local.
++#   export PAPEL_DIVERGENCIA_ACEITA=papel1,papel2   # (opcional, raro) aceita, com justificativa, divergência de papel PRÉ-EXISTENTE no destino; sem isto a divergência interrompe (saída 2)
+ #   ./restore_verify.sh ~/bortys-backup-AAAAMMDD  <caminho do repositório (para tools/backup.py)>
+ # Códigos de saída: 0 tudo aprovado | 1 dados REPROVADOS | 2 uso/pré-requisito | 3 destino NÃO comprovado descartável | 4 dados aprovados
+ # mas pg_cron não equivalente (recriação manual pendente). Aprova só se SHA256 e manifesto conferirem, a restauração rodar sem erro
+@@ -67,6 +68,10 @@ for n in "${EXPECTED[@]}"; do grep -q "  $n\$" "$WORK/manifesto_conteudo.txt" ||
+ ( cd "$WORK" && sha256sum -c --quiet manifesto_conteudo.txt ) || { echo "REPROVADO: conteúdo decifrado não confere com o manifesto"; exit 1; }
+ 
+ # ---------- 3. PREPARO ----------
++# Papéis que JÁ EXISTEM no destino (plataforma) nunca são alterados: o papeis.sql só cria os ausentes. Antes de qualquer alteração,
++# cada papel pré-existente é conferido atributo a atributo e por participação contra a origem; divergência interrompe (saída 2).
++pgx "${PSQL[@]}" -q -At -F '|' -c "select r.rolname, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where r.rolname !~ '^pg_' order by 1" > "$WORK/papeis_destino.txt"
++python3 -I "$HERE/papeis_confere.py" pre "$WORK/verificacao_origem.txt" "$WORK/papeis_destino.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" || exit $?
+ pgx "${PSQL[@]}" -q -f "$WORK/papeis.sql" > /dev/null
+ pgx "${PSQL[@]}" -q -c "create schema if not exists extensions"
+ # extensões: as de usuário PRECISAM instalar e conferir; as geridas pela plataforma precisam existir no modo plataforma_existente
+@@ -112,7 +117,9 @@ pgx "${PSQL[@]}" -q -f "$WORK/acl_plataforma.sql" > /dev/null          # reafirm
+ # ---------- 5. VERIFICAÇÃO ----------
+ pgx "${PSQL[@]}" -q -At -F '|' -f "$HERE/verify.sql" > "$WORK/verificacao_restaurado.txt"
+ RC=0
+-if diff -u "$WORK/verificacao_origem.txt" "$WORK/verificacao_restaurado.txt"; then
++python3 -I "$HERE/papeis_confere.py" norm "$WORK/verificacao_origem.txt" "$WORK/verificacao_origem.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" > "$WORK/vo.n" || exit 1
++python3 -I "$HERE/papeis_confere.py" norm "$WORK/verificacao_restaurado.txt" "$WORK/verificacao_origem.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" > "$WORK/vr.n" 2>/dev/null || exit 1
++if diff -u "$WORK/vo.n" "$WORK/vr.n"; then
+   echo "DADOS: APROVADO (verificação idêntica à da origem: $(wc -l < "$WORK/verificacao_origem.txt") linhas de conferência)"
+ else echo "DADOS: REPROVADO (divergências acima; cada linha é uma categoria ou tabela, só contagens e somas)"; RC=1; fi
+ # pg_cron: comparação job a job; nada é agendado automaticamente
+diff --git a/etapa_c/verify.sql b/etapa_c/verify.sql
+index d92ebd1..2071884 100644
+--- a/etapa_c/verify.sql
++++ b/etapa_c/verify.sql
+@@ -67,12 +67,22 @@ with fn as (
+          (select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
+             from aclexplode(d.defaclacl) a left join pg_roles r on r.oid = a.grantee) as h
+   from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace
+-), pap as (       -- papéis relevantes: atributos e participação em outros papéis (nunca a senha)
+-  select rolname as k, concat_ws(':', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls, rolconnlimit) || ':' ||
++), pap as (       -- papéis relevantes: os 7 fixos + o conjunto dinâmico de papeis.sql (donos, grantees de ACL/default ACL), atributos e participação (nunca a senha)
++  select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
+          coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') as h
+-  from pg_roles r where rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
+-), ext as (
+-  select extname as k, extversion as h from pg_extension where extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
++  from pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'postgres'
++   and (r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
++     or r.oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
++     or r.oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
++     or r.oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
++     or r.oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
++     or r.oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
++     or r.oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
++     or r.oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
++     or r.oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))
++), ext as (       -- extensões de USUÁRIO: versão E schema (as geridas pela plataforma têm a presença tratada na restauração)
++  select e.extname as k, e.extversion || '@' || n.nspname as h from pg_extension e join pg_namespace n on n.oid = e.extnamespace
++  where e.extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
+ ), tbl as (       -- TODAS as colunas de TODAS as linhas, em fluxo: SHA-256 de cada linha, somas por faixa (memória constante, sem ordenar)
+   select schemaname || '.' || tablename as k,
+          ((xpath('/row/h/text()', query_to_xml(format($q$
+@@ -113,4 +123,6 @@ union all select 'dados.todas_as_tabelas(linha inteira)', count(distinct k), md5
+ union all select 'sequencias.cobrem_a_coluna', count(*), md5(coalesce(string_agg(k||'='||h, ',' order by k collate "C"), '')) from seqs
+ union all select 'ledger.migrations', count(*), md5(coalesce(string_agg(version||':'||name, ',' order by version), '')) from supabase_migrations.schema_migrations
+ union all select 'tabela:' || k, 1, h from tbl
++union all select 'papel:' || k, 1, h from pap
++union all select 'extensao:' || k, 1, h from ext
+ order by 1;

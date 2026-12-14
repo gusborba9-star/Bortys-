@@ -1,14 +1,14 @@
 tamanho vol_media=412 MB vol_grande=1236 MB
 linhas: vol_media=1000000 vol_grande=3000000 (~400 bytes por linha em texto)
-ANTIGO  string_agg  1000000 linhas |     7.3 s | pico servidor    882 MB | 1000000|7a87f8d33f1ebc7d0f54b2d308602039
-ANTIGO  string_agg  3000000 linhas |    21.6 s | pico servidor   1290 MB | ERRO: psql:/tmp/ensaio_volume/q.sql:4: ERROR:  out of memory
-NOVO    em fluxo    1000000 linhas |     7.9 s | pico servidor     90 MB | 1000000:67fb46b693b888b034decede6ecf4057866e9642ba66689f2b47e2de764ef5
-NOVO    em fluxo    3000000 linhas |    23.8 s | pico servidor    275 MB | 3000000:70aeb17d0ade0eb926bc585602a1fa94d2937cd2963a3f523a73f67ea1fd95
-NOVO    repetição (determinismo) |    23.3 s | pico servidor    246 MB | 3000000:70aeb17d0ade0eb926bc585602a1fa94d2937cd2963a3f523a73f67ea1fd95
-NOVO    após alterar 1 célula    |    23.3 s | pico servidor    246 MB | 3000000:df7604d07875ed2c0a8b4eb00dcf30c2a052812877a793451612059b0bd625
-NOVO    após apagar 1 linha       |    23.3 s | pico servidor    246 MB | 2999999:47afab9cb0ad4cd5f0c4000f61fa80d38015378b3f6e7c2e4d3fe3e1112122
-NOVO    após incluir 1 linha      |    23.3 s | pico servidor    251 MB | 3000000:440a4a8b4a83ac34e04339e43c6c7ce403ebd8dac089172ec992fe6eba7ccc
-verify.sql COMPLETO (todas as tabelas) |    31.2 s | pico servidor    272 MB | dados.todas_as_tabelas(linha inteira)|3|4f5606e2cf24959883a3412f4a4ed3
+ANTIGO  string_agg  1000000 linhas |     5.6 s | pico servidor    881 MB | 1000000|0148dfdb6929f10fbfd2fae2e50f4d93
+ANTIGO  string_agg  3000000 linhas |    27.2 s | pico servidor   1305 MB | ERRO: psql:/tmp/ensaio_volume/q.sql:4: ERROR:  out of memory
+NOVO    em fluxo    1000000 linhas |     5.7 s | pico servidor     87 MB | 1000000:dcc6788d6134e79391dfc1cd8e892d406223995e96119eb17eaf4beaa5361f
+NOVO    em fluxo    3000000 linhas |    17.2 s | pico servidor    264 MB | 3000000:737c0e7f46d8f4d5596ca84cd7a957491b2ce00033dc08cfeaf9491591fbdd
+NOVO    repetição (determinismo) |    17.2 s | pico servidor    266 MB | 3000000:737c0e7f46d8f4d5596ca84cd7a957491b2ce00033dc08cfeaf9491591fbdd
+NOVO    após alterar 1 célula    |    17.1 s | pico servidor    247 MB | 3000000:9fd974916c74f67e5c10e6c9fbd0fba311e7749250832103bbc9c1f7e2223c
+NOVO    após apagar 1 linha       |    17.1 s | pico servidor    250 MB | 2999999:b554e9da217a100992bb3905192fcbe48fb461fb8c39665f275c19dc692dda
+NOVO    após incluir 1 linha      |    17.4 s | pico servidor    248 MB | 3000000:e0ab04547306ed22c1560b5ce95c969e7f211ff1b7db9cb9aed265c758c814
+verify.sql COMPLETO (todas as tabelas) |    22.9 s | pico servidor    267 MB | dados.todas_as_tabelas(linha inteira)|3|c44a66117f3ecaa72aa6e05a4bf26c
 VOLUME OK    resumo repetido é idêntico (determinismo)
 VOLUME OK    alterar 1 célula muda o resumo
 VOLUME OK    apagar 1 linha muda o resumo

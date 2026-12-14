@@ -12,7 +12,7 @@ reconstruir os dados e a estrutura do banco; não basta, sozinha, para recriar o
 | `storage` (**só metadados no banco**: buckets, objetos como linhas, migrations do Storage) | `pg_dump -Fc` | idem |
 | `supabase_migrations` (ledger das migrations) | `pg_dump -Fc` | idem + comparação com o repositório |
 | Agendamentos `pg_cron` (nome, horário, comando, ativo) | CSV cifrado | só a contagem é informada; recriar e conferir contra as migrations |
-| Papéis: nome, atributos, participação em outros papéis | SQL gerado, **sem senha** | atributos e participação dos papéis relevantes |
+| Papéis: nome, atributos, participação em outros papéis | SQL gerado, **sem senha** | atributos e participação dos papéis do conjunto dinâmico (7 fixos + donos e grantees de ACL, ex.: `dashboard_user`, `supabase_admin`); papel pré-existente no destino que diverge interrompe a restauração |
 | Permissões de esquemas, tabelas, sequências e funções; privilégios padrão | SQL gerado | por nome de papel, em todos os esquemas cobertos |
 | Extensões (nome, versão, esquema) | lista | versões das extensões de usuário |
 | Sequências | dentro dos dumps | o último valor cobre o maior valor da coluna (o valor exato muda com o uso) |

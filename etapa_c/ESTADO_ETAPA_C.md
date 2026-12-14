@@ -3,7 +3,7 @@
 | Dimensão | Estado |
 |---|---|
 | Publicado | Branch `etapa-c-final` (candidata) e `etapa-c-validacao-ci` (validação); commits listados em `RELATORIO_FINAL_ETAPA_C.md` |
-| Testado | PostgreSQL 17.12 (51 testes + volume) e Supabase local real, CLI 3.6.0, PostgreSQL 17.12 (41 verificações), no CI do GitHub; PostgreSQL 16.15 local (51 testes) |
+| Testado | PostgreSQL 17.12 (57 testes + volume) e Supabase local real, CLI 3.6.0, PostgreSQL 17.12 (47 verificações), no CI do GitHub (no próprio PR); PostgreSQL 16.15 local (57 testes); testes negativos das verificações de papéis/extensões (vermelho → verde) |
 | Integrado à `main` | **Não** (PR #111 aberto, sem merge; aguarda revisão e autorização) |
 | Implantado | **Não** se aplica: são scripts operacionais, sem deploy na Vercel nem migration no Supabase hospedado |
 | Executado no hospedado | **Não** (nenhuma conexão nem backup contra o Supabase hospedado) |
@@ -19,7 +19,8 @@ Arquivos binários do Storage; secrets, chaves e variáveis; Edge Functions; con
 2. Default privileges permissivos do Supabase davam `anon` EXECUTE em funções e privilégios de tabela aos objetos restaurados (regressão de segurança).
 3. `verify.sql` dependia do `search_path` do papel.
 4. Antes, no ensaio sintético: ACL do próprio dono não era comparada.
+5. `verify.sql` não cobria papéis fora dos sete nem o schema das extensões; `papeis.sql` não corrige papéis pré-existentes (agora um pré-teste obrigatório interrompe e informa papel e atributo); `bortys_dono` perdia participação em outros papéis na restauração.
 
 ## Pendências externas verdadeiras
-- Comparar os papéis do Supabase **hospedado** com os do local (consulta de leitura bloqueada pelo classificador do ambiente; precisa de autorização específica).
+- (Concluída) Comparação dos papéis e extensões do Supabase hospedado com o local: idênticos (leitura; `COMPAT_LOCAL_X_HOSPEDADO.txt`).
 - Primeira conexão e primeiro backup reais no hospedado: só com autorização específica (3A leitura; 3B backup), com as credenciais do usuário.

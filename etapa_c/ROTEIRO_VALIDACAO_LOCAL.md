@@ -76,7 +76,7 @@ psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select count(*) from
 psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select shobj_description(oid,'pg_database') from pg_database where datname='postgres'"  # esperado: vazio (não 'origem-val')
 ```
 ```
-# e) papéis: o papeis.sql só CRIA papéis ausentes; não altera os que já existem (demonstrado em PostgreSQL 16 sintético). Comparar os papéis da plataforma nos dois lados ANTES de restaurar:
+# e) papéis: o papeis.sql só CRIA papéis ausentes; não altera os que já existem. O restore_verify.sh agora confere os pré-existentes ANTES de alterar qualquer coisa e interrompe (saída 2) citando papel e atributo; PAPEL_DIVERGENCIA_ACEITA=<papel> só com justificativa. Comparar os papéis da plataforma nos dois lados ANTES de restaurar:
 Q="select rolname, concat_ws(':', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls, rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where rolname in ('anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1"
 diff <(psql "postgresql://postgres@127.0.0.1:54322/postgres" -At -c "$Q") <(psql "postgresql://postgres@127.0.0.1:54422/postgres" -At -c "$Q") && echo PAPEIS-IGUAIS
 ```

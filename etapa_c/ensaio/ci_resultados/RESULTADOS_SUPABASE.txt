@@ -29,7 +29,13 @@ C0      OK     pg_cron real instalado pelas migrations, com jobs na origem (>0) 
 INFO    jobs de pg_cron na origem: 8
 B1      OK     backup_full.sh na origem Supabase real (usuário: postgres) | esperado: 0 | obtido: 0
 B2      OK     sem marcador INCOMPLETO | esperado: 0 | obtido: 0
-INFO    restauração 1: saída 4; DADOS: APROVADO (verificação idêntica à da origem: 197 linhas de conferência) CRON: NÃO EQUIVALENTE (recriar/ajustar manualmente os jobs listados; o comando completo está em cron_jobs.csv.age; nada foi agendado) 
+P1      OK     verificação da origem cobre os papéis FORA dos sete (dashboard_user e supabase_admin) | esperado: 2 | obtido: 2
+P2      OK     verificação da origem compara versão e SCHEMA das extensões de usuário (btree_gist, pgcrypto, uuid-ossp em extensions) | esperado: 3 | obtido: 3
+P3      OK     papel real pré-existente divergente (dashboard_user sem createdb): RECUSADO (saída 2) citando papel e atributo | esperado: 2:1 | obtido: 2:1
+P4      OK     nada foi restaurado nem o papel foi alterado automaticamente | esperado: 0:f | obtido: 0:f
+P5      OK     participação divergente em papel real (dashboard_user membro de anon): RECUSADO (saída 2) citando 'membros' | esperado: 2:1 | obtido: 2:1
+P6      OK     destino de volta igual à origem nos papéis da plataforma (dashboard_user, supabase_admin e os sete) | esperado: 0 | obtido: 0
+INFO    restauração 1: saída 4; DADOS: APROVADO (verificação idêntica à da origem: 209 linhas de conferência) CRON: NÃO EQUIVALENTE (recriar/ajustar manualmente os jobs listados; o comando completo está em cron_jobs.csv.age; nada foi agendado) 
 R1      OK     restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente) | esperado: 1 | obtido: 1
 R2      OK     DADOS: APROVADO | esperado: 1 | obtido: 1
 R3      OK     pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho | esperado: 8:0 | obtido: 8:0
@@ -39,7 +45,7 @@ INFO    papéis do destino após restauração iguais aos da origem? sim
 R5      OK     propriedade: dono de public.customers e de auth.users iguais aos da origem | esperado: postgres:supabase_auth_admin | obtido: postgres:supabase_auth_admin
 A1      OK     login por senha, usuário 1, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
 A2      OK     login por senha, usuário 2, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
-A3      OK     fator TOTP presente no destino com o mesmo id | esperado: ac3bc204-8a2b-4c38-85c8-371563e42831 | obtido: ac3bc204-8a2b-4c38-85c8-371563e42831
+A3      OK     fator TOTP presente no destino com o mesmo id | esperado: 6953ee6c-da71-4d77-ae21-e019075e3ab0 | obtido: 6953ee6c-da71-4d77-ae21-e019075e3ab0
 A4      OK     TOTP verificado no destino com o MESMO segredo (HTTP) | esperado: 200 | obtido: 200
 A5      OK     senha errada continua recusada no destino (HTTP) | esperado: 400 | obtido: 400
 S4      OK     metadado do objeto restaurado em storage.objects | esperado: 1 | obtido: 1
@@ -51,4 +57,4 @@ V12     OK     destino recriado sem usuários antes da 2ª restauração | esper
 R6      OK     restauração repetida em destino novo: dados aprovados (saída 0 ou 4) | esperado: 1 | obtido: 1
 R7      OK     restaurar de novo sobre banco já restaurado é recusado (saída 3) | esperado: 3 | obtido: 3
 V13     OK     origem continua com os usuários de teste | esperado: 2 | obtido: 2
-=== RESUMO: 41 OK, 0 FALHA
+=== RESUMO: 47 OK, 0 FALHA

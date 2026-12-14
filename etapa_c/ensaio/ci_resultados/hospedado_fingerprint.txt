@@ -1,0 +1,17 @@
+# Capturado em 2026-12-14, consulta SOMENTE LEITURA no projeto hospedado "bortys-teste" (PostgreSQL 17.12, sa-east-1). Sem senhas, sem dados de negócio.
+ext|btree_gist|1.7 @ extensions
+ext|pg_cron|1.6.4 @ pg_catalog
+ext|pg_stat_statements|1.11 @ extensions
+ext|pgcrypto|1.3 @ extensions
+ext|plpgsql|1.0 @ pg_catalog
+ext|supabase_vault|0.3.2 @ vault
+ext|uuid-ossp|1.1 @ extensions
+role|anon|f:t:f:f:f:f:f:-1:
+role|authenticated|f:t:f:f:f:f:f:-1:
+role|authenticator|f:f:f:f:t:f:f:-1:anon,authenticated,service_role
+role|bortys_worker|f:t:f:f:f:f:f:-1:
+role|dashboard_user|f:t:t:t:f:t:f:-1:
+role|service_role|f:t:f:f:f:f:t:-1:
+role|supabase_admin|t:t:t:t:t:t:t:-1:
+role|supabase_auth_admin|f:f:t:f:t:f:f:-1:
+role|supabase_storage_admin|f:f:t:f:t:f:f:-1:authenticator
