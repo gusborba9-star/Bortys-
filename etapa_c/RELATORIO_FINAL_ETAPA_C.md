@@ -1,6 +1,6 @@
 # Etapa C — Relatório final consolidado (2026-12-14)
 
-**Classificação: CONCLUÍDA** dentro do escopo definido (backup e restauração lógicos do banco do Bortys, validados em PostgreSQL 17 e em Supabase local real). **Não integrada à `main`** (Draft PR aberto, sem merge; aguardando autorização) e **sem nenhuma operação no Supabase hospedado, Vercel ou produção.** A primeira conexão/backup reais no hospedado continuam dependendo de autorização específica (ver §8).
+**Classificação: CONCLUÍDA** dentro do escopo definido (backup e restauração lógicos do banco do Bortys, validados em PostgreSQL 17 e em Supabase local real). **Não integrada à `main`** (PR #111 aberto, sem merge; aguardando revisão e autorização) e **sem nenhuma operação no Supabase hospedado, Vercel ou produção.** A primeira conexão/backup reais no hospedado continuam dependendo de autorização específica (ver §8).
 
 ## 1. O que foi implementado
 `backup_full.sh` (backup cifrado com age, snapshot consistente, hashes e manifesto síncronos, marcador INCOMPLETO), `restore_verify.sh` (destino descartável provado, extensões estritas, donos, verificação, comparação do cron), `verify.sql` (SHA-256 por linha em fluxo, estrutura, ACL, donos), `papeis.sql`, `acl_plataforma.sql`, `propriedade.sql`, `limpa_defaults.sql`, `cron_compare.py`, e o ensaio (`rodar_ensaio.sh`, `volume.sh`, `deteccao.sh`, `seed_origem.py`, `supabase_real.sh`). Workflow `etapa-c-validacao.yml` (roda só em push na branch `etapa-c-validacao-ci`, sem segredos).
@@ -43,18 +43,24 @@ Defeito: o workflow usava `set +e` e registrava códigos de saída sem reprovar 
 ## 5. Versões efetivamente testadas
 PostgreSQL 17.12 (clientes e servidor), PostgreSQL 16.15, Supabase CLI 3.6.0, Docker 28.0.4 (runner do GitHub, Ubuntu 24.04), age (pacote do Ubuntu 24.04).
 
-## 6. Branches e SHAs
-- Candidata final limpa: `etapa-c-final` (um commit sobre `main` = `667f81ead187205c6f18316eab73f0a43a1211b4`); SHA informado na mensagem de entrega (não pode constar no próprio commit).
-- Validação no CI: `etapa-c-validacao-ci`, execuções `49188373737` (base `61ccbc6`, validação funcional original) e `49194097860` (SHA `dfdd1b81e5aa71b2b2356982678e919615f0abeb`, com o CI corrigido). Os oito scripts centrais da candidata final têm SHA-256 idêntico ao validado (conferido).
+## 6. Branches, SHAs e CI vinculado ao PR
+- Candidata: `etapa-c-final`, PR #111 (Draft) para `main` (`667f81ead187205c6f18316eab73f0a43a1211b4`, intacta). A branch tem três commits sobre a `main`: `55e5530` (implementação e validação), `4966191` (CI com reprovação real, teste negativo e evidência) e o commit de fechamento (gatilho `pull_request`, relatório e controle de implantação).
+- **SHA definitivo = o head do PR #111.** Um arquivo não pode conter o SHA do próprio commit; por isso o SHA definitivo e as execuções de CI vinculadas a ele estão nos *checks do commit* e no comentário de fechamento do PR, e na mensagem de entrega.
+- O workflow `etapa-c-validacao` agora roda em `pull_request` para a `main` (além do push em `etapa-c-validacao-ci`), de modo que a validação específica da Etapa C é executada sobre o código apresentado para integração. Os CIs `app` e `auditoria` do repositório também rodam no PR.
+- Validação anterior em outras branches (referência, não substitui a do PR): `etapa-c-validacao-ci`, execuções `49188373737` (base `61ccbc6`), `49193005651`, negativa `49193515137` (vermelha de propósito) e `49194097860` (SHA `dfdd1b81`). Os oito scripts centrais têm SHA-256 idêntico ao validado (conferido).
 - Referências anteriores preservadas: `0dc55e4` (pacote inicial), `3f0f8cd` (ajustes do roteiro).
 
-## 7. Estado de integração e sincronização
-Integração à `main`: **não** (Draft PR aberto, sem merge). Supabase hospedado: **não tocado** (nenhuma migration, backup ou conexão; uma consulta de leitura de papéis foi bloqueada pelo ambiente e não foi repetida). Vercel: **não tocada**, sem deploy. Os CIs `app` e `auditoria` do repositório rodam em PR/`main` e não foram executados (o pacote não altera o código da aplicação).
+## 7. Validação funcional × integração × implantação
+| Dimensão | Estado |
+|---|---|
+| Validação funcional | **Aprovada**: PG17 51/0, Supabase local real 41/0, volume 5/0, autoteste do verificador aprovado (CI do PR; ver §6). |
+| Integração | **Pendente de revisão e merge**: PR #111 Draft/aberto, sem merge, `main` intacta. CIs `app` e `auditoria` rodam no PR. |
+| Implantação | **Nenhuma**: são scripts operacionais, sem migration nem deploy. Supabase hospedado não tocado (nenhuma migration, backup, conexão ou escrita; uma consulta de leitura de papéis foi bloqueada pelo ambiente e não foi repetida). Vercel não tocada. |
 
 ## 8. Pendências externas verdadeiras
 1. Comparar papéis e extensões do hospedado com os do local (leitura; precisa de autorização). Se divergirem, a restauração **reprova** (não aprova em silêncio) e o ajuste é feito com evidência.
 2. Primeira conexão (3A, leitura) e primeiro backup (3B) no hospedado, com as suas credenciais e a sua chave age; autorização específica para cada uma.
-3. Integração à `main`: abrir PR de `etapa-c-final` quando autorizado.
+3. Integração à `main`: merge do PR #111 só com autorização específica.
 
 ## 9. O que o procedimento garante e o que está fora do escopo
-Garante cópia lógica cifrada do Postgres, consistente por snapshot e verificável linha a linha; restauração só em destino descartável provado; backup incompleto ou adulterado nunca é aceito; falhas interrompem sem falso sucesso. Fora do escopo: binários do Storage, secrets, Edge Functions, configuração do Auth, SMTP, domínios, Vercel, senhas dos papéis, PITR.
+Garante cópia lógica cifrada do Postgres, consistente por snapshot e verificável linha a linha; restauração só em destino descartável provado; backup incompleto ou adulterado nunca é aceito; falhas interrompem sem falso sucesso. **É um backup lógico do Postgres, não um backup integral do projeto Supabase.** Fora do escopo: binários do Storage, Auth externo (OAuth/SSO), secrets, Edge Functions, configuração do Auth, SMTP, domínios, Vercel, senhas dos papéis, PITR.

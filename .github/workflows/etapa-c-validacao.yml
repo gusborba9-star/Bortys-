@@ -1,4 +1,4 @@
-# Validação da Etapa C (backup/restauração) em PostgreSQL 17 e em Supabase local real. Só roda em push na branch de validação.
+# Validação da Etapa C (backup/restauração) em PostgreSQL 17 e em Supabase local real. Roda em push na branch de validação e em pull_request para a main (sobre o código apresentado para integração).
 # Sem segredos; não toca o Supabase hospedado nem a Vercel. Qualquer falha de ensaio, de verificação ou resultado ausente/incompleto REPROVA o job;
 # os artefatos de diagnóstico são publicados mesmo assim.
 name: etapa-c-validacao
@@ -6,6 +6,9 @@ name: etapa-c-validacao
 on:
   push:
     branches: [etapa-c-validacao-ci]
+    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
+  pull_request:
+    branches: [main]
     paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
 
 permissions:

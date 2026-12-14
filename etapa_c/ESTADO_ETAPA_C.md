@@ -4,7 +4,7 @@
 |---|---|
 | Publicado | Branch `etapa-c-final` (candidata) e `etapa-c-validacao-ci` (validação); commits listados em `RELATORIO_FINAL_ETAPA_C.md` |
 | Testado | PostgreSQL 17.12 (51 testes + volume) e Supabase local real, CLI 3.6.0, PostgreSQL 17.12 (41 verificações), no CI do GitHub; PostgreSQL 16.15 local (51 testes) |
-| Integrado à `main` | **Não** (sem PR; aguarda autorização) |
+| Integrado à `main` | **Não** (PR #111 aberto, sem merge; aguarda revisão e autorização) |
 | Implantado | **Não** se aplica: são scripts operacionais, sem deploy na Vercel nem migration no Supabase hospedado |
 | Executado no hospedado | **Não** (nenhuma conexão nem backup contra o Supabase hospedado) |
 
