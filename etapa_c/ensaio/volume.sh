@@ -47,7 +47,7 @@ medir "verify.sql COMPLETO (todas as tabelas)" "@$C/verify.sql"
 
 ok() { if [ "$2" = "$3" ]; then echo "VOLUME OK    $1"; else echo "VOLUME FALHA $1 (esperado: $2, obtido: $3)"; FV=1; fi; }
 ok "resumo repetido é idêntico (determinismo)" "$D0" "$D1"
-ok "alterar 1 célula muda o resumo" 1 "$([ "$D2" != "$D1" ] && echo 1 || echo 0)"
+ok "alterar 1 célula muda o resumo" 7 "$([ "$D2" != "$D1" ] && echo 1 || echo 0)"
 ok "apagar 1 linha muda o resumo" 1 "$([ "$D3" != "$D2" ] && [ "$D3" != "$D1" ] && echo 1 || echo 0)"
 ok "incluir 1 linha muda o resumo" 1 "$([ "$D4" != "$D3" ] && [ "$D4" != "$D1" ] && echo 1 || echo 0)"
 ok "método novo e verify.sql completo terminam sem erro" 0 "$NERR"
