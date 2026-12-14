@@ -79,7 +79,7 @@ with fn as (
      or oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
      or oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))),
  cl(oid) as (select oid from base union select m.roleid from pg_auth_members m join cl on cl.oid = m.member join pg_roles x on x.oid = m.roleid where x.rolname !~ '^pg_' and x.rolname <> 'postgres'),
- sel as (select r.oid, r.rolname from pg_roles r where r.oid in (select oid from cl))
+ sel as (select r.oid, r.rolname from pg_roles r where r.oid in (select oid from base))
  select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
          coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') as h
  from pg_roles r join sel on sel.oid = r.oid
