@@ -141,7 +141,26 @@ print(t[:i] + """select 'fn|' || k || '=' || h || '|' || acl from fn union all s
 PY
   psql -X -w -At -h "$O_DB_HOST" -p "$O_DB_PORT" -U postgres -d postgres -f "$W/verify_debug.sql" 2>&1 | sort > "$W/vd_o.txt"
   psql -X -w -At -h "$D_DB_HOST" -p "$D_DB_PORT" -U postgres -d postgres -f "$W/verify_debug.sql" 2>&1 | sort > "$W/vd_d.txt"
-  diff "$W/vd_o.txt" "$W/vd_d.txt" > "$OUT/verify_debug.diff"; INFO "diagnóstico: $(grep -c '^<' "$OUT/verify_debug.diff") itens só na origem, $(grep -c '^>' "$OUT/verify_debug.diff") só no destino (verify_debug.diff)"
+  python3 - "$W/vd_o.txt" "$W/vd_d.txt" > "$OUT/verify_debug.diff" <<'PY'
+import sys, collections
+def ler(p):
+    d = {}
+    for ln in open(p, encoding="utf-8", errors="replace"):
+        ln = ln.rstrip("\n")
+        if "|" not in ln: continue
+        cat, rest = ln.split("|", 1); d[(cat, rest.split("=", 1)[0])] = rest
+    return d
+o, d = ler(sys.argv[1]), ler(sys.argv[2]); ex = collections.defaultdict(list); n = collections.Counter()
+for k in sorted(set(o) | set(d)):
+    a, b = o.get(k), d.get(k)
+    if a != b:
+        n[k[0]] += 1
+        if len(ex[k[0]]) < 3: ex[k[0]].append((a, b))
+print("diferenças por categoria:", dict(n))
+for c, l in ex.items():
+    for a, b in l: print(f"[{c}] ORIGEM : {(a or 'AUSENTE')[:420]}\n[{c}] DESTINO: {(b or 'AUSENTE')[:420]}")
+PY
+ INFO "diagnóstico: $(head -1 "$OUT/verify_debug.diff")"
 fi
 if [ "$CRON" = 1 ]; then
   T R3 "pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho" "$NJOBS:0" "$(grep -c '^cron  AUSENTE  ' "$OUT/restore_r1.log"):$(qd 'select count(*) from cron.job' supabase_admin | tail -1)"
