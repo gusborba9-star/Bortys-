@@ -71,9 +71,17 @@ with fn as (
   select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
          coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') as h
   from pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'postgres'
-   and (r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin'))
+   and (r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
+     or r.oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or r.oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
+     or r.oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
+     or r.oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
+     or r.oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or r.oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or r.oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or r.oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))
 ), ext as (       -- extensões de USUÁRIO: versão E schema (as geridas pela plataforma têm a presença tratada na restauração)
-  select e.extname as k, e.extversion as h from pg_extension e join pg_namespace n on n.oid = e.extnamespace
+  select e.extname as k, e.extversion || '@' || n.nspname as h from pg_extension e join pg_namespace n on n.oid = e.extnamespace
   where e.extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
 ), tbl as (       -- TODAS as colunas de TODAS as linhas, em fluxo: SHA-256 de cada linha, somas por faixa (memória constante, sem ordenar)
   select schemaname || '.' || tablename as k,

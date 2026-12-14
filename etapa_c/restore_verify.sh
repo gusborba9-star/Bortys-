@@ -71,7 +71,7 @@ for n in "${EXPECTED[@]}"; do grep -q "  $n\$" "$WORK/manifesto_conteudo.txt" ||
 # Papéis que JÁ EXISTEM no destino (plataforma) nunca são alterados: o papeis.sql só cria os ausentes. Antes de qualquer alteração,
 # cada papel pré-existente é conferido atributo a atributo e por participação contra a origem; divergência interrompe (saída 2).
 pgx "${PSQL[@]}" -q -At -F '|' -c "select r.rolname, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where r.rolname !~ '^pg_' order by 1" > "$WORK/papeis_destino.txt"
-true
+python3 -I "$HERE/papeis_confere.py" pre "$WORK/verificacao_origem.txt" "$WORK/papeis_destino.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" || exit $?
 pgx "${PSQL[@]}" -q -f "$WORK/papeis.sql" > /dev/null
 pgx "${PSQL[@]}" -q -c "create schema if not exists extensions"
 # extensões: as de usuário PRECISAM instalar e conferir; as geridas pela plataforma precisam existir no modo plataforma_existente
