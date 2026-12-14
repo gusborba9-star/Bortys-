@@ -11,24 +11,25 @@ SENHA_TESTE='SenhaTeste!12345'
 T() { if [ "$3" = "$4" ]; then s=OK; else s=FALHA; fi; printf '%-7s %-6s %s | esperado: %s | obtido: %s\n' "$1" "$s" "$2" "$3" "$4" | tee -a "$R"; }
 INFO() { echo "INFO    $*" | tee -a "$R"; }
 SB() { local d="$1"; shift; (cd "$d" && npx -y "supabase@${SB_VERSAO:-latest}" "$@"); }
-cfg() { python3 - "$1" "$2" "$3" <<'PY'
-import re, sys, pathlib
-d, pid, add = pathlib.Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
-p = d / "supabase" / "config.toml"; t = p.read_text()
-t = re.sub(r'^project_id = .*$', f'project_id = "{pid}"', t, flags=re.M)
-t = re.sub(r'^(\s*(?:port|shadow_port|smtp_port|pop3_port|inspector_port)\s*=\s*)(\d+)', lambda m: m.group(1) + str(int(m.group(2)) + add), t, flags=re.M)
-out, sec, vistos = [], "", set()
-for ln in t.split("\n"):
-    m = re.match(r'^\[([^\]]+)\]\s*$', ln)
-    if m: sec = m.group(1)
-    if sec == "auth.mfa.totp":
-        k = re.match(r'^(enroll_enabled|verify_enabled)\s*=', ln)
-        if k: ln = f"{k.group(1)} = true"; vistos.add(k.group(1))
-    out.append(ln)
-t = "\n".join(out)
-if len(vistos) < 2 and "[auth.mfa.totp]" not in t: t += "\n[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n"
-p.write_text(t)
-PY
+cfg() { # pasta project_id deslocamento-de-portas  (config mínimo; o restante vem dos padrões da CLI)
+  mkdir -p "$1/supabase"; local a=$(( 54321 + $3 )) d=$(( 54322 + $3 )) s=$(( 54320 + $3 )) po=$(( 54329 + $3 ))
+  cat > "$1/supabase/config.toml" <<TOML
+project_id = "$2"
+
+[api]
+port = $a
+
+[db]
+port = $d
+shadow_port = $s
+
+[db.pooler]
+port = $po
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+TOML
 }
 totp() { python3 - "$1" <<'PY'
 import base64, hashlib, hmac, struct, sys, time
@@ -53,10 +54,9 @@ http() { curl -s -o "$W/body" -w '%{http_code}' "$@"; }
 
 # ---------------- 0. ferramentas e projetos ----------------
 INFO "PG_BIN=$PGBIN ($("$PGBIN/psql" --version))"; INFO "supabase CLI: $(npx -y "supabase@${SB_VERSAO:-latest}" --version 2>&1 | tail -1)"; INFO "docker: $(docker --version)"
-for p in origem destino; do (cd "$W/$p" && yes n | npx -y "supabase@${SB_VERSAO:-latest}" init >/dev/null 2>&1); done
 cfg "$W/origem" bortys-val-origem 0; cfg "$W/destino" bortys-val-destino 100
 mkdir -p "$W/origem/supabase/migrations"; cp "$REPO"/supabase/migrations/*.sql "$W/origem/supabase/migrations/"
-T V0 "portas distintas entre os dois config.toml" 0 "$(grep -hE '^\s*(port|shadow_port|smtp_port|pop3_port)\s*=' "$W/origem/supabase/config.toml" "$W/destino/supabase/config.toml" | tr -d ' ' | sort | uniq -d | wc -l)"
+T V0 "portas distintas entre os dois config.toml" 0 "$(grep -hE '^\s*(port|shadow_port)\s*=' "$W/origem/supabase/config.toml" "$W/destino/supabase/config.toml" | tr -d ' ' | sort | uniq -d | wc -l)"
 EXC="studio,mailpit,imgproxy,edge-runtime,logflare,vector,postgres-meta,supavisor,realtime"
 iniciar() { SB "$1" start -x "$EXC" > "$OUT/start_$(basename "$1").log" 2>&1 || SB "$1" start > "$OUT/start2_$(basename "$1").log" 2>&1; }
 iniciar "$W/origem"; T V1 "origem iniciou (supabase start)" 0 "$(SB "$W/origem" status >/dev/null 2>&1; echo $?)"
@@ -100,9 +100,10 @@ T S1 "criar bucket de teste no Storage real (HTTP)" 200 "$(http -X POST "$O_API/
 printf 'conteudo-de-teste-bortys\n' > "$W/arq.txt"; HASH="$(sha256sum "$W/arq.txt" | cut -d' ' -f1)"
 T S2 "enviar objeto de teste (HTTP)" 200 "$(http -X POST "$O_API/storage/v1/object/teste/arq.txt" -H "apikey: $O_SRV" -H "Authorization: Bearer $O_SRV" -H 'Content-Type: text/plain' --data-binary @"$W/arq.txt")"
 T S3 "metadado do objeto em storage.objects na origem" 1 "$(qo "select count(*) from storage.objects where bucket_id='teste'")"
-CRON=0; qo "create extension if not exists pg_cron" supabase_admin >/dev/null 2>&1 && CRON=1
-if [ "$CRON" = 1 ]; then qo "select cron.schedule('bortys-val-1','*/10 * * * *','select 1'); select cron.schedule('bortys-val-2','0 3 * * *','select 2')" supabase_admin >/dev/null; fi
-T C0 "pg_cron real disponível e 2 jobs na origem" "1:2" "$CRON:$(qo "select count(*) from cron.job" supabase_admin 2>/dev/null | tail -1)"
+CRON=0; [ "$(qo "select count(*) from pg_extension where extname='pg_cron'" supabase_admin | tail -1)" = 1 ] && CRON=1
+NJOBS="$(qo "select count(*) from cron.job" supabase_admin 2>/dev/null | tail -1)"
+T C0 "pg_cron real instalado pelas migrations, com jobs na origem (>0)" 1 "$([ "$CRON" = 1 ] && [ "${NJOBS:-0}" -gt 0 ] 2>/dev/null && echo 1 || echo 0)"
+INFO "jobs de pg_cron na origem: $NJOBS"
 
 # ---------------- 3. backup da origem ----------------
 age-keygen -o "$W/age.key" 2>/dev/null; REC="$(age-keygen -y "$W/age.key")"
@@ -128,9 +129,16 @@ INFO "restauração 1: saída $RC1; $(grep -E 'DADOS:|CRON:|RESULTADO FINAL|RECU
 T R1 "restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente)" "1" "$([ $RC1 = 0 ] || [ $RC1 = 4 ] && echo 1 || echo 0)"
 T R2 "DADOS: APROVADO" 1 "$(grep -c 'DADOS: APROVADO' "$OUT/restore_r1.log")"
 if [ "$CRON" = 1 ]; then
-  T R3 "pg_cron: sem jobs no destino, a comparação aponta AUSENTE e nada é agendado sozinho" "2:0" "$(grep -c 'AUSENTE' "$OUT/restore_r1.log"):$(qd 'select count(*) from cron.job' supabase_admin | tail -1)"
-  qd "select cron.schedule('bortys-val-1','*/10 * * * *','select 1'); select cron.schedule('bortys-val-2','0 3 * * *','select 2')" supabase_admin >/dev/null
+  T R3 "pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho" "$NJOBS:0" "$(grep -c 'AUSENTE' "$OUT/restore_r1.log"):$(qd 'select count(*) from cron.job' supabase_admin | tail -1)"
   age -d -i "$W/age.key" "$BK/cron_jobs.csv.age" > "$W/cron_o.csv" 2>/dev/null
+  python3 - "$W/cron_o.csv" > "$W/recriar_cron.sql" <<'PY'
+import csv, sys
+for r in csv.DictReader(open(sys.argv[1], newline="", encoding="utf-8")):
+    q = lambda s: "$bq$" + s + "$bq$"
+    print(f"select cron.schedule({q(r['jobname'])}, {q(r['schedule'])}, {q(r['command'])});")
+    if r["active"].strip().lower()[:1] not in ("t", "1"): print(f"select cron.alter_job((select jobid from cron.job where jobname = {q(r['jobname'])}), active := false);")
+PY
+  psql -X -w -q -h "$D_DB_HOST" -p "$D_DB_PORT" -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$W/recriar_cron.sql" > "$OUT/recriar_cron.log" 2>&1; INFO "recriação manual dos jobs no destino (como postgres): saída $?"
   psql -X -w -h "$D_DB_HOST" -p "$D_DB_PORT" -U supabase_admin -d postgres -q -c "\copy (select coalesce(jobname,'#'||jobid::text) as jobname, schedule, command, active, username, database from cron.job order by 1) to '$W/cron_d.csv' csv header"
   T R4 "pg_cron: comparação job a job após recriar manualmente (saída 0)" 0 "$(python3 -I "$E/cron_compare.py" "$W/cron_o.csv" "$W/cron_d.csv" > "$OUT/cron_compare.log" 2>&1; echo $?)"
 fi
