@@ -87,7 +87,7 @@ refazer() { # origem destino arquivo conteudo [sem_manifesto]   (reconstrói uma
 echo "=== ENSAIO $(date -u +%FT%TZ) · PostgreSQL $($PGBIN/postgres --version | awk '{print $3}') · repositório $(git -C "$REPO" rev-parse --short HEAD 2>/dev/null)" | tee -a "$RES"
 # =============== 1. BACKUP ===============
 T B1 "backup completo termina" 0 "$(bk $W/bk1)"
-T B2 "sem INCOMPLETO e com 10 arquivos cifrados (9 partes + manifesto) + SHA256SUMS + LEIAME" "99:0" "$(ls $W/bk1/*.age | wc -l):$(ls $W/bk1 | grep -c INCOMPLETO)"
+T B2 "sem INCOMPLETO e com 10 arquivos cifrados (9 partes + manifesto) + SHA256SUMS + LEIAME" "10:0" "$(ls $W/bk1/*.age | wc -l):$(ls $W/bk1 | grep -c INCOMPLETO)"
 T B3 "senha em linha de comando (psql/pg_dump/pg_restore)" 0 "$(grep -c "$SENHA" $W/argv.log)"
 T B4 "senha ou e-mail de teste em claro nos arquivos da pasta" 0 "$(grep -rl -e "$SENHA" -e 'conta1@exemplo' $W/bk1 | wc -l)"
 T B5 "backup com a chave privada errada na restauração é impossível; arquivos têm cabeçalho age" "age-encryption.org/v1" "$(head -c 21 $W/bk1/cron_jobs.csv.age)"
