@@ -5,7 +5,7 @@ name: etapa-c-validacao
 
 on:
   push:
-    branches: [etapa-c-validacao-ci]
+    branches: [etapa-c-validacao-ci, etapa-c-negativo-verificacao]
   pull_request:          # sem filtro de caminhos: todo PR para a main executa esta verificação (nunca deixa de rodar por causa de paths)
     branches: [main]
 
