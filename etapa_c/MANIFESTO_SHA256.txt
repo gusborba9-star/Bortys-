@@ -3,7 +3,7 @@
 # O ZIP contém os mesmos arquivos, exceto este manifesto e o próprio ZIP. O SHA do commit é informado fora.
 4f10351297ebcb4aa83236b5e64939a063a0c71b31e61b6b859d8d343d22a1ab  1975  ESTADO_ETAPA_C.md
 f2607180387d1b177655da0db5da002b421f48587adca809236b6a3eed8e2dd4  7315  LEIAME_ESCOPO.md
-e3436e308b47eaa5f136028480b1b1eba9c0074ca0509d8b2a534c770d465ffe  10194  RELATORIO_FINAL_ETAPA_C.md
+9939c335a7927dde26cf8fe6df8718054109cd7a98288eeed368a3ce6e52c6f5  10301  RELATORIO_FINAL_ETAPA_C.md
 01ef71096b3cba18fac3f4e85c9bd181ade9fdbc536597a992a0602f9593f07e  12403  ROTEIRO_VALIDACAO_LOCAL.md
 83d4b6c8520a96739bf5f1f33fcee9828348dbe15a8b0435ed277e3bcc2c4d28  4565  acl_plataforma.sql
 4ee7a997c1a9e4b45f46f5e2016bbb41c342bf820d1bcaeb4f949511fe22dde3  7791  backup_full.sh
@@ -38,4 +38,4 @@ f2331e5d7b25a0efd530aeb1542a8f916260db706a04c56209b51d54ff27ae6c  31946  ensaio/
 36b96cca47b1cb9d80c320abd0d114dc054a51ca8ef1c45fdacdd7e947c0e0ea  1921  propriedade.sql
 2a9b77005c1ec6b209b6b842cf803832278b5f57b3ac9277485d488d609e0d27  11866  restore_verify.sh
 d07bed7bb82dd4190f4cffabae00e0e3d4a4dd2205a177a605aaa4cc24a04e8b  12120  verify.sql
-4b7a8ca4f0782f059034f340a0a70f6d22ea4113453f44b5cffe1aeebd4684b2  91137  etapa_c_pacote.zip
+514a5b3891e2f8a5faa0f797bc125753b2874c5ff94e1db0db640da598c24ac4  91160  etapa_c_pacote.zip

@@ -44,7 +44,7 @@ Defeito: o workflow usava `set +e` e registrava códigos de saída sem reprovar 
 PostgreSQL 17.12 (clientes e servidor), PostgreSQL 16.15, Supabase CLI 3.6.0, Docker 28.0.4 (runner do GitHub, Ubuntu 24.04), age (pacote do Ubuntu 24.04).
 
 ## 6. Branches, SHAs e CI vinculado ao PR
-- Candidata: `etapa-c-final`, PR #111 (Draft) para `main` (`667f81ead187205c6f18316eab73f0a43a1211b4`, intacta). A branch tem três commits sobre a `main`: `55e5530` (implementação e validação), `4966191` (CI com reprovação real, teste negativo e evidência) e o commit de fechamento (gatilho `pull_request`, relatório e controle de implantação).
+- Candidata: `etapa-c-final`, PR #111 aberto, pronto para revisão, sem merge, para `main` (`667f81ead187205c6f18316eab73f0a43a1211b4`, intacta). A branch tem quatro commits sobre a `main`: `55e5530` (implementação e validação), `4966191` (CI com reprovação real, teste negativo e evidência), `d9edaff` (gatilho `pull_request`, relatório e controle de implantação) e o commit documental final (correção do estado do PR no relatório).
 - **SHA definitivo = o head do PR #111.** Um arquivo não pode conter o SHA do próprio commit; por isso o SHA definitivo e as execuções de CI vinculadas a ele estão nos *checks do commit* e no comentário de fechamento do PR, e na mensagem de entrega.
 - O workflow `etapa-c-validacao` agora roda em `pull_request` para a `main` (além do push em `etapa-c-validacao-ci`), de modo que a validação específica da Etapa C é executada sobre o código apresentado para integração. Os CIs `app` e `auditoria` do repositório também rodam no PR.
 - Validação anterior em outras branches (referência, não substitui a do PR): `etapa-c-validacao-ci`, execuções `49188373737` (base `61ccbc6`), `49193005651`, negativa `49193515137` (vermelha de propósito) e `49194097860` (SHA `dfdd1b81`). Os oito scripts centrais têm SHA-256 idêntico ao validado (conferido).
@@ -54,7 +54,7 @@ PostgreSQL 17.12 (clientes e servidor), PostgreSQL 16.15, Supabase CLI 3.6.0, Do
 | Dimensão | Estado |
 |---|---|
 | Validação funcional | **Aprovada**: PG17 51/0, Supabase local real 41/0, volume 5/0, autoteste do verificador aprovado (CI do PR; ver §6). |
-| Integração | **Pendente de revisão e merge**: PR #111 Draft/aberto, sem merge, `main` intacta. CIs `app` e `auditoria` rodam no PR. |
+| Integração | **Pendente de revisão e merge**: PR #111 aberto, pronto para revisão, sem merge, `main` intacta. CIs `app` e `auditoria` rodam no PR. |
 | Implantação | **Nenhuma**: são scripts operacionais, sem migration nem deploy. Supabase hospedado não tocado (nenhuma migration, backup, conexão ou escrita; uma consulta de leitura de papéis foi bloqueada pelo ambiente e não foi repetida). Vercel não tocada. |
 
 ## 8. Pendências externas verdadeiras
