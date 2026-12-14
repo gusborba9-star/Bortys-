@@ -129,8 +129,22 @@ restaurar r1; RC1=$?
 INFO "restauração 1: saída $RC1; $(grep -E 'DADOS:|CRON:|RESULTADO FINAL|RECUSADO|ERRO' "$OUT/restore_r1.log" | tr '\n' ' ' | cut -c1-400)"
 T R1 "restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente)" "1" "$([ $RC1 = 0 ] || [ $RC1 = 4 ] && echo 1 || echo 0)"
 T R2 "DADOS: APROVADO" 1 "$(grep -c 'DADOS: APROVADO' "$OUT/restore_r1.log")"
+
+# diagnóstico (só quando a verificação reprova): lista item a item o que difere entre origem e destino
+if ! grep -q 'DADOS: APROVADO' "$OUT/restore_r1.log"; then
+  python3 - "$E/verify.sql" > "$W/verify_debug.sql" <<'PY'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+i = t.rindex("select 'estrutura.functions(+permissoes)' c")
+print(t[:i] + """select 'fn|' || k || '=' || h || '|' || acl from fn union all select 'col|' || k || '=' || h from col union all select 'con|' || k || '=' || h from con
+ union all select 'idx|' || k || '=' || h from idx union all select 'acl|' || k || '=' || h from acl_obj union all select 'dacl|' || k || '=' || h from defacl order by 1;""")
+PY
+  psql -X -w -At -h "$O_DB_HOST" -p "$O_DB_PORT" -U postgres -d postgres -f "$W/verify_debug.sql" 2>&1 | sort > "$W/vd_o.txt"
+  psql -X -w -At -h "$D_DB_HOST" -p "$D_DB_PORT" -U postgres -d postgres -f "$W/verify_debug.sql" 2>&1 | sort > "$W/vd_d.txt"
+  diff "$W/vd_o.txt" "$W/vd_d.txt" > "$OUT/verify_debug.diff"; INFO "diagnóstico: $(grep -c '^<' "$OUT/verify_debug.diff") itens só na origem, $(grep -c '^>' "$OUT/verify_debug.diff") só no destino (verify_debug.diff)"
+fi
 if [ "$CRON" = 1 ]; then
-  T R3 "pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho" "$NJOBS:0" "$(grep -c 'AUSENTE' "$OUT/restore_r1.log"):$(qd 'select count(*) from cron.job' supabase_admin | tail -1)"
+  T R3 "pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho" "$NJOBS:0" "$(grep -c '^cron  AUSENTE  ' "$OUT/restore_r1.log"):$(qd 'select count(*) from cron.job' supabase_admin | tail -1)"
   age -d -i "$W/age.key" "$BK/cron_jobs.csv.age" > "$W/cron_o.csv" 2>/dev/null
   python3 - "$W/cron_o.csv" > "$W/recriar_cron.sql" <<'PY'
 import csv, sys

@@ -68,8 +68,8 @@ jobs:
           VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1
           echo "saida=$?" >> resultados/supabase_real.log
           echo '=== RESULTADOS_SUPABASE.txt'; cat resultados/RESULTADOS_SUPABASE.txt
-          for f in resultados/start_*.log resultados/start2_*.log resultados/backup.log resultados/restore_r1.log resultados/restore_r2.log resultados/papeis_diff.txt resultados/cron_compare.log; do
-            [ -f "$f" ] && { echo "=== $f"; grep -viE 'key|secret|jwt|password' "$f" | tail -40 | cut -c1-300; }; done
+          for f in resultados/start_*.log resultados/start2_*.log resultados/backup.log resultados/restore_r1.log resultados/restore_r2.log resultados/papeis_diff.txt resultados/cron_compare.log resultados/verify_debug.diff; do
+            [ -f "$f" ] && { echo "=== $f"; grep -viE 'key|secret|jwt|password' "$f" | tail -80 | cut -c1-260; }; done
           echo '=== docker ps'; docker ps -a --format '{{.Names}} {{.Status}}' | head -30
       - uses: actions/upload-artifact@v4
         if: always()
