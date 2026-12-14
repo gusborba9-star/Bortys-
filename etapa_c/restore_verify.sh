@@ -91,7 +91,16 @@ done < "$WORK/extensoes.txt"
 if [ "$MODE" = banco_vazio ]; then
   pgx pg_restore --no-owner --no-privileges --exit-on-error --single-transaction -d "$PGDATABASE" "$WORK/plataforma_auth_storage_ledger.dump"
 else
-  pgx pg_restore -l "$WORK/plataforma_auth_storage_ledger.dump" | grep -v -E 'TABLE DATA auth schema_migrations|TABLE DATA storage migrations' > "$WORK/itens"
+  # O Supabase local só cria o schema supabase_migrations quando aplica migrations: num destino novo ele não existe. Constatado no
+  # Supabase CLI real (pg_restore: schema "supabase_migrations" does not exist). Nesse caso a cópia restaura estrutura e dados dele;
+  # se já existir, só os dados (como antes).
+  EXCLUI='TABLE DATA auth schema_migrations|TABLE DATA storage migrations'
+  if [ "$(pgx "${PSQL[@]}" -Atc "select to_regclass('supabase_migrations.schema_migrations') is null")" = t ]; then
+    pgx "${PSQL[@]}" -q -c "create schema if not exists supabase_migrations"
+    pgx pg_restore --no-owner --no-privileges --exit-on-error --single-transaction -n supabase_migrations -d "$PGDATABASE" "$WORK/plataforma_auth_storage_ledger.dump"
+    EXCLUI="$EXCLUI|supabase_migrations"
+  fi
+  pgx pg_restore -l "$WORK/plataforma_auth_storage_ledger.dump" | grep -v -E "$EXCLUI" > "$WORK/itens"
   pgx pg_restore --data-only --disable-triggers --no-owner --exit-on-error --single-transaction -L "$WORK/itens" -d "$PGDATABASE" "$WORK/plataforma_auth_storage_ledger.dump"
 fi
 pgx "${PSQL[@]}" -q -f "$WORK/acl_plataforma.sql" > /dev/null          # padrões de permissão da origem, antes de criar public/app

@@ -83,7 +83,8 @@ INFO "rolsuper origem: $(qo "select string_agg(rolname||'='||rolsuper::text, ', 
 T V9 "papel postgres NÃO é superusuário" f "$(qd "select rolsuper from pg_roles where rolname='postgres'")"
 T V10 "conexão TCP como supabase_admin no destino e rolsuper" t "$(qd "select rolsuper from pg_roles where rolname = current_user" supabase_admin)"
 Q="select rolname, concat_ws(':', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls, rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where rolname in ('anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin','supabase_admin','postgres') order by 1"
-qo "$Q" > "$W/roles_o.txt"; qd "$Q" > "$W/roles_d.txt"; cp "$W/roles_o.txt" "$OUT/papeis_origem.txt"
+# bortys_worker nasce das migrations do Bortys (só na origem): a participação do postgres nele é diferença esperada, não de papel da plataforma
+qo "$Q" | sed 's/bortys_worker,//' > "$W/roles_o.txt"; qd "$Q" | sed 's/bortys_worker,//' > "$W/roles_d.txt"; cp "$W/roles_o.txt" "$OUT/papeis_origem.txt"
 T V11 "papéis da plataforma iguais na origem e no destino (atributos e participação)" 0 "$(diff "$W/roles_o.txt" "$W/roles_d.txt" > "$OUT/papeis_diff.txt"; echo $?)"
 
 # ---------------- 2. dados reais na origem: GoTrue, TOTP, Storage, pg_cron ----------------
@@ -143,7 +144,7 @@ PY
   T R4 "pg_cron: comparação job a job após recriar manualmente (saída 0)" 0 "$(python3 -I "$E/cron_compare.py" "$W/cron_o.csv" "$W/cron_d.csv" > "$OUT/cron_compare.log" 2>&1; echo $?)"
 fi
 cp "$W/roles_o.txt" /dev/null
-qd "$Q" > "$W/roles_d2.txt"; INFO "papéis do destino após restauração iguais aos da origem? $(diff "$W/roles_o.txt" "$W/roles_d2.txt" >/dev/null && echo sim || echo NAO)"
+qd "$Q" | sed "s/bortys_worker,//" > "$W/roles_d2.txt"; INFO "papéis do destino após restauração iguais aos da origem? $(diff "$W/roles_o.txt" "$W/roles_d2.txt" >/dev/null && echo sim || echo NAO)"
 T R5 "propriedade: dono de public.customers e de auth.users iguais aos da origem" "$(qo "select pg_get_userbyid(c.relowner) from pg_class c where c.oid='public.customers'::regclass" | tr -d '\n'):$(qo "select pg_get_userbyid(c.relowner) from pg_class c where c.oid='auth.users'::regclass" | tr -d '\n')" \
   "$(qd "select pg_get_userbyid(c.relowner) from pg_class c where c.oid='public.customers'::regclass" | tr -d '\n'):$(qd "select pg_get_userbyid(c.relowner) from pg_class c where c.oid='auth.users'::regclass" | tr -d '\n')"
 
