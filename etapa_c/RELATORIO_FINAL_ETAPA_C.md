@@ -1,0 +1,51 @@
+# Etapa C — Relatório final consolidado (2026-12-14)
+
+**Classificação: CONCLUÍDA** dentro do escopo definido (backup e restauração lógicos do banco do Bortys, validados em PostgreSQL 17 e em Supabase local real). **Não integrada à `main`** (sem PR, aguardando autorização) e **sem nenhuma operação no Supabase hospedado, Vercel ou produção.** A primeira conexão/backup reais no hospedado continuam dependendo de autorização específica (ver §8).
+
+## 1. O que foi implementado
+`backup_full.sh` (backup cifrado com age, snapshot consistente, hashes e manifesto síncronos, marcador INCOMPLETO), `restore_verify.sh` (destino descartável provado, extensões estritas, donos, verificação, comparação do cron), `verify.sql` (SHA-256 por linha em fluxo, estrutura, ACL, donos), `papeis.sql`, `acl_plataforma.sql`, `propriedade.sql`, `limpa_defaults.sql`, `cron_compare.py`, e o ensaio (`rodar_ensaio.sh`, `volume.sh`, `deteccao.sh`, `seed_origem.py`, `supabase_real.sh`). Workflow `etapa-c-validacao.yml` (roda só em push na branch `etapa-c-validacao-ci`, sem segredos).
+
+## 2. O que foi corrigido nesta rodada (defeitos reais)
+| Defeito | Onde apareceu | Correção |
+|---|---|---|
+| Schema `supabase_migrations` inexistente em destino novo do Supabase local; `pg_restore` falhava | Supabase real (CI) | `restore_verify.sh` cria estrutura+dados quando ausente |
+| Objetos restaurados nasciam com grants de `anon`/`authenticated`/`service_role` (inclusive EXECUTE em funções) que a origem não tem: regressão de segurança | Supabase real (CI): 133 ACLs de objeto e 358 funções divergentes | `limpa_defaults.sql` antes do `pg_restore`; `acl_plataforma.sql` zera e reaplica no fim; teste de regressão R8 (com a correção passa; sem ela falha, provado) |
+| `verify.sql` dependia do `search_path` do papel (`postgres` × `supabase_admin`): columns/constraints/indexes divergiam só por isso | Supabase real (CI) | `set search_path = pg_catalog` |
+| (rodada anterior) ACL do próprio dono não era comparada | ensaio sintético | comparação inclui o dono |
+Nenhum teste foi enfraquecido. Diffs: `diffs/fechamento_*.diff` (contra `3f0f8cd`) e `diffs/*.diff` (contra a versão anterior).
+
+## 3. Testes e resultados (execução do CI de 2026-12-14, base `61ccbc6`; evidência em `ensaio/ci_resultados/`)
+- **PostgreSQL 17.12 (51 testes):** backup, sabotagens (age/sha/dump/versão/SIGTERM), manifesto adulterado/ausente/incompleto/chave errada, restauração nos dois modos, donos e ACL, destino (10 recusas), extensões (5), pg_cron (5), escritas concorrentes, detecção por mutação (30+), R8 → **todos OK, 0 falhas**.
+- **Volume PostgreSQL 17.12** (1 milhão e 3 milhões de linhas, 1,2 GB): método antigo `string_agg` → 881 MB com 1 milhão e **out of memory** com 3 milhões; método novo → 78 MB / 4,2 s e 258 MB / 12,9 s; verificação completa 17 s / 262 MB. O resumo é idêntico em repetição e muda ao alterar 1 célula, apagar 1 linha ou incluir 1 linha (4 verificações automáticas OK). A memória do novo método cresce com o volume (78 → 258 MB), então não se afirma memória constante.
+- **Supabase local real (Supabase CLI 3.6.0, PostgreSQL 17.12), origem e destino em projetos Docker separados — 41 verificações, 0 falhas:** 71 migrations aplicadas pela CLI; volumes sem interseção; `system_identifier` distintos; `postgres` não é superusuário e `supabase_admin` é (`rolsuper = t`, conexão TCP); papéis da plataforma idênticos nos dois lados; signup, login, **TOTP** (inscrição, verificação) e Storage reais na origem; backup real com o usuário `postgres`; restauração com `supabase_admin`: `DADOS: APROVADO` (197 linhas de conferência idênticas, incluindo donos, ACL e default ACL); 8 jobs de pg_cron reais: AUSENTES no destino (nada agendado sozinho), recriados manualmente e comparados job a job: 8 EQUIVALENTES; **login por senha dos 2 usuários, TOTP com o mesmo segredo e senha errada recusada no destino**; metadado do objeto restaurado; **binário do Storage não restaurado** (download antes do reenvio falha, HTTP 500) e, após reenvio, o teste de integração devolve o mesmo conteúdo (SHA-256 igual); **segunda restauração em destino novo** aprovada (repetível); restaurar sobre banco já restaurado é recusado (saída 3); a origem continua intacta.
+- **PostgreSQL 16.15 local:** 51 testes OK (antes e depois das correções).
+O resultado inicial do CI (execuções anteriores) tinha falhas: elas estão registradas acima como defeitos corrigidos; a tabela mostra o estado final.
+
+## 4. Matriz: comprovado × simulado × não testado
+| Item | Comprovado (real) | Apenas simulado | Não testado |
+|---|---|---|---|
+| PostgreSQL 17 | 17.12, 51 testes e volume | — | 17.x em outra distribuição |
+| Supabase local real | CLI 3.6.0, GoTrue, Storage, pg_cron, papéis, donos, ACL | — | outras versões da CLI/imagem |
+| Auth após restauração | login, TOTP, senha errada | — | OAuth/SSO (não usados) |
+| Storage | metadados; binário fora do escopo; reenvio funciona | — | restauração do binário (não existe) |
+| Hospedado (Supabase) | — | — | **papéis, extensões e backup reais do hospedado** |
+| Volume | até 1,2 GB / 3 milhões de linhas | — | volume real de produção |
+
+## 5. Versões efetivamente testadas
+PostgreSQL 17.12 (clientes e servidor), PostgreSQL 16.15, Supabase CLI 3.6.0, Docker 28.0.4 (runner do GitHub, Ubuntu 24.04), age (pacote do Ubuntu 24.04).
+
+## 6. Branches e SHAs
+- Candidata final limpa: `etapa-c-final` (um commit sobre `main` = `667f81ead187205c6f18316eab73f0a43a1211b4`); SHA informado na mensagem de entrega (não pode constar no próprio commit).
+- Validação no CI: `etapa-c-validacao-ci`, execução `49188373737`, base `61ccbc68008cd45eea67379fcba677c6eb3be9bf`. Os oito scripts centrais da candidata final têm SHA-256 idêntico ao validado (conferido).
+- Referências anteriores preservadas: `0dc55e4` (pacote inicial), `3f0f8cd` (ajustes do roteiro).
+
+## 7. Estado de integração e sincronização
+Integração à `main`: **não** (preparada; sem PR). Supabase hospedado: **não tocado** (nenhuma migration, backup ou conexão; uma consulta de leitura de papéis foi bloqueada pelo ambiente e não foi repetida). Vercel: **não tocada**, sem deploy. Os CIs `app` e `auditoria` do repositório rodam em PR/`main` e não foram executados (o pacote não altera o código da aplicação).
+
+## 8. Pendências externas verdadeiras
+1. Comparar papéis e extensões do hospedado com os do local (leitura; precisa de autorização). Se divergirem, a restauração **reprova** (não aprova em silêncio) e o ajuste é feito com evidência.
+2. Primeira conexão (3A, leitura) e primeiro backup (3B) no hospedado, com as suas credenciais e a sua chave age; autorização específica para cada uma.
+3. Integração à `main`: abrir PR de `etapa-c-final` quando autorizado.
+
+## 9. O que o procedimento garante e o que está fora do escopo
+Garante cópia lógica cifrada do Postgres, consistente por snapshot e verificável linha a linha; restauração só em destino descartável provado; backup incompleto ou adulterado nunca é aceito; falhas interrompem sem falso sucesso. Fora do escopo: binários do Storage, secrets, Edge Functions, configuração do Auth, SMTP, domínios, Vercel, senhas dos papéis, PITR.

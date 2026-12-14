@@ -1,0 +1,15 @@
+tamanho vol_media=412 MB vol_grande=1236 MB
+linhas: vol_media=1000000 vol_grande=3000000 (~400 bytes por linha em texto)
+ANTIGO  string_agg  1000000 linhas |     5.1 s | pico servidor    881 MB | 1000000|4327c805df136686685a5f6092f3430f
+ANTIGO  string_agg  3000000 linhas |    24.9 s | pico servidor   1306 MB | ERRO: psql:/tmp/ensaio_volume/q.sql:4: ERROR:  out of memory
+NOVO    em fluxo    1000000 linhas |     4.2 s | pico servidor     78 MB | 1000000:4b3ff79a615a636bddc5c4fa62ce319f97320e4e0fff4313b7e1d4cf711531
+NOVO    em fluxo    3000000 linhas |    12.9 s | pico servidor    258 MB | 3000000:f6c7a2fdef68e3d49d2cedf05ceaa97c4640ca78ee8987eea801bf78cd5843
+NOVO    repetição (determinismo) |    13.0 s | pico servidor    264 MB | 3000000:f6c7a2fdef68e3d49d2cedf05ceaa97c4640ca78ee8987eea801bf78cd5843
+NOVO    após alterar 1 célula    |    13.0 s | pico servidor    346 MB | 3000000:f4051cabed9bf856140170663cb02df3c96f2451f519e1ad8ab9f19e869074
+NOVO    após apagar 1 linha       |    12.8 s | pico servidor    244 MB | 2999999:8055583ac740e09b68e2f15fe154894d5c9f4fdfc169332ef1395401c01ddd
+NOVO    após incluir 1 linha      |    12.9 s | pico servidor    247 MB | 3000000:c04c82e8ee957748cb637dcdd92989cd04cb8d2b259413a397bafee49cc3af
+verify.sql COMPLETO (todas as tabelas) |    17.3 s | pico servidor    262 MB | dados.todas_as_tabelas(linha inteira)|3|0a088264cb79daec2502fcb68c9cf2
+VOLUME OK    resumo repetido é idêntico (determinismo)
+VOLUME OK    alterar 1 célula muda o resumo
+VOLUME OK    apagar 1 linha muda o resumo
+VOLUME OK    incluir 1 linha muda o resumo

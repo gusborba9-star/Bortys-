@@ -1,0 +1,55 @@
+=== RESULTADOS_SUPABASE.txt
+INFO    PG_BIN=/usr/lib/postgresql/17/bin (psql (PostgreSQL) 17.12 (Ubuntu 17.12-1.pgdg24.04+1))
+INFO    supabase CLI: 3.6.0
+INFO    docker: Docker version 28.0.4, build b8034c0
+V0      OK     portas distintas entre os dois config.toml | esperado: 0 | obtido: 0
+V1      OK     origem iniciou (supabase start) | esperado: 0 | obtido: 0
+V2      OK     destino iniciou (projeto separado) | esperado: 0 | obtido: 0
+INFO    origem api=http://127.0.0.1:54321 db=127.0.0.1:54322 | destino api=http://127.0.0.1:54421 db=127.0.0.1:54422
+INFO    origem: PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GC
+INFO    destino: PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GC
+V3      OK     mesma versão maior do servidor nos dois | esperado: 17 | obtido: 17
+V4      OK     71 migrations do Bortys aplicadas na origem pela CLI | esperado: 71 | obtido: 71
+V5      OK     destino sem migrations do Bortys | esperado: 0 | obtido: 0
+V6      OK     volumes Docker do banco sem interseção (e não vazios) | esperado: 0:1 | obtido: 0:1
+V7      OK     system_identifier dos clusters diferente | esperado: 1 | obtido: 1
+V8      OK     destino com auth.users vazio | esperado: 0 | obtido: 0
+INFO    rolsuper origem: postgres=false, supabase_admin=true
+V9      OK     papel postgres NÃO é superusuário | esperado: f | obtido: f
+V10     OK     conexão TCP como supabase_admin no destino e rolsuper | esperado: t | obtido: t
+V11     OK     papéis da plataforma iguais na origem e no destino (atributos e participação) | esperado: 0 | obtido: 0
+G1      OK     signup GoTrue real, usuário 1 (HTTP) | esperado: 200 | obtido: 200
+G2      OK     signup GoTrue real, usuário 2 (HTTP) | esperado: 200 | obtido: 200
+G3      OK     enrolamento TOTP do usuário 1 (HTTP) | esperado: 200 | obtido: 200
+G4      OK     verificação TOTP na origem (HTTP) | esperado: 200 | obtido: 200
+G5      OK     fator TOTP verificado gravado em auth.mfa_factors | esperado: verified | obtido: verified
+S1      OK     criar bucket de teste no Storage real (HTTP) | esperado: 200 | obtido: 200
+S2      OK     enviar objeto de teste (HTTP) | esperado: 200 | obtido: 200
+S3      OK     metadado do objeto em storage.objects na origem | esperado: 1 | obtido: 1
+C0      OK     pg_cron real instalado pelas migrations, com jobs na origem (>0) | esperado: 1 | obtido: 1
+INFO    jobs de pg_cron na origem: 8
+B1      OK     backup_full.sh na origem Supabase real (usuário: postgres) | esperado: 0 | obtido: 0
+B2      OK     sem marcador INCOMPLETO | esperado: 0 | obtido: 0
+INFO    restauração 1: saída 4; DADOS: APROVADO (verificação idêntica à da origem: 197 linhas de conferência) CRON: NÃO EQUIVALENTE (recriar/ajustar manualmente os jobs listados; o comando completo está em cron_jobs.csv.age; nada foi agendado) 
+R1      OK     restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente) | esperado: 1 | obtido: 1
+R2      OK     DADOS: APROVADO | esperado: 1 | obtido: 1
+R3      OK     pg_cron: sem jobs no destino, a comparação aponta todos como AUSENTE e nada é agendado sozinho | esperado: 8:0 | obtido: 8:0
+INFO    recriação manual dos jobs no destino (como postgres): saída 0
+R4      OK     pg_cron: comparação job a job após recriar manualmente (saída 0) | esperado: 0 | obtido: 0
+INFO    papéis do destino após restauração iguais aos da origem? sim
+R5      OK     propriedade: dono de public.customers e de auth.users iguais aos da origem | esperado: postgres:supabase_auth_admin | obtido: postgres:supabase_auth_admin
+A1      OK     login por senha, usuário 1, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
+A2      OK     login por senha, usuário 2, GoTrue do DESTINO (HTTP) | esperado: 200 | obtido: 200
+A3      OK     fator TOTP presente no destino com o mesmo id | esperado: a8baa7ea-5f00-4602-9b7b-12187c552bfe | obtido: a8baa7ea-5f00-4602-9b7b-12187c552bfe
+A4      OK     TOTP verificado no destino com o MESMO segredo (HTTP) | esperado: 200 | obtido: 200
+A5      OK     senha errada continua recusada no destino (HTTP) | esperado: 400 | obtido: 400
+S4      OK     metadado do objeto restaurado em storage.objects | esperado: 1 | obtido: 1
+INFO    download ANTES do reenvio (binário não faz parte do backup): HTTP 500 (esperado: erro, não 200 com o conteúdo original)
+S5      OK     binário NÃO restaurado: download antes do reenvio não devolve o conteúdo | esperado: 0 | obtido: 0
+S6      OK     reenvio do binário ao Storage do destino, com upsert (HTTP) | esperado: 200 | obtido: 200
+S7      OK     teste de INTEGRAÇÃO após reenvio: download com conteúdo igual | esperado: 8bc9afd4421bed4309753e1d0bf21cceef2761f3bad4527a86479580f094a019 | obtido: 8bc9afd4421bed4309753e1d0bf21cceef2761f3bad4527a86479580f094a019
+V12     OK     destino recriado sem usuários antes da 2ª restauração | esperado: 0 | obtido: 0
+R6      OK     restauração repetida em destino novo: dados aprovados (saída 0 ou 4) | esperado: 1 | obtido: 1
+R7      OK     restaurar de novo sobre banco já restaurado é recusado (saída 3) | esperado: 3 | obtido: 3
+V13     OK     origem continua com os usuários de teste | esperado: 2 | obtido: 2
+=== RESUMO: 41 OK, 0 FALHA
