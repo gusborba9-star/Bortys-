@@ -1,0 +1,27 @@
+# Comparação técnica local × hospedado (somente local; o fingerprint do hospedado vem de arquivo capturado em leitura). Só em push nesta branch.
+name: etapa-c-compat
+on:
+  push:
+    branches: [etapa-c-compat-hospedado]
+permissions:
+  contents: read
+jobs:
+  compat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 17 (clientes)
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          sudo systemctl stop postgresql || true
+      - name: Comparação
+        run: |
+          mkdir -p resultados
+          VAL_DIR="$RUNNER_TEMP/c" etapa_c/ensaio/compat/compat_hospedado.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" 2>&1 | tee resultados/compat.log
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: compat, path: resultados}
