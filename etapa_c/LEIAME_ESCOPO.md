@@ -54,3 +54,9 @@ Cada item abaixo precisa de outra fonte (painel, exportação própria ou reposi
 - **Destino:** validação positiva: `RESTORE_SELO` igual ao comentário do banco, host loopback/socket (ou `RESTORE_HOST_PERMITIDO`), não é réplica, superusuário, banco vazio, `auth.users` vazio, confirmação `RESTORE_CONFIRMO=destruir:<banco>`. Saída 3 = destino não provado descartável.
 - **Hashes/manifesto:** síncronos; qualquer falha apaga o fluxo e mantém `INCOMPLETO`.
 - **Fora do escopo:** configuração externa ao Postgres (Storage de arquivos binários, secrets, Edge Functions, SMTP, domínios, Vercel). GoTrue/Storage reais e PG17: ver `ROTEIRO_VALIDACAO_LOCAL.md`.
+
+## Achados do Supabase local real (corrigidos)
+- `supabase_migrations` não existe num destino novo do Supabase local: a restauração cria estrutura e dados dele quando ausente.
+- Os default privileges de `public`/`app` do Supabase local davam grants a `anon`/`authenticated`/`service_role` aos objetos restaurados (inclusive EXECUTE em funções): `limpa_defaults.sql` os zera antes do `pg_restore`; os da origem voltam no fim.
+- `verify.sql` fixa `search_path = pg_catalog`: `postgres` e `supabase_admin` leem as expressões de forma diferente.
+- Binários do Storage **não** fazem parte do backup (só metadados); após restaurar, os arquivos precisam ser reenviados.

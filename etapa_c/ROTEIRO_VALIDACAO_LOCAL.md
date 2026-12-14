@@ -1,5 +1,7 @@
 # Roteiro de validação local (máquina do usuário) — Etapa C
 
+> **Estado (2026-12-14):** as Partes 1 e 2 já foram **executadas no CI do GitHub** (PostgreSQL 17.12 e Supabase CLI 3.6.0 com Docker, origem e destino em projetos separados): resultados em `ensaio/ci_resultados/`. Este roteiro serve para repetir a validação na sua máquina (`ensaio/rodar_ensaio.sh`, `ensaio/volume.sh`, `ensaio/supabase_real.sh`). A Parte 3 continua bloqueada.
+
 Fecha os itens PENDENTE EXTERNO. Nada aqui toca o Supabase hospedado, a Vercel ou o GitHub. Tudo é descartável e local.
 
 ## Pré-requisitos
@@ -82,7 +84,7 @@ Esperado: `PAPEIS-IGUAIS` (origem e destino são o mesmo CLI/imagem). `bortys_wo
 Critério: (a) sem interseção, (c) `SEPARADOS`, (d) 0, 0 e sem a marca; (e) `PAPEIS-IGUAIS`. **Qualquer falha → parar; não restaurar.** O `restore_verify.sh` ainda reforça: recusa se `auth.users` tem linhas.
 
 ### 2.5b Usuário com privilégio de superusuário (verificar, não presumir)
-A documentação do Supabase informa que o papel `postgres` **não é superusuário** (a CLI local conecta por padrão como `postgres:postgres`, porta do banco) e que `supabase_admin` é o superusuário de bootstrap. A documentação consultada não descreve como a CLI local expõe o `supabase_admin` por TCP (senha e `pg_hba`), então isso **não está confirmado**: verificar antes de restaurar.
+A documentação do Supabase informa que o papel `postgres` **não é superusuário** (a CLI local conecta por padrão como `postgres:postgres`, porta do banco) e que `supabase_admin` é o superusuário de bootstrap. No Supabase CLI 3.6.0 (CI) o `supabase_admin` conecta por TCP com a mesma senha local e tem `rolsuper = t`; mesmo assim, verificar antes de restaurar.
 ```
 psql "postgresql://postgres@127.0.0.1:54422/postgres" -Atc "select rolname, rolsuper from pg_roles where rolname in ('postgres','supabase_admin') order by 1"
 # esperado na plataforma: postgres|f e supabase_admin|t
