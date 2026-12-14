@@ -38,7 +38,7 @@ jobs:
           etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1
           echo "saida=$?" >> resultados/ensaio_pg17.log
           cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt 2>/dev/null
-          tail -3 resultados/ensaio_pg17.log
+          tail -3 resultados/ensaio_pg17.log; grep -E "^(B|S-|R|P|M|D|X|F|C|N|DET)[0-9a-z_-]* +(OK|FALHA)" resultados/RESULTADOS_PG17.txt | cut -c1-200; head -1 resultados/RESULTADOS_PG17.txt
       - name: Volume em PostgreSQL 17
         run: |
           set +e
@@ -67,27 +67,10 @@ jobs:
           set +e
           VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1
           echo "saida=$?" >> resultados/supabase_real.log
-          tail -5 resultados/supabase_real.log
+          echo '=== RESULTADOS_SUPABASE.txt'; cat resultados/RESULTADOS_SUPABASE.txt
+          for f in resultados/start_*.log resultados/start2_*.log resultados/backup.log resultados/restore_r1.log resultados/restore_r2.log resultados/papeis_diff.txt resultados/cron_compare.log; do
+            [ -f "$f" ] && { echo "=== $f"; grep -viE 'key|secret|jwt|password' "$f" | tail -40 | cut -c1-300; }; done
+          echo '=== docker ps'; docker ps -a --format '{{.Names}} {{.Status}}' | head -30
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: supabase, path: resultados}
-
-  registrar:
-    needs: [pg17, supabase]
-    if: always()
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with: {ref: etapa-c-validacao-ci}
-      - uses: actions/download-artifact@v4
-        with: {path: etapa_c/ensaio/ci_resultados}
-        continue-on-error: true
-      - name: Gravar resultados na branch de validação
-        run: |
-          git config user.name "etapa-c-ci"; git config user.email "noreply@github.com"
-          echo "Execução ${{ github.run_id }} sobre ${{ github.sha }}" > etapa_c/ensaio/ci_resultados/EXECUCAO.txt
-          git add etapa_c/ensaio/ci_resultados
-          git commit -m "Etapa C: resultados do CI (execução ${{ github.run_id }}, base ${{ github.sha }})" || exit 0
-          git push origin HEAD:etapa-c-validacao-ci
