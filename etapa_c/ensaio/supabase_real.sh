@@ -153,6 +153,7 @@ T P9 "restauração real reproduziu os dois papéis transitivos e as duas partic
 vpap() { psql -X -w -q -At -F '|' -h "$D_DB_HOST" -p "$D_DB_PORT" -U postgres -d postgres -f "$E/verify.sql" 2>/dev/null | grep -E '^papel:' > "$1"; }
 grep -E '^papel:' "$W/verif_origem.txt" > "$W/pap_o.txt"
 qd "revoke bortys_grupo_teste from bortys_worker" supabase_admin >/dev/null; vpap "$W/pap_d1.txt"
+INFO "P10 diferenças de papel (origem x destino sabotado): $(diff "$W/pap_o.txt" "$W/pap_d1.txt" | grep '^[<>]' | sed -E 's/^([<>]) (papel:[^|]*)\|1\|(.*)$/\1 \2 \3/' | tr '\n' ';' | cut -c1-900)"
 T P10 "sabotagem no destino real (worker sem o grupo): verify.sql detecta a divergência na linha do papel bortys_worker" "1:0" "$(diff "$W/pap_o.txt" "$W/pap_d1.txt" | grep -c '^< papel:bortys_worker|'):$(diff "$W/pap_o.txt" "$W/pap_d1.txt" | grep -v 'papel:bortys_worker|' | grep -c '^[<>] papel')"
 qd "grant bortys_grupo_teste to bortys_worker" supabase_admin >/dev/null; vpap "$W/pap_d2.txt"
 T P11 "após reaplicar a participação: papéis do destino idênticos à origem de novo" 0 "$(diff "$W/pap_o.txt" "$W/pap_d2.txt" | grep -c '^[<>]')"
