@@ -7,11 +7,13 @@ IN="${1:?pasta da cópia}"; HERE="$(cd "$(dirname "$0")/.." && pwd)"; BIN="${PG_
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 age -d -i "$AGE_IDENTITY_FILE" -o "$W/origem.txt" "$IN/verificacao_origem.txt.age"
 P=("$BIN/psql" -X -w -q -At -F '|' -v ON_ERROR_STOP=1)
-run() { { echo "begin;"; echo "$1"; cat "$HERE/verify.sql"; echo "rollback;"; } | "${P[@]}" > "$W/saida.txt" 2> "$W/erro.txt"; }
+# a comparação usa a MESMA normalização do restore_verify.sh (modo banco_vazio: papel superusuário na origem não é comparável em PostgreSQL puro)
+python3 -I "$HERE/papeis_confere.py" norm "$W/origem.txt" "$W/origem.txt" banco_vazio > "$W/origem.n" 2>/dev/null
+run() { { echo "begin;"; echo "$1"; cat "$HERE/verify.sql"; echo "rollback;"; } | "${P[@]}" > "$W/saida.raw" 2> "$W/erro.txt"; python3 -I "$HERE/papeis_confere.py" norm "$W/saida.raw" "$W/origem.txt" banco_vazio > "$W/saida.txt" 2>/dev/null; }
 ok=0; falha=0
 check() { # rótulo, esperado(diff|igual), sql
   run "$3"; if [ -s "$W/erro.txt" ] && grep -q ERROR "$W/erro.txt"; then echo "ERRO NO ENSAIO [$1]: $(head -c 200 "$W/erro.txt")"; falha=$((falha+1)); return; fi
-  if diff -q "$W/origem.txt" "$W/saida.txt" >/dev/null; then r=igual; else r=diff; fi
+  if diff -q "$W/origem.n" "$W/saida.txt" >/dev/null; then r=igual; else r=diff; fi
   if [ "$r" = "$2" ]; then ok=$((ok+1)); printf '  ok   %-58s -> %s\n' "$1" "$r"; else falha=$((falha+1)); printf '  FALHA %-57s -> %s (esperado %s)\n' "$1" "$r" "$2"; fi
 }
 check "controle: nenhuma alteração" igual "do \$\$ begin null; end \$\$;"
@@ -41,6 +43,11 @@ check "permissão: revoga select de auth.users" diff "revoke select on auth.user
 check "permissão: concede em storage.objects" diff "grant delete on storage.objects to anon;"
 check "permissão: execute de função em public" diff "do \$\$ declare f oid; begin select p.oid into f from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and has_function_privilege('authenticated', p.oid, 'execute') limit 1; execute format('revoke execute on function %s from authenticated', f::regprocedure); end \$\$;"
 check "papel: atributo bypassrls em authenticator" diff "alter role authenticator bypassrls;"
+check "papel FORA dos sete (bortys_dono, dono dos objetos): atributo createdb" diff "alter role bortys_dono nocreatedb;"
+check "papel FORA dos sete (bortys_dono): participação em anon" diff "revoke anon from bortys_dono;"
+check "papel FORA dos sete (bortys_dono): atributo connection limit" diff "alter role bortys_dono connection limit 7;"
+check "extensão de usuário: SCHEMA diferente (btree_gist movida)" diff "create schema ext_outro; alter extension btree_gist set schema ext_outro;"
+check "extensão de usuário: VERSÃO diferente (btree_gist 9.9 no catálogo)" diff "update pg_extension set extversion = '9.9' where extname = 'btree_gist';"
 check "papel: participação removida" diff "revoke anon from authenticator;"
 check "padrão: default ACL nova" diff "alter default privileges in schema public grant select on tables to anon;"
 check "extensão: uma a menos" diff "drop extension btree_gist cascade;"

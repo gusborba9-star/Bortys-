@@ -108,6 +108,17 @@ c="$(rest r2 banco_vazio $W/bk1)"; T R3 "com os 8 jobs recriados iguais no desti
 # regressão do achado no Supabase real: o destino já tem default privileges permissivos em public (como o Supabase local); a restauração precisa deixá-lo igual à origem
 mkdb r8; $SU -p $PA -d r8 -c "alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role; alter default privileges for role postgres in schema public grant all on sequences to anon, authenticated, service_role; alter default privileges for role postgres in schema public grant execute on functions to anon, authenticated, service_role" >/dev/null
 c="$(rest r8 banco_vazio $W/bk1)"; T R8 "destino com default privileges permissivos (como o Supabase local): restaurado igual à origem (saída 4 = só o cron)" "4:1" "$c:$(grep -c 'DADOS: APROVADO' $W/rest.out)"
+# papéis PRÉ-EXISTENTES no destino nunca são alterados automaticamente: divergência interrompe a restauração, citando papel e atributo
+mkdb n1; $SU -p $PA -d postgres -c "alter role bortys_worker bypassrls" >/dev/null; c="$(rest n1 banco_vazio $W/bk1)"
+T RP1 "papel pré-existente com atributo divergente (bortys_worker com bypassrls): RECUSADO (saída 2), cita papel e atributo, nada restaurado e papel NÃO alterado" "2:1:0:t" "$c:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=bortys_worker atributo=rolbypassrls origem=f destino=t' $W/rest.out):$($SU -p $PA -d n1 -Atc "select count(*) from pg_tables where schemaname in ('public','app')"):$($SU -p $PA -d postgres -Atc "select rolbypassrls from pg_roles where rolname='bortys_worker'")"
+$SU -p $PA -d postgres -c "alter role bortys_worker nobypassrls; revoke anon from authenticator" >/dev/null; mkdb n2; c="$(rest n2 banco_vazio $W/bk1)"
+T RP2 "participação divergente em papel pré-existente (authenticator sem anon): RECUSADO (saída 2), cita papel e 'membros'" "2:1" "$c:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=authenticator atributo=membros' $W/rest.out)"
+$SU -p $PA -d postgres -c "grant anon to authenticator; alter role bortys_worker bypassrls" >/dev/null; mkdb n3; c="$(rest n3 banco_vazio $W/bk1 PAPEL_DIVERGENCIA_ACEITA=bortys_worker)"
+T RP3 "aceite explícito (PAPEL_DIVERGENCIA_ACEITA=bortys_worker): avisa, NÃO altera o papel e conclui (saída 4 = só o cron); superusuário da origem avisado" "4:1:1:t:1" "$c:$(grep -c 'AVISO (aceito explicitamente): papel=bortys_worker' $W/rest.out):$(grep -c 'DADOS: APROVADO' $W/rest.out):$($SU -p $PA -d postgres -Atc "select rolbypassrls from pg_roles where rolname='bortys_worker'"):$(grep -c 'AVISO: papel supabase_admin é superusuário' $W/rest.out)"
+$SU -p $PA -d postgres -c "alter role bortys_worker nobypassrls" >/dev/null
+pc="$C/papeis_confere.py"; printf 'papeis.atributos+membros|2|abc\npapel:authenticator|1|f:f:f:f:t:f:f:-1:anon\npapel:x|1|f:t:f:f:f:f:f:-1:\n' > "$W/u.txt"
+T U1 "norm: papel aceito tem os atributos mascarados e a participação continua comparada; agregado omitido; o outro papel intacto" "papel:authenticator|1|<atributos-nao-comparados>:anon|papel:x|1|f:t:f:f:f:f:f:-1:" "$(python3 -I $pc norm $W/u.txt $W/u.txt plataforma_existente authenticator 2>/dev/null | tr '\n' '|' | sed 's/|$//')"
+T U2 "norm sem aceitos em plataforma_existente não mascara nada (saída idêntica à entrada)" 0 "$(python3 -I $pc norm $W/u.txt $W/u.txt plataforma_existente 2>/dev/null | diff -q - $W/u.txt >/dev/null; echo $?)"
 # propriedade: prova de que --no-owner sozinho NÃO basta (controle positivo) e que a restauração a corrige
 $SU -p $PA -d postgres -c "drop database if exists sem_dono" -c "create database sem_dono" >/dev/null 2>&1
 t="$(mktemp -d)"; for n in plataforma_auth_storage_ledger.dump bortys_public_app.dump verificacao_origem.txt; do age -d -i $W/keys/id.txt -o $t/$n $W/bk1/$n.age; done
@@ -121,6 +132,8 @@ rm -rf "$t"
 D="$($SU -p $PA -d r2 -At -F '|' -c "select (select pg_get_userbyid(relowner) from pg_class where oid='public.customers'::regclass), (select pg_get_userbyid(nspowner) from pg_namespace where nspname='auth'), (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'bortys_dono')")"
 T P2 "após o restore: dono de public.customers, dono do schema auth e funções SECURITY DEFINER com o dono da origem" "bortys_dono|supabase_admin|$($SU -p $PO -d origem -Atc "select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','app') and p.prosecdef and pg_get_userbyid(p.proowner) = 'bortys_dono'")" "$D"
 # =============== 3. PLATAFORMA EXISTENTE ===============
+# emulação da plataforma: no Supabase os papéis já existem no destino com os atributos da origem (supabase_admin é superusuário); sem isso o novo pré-teste de papéis, corretamente, recusaria
+$SU -p $PA -d postgres -c "alter role supabase_admin superuser login" >/dev/null
 plat pe1 "('20171026211738'), ('20171026211808')"; c="$(rest pe1 plataforma_existente $W/bk1 | head -1)"; T M1 "modo plataforma_existente, mesma versão do Auth/Storage (saída 4 = só o cron pendente)" 4 "$c"; T M1b "dados aprovados nesse modo" 1 "$(grep -c 'DADOS: APROVADO' $W/rest.out)"
 plat pe2 "('20171026211738'), ('20991231000000')"; c="$(rest pe2 plataforma_existente $W/bk1)"; T M2 "versão do Auth local diferente: REPROVA apontando auth.schema_migrations" "1:2" "$c:$(grep -c '^[-+]tabela:auth.schema_migrations' $W/rest.out)"
 c="$(rest pe1 plataforma_existente $W/bk1 ACEITAR_CRON_PENDENTE=sim)"; T M3 "banco que já foi restaurado não pode ser restaurado de novo por cima (recusa por não estar vazio)" 3 "$c"
@@ -148,6 +161,7 @@ refazer $W/bk1 $W/bkE4 extensoes.txt "$ext
 pg_cron 1.6.4 schema=pg_catalog
 "; plat x4 "('20171026211738'), ('20171026211808')"; T X4 "extensão gerida pela plataforma ausente no modo plataforma_existente: INTERROMPE (saída 2)" 2 "$(rest x4 plataforma_existente $W/bkE4)"
 T X5 "restore_verify.sh não contém '|| true' (fora do apagamento de temporários) nem filtros que ocultem erro" 0 "$(grep -v shred "$C/restore_verify.sh" | grep -cE '\|\| true|grep -v NOTICE|> */dev/null 2>&1')"
+WF="$REPO/.github/workflows"; T CI1 "CI reproduzível: nenhum workflow usa action por tag/branch (só SHA completo), nenhum 'supabase@latest', e a validação da Etapa C não tem filtro de caminhos no pull_request" "0:0:0" "$(grep -hE '^\s*-?\s*uses:' $WF/*.yml | grep -vE '@[0-9a-f]{40}( |$)' | wc -l):$(grep -rn 'supabase@latest' $WF $E $C 2>/dev/null | grep -v CI1 | wc -l):$(grep -c 'paths:' $WF/etapa-c-validacao.yml)"
 # =============== 6. MANIFESTO E ARQUIVOS ===============
 cp -r $W/bk1 $W/bkT; printf 'X' | dd of=$W/bkT/papeis.sql.age bs=1 seek=300 conv=notrunc 2>/dev/null; mkdb t1; T F1 "arquivo cifrado adulterado: REPROVA (saída 1)" 1 "$(rest t1 banco_vazio $W/bkT)"
 rm -rf $W/bkT; cp -r $W/bk1 $W/bkT; rm $W/bkT/cron_jobs.csv.age; T F2 "arquivo ausente: REPROVA (saída 1)" 1 "$(rest t1 banco_vazio $W/bkT)"

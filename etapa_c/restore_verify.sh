@@ -9,6 +9,7 @@
 #   export RESTORE_CONFIRMO="destruir:restaurado"                                       # confirmação explícita (ou digite ao ser pedido)
 #   export RESTORE_MODE=banco_vazio            # PostgreSQL puro: a cópia cria auth/storage (padrão)
 #           RESTORE_MODE=plataforma_existente  # Supabase local (supabase start): auth/storage já criados; só dados. Exige SUPERUSUÁRIO local.
+#   export PAPEL_DIVERGENCIA_ACEITA=papel1,papel2   # (opcional, raro) aceita, com justificativa, divergência de papel PRÉ-EXISTENTE no destino; sem isto a divergência interrompe (saída 2)
 #   ./restore_verify.sh ~/bortys-backup-AAAAMMDD  <caminho do repositório (para tools/backup.py)>
 # Códigos de saída: 0 tudo aprovado | 1 dados REPROVADOS | 2 uso/pré-requisito | 3 destino NÃO comprovado descartável | 4 dados aprovados
 # mas pg_cron não equivalente (recriação manual pendente). Aprova só se SHA256 e manifesto conferirem, a restauração rodar sem erro
@@ -67,6 +68,10 @@ for n in "${EXPECTED[@]}"; do grep -q "  $n\$" "$WORK/manifesto_conteudo.txt" ||
 ( cd "$WORK" && sha256sum -c --quiet manifesto_conteudo.txt ) || { echo "REPROVADO: conteúdo decifrado não confere com o manifesto"; exit 1; }
 
 # ---------- 3. PREPARO ----------
+# Papéis que JÁ EXISTEM no destino (plataforma) nunca são alterados: o papeis.sql só cria os ausentes. Antes de qualquer alteração,
+# cada papel pré-existente é conferido atributo a atributo e por participação contra a origem; divergência interrompe (saída 2).
+pgx "${PSQL[@]}" -q -At -F '|' -c "select r.rolname, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' || coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') from pg_roles r where r.rolname !~ '^pg_' order by 1" > "$WORK/papeis_destino.txt"
+python3 -I "$HERE/papeis_confere.py" pre "$WORK/verificacao_origem.txt" "$WORK/papeis_destino.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" || exit $?
 pgx "${PSQL[@]}" -q -f "$WORK/papeis.sql" > /dev/null
 pgx "${PSQL[@]}" -q -c "create schema if not exists extensions"
 # extensões: as de usuário PRECISAM instalar e conferir; as geridas pela plataforma precisam existir no modo plataforma_existente
@@ -112,7 +117,9 @@ pgx "${PSQL[@]}" -q -f "$WORK/acl_plataforma.sql" > /dev/null          # reafirm
 # ---------- 5. VERIFICAÇÃO ----------
 pgx "${PSQL[@]}" -q -At -F '|' -f "$HERE/verify.sql" > "$WORK/verificacao_restaurado.txt"
 RC=0
-if diff -u "$WORK/verificacao_origem.txt" "$WORK/verificacao_restaurado.txt"; then
+python3 -I "$HERE/papeis_confere.py" norm "$WORK/verificacao_origem.txt" "$WORK/verificacao_origem.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" > "$WORK/vo.n" || exit 1
+python3 -I "$HERE/papeis_confere.py" norm "$WORK/verificacao_restaurado.txt" "$WORK/verificacao_origem.txt" "$MODE" "${PAPEL_DIVERGENCIA_ACEITA:-}" > "$WORK/vr.n" 2>/dev/null || exit 1
+if diff -u "$WORK/vo.n" "$WORK/vr.n"; then
   echo "DADOS: APROVADO (verificação idêntica à da origem: $(wc -l < "$WORK/verificacao_origem.txt") linhas de conferência)"
 else echo "DADOS: REPROVADO (divergências acima; cada linha é uma categoria ou tabela, só contagens e somas)"; RC=1; fi
 # pg_cron: comparação job a job; nada é agendado automaticamente

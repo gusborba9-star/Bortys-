@@ -1,4 +1,4 @@
-=== ENSAIO 2026-12-14T00:48:23Z · PostgreSQL 16.15 · repositório bc1ad3d
+=== ENSAIO 2026-12-14T21:58:55Z · PostgreSQL 16.15 · repositório cc487bd
 B1    OK     backup completo termina | esperado: 0 | obtido: 0
 B2    OK     sem INCOMPLETO e com 10 arquivos cifrados (9 partes + manifesto) + SHA256SUMS + LEIAME | esperado: 10:0 | obtido: 10:0
 B3    OK     senha em linha de comando (psql/pg_dump/pg_restore) | esperado: 0 | obtido: 0
@@ -16,6 +16,11 @@ R1    OK     restauração em banco vazio: dados aprovados; pg_cron ausente no d
 R2    OK     papéis foram criados no cluster novo (9) | esperado: 9 | obtido: 9
 R3    OK     com os 8 jobs recriados iguais no destino: tudo aprovado (saída 0) | esperado: 0:1 | obtido: 0:1
 R8    OK     destino com default privileges permissivos (como o Supabase local): restaurado igual à origem (saída 4 = só o cron) | esperado: 4:1 | obtido: 4:1
+RP1   OK     papel pré-existente com atributo divergente (bortys_worker com bypassrls): RECUSADO (saída 2), cita papel e atributo, nada restaurado e papel NÃO alterado | esperado: 2:1:0:t | obtido: 2:1:0:t
+RP2   OK     participação divergente em papel pré-existente (authenticator sem anon): RECUSADO (saída 2), cita papel e 'membros' | esperado: 2:1 | obtido: 2:1
+RP3   OK     aceite explícito (PAPEL_DIVERGENCIA_ACEITA=bortys_worker): avisa, NÃO altera o papel e conclui (saída 4 = só o cron); superusuário da origem avisado | esperado: 4:1:1:t:1 | obtido: 4:1:1:t:1
+U1    OK     norm: papel aceito tem os atributos mascarados e a participação continua comparada; agregado omitido; o outro papel intacto | esperado: papel:authenticator|1|<atributos-nao-comparados>:anon|papel:x|1|f:t:f:f:f:f:f:-1: | obtido: papel:authenticator|1|<atributos-nao-comparados>:anon|papel:x|1|f:t:f:f:f:f:f:-1:
+U2    OK     norm sem aceitos em plataforma_existente não mascara nada (saída idêntica à entrada) | esperado: 0 | obtido: 0
 P1    OK     controle: só --no-owner (sem reaplicar donos) é detectado pela verificação (linha 'propriedade' difere) | esperado: 2 | obtido: 2
 P2    OK     após o restore: dono de public.customers, dono do schema auth e funções SECURITY DEFINER com o dono da origem | esperado: bortys_dono|supabase_admin|537 | obtido: bortys_dono|supabase_admin|537
 M1    OK     modo plataforma_existente, mesma versão do Auth/Storage (saída 4 = só o cron pendente) | esperado: 4 | obtido: 4
@@ -37,6 +42,7 @@ X2    OK     versão diferente da origem: INTERROMPE (saída 2) | esperado: 2 | 
 X3    OK     versão diferente aceita NOMINALMENTE (EXT_VERSAO_ACEITA): segue e o restante aprova (saída 4 = cron pendente) | esperado: 4 | obtido: 4
 X4    OK     extensão gerida pela plataforma ausente no modo plataforma_existente: INTERROMPE (saída 2) | esperado: 2 | obtido: 2
 X5    OK     restore_verify.sh não contém '|| true' (fora do apagamento de temporários) nem filtros que ocultem erro | esperado: 0 | obtido: 0
+CI1   OK     CI reproduzível: nenhum workflow usa action por tag/branch (só SHA completo), nenhum 'supabase@latest', e a validação da Etapa C não tem filtro de caminhos no pull_request | esperado: 0:0:0 | obtido: 0:0:0
 F1    OK     arquivo cifrado adulterado: REPROVA (saída 1) | esperado: 1 | obtido: 1
 F2    OK     arquivo ausente: REPROVA (saída 1) | esperado: 1 | obtido: 1
 F3    OK     chave privada errada: não decifra (saída ≠ 0) e nada é restaurado | esperado: 1:0 | obtido: 1:0
@@ -49,6 +55,6 @@ C4    OK     o texto do comando não é impresso | esperado: 0 | obtido: 0
 C5    OK     origem = destino: saída 0 | esperado: 0 | obtido: 0
 N1    OK     backup com escritas concorrentes (login, tokens, auditoria, negócio) restaura idêntico ao snapshot | esperado: 0:0 | obtido: 0:0
 N2    OK     a origem continuou mudando depois do snapshot (prova de que havia concorrência) | esperado: 1 | obtido: 1
-resultado: 41 ok, 0 falhas
+resultado: 46 ok, 0 falhas
 DET   OK     30+ alterações detectadas e controles iguais | esperado: 0 | obtido: 0
-=== RESUMO: 51 OK, 0 FALHA
+=== RESUMO: 57 OK, 0 FALHA

@@ -6,13 +6,14 @@ name: etapa-c-validacao
 on:
   push:
     branches: [etapa-c-validacao-ci]
-    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
-  pull_request:
+  pull_request:          # sem filtro de caminhos: todo PR para a main executa esta verificação (nunca deixa de rodar por causa de paths)
     branches: [main]
-    paths: ['etapa_c/**', '.github/workflows/etapa-c-validacao.yml', 'supabase/migrations/**']
 
 permissions:
   contents: read
+
+env:
+  SB_VERSAO: '3.6.0'   # Supabase CLI efetivamente validada nos ensaios (nunca 'latest')
 
 concurrency:
   group: etapa-c-validacao-${{ github.sha }}
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: O verificador reprova entradas adulteradas de propósito
         run: etapa_c/ensaio/autoteste_verificador.sh
 
@@ -31,7 +32,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: PostgreSQL 17, age e dependências de teste
         run: |
           sudo apt-get update -q
@@ -68,7 +69,7 @@ jobs:
           etapa_c/ensaio/verificar_resultados.sh pg17 resultados/RESULTADOS_PG17.txt "$(cat resultados/ensaio_pg17.rc 2>/dev/null || echo ausente)" || erro=1
           etapa_c/ensaio/verificar_resultados.sh volume resultados/RESULTADO_VOLUME_PG17.txt "$(cat resultados/volume_pg17.rc 2>/dev/null || echo ausente)" || erro=1
           exit "$erro"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: pg17, path: resultados}
 
@@ -76,7 +77,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: PostgreSQL 17 (clientes), age, jq
         run: |
           sudo apt-get update -q
@@ -97,6 +98,6 @@ jobs:
       - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
         if: always()
         run: etapa_c/ensaio/verificar_resultados.sh supabase resultados/RESULTADOS_SUPABASE.txt "$(cat resultados/supabase_real.rc 2>/dev/null || echo ausente)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: supabase, path: resultados}

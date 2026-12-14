@@ -67,12 +67,22 @@ with fn as (
          (select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
             from aclexplode(d.defaclacl) a left join pg_roles r on r.oid = a.grantee) as h
   from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace
-), pap as (       -- papéis relevantes: atributos e participação em outros papéis (nunca a senha)
-  select rolname as k, concat_ws(':', rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolcanlogin, rolreplication, rolbypassrls, rolconnlimit) || ':' ||
+), pap as (       -- papéis relevantes: os 7 fixos + o conjunto dinâmico de papeis.sql (donos, grantees de ACL/default ACL), atributos e participação (nunca a senha)
+  select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
          coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') as h
-  from pg_roles r where rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
-), ext as (
-  select extname as k, extversion as h from pg_extension where extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
+  from pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'postgres'
+   and (r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
+     or r.oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or r.oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
+     or r.oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
+     or r.oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
+     or r.oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or r.oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or r.oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or r.oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))
+), ext as (       -- extensões de USUÁRIO: versão E schema (as geridas pela plataforma têm a presença tratada na restauração)
+  select e.extname as k, e.extversion || '@' || n.nspname as h from pg_extension e join pg_namespace n on n.oid = e.extnamespace
+  where e.extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')
 ), tbl as (       -- TODAS as colunas de TODAS as linhas, em fluxo: SHA-256 de cada linha, somas por faixa (memória constante, sem ordenar)
   select schemaname || '.' || tablename as k,
          ((xpath('/row/h/text()', query_to_xml(format($q$
@@ -113,4 +123,6 @@ union all select 'dados.todas_as_tabelas(linha inteira)', count(distinct k), md5
 union all select 'sequencias.cobrem_a_coluna', count(*), md5(coalesce(string_agg(k||'='||h, ',' order by k collate "C"), '')) from seqs
 union all select 'ledger.migrations', count(*), md5(coalesce(string_agg(version||':'||name, ',' order by version), '')) from supabase_migrations.schema_migrations
 union all select 'tabela:' || k, 1, h from tbl
+union all select 'papel:' || k, 1, h from pap
+union all select 'extensao:' || k, 1, h from ext
 order by 1;

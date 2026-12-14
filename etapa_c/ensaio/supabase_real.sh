@@ -10,7 +10,7 @@ E="$REPO/etapa_c"; export PG_BIN="$PGBIN" PGSSLMODE=disable PATH="$PGBIN:$PATH"
 SENHA_TESTE='SenhaTeste!12345'
 T() { if [ "$3" = "$4" ]; then s=OK; else s=FALHA; fi; printf '%-7s %-6s %s | esperado: %s | obtido: %s\n' "$1" "$s" "$2" "$3" "$4" | tee -a "$R"; }
 INFO() { echo "INFO    $*" | tee -a "$R"; }
-SB() { local d="$1"; shift; (cd "$d" && npx -y "supabase@${SB_VERSAO:-latest}" "$@"); }
+SB() { local d="$1"; shift; (cd "$d" && npx -y "supabase@${SB_VERSAO:-3.6.0}" "$@"); }
 cfg() { # pasta project_id deslocamento-de-portas  (config mínimo; o restante vem dos padrões da CLI)
   mkdir -p "$1/supabase"; local a=$(( 54321 + $3 )) d=$(( 54322 + $3 )) s=$(( 54320 + $3 )) po=$(( 54329 + $3 ))
   cat > "$1/supabase/config.toml" <<TOML
@@ -53,7 +53,7 @@ PY
 http() { curl -s -o "$W/body" -w '%{http_code}' "$@"; }
 
 # ---------------- 0. ferramentas e projetos ----------------
-INFO "PG_BIN=$PGBIN ($("$PGBIN/psql" --version))"; INFO "supabase CLI: $(npx -y "supabase@${SB_VERSAO:-latest}" --version 2>&1 | tail -1)"; INFO "docker: $(docker --version)"
+INFO "PG_BIN=$PGBIN ($("$PGBIN/psql" --version))"; INFO "supabase CLI: $(npx -y "supabase@${SB_VERSAO:-3.6.0}" --version 2>&1 | tail -1)"; INFO "docker: $(docker --version)"
 cfg "$W/origem" bortys-val-origem 0; cfg "$W/destino" bortys-val-destino 100
 mkdir -p "$W/origem/supabase/migrations"; cp "$REPO"/supabase/migrations/*.sql "$W/origem/supabase/migrations/"
 T V0 "portas distintas entre os dois config.toml" 0 "$(grep -hE '^\s*(port|shadow_port)\s*=' "$W/origem/supabase/config.toml" "$W/destino/supabase/config.toml" | tr -d ' ' | sort | uniq -d | wc -l)"
@@ -125,6 +125,19 @@ restaurar() { # rótulo
     PGDATABASE=postgres AGE_IDENTITY_FILE="$W/age.key" "$E/restore_verify.sh" "$BK" "$REPO" ) > "$OUT/restore_$L.log" 2>&1; RRC=$?
   cp "$OUT/restore_$L.log" "$W/last_restore.log"; return $RRC
 }
+# ---------------- 4a. papéis: o destino REAL com papel pré-existente divergente interrompe a restauração, sem alterar nada ----------------
+age -d -i "$W/age.key" -o "$W/verif_origem.txt" "$BK/verificacao_origem.txt.age"
+T P1 "verificação da origem cobre os papéis FORA dos sete (dashboard_user e supabase_admin)" 2 "$(grep -cE '^papel:(dashboard_user|supabase_admin)\|' "$W/verif_origem.txt")"
+T P2 "verificação da origem compara versão e SCHEMA das extensões de usuário (btree_gist, pgcrypto, uuid-ossp em extensions)" 3 "$(grep -cE '^extensao:(btree_gist|pgcrypto|uuid-ossp)\|1\|[0-9.]+@extensions$' "$W/verif_origem.txt")"
+qd "alter role dashboard_user nocreatedb" supabase_admin >/dev/null
+restaurar pdiv1; RP1=$?
+T P3 "papel real pré-existente divergente (dashboard_user sem createdb): RECUSADO (saída 2) citando papel e atributo" "2:1" "$RP1:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=dashboard_user atributo=rolcreatedb origem=t destino=f' "$OUT/restore_pdiv1.log")"
+T P4 "nada foi restaurado nem o papel foi alterado automaticamente" "0:f" "$(qd "select count(*) from information_schema.tables where table_schema in ('public','app')"):$(qd "select rolcreatedb from pg_roles where rolname='dashboard_user'")"
+qd "alter role dashboard_user createdb; grant anon to dashboard_user" supabase_admin >/dev/null
+restaurar pdiv2; RP2=$?
+T P5 "participação divergente em papel real (dashboard_user membro de anon): RECUSADO (saída 2) citando 'membros'" "2:1" "$RP2:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=dashboard_user atributo=membros' "$OUT/restore_pdiv2.log")"
+qd "revoke anon from dashboard_user" supabase_admin >/dev/null
+T P6 "destino de volta igual à origem nos papéis da plataforma (dashboard_user, supabase_admin e os sete)" 0 "$(qo "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_o.txt"; qd "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_d.txt"; diff "$W/pa_o.txt" "$W/pa_d.txt" >/dev/null; echo $?)"
 restaurar r1; RC1=$?
 INFO "restauração 1: saída $RC1; $(grep -E 'DADOS:|CRON:|RESULTADO FINAL|RECUSADO|ERRO' "$OUT/restore_r1.log" | tr '\n' ' ' | cut -c1-400)"
 T R1 "restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente)" "1" "$([ $RC1 = 0 ] || [ $RC1 = 4 ] && echo 1 || echo 0)"

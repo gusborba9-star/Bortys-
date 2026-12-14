@@ -5,7 +5,7 @@
 #   verificar_resultados.sh pg17|supabase|volume <arquivo> <código de saída do ensaio>
 set -u
 TIPO="${1:?tipo}"; F="${2:?arquivo}"; RC="${3-ausente}"; ERRO=0
-EXPECT_PG17=51; EXPECT_SUPABASE=41; EXPECT_VOLUME_OK=5
+EXPECT_PG17=57; EXPECT_SUPABASE=47; EXPECT_VOLUME_OK=5
 rep() { echo "REPROVADO ($TIPO): $*"; ERRO=1; }
 [ -s "$F" ] || { echo "REPROVADO ($TIPO): resultados ausentes ou vazios: $F"; exit 1; }
 case "$RC" in ''|*[!0-9]*) rep "código de saída do ensaio ausente ou não numérico: '$RC'";; 0) ;; *) rep "o ensaio terminou com código de saída $RC";; esac
