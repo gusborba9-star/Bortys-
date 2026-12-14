@@ -3,6 +3,7 @@
 -- inteira, todas as colunas, de TODAS as tabelas de public, app, auth, storage e supabase_migrations; uma linha por tabela).
 set datestyle = iso, mdy; set timezone = 'UTC'; set extra_float_digits = 1; set bytea_output = 'hex'; set intervalstyle = postgres;
 set client_min_messages = warning;
+set search_path = pg_catalog;   -- a leitura das expressões (defaults, checks, índices) não pode depender do search_path do papel que consulta (postgres e supabase_admin têm padrões diferentes no Supabase)
 with fn as (
   select n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as k,
          md5(regexp_replace(regexp_replace(pg_get_functiondef(p.oid), '--[^\n]*', '', 'g'), '\s+', ' ', 'g')) as h,
