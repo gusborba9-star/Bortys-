@@ -29,7 +29,8 @@ medir() { # rótulo, sql  -> imprime: rótulo | duração | pico de memória do 
   h=$(awk '/VmHWM/{print $2}' /proc/$pid/status 2>/dev/null || echo 0); [ "${h:-0}" -gt "$pico" ] && pico=$h
   s1=$( [ -s "$W/fim" ] && cat "$W/fim" || date +%s.%N ); wait $jp 2>/dev/null
   local res; if grep -q "ERROR" "$W/err"; then res="ERRO: $(grep -m1 ERROR "$W/err" | cut -c1-110)"; else res="$(tr -d '\n' < "$W/out" | cut -c1-70)"; fi
-  LAST="$res"; printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
+  case "$1" in NOVO*|verify.sql*) case "$res" in ERRO*) NERR=$((NERR+1));; esac;; esac; LAST="$res"; printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
+NERR=0; FV=0
 echo "linhas: vol_media=$MEDIA vol_grande=$GRANDE (~400 bytes por linha em texto)"
 medir "ANTIGO  string_agg  $MEDIA linhas" "$(printf "$ANTIGO" vol_media)"
 medir "ANTIGO  string_agg  $GRANDE linhas" "$(printf "$ANTIGO" vol_grande)"
@@ -44,8 +45,10 @@ $P -c "insert into public.vol_grande (nome, texto, dados, valor, criado) values 
 medir "NOVO    após incluir 1 linha" "$(printf "$NOVO" vol_grande)"; D4="$LAST"
 medir "verify.sql COMPLETO (todas as tabelas)" "@$C/verify.sql"
 
-ok() { [ "$2" = "$3" ] && echo "VOLUME OK    $1" || echo "VOLUME FALHA $1"; }
+ok() { if [ "$2" = "$3" ]; then echo "VOLUME OK    $1"; else echo "VOLUME FALHA $1 (esperado: $2, obtido: $3)"; FV=1; fi; }
 ok "resumo repetido é idêntico (determinismo)" "$D0" "$D1"
 ok "alterar 1 célula muda o resumo" 1 "$([ "$D2" != "$D1" ] && echo 1 || echo 0)"
 ok "apagar 1 linha muda o resumo" 1 "$([ "$D3" != "$D2" ] && [ "$D3" != "$D1" ] && echo 1 || echo 0)"
 ok "incluir 1 linha muda o resumo" 1 "$([ "$D4" != "$D3" ] && [ "$D4" != "$D1" ] && echo 1 || echo 0)"
+ok "método novo e verify.sql completo terminam sem erro" 0 "$NERR"
+[ "$FV" = 0 ]

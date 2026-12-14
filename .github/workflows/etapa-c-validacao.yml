@@ -1,5 +1,6 @@
 # Validação da Etapa C (backup/restauração) em PostgreSQL 17 e em Supabase local real. Só roda em push na branch de validação.
-# Não usa segredos, não toca o Supabase hospedado nem a Vercel; os resultados são gravados de volta só nesta branch.
+# Sem segredos; não toca o Supabase hospedado nem a Vercel. Qualquer falha de ensaio, de verificação ou resultado ausente/incompleto REPROVA o job;
+# os artefatos de diagnóstico são publicados mesmo assim.
 name: etapa-c-validacao
 
 on:
@@ -11,10 +12,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: etapa-c-validacao
-  cancel-in-progress: true
+  group: etapa-c-validacao-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
+  autoteste-verificador:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: O verificador reprova entradas adulteradas de propósito
+        run: etapa_c/ensaio/autoteste_verificador.sh
+
   pg17:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -30,21 +39,32 @@ jobs:
           /usr/lib/postgresql/17/bin/postgres --version
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q -r tools/requirements-test.txt
-      - name: Ensaio completo em PostgreSQL 17
-        run: |
           mkdir -p resultados
-          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
-          set +e
-          etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1
-          echo "saida=$?" >> resultados/ensaio_pg17.log
-          cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt 2>/dev/null
-          tail -3 resultados/ensaio_pg17.log; grep -E "^(B|S-|R|P|M|D|X|F|C|N|DET)[0-9a-z_-]* +(OK|FALHA)" resultados/RESULTADOS_PG17.txt | cut -c1-200; head -1 resultados/RESULTADOS_PG17.txt
-      - name: Volume em PostgreSQL 17
+      - name: Ensaio completo em PostgreSQL 17 (o job reprova se o ensaio terminar com código diferente de 0)
         run: |
-          set +e
           export PATH="$RUNNER_TEMP/venv/bin:$PATH"
-          etapa_c/ensaio/volume.sh /usr/lib/postgresql/17/bin 3000000 1000000 > resultados/RESULTADO_VOLUME_PG17.txt 2>&1
-          cat resultados/RESULTADO_VOLUME_PG17.txt | cut -c1-200
+          rc=0
+          etapa_c/ensaio/rodar_ensaio.sh "$PWD" /usr/lib/postgresql/17/bin > resultados/ensaio_pg17.log 2>&1 || rc=$?
+          echo "$rc" > resultados/ensaio_pg17.rc
+          [ -f etapa_c/ensaio/RESULTADOS.txt ] && cp etapa_c/ensaio/RESULTADOS.txt resultados/RESULTADOS_PG17.txt
+          cat resultados/RESULTADOS_PG17.txt 2>/dev/null | cut -c1-220
+          exit "$rc"
+      - name: Volume em PostgreSQL 17 (código de saída também reprova o job)
+        if: always()
+        run: |
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          rc=0
+          etapa_c/ensaio/volume.sh /usr/lib/postgresql/17/bin 3000000 1000000 > resultados/RESULTADO_VOLUME_PG17.txt 2>&1 || rc=$?
+          echo "$rc" > resultados/volume_pg17.rc
+          cut -c1-200 resultados/RESULTADO_VOLUME_PG17.txt
+          exit "$rc"
+      - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
+        if: always()
+        run: |
+          erro=0
+          etapa_c/ensaio/verificar_resultados.sh pg17 resultados/RESULTADOS_PG17.txt "$(cat resultados/ensaio_pg17.rc 2>/dev/null || echo ausente)" || erro=1
+          etapa_c/ensaio/verificar_resultados.sh volume resultados/RESULTADO_VOLUME_PG17.txt "$(cat resultados/volume_pg17.rc 2>/dev/null || echo ausente)" || erro=1
+          exit "$erro"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: pg17, path: resultados}
@@ -61,16 +81,19 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -q postgresql-client-17
           sudo systemctl stop postgresql || true
-      - name: Supabase local real (origem e destino isolados)
-        run: |
           mkdir -p resultados
-          set +e
-          VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1
-          echo "saida=$?" >> resultados/supabase_real.log
+      - name: Supabase local real, origem e destino isolados (o job reprova se o ensaio terminar com código diferente de 0)
+        run: |
+          rc=0
+          VAL_DIR="$RUNNER_TEMP/val" etapa_c/ensaio/supabase_real.sh "$PWD" /usr/lib/postgresql/17/bin "$PWD/resultados" > resultados/supabase_real.log 2>&1 || rc=$?
+          echo "$rc" > resultados/supabase_real.rc
           echo '=== RESULTADOS_SUPABASE.txt'; cat resultados/RESULTADOS_SUPABASE.txt
           for f in resultados/start_*.log resultados/start2_*.log resultados/backup.log resultados/restore_r1.log resultados/restore_r2.log resultados/papeis_diff.txt resultados/cron_compare.log resultados/verify_debug.diff; do
             [ -f "$f" ] && { echo "=== $f"; grep -viE 'key|secret|jwt|password' "$f" | tail -80 | cut -c1-260; }; done
-          echo '=== docker ps'; docker ps -a --format '{{.Names}} {{.Status}}' | head -30
+          exit "$rc"
+      - name: Verificar resultados (ausentes, incompletos, inconsistentes ou com contagem diferente reprovam)
+        if: always()
+        run: etapa_c/ensaio/verificar_resultados.sh supabase resultados/RESULTADOS_SUPABASE.txt "$(cat resultados/supabase_real.rc 2>/dev/null || echo ausente)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: supabase, path: resultados}
