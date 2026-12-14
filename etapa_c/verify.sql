@@ -67,19 +67,22 @@ with fn as (
          (select string_agg(coalesce(r.rolname, 'PUBLIC') || '=' || a.privilege_type, ',' order by coalesce(r.rolname, 'PUBLIC'), a.privilege_type)
             from aclexplode(d.defaclacl) a left join pg_roles r on r.oid = a.grantee) as h
   from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace
-), pap as (       -- papéis relevantes: os 7 fixos + o conjunto dinâmico de papeis.sql (donos, grantees de ACL/default ACL), atributos e participação (nunca a senha)
-  select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
+), pap as (       -- papéis relevantes: conjunto dinâmico de papeis.sql (7 fixos, donos, grantees de ACL/default ACL + fecho transitivo das participações), atributos e participação (nunca a senha)
+ with recursive base as (select oid, rolname from pg_roles where rolname !~ '^pg_' and rolname <> 'postgres'
+   and (rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
+     or oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
+     or oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
+     or oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
+     or oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
+     or oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
+     or oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))),
+ cl(oid) as (select oid from base union select m.roleid from pg_auth_members m join cl on cl.oid = m.member join pg_roles x on x.oid = m.roleid where x.rolname !~ '^pg_' and x.rolname <> 'postgres'),
+ sel as (select r.oid, r.rolname from pg_roles r where r.oid in (select oid from cl))
+ select r.rolname as k, concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) || ':' ||
          coalesce((select string_agg(pg_get_userbyid(m.roleid), ',' order by pg_get_userbyid(m.roleid)) from pg_auth_members m where m.member = r.oid), '') as h
-  from pg_roles r where r.rolname !~ '^pg_' and r.rolname <> 'postgres'
-   and (r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator', 'bortys_worker', 'supabase_auth_admin', 'supabase_storage_admin')
-     or r.oid in (select (aclexplode(coalesce(nspacl, acldefault('n', nspowner)))).grantee from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
-     or r.oid in (select (aclexplode(c.relacl)).grantee from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and c.relacl is not null)
-     or r.oid in (select (aclexplode(p.proacl)).grantee from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations') and p.proacl is not null)
-     or r.oid in (select (aclexplode(d.defaclacl)).grantee from pg_default_acl d)
-     or r.oid in (select nspowner from pg_namespace where nspname in ('public','app','auth','storage','supabase_migrations','extensions'))
-     or r.oid in (select c.relowner from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
-     or r.oid in (select p.proowner from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public','app','auth','storage','supabase_migrations'))
-     or r.oid in (select t.typowner from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname in ('public','app','auth','storage')))
+ from pg_roles r join sel on sel.oid = r.oid
 ), ext as (       -- extensões de USUÁRIO: versão E schema (as geridas pela plataforma têm a presença tratada na restauração)
   select e.extname as k, e.extversion || '@' || n.nspname as h from pg_extension e join pg_namespace n on n.oid = e.extnamespace
   where e.extname not in ('plpgsql', 'pg_cron', 'supabase_vault', 'pg_stat_statements')

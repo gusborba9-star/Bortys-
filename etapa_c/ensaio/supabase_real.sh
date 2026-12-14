@@ -105,6 +105,8 @@ CRON=0; [ "$(qo "select count(*) from pg_extension where extname='pg_cron'" supa
 NJOBS="$(qo "select count(*) from cron.job" supabase_admin 2>/dev/null | tail -1)"
 T C0 "pg_cron real instalado pelas migrations, com jobs na origem (>0)" 1 "$([ "$CRON" = 1 ] && [ "${NJOBS:-0}" -gt 0 ] 2>/dev/null && echo 1 || echo 0)"
 INFO "jobs de pg_cron na origem: $NJOBS"
+# caso sintético de membership TRANSITIVA na origem real: papéis que não são donos nem grantees de ACL, só concedidos a um papel do conjunto
+qo "create role bortys_grupo_pai nologin; create role bortys_grupo_teste nologin; grant bortys_grupo_pai to bortys_grupo_teste; grant bortys_grupo_teste to bortys_worker" supabase_admin >/dev/null
 
 # ---------------- 3. backup da origem ----------------
 age-keygen -o "$W/age.key" 2>/dev/null; REC="$(age-keygen -y "$W/age.key")"
@@ -138,10 +140,22 @@ restaurar pdiv2; RP2=$?
 T P5 "participação divergente em papel real (dashboard_user membro de anon): RECUSADO (saída 2) citando 'membros'" "2:1" "$RP2:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=dashboard_user atributo=membros' "$OUT/restore_pdiv2.log")"
 qd "revoke anon from dashboard_user" supabase_admin >/dev/null
 T P6 "destino de volta igual à origem nos papéis da plataforma (dashboard_user, supabase_admin e os sete)" 0 "$(qo "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_o.txt"; qd "select r.rolname||'|'||concat_ws(':', r.rolsuper, r.rolinherit, r.rolcreaterole, r.rolcreatedb, r.rolcanlogin, r.rolreplication, r.rolbypassrls, r.rolconnlimit) from pg_roles r where r.rolname in ('dashboard_user','supabase_admin','anon','authenticated','service_role','authenticator','supabase_auth_admin','supabase_storage_admin') order by 1" > "$W/pa_d.txt"; diff "$W/pa_o.txt" "$W/pa_d.txt" >/dev/null; echo $?)"
+T P7 "verificação da origem real cobre os papéis TRANSITIVOS (bortys_grupo_teste e bortys_grupo_pai, cada um com a sua linha) e o worker lista o grupo" "2:1" "$(grep -cE '^papel:bortys_grupo_(teste|pai)\|1\|' "$W/verif_origem.txt"):$(grep -E '^papel:bortys_worker\|' "$W/verif_origem.txt" | grep -c bortys_grupo_teste)"
+qd "create role bortys_grupo_teste nologin createdb" supabase_admin >/dev/null
+restaurar pdiv3; RP3=$?
+T P8 "papel TRANSITIVO real pré-existente divergente (bortys_grupo_teste com createdb): RECUSADO (saída 2) citando papel e atributo" "2:1" "$RP3:$(grep -c 'DIVERGÊNCIA DE PAPEL: papel=bortys_grupo_teste atributo=rolcreatedb origem=f destino=t' "$OUT/restore_pdiv3.log")"
+qd "drop role bortys_grupo_teste" supabase_admin >/dev/null
 restaurar r1; RC1=$?
 INFO "restauração 1: saída $RC1; $(grep -E 'DADOS:|CRON:|RESULTADO FINAL|RECUSADO|ERRO' "$OUT/restore_r1.log" | tr '\n' ' ' | cut -c1-400)"
 T R1 "restauração 1 em destino real: dados aprovados (0 se sem cron; 4 = só cron pendente)" "1" "$([ $RC1 = 0 ] || [ $RC1 = 4 ] && echo 1 || echo 0)"
 T R2 "DADOS: APROVADO" 1 "$(grep -c 'DADOS: APROVADO' "$OUT/restore_r1.log")"
+T P9 "restauração real reproduziu os dois papéis transitivos e as duas participações encadeadas" "2:2" "$(qd "select count(*) from pg_roles where rolname like 'bortys_grupo_%'"):$(qd "select count(*) from pg_auth_members where pg_get_userbyid(roleid)||'>'||pg_get_userbyid(member) in ('bortys_grupo_pai>bortys_grupo_teste','bortys_grupo_teste>bortys_worker')")"
+vpap() { psql -X -w -q -At -F '|' -h "$D_DB_HOST" -p "$D_DB_PORT" -U postgres -d postgres -f "$E/verify.sql" 2>/dev/null | grep -E '^papel:' > "$1"; }
+grep -E '^papel:' "$W/verif_origem.txt" > "$W/pap_o.txt"
+qd "revoke bortys_grupo_teste from bortys_worker" supabase_admin >/dev/null; vpap "$W/pap_d1.txt"
+T P10 "sabotagem no destino real (worker sem o grupo): verify.sql detecta a divergência na linha do papel bortys_worker" "1:0" "$(diff "$W/pap_o.txt" "$W/pap_d1.txt" | grep -c '^< papel:bortys_worker|'):$(diff "$W/pap_o.txt" "$W/pap_d1.txt" | grep -v 'papel:bortys_worker|' | grep -c '^[<>] papel')"
+qd "grant bortys_grupo_teste to bortys_worker" supabase_admin >/dev/null; vpap "$W/pap_d2.txt"
+T P11 "após reaplicar a participação: papéis do destino idênticos à origem de novo" 0 "$(diff "$W/pap_o.txt" "$W/pap_d2.txt" | grep -c '^[<>]')"
 
 # diagnóstico (só quando a verificação reprova): lista item a item o que difere entre origem e destino
 if ! grep -q 'DADOS: APROVADO' "$OUT/restore_r1.log"; then
