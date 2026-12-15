@@ -61,6 +61,43 @@ describe("API simulada", () => {
   });
 });
 
+describe("consultas e indisponibilidade controlada", () => {
+  const api = createPreviewClient();
+
+  it("filtros de comparação, intervalo e ordem múltipla funcionam sobre os dados", async () => {
+    const quotes = (await api.from("quotes").select().gte("total_cents", 10000).order("status").order("created_at", { ascending: false })).data as { total_cents: number }[];
+    expect(quotes.every((q) => q.total_cents >= 10000)).toBe(true);
+    const page = (await api.from("customers").select().order("name").range(1, 2)).data as { name: string }[];
+    expect(page.map((c) => c.name)).toEqual(["Bruno Lima", "Carla Mendes"]);
+  });
+
+  it("filtro desconhecido nunca é ignorado em silêncio: a consulta inteira vira 'não simulado'", async () => {
+    const q = api.from("customers").select() as unknown as { textSearch: (c: string, v: string) => typeof q } & PromiseLike<{ error: { code: string } | null }>;
+    expect((await q.textSearch("name", "x")).error?.code).toBe(UNSUPPORTED);
+  });
+
+  it("o que não é simulado leva à página de indisponibilidade; erro real do banco continua erro", async () => {
+    const redirect = vi.fn((to: string): never => { throw new Error(`REDIRECT ${to}`); });
+    vi.resetModules();
+    vi.doMock("next/navigation", () => ({ redirect }));
+    vi.doMock("next/headers", () => ({ headers: async () => new Headers() }));
+    vi.doMock("server-only", () => ({}));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { readFailed } = await import("../src/lib/report");
+    await expect(readFailed("x", { code: UNSUPPORTED }, "m")).rejects.toThrow("REDIRECT /previa-indisponivel");
+    expect((await readFailed("x", { code: "42P01" }, "falhou")).message).toBe("falhou");
+    expect(redirect).toHaveBeenCalledTimes(1);
+  });
+
+  it("a faixa de demonstração só existe no layout sob previewSimulated, e a página de indisponibilidade some fora do Preview", () => {
+    const layout = readFileSync(join(__dirname, "../src/app/layout.tsx"), "utf8");
+    expect(layout).toMatch(/const demo = previewSimulated\(process\.env\)/);
+    expect(layout).toMatch(/demo \? \(\s*<div role="status" data-preview-banner/);
+    const page = readFileSync(join(__dirname, "../src/app/previa-indisponivel/page.tsx"), "utf8");
+    expect(page).toMatch(/if \(!previewSimulated\(process\.env\)\) notFound\(\)/);
+  });
+});
+
 describe("isolamento: nenhuma rede, nenhum banco, nenhum retorno a Production", () => {
   beforeEach(() => {
     vi.resetModules();

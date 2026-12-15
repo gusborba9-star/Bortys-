@@ -664,8 +664,16 @@ SABOTAGES = [
     ("prévia: função desconhecida inventa resposta vazia", "src/lib/preview/client.ts",
      "handler ? { data: handler(args), error: null } : unsupported(`a função ${name}`)",
      "handler ? { data: handler(args), error: null } : { data: [], error: null }", "unit"),
+    ("prévia: filtro desconhecido é ignorado em silêncio", "src/lib/preview/client.ts",
+     "if (this.unknownFilter) return unsupported(`o filtro ${this.unknownFilter}`);\n", "", "unit"),
+    ("prévia: o não simulado vira erro genérico", "src/lib/report.ts",
+     "if (error.code === \"PREVIEW_UNSUPPORTED\") redirect(\"/previa-indisponivel\");\n", "", "unit"),
+    ("prévia: a faixa de demonstração some", "src/app/layout.tsx",
+     "const demo = previewSimulated(process.env);", "const demo = false;", "unit"),
+    ("prévia: a página de indisponibilidade existe em Production", "src/app/previa-indisponivel/page.tsx",
+     "if (!previewSimulated(process.env)) notFound();\n", "", "unit"),
     ("prévia: a escrita altera os dados sintéticos", "src/lib/preview/client.ts",
-     "return rows.slice(0, this.max).map((r) => ({ ...r }));", "return rows.slice(0, this.max);", "unit"),
+     "return rows.slice(this.skip, this.skip + this.max).map((r) => ({ ...r }));", "return rows.slice(this.skip, this.skip + this.max);", "unit"),
 ]
 
 

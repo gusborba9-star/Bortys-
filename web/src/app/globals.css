@@ -423,3 +423,16 @@ button.ghost {
 form.inline {
   display: inline;
 }
+
+.preview-banner {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 0.4rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: var(--card);
+  color: var(--text);
+  border-bottom: 2px solid var(--accent);
+}
