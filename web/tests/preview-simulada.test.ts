@@ -92,7 +92,10 @@ describe("consultas e indisponibilidade controlada", () => {
   it("a faixa de demonstração só existe no layout sob previewSimulated, e a página de indisponibilidade some fora do Preview", () => {
     const layout = readFileSync(join(__dirname, "../src/app/layout.tsx"), "utf8");
     expect(layout).toMatch(/const demo = previewSimulated\(process\.env\)/);
-    expect(layout).toMatch(/demo \? \(\s*<div role="status" data-preview-banner/);
+    expect(layout).toMatch(/demo && t \? \(\s*<>\s*<div role="status" data-preview-banner/);
+    expect(layout).toContain("<PreviewOperationNotice />");
+    // Production não lê nada a mais: a tradução só é carregada na prévia
+    expect(layout).toMatch(/const t = demo \? await getT\(\) : null/);
     const page = readFileSync(join(__dirname, "../src/app/previa-indisponivel/page.tsx"), "utf8");
     expect(page).toMatch(/if \(!previewSimulated\(process\.env\)\) notFound\(\)/);
   });
@@ -159,6 +162,18 @@ describe("isolamento: nenhuma rede, nenhum banco, nenhum retorno a Production", 
     }
     expect(createServerClient).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("envio de formulário na prévia deixa o aviso de operação simulada; leitura, /api e Production não deixam", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.doMock("@supabase/ssr", () => ({ createServerClient: vi.fn() }));
+    const { NextRequest } = await import("next/server");
+    const { proxy } = await import("../src/proxy");
+    const post = await proxy(new NextRequest("https://previa.vercel.app/empresas/abc/clientes", { method: "POST", body: "x" }));
+    expect(post.cookies.get("bortys-demo-op")?.value).toBe("1");
+    expect(post.headers.get("set-cookie")).toMatch(/Max-Age=20/i);
+    expect((await proxy(new NextRequest("https://previa.vercel.app/empresas/abc/clientes"))).cookies.get("bortys-demo-op")).toBeUndefined();
+    expect((await proxy(new NextRequest("https://previa.vercel.app/api/worker/email", { method: "POST", body: "x" }))).cookies.get("bortys-demo-op")).toBeUndefined();
   });
 });
 

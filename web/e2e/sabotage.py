@@ -672,6 +672,10 @@ SABOTAGES = [
      "const demo = previewSimulated(process.env);", "const demo = false;", "unit"),
     ("prévia: a página de indisponibilidade existe em Production", "src/app/previa-indisponivel/page.tsx",
      "if (!previewSimulated(process.env)) notFound();\n", "", "unit"),
+    ("prévia: o envio simulado não avisa que nada foi salvo", "src/proxy.ts",
+     "sim.cookies.set(\"bortys-demo-op\", \"1\"", "sim.cookies.set(\"bortys-outro\", \"1\"", "unit"),
+    ("prévia: Production lê a tradução da faixa", "src/app/layout.tsx",
+     "const t = demo ? await getT() : null;", "const t = await getT();", "unit"),
     ("prévia: a escrita altera os dados sintéticos", "src/lib/preview/client.ts",
      "return rows.slice(this.skip, this.skip + this.max).map((r) => ({ ...r }));", "return rows.slice(this.skip, this.skip + this.max);", "unit"),
 ]

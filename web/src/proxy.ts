@@ -37,6 +37,10 @@ export async function proxy(request: NextRequest) {
     const sim = request.nextUrl.pathname.startsWith("/api/")
       ? new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } })
       : forwarded();
+    // envio de formulário: a tela seguinte avisa que a operação foi só simulada (vale por poucos segundos)
+    if (!READ_METHODS.has(request.method) && !request.nextUrl.pathname.startsWith("/api/")) {
+      sim.cookies.set("bortys-demo-op", "1", { maxAge: 20, path: "/", httpOnly: false, sameSite: "lax", secure: https });
+    }
     sim.headers.set("Content-Security-Policy", csp);
     sim.headers.set("Cache-Control", "private, no-store");
     sim.headers.set("X-Robots-Tag", "noindex, nofollow");

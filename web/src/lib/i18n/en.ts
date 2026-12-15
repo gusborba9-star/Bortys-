@@ -121,6 +121,7 @@ export const EN = {
   "Unidades": "Units",
   "Sair": "Sign out",
   "Idioma e tema": "Language and theme",
+  "A última operação foi apenas simulada: nenhum registro foi salvo, ainda que a tela indique sucesso.": "The last operation was only simulated: no record was saved, even if the screen indicates success.",
   "Demonstração: dados fictícios, nada é salvo e nenhuma operação é real.": "Demonstration: fictitious data, nothing is saved and no operation is real.",
   "Painel da Bortys": "Bortys console",
   "Segundo fator da equipe Bortys": "Second factor for the Bortys team",
