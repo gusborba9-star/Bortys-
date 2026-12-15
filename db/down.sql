@@ -1,6 +1,9 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
+  public.usage_ledger, public.usage_reservations, public.tenant_meter_terms, public.tenant_addons,
+  public.tenant_modality_history, public.tenant_modality, public.addons, public.modality_allowances, public.usage_meters,
+  public.modality_modules, public.modalities,
   public.booking_service_events, public.wallet_entries, public.wallet_policies, public.wallet_instruments,
   public.automation_notifications, public.automation_tasks, public.automation_runs, public.automation_rules,
   public.activity_preset_recipes, public.activity_preset_items, public.applied_activity_presets,
@@ -21,7 +24,9 @@ begin
   for f in
     select p.oid::regprocedure as sig from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and p.proname in ('platform_provision_tenant', 'platform_set_tenant_status', 'platform_set_module_lifecycle',
+      and p.proname in ('platform_set_modality', 'platform_modality_preview', 'platform_tenant_modality', 'platform_set_modality_limits',
+        'platform_set_allowance', 'platform_upsert_addon', 'platform_grant_addon', 'platform_revoke_addon', 'platform_grant_credits',
+        'platform_set_meter_terms', 'my_usage', 'platform_tenant_usage', 'platform_provision_tenant', 'platform_set_tenant_status', 'platform_set_module_lifecycle',
         'platform_set_module_rollout', 'platform_allow_module', 'platform_set_entitlement',
         'platform_replay_event', 'create_unit', 'invite_member', 'accept_invitation', 'set_membership_status',
         'save_role', 'platform_set_limits', 'platform_usage', 'create_legal_entity', 'update_legal_entity',

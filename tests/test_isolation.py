@@ -140,7 +140,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
         "create_unit", "invite_member", "accept_invitation", "set_membership_status", "save_role", "assign_role",
-        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage",
+        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage", "platform_set_modality", "platform_modality_preview", "platform_tenant_modality", "platform_set_modality_limits", "platform_set_allowance", "platform_upsert_addon", "platform_grant_addon", "platform_revoke_addon", "platform_grant_credits", "platform_set_meter_terms", "my_usage", "platform_tenant_usage",
         "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_tax_id",
         "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
         "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",

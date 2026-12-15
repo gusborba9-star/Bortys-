@@ -117,6 +117,26 @@
         "wallet_release"
       ],
       "status": "static_reviewed_guarded"
+    },
+    {
+      "category": "solo_modalities_and_usage",
+      "reason": "RPCs da plataforma para modalidades do Solo, complementos, créditos e medição de uso (todas exigem equipe da plataforma com segundo fator, motivo e auditoria, exceto my_usage, que exige a permissão modules.manage da empresa); sem tela própria ainda.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
+      "names": [
+        "platform_set_modality",
+        "platform_modality_preview",
+        "platform_tenant_modality",
+        "platform_set_modality_limits",
+        "platform_set_allowance",
+        "platform_upsert_addon",
+        "platform_grant_addon",
+        "platform_revoke_addon",
+        "platform_grant_credits",
+        "platform_set_meter_terms",
+        "my_usage",
+        "platform_tenant_usage"
+      ],
+      "status": "static_reviewed_guarded"
     }
   ]
 }
