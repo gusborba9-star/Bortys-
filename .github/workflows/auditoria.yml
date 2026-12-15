@@ -101,10 +101,15 @@ jobs:
           fi
           python3 tools/schema_check.py gate "${BASE:-HEAD^}"
           python3 tools/migration_check.py gate "${BASE:-HEAD^}"
+      - name: Governança dos workflows (agregadores únicos e completos, actions por SHA, permissões mínimas)
+        run: |
+          python3 -m pip install --quiet pyyaml==6.0.3
+          python3 tools/ci_governance_check.py --autoteste
+          python3 tools/ci_governance_check.py
           python3 tools/audit/dead_check.py
 
-  resultado:
-    name: resultado
+  resultado-auditoria:
+    name: resultado-auditoria
     needs: [suite, protecoes, travas]
     if: always()
     runs-on: ubuntu-24.04

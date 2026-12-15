@@ -5,7 +5,7 @@ name: etapa-c-validacao
 
 on:
   push:
-    branches: [etapa-c-validacao-ci]
+    branches: [main, etapa-c-validacao-ci]   # main: confirma a integração; a branch de validação é histórica
   pull_request:          # sem filtro de caminhos: todo PR para a main executa esta verificação (nunca deixa de rodar por causa de paths)
     branches: [main]
 
@@ -101,3 +101,15 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with: {name: supabase, path: resultados}
+
+  resultado-etapa-c:
+    name: resultado-etapa-c
+    needs: [autoteste-verificador, pg17, supabase]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Reprova se qualquer parte falhou, foi cancelada ou não rodou
+        env:
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: test "$RESULTADOS" = "success success success"

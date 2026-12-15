@@ -176,8 +176,8 @@ jobs:
       - name: Ataques com autenticação, API de dados e segundo fator reais
         run: python3 -m pytest web/e2e -c web/e2e/pytest.ini -q -rs -p no:cacheprovider
 
-  resultado:
-    name: resultado
+  resultado-app:
+    name: resultado-app
     needs: [verificacao, segredos, ataques, sabotagens, supabase]
     if: always()
     runs-on: ubuntu-24.04
