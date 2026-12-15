@@ -1,0 +1,8 @@
+Demonstração de MECANISMO (PostgreSQL 16 sintético, 2 clusters; não prova compatibilidade com o Supabase local real).
+Origem: authenticator = noinherit login, connlimit -1, membro de anon.
+Destino: authenticator já existia com inherit, connlimit 50, bypassrls (papel "pré-criado").
+Após aplicar o papeis.sql gerado da origem no destino:
+  origem  authenticator|f:f:f:f:t:f:f:-1:anon
+  destino authenticator|f:t:f:f:t:f:t:50:anon
+Conclusão: o papeis.sql NÃO altera atributos de papéis existentes (só cria os ausentes e concede participações);
+a linha de papéis do verify.sql registraria a divergência (diff exit=1). Não houve alteração de script.

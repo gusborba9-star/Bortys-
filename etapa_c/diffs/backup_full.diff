@@ -1,0 +1,56 @@
+--- /tmp/backup_antes.sh	2026-12-13 18:27:57.105433208 -0300
++++ backup_full.sh	2026-12-13 18:29:14.480112932 -0300
+@@ -41,24 +41,48 @@
+ read -r SNAPID <&"${SNAP[0]}"
+ [[ "$SNAPID" =~ ^[0-9A-F-]+$ ]] || { echo "ERRO: snapshot não obtido (use o Session pooler, porta 5432, não o Transaction pooler)"; exit 2; }
+ R="$BACKUP_AGE_RECIPIENT"
+-emit() { local n="$1"; shift; "$@" | tee >(sha256sum | cut -d' ' -f1 > "$WORK/$n.sha") | age -r "$R" -o "$OUT/$n.age"; }
++EXPECTED=(bortys_public_app.dump plataforma_auth_storage_ledger.dump cron_jobs.csv papeis.sql acl_plataforma.sql propriedade.sql extensoes.txt versao.txt verificacao_origem.txt)
++VAZIO_SHA="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++die() { echo "ERRO: $*  (backup INCOMPLETO: a pasta continua marcada e não vale como cópia)" >&2; exit 1; }
++# SÍNCRONO: o texto em claro passa por um FIFO para o sha256sum enquanto segue para a cifra; o script espera (wait) os dois
++# lados e confere o resultado. Qualquer falha de comando, de cifra, de hash ou arquivo vazio aborta.
++emit() {
++  local n="$1"; shift; local fifo="$WORK/$n.fifo"; mkfifo "$fifo"
++  sha256sum < "$fifo" | cut -d' ' -f1 > "$WORK/$n.sha" & local hp=$!
++  if ! ( set -o pipefail; "$@" | tee "$fifo" | age -r "$R" -o "$OUT/$n.age" ); then wait "$hp" 2>/dev/null || true; die "falha ao gerar/cifrar '$n'"; fi
++  wait "$hp" || die "hash de '$n' não foi gerado"
++  rm -f "$fifo"
++  grep -Eq '^[0-9a-f]{64}$' "$WORK/$n.sha" || die "hash inválido para '$n'"
++  [ "$(cat "$WORK/$n.sha")" != "$VAZIO_SHA" ] || die "conteúdo vazio em '$n'"
++  [ -s "$OUT/$n.age" ] && [ "$(head -c 21 "$OUT/$n.age")" = "age-encryption.org/v1" ] || die "arquivo cifrado inválido para '$n'"
++}
+ # 1) dados da Bortys (mesmas opções de tools/backup.py: formato custom, só public e app, com permissões)
+ emit bortys_public_app.dump pgx pg_dump -Fc -n public -n app --no-owner --snapshot="$SNAPID"
+ # 2) plataforma: contas/MFA/sessões (auth), metadados do Storage, histórico de migrations. Esquema + dados.
+ emit plataforma_auth_storage_ledger.dump pgx pg_dump -Fc -n auth -n storage -n supabase_migrations --no-owner --no-privileges --snapshot="$SNAPID"
+ # 3) agendamentos do pg_cron (não vêm nos dumps de esquema)
+-emit cron_jobs.csv pgx "${PSQL[@]}" -Atc "\copy (select jobname, schedule, command, active from cron.job order by jobname) to stdout csv header"
++emit cron_jobs.csv pgx "${PSQL[@]}" -Atc "\copy (select coalesce(jobname, '#' || jobid::text) as jobname, schedule, command, active, username, database from cron.job order by 1) to stdout csv header"
+ # 4) papéis (atributos e participação, SEM senha), permissões de plataforma e extensões, como SQL de reaplicação
+ emit papeis.sql pgx "${PSQL[@]}" -At -f "$HERE/papeis.sql"
+ emit acl_plataforma.sql pgx "${PSQL[@]}" -At -f "$HERE/acl_plataforma.sql"
++emit propriedade.sql pgx "${PSQL[@]}" -At -f "$HERE/propriedade.sql"
+ emit extensoes.txt pgx "${PSQL[@]}" -Atc "select e.extname||' '||e.extversion||' schema='||n.nspname from pg_extension e join pg_namespace n on n.oid = e.extnamespace order by 1"
+ emit versao.txt cat "$WORK/versao.txt"
+ # 5) verificação de origem, dentro do MESMO snapshot das cópias: precisa ser idêntica à do banco restaurado
+ { echo "begin isolation level repeatable read read only;"; echo "set transaction snapshot '$SNAPID';"; cat "$HERE/verify.sql"; echo "commit;"; } > "$WORK/verify_snap.sql"
+ emit verificacao_origem.txt pgx "${PSQL[@]}" -q -At -F '|' -f "$WORK/verify_snap.sql"
+ cp "$HERE/LEIAME_ESCOPO.md" "$OUT/LEIAME_ESCOPO.md"
+-# manifesto cifrado com o hash do conteúdo em claro de cada parte + soma de controle (pública) dos arquivos cifrados
+-( cd "$WORK" && for f in *.sha; do printf '%s  %s\n' "$(cat "$f")" "${f%.sha}"; done ) | age -r "$R" -o "$OUT/manifesto_conteudo.txt.age"
+-( cd "$OUT" && sha256sum ./*.age > SHA256SUMS )
++# manifesto: uma linha por parte esperada (hash do conteúdo em claro), conferido contra a lista EXPECTED antes de cifrar
++: > "$WORK/manifesto.txt"
++for n in "${EXPECTED[@]}"; do
++  [ -s "$OUT/$n.age" ] || die "arquivo esperado ausente: $n.age"
++  [ -s "$WORK/$n.sha" ] || die "hash ausente: $n"
++  printf '%s  %s\n' "$(cat "$WORK/$n.sha")" "$n" >> "$WORK/manifesto.txt"
++done
++[ "$(wc -l < "$WORK/manifesto.txt")" -eq "${#EXPECTED[@]}" ] || die "manifesto incompleto"
++extra="$(cd "$OUT" && ls ./*.age | sed 's|^\./||; s|\.age$||' | sort | comm -13 <(printf '%s\n' "${EXPECTED[@]}" | sort) -)"
++[ -z "$extra" ] || die "arquivo inesperado na pasta: $extra"
++age -r "$R" -o "$OUT/manifesto_conteudo.txt.age" "$WORK/manifesto.txt" || die "cifra do manifesto falhou"
++( cd "$OUT" && sha256sum ./*.age > SHA256SUMS && [ "$(wc -l < SHA256SUMS)" -eq $((${#EXPECTED[@]}+1)) ] && sha256sum -c --quiet SHA256SUMS ) || die "SHA256SUMS incompleto ou inválido"
+ rm -f "$OUT/INCOMPLETO"
+ echo "backup concluído e cifrado em $OUT (a chave privada NÃO está aqui)"; ls -l "$OUT"

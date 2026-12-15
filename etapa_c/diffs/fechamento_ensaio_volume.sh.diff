@@ -1,0 +1,42 @@
+diff --git a/etapa_c/ensaio/volume.sh b/etapa_c/ensaio/volume.sh
+index 815ced7..de6b6a1 100755
+--- a/etapa_c/ensaio/volume.sh
++++ b/etapa_c/ensaio/volume.sh
+@@ -23,23 +23,29 @@ ANTIGO="select count(*), md5(coalesce(string_agg(t::text, E'\\\\n' order by t::t
+ medir() { # rótulo, sql  -> imprime: rótulo | duração | pico de memória do servidor | resultado
+   rm -f "$W/pid" "$W/fim" "$W/out"; local s0 s1 pid hwm
+   { echo "\\o $W/pid"; echo "select pg_backend_pid();"; echo "\\o $W/out"; if [ "${2:0:1}" = "@" ]; then echo "\\i ${2:1}"; else echo "$2;"; fi; echo "\\o"; echo "\\! date +%s.%N > $W/fim"; echo "select pg_sleep(3);"; } > "$W/q.sql"
+-  s0=$(date +%s.%N); $P -f "$W/q.sql" > "$W/err" 2>&1 & local jp=$!
++  s0=$(date +%s.%N); $P -A -t -f "$W/q.sql" > "$W/err" 2>&1 & local jp=$!
+   while [ ! -s "$W/pid" ]; do sleep 0.05; done; pid=$(tr -d ' \n' < "$W/pid" | grep -o '[0-9]*' | head -1)
+   local pico=0; while [ ! -s "$W/fim" ] && kill -0 $jp 2>/dev/null; do h=$(awk '/VmHWM/{print $2}' /proc/$pid/status 2>/dev/null || echo 0); [ "${h:-0}" -gt "$pico" ] && pico=$h; sleep 0.2; done
+   h=$(awk '/VmHWM/{print $2}' /proc/$pid/status 2>/dev/null || echo 0); [ "${h:-0}" -gt "$pico" ] && pico=$h
+   s1=$( [ -s "$W/fim" ] && cat "$W/fim" || date +%s.%N ); wait $jp 2>/dev/null
+-  local res; if grep -q "ERROR" "$W/err"; then res="ERRO: $(grep -m1 ERROR "$W/err" | cut -c1-110)"; else res="$(tr -d '\n' < "$W/out" | cut -c1-60)"; fi
+-  printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
++  local res; if grep -q "ERROR" "$W/err"; then res="ERRO: $(grep -m1 ERROR "$W/err" | cut -c1-110)"; else res="$(tr -d '\n' < "$W/out" | cut -c1-70)"; fi
++  LAST="$res"; printf '%-34s | %7.1f s | pico servidor %6d MB | %s\n' "$1" "$(echo "$s1 - $s0" | bc -l)" "$((pico/1024))" "$res"; }
+ echo "linhas: vol_media=$MEDIA vol_grande=$GRANDE (~400 bytes por linha em texto)"
+ medir "ANTIGO  string_agg  $MEDIA linhas" "$(printf "$ANTIGO" vol_media)"
+ medir "ANTIGO  string_agg  $GRANDE linhas" "$(printf "$ANTIGO" vol_grande)"
+ medir "NOVO    em fluxo    $MEDIA linhas" "$(printf "$NOVO" vol_media)"
+-medir "NOVO    em fluxo    $GRANDE linhas" "$(printf "$NOVO" vol_grande)"
+-medir "NOVO    repetição (determinismo)" "$(printf "$NOVO" vol_grande)"
++medir "NOVO    em fluxo    $GRANDE linhas" "$(printf "$NOVO" vol_grande)"; D0="$LAST"
++medir "NOVO    repetição (determinismo)" "$(printf "$NOVO" vol_grande)"; D1="$LAST"
+ $P -c "update public.vol_grande set valor = valor + 0.01 where id = $((GRANDE/2))"
+-medir "NOVO    após alterar 1 célula" "$(printf "$NOVO" vol_grande)"
++medir "NOVO    após alterar 1 célula" "$(printf "$NOVO" vol_grande)"; D2="$LAST"
+ $P -c "delete from public.vol_grande where id = 7"
+-medir "NOVO    após apagar 1 linha" "$(printf "$NOVO" vol_grande)"
++medir "NOVO    após apagar 1 linha" "$(printf "$NOVO" vol_grande)"; D3="$LAST"
+ $P -c "insert into public.vol_grande (nome, texto, dados, valor, criado) values ('extra', 'x', '{}', 1, now())"
+-medir "NOVO    após incluir 1 linha" "$(printf "$NOVO" vol_grande)"
++medir "NOVO    após incluir 1 linha" "$(printf "$NOVO" vol_grande)"; D4="$LAST"
+ medir "verify.sql COMPLETO (todas as tabelas)" "@$C/verify.sql"
++
++ok() { [ "$2" = "$3" ] && echo "VOLUME OK    $1" || echo "VOLUME FALHA $1"; }
++ok "resumo repetido é idêntico (determinismo)" "$D0" "$D1"
++ok "alterar 1 célula muda o resumo" 1 "$([ "$D2" != "$D1" ] && echo 1 || echo 0)"
++ok "apagar 1 linha muda o resumo" 1 "$([ "$D3" != "$D2" ] && [ "$D3" != "$D1" ] && echo 1 || echo 0)"
++ok "incluir 1 linha muda o resumo" 1 "$([ "$D4" != "$D3" ] && [ "$D4" != "$D1" ] && echo 1 || echo 0)"

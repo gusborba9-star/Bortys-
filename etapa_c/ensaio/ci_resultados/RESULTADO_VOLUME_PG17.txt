@@ -1,0 +1,5 @@
+VOLUME OK    resumo repetido é idêntico (determinismo)
+VOLUME OK    alterar 1 célula muda o resumo
+VOLUME OK    apagar 1 linha muda o resumo
+VOLUME OK    incluir 1 linha muda o resumo
+VOLUME OK    método novo e verify.sql completo terminam sem erro

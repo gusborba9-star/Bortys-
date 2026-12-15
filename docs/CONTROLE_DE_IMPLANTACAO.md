@@ -98,3 +98,7 @@ Medido em 2026-12-12 (somente leitura; nada foi aplicado, implantado ou alterado
 
 Estado por camada da carteira em 2026-12-12: código **integrado na `main`**; migrations **aplicadas no banco hospedado** (aplicadas cerca de 36 s depois dos merges das PRs #106 e #107; mecanismo executor e autoria não identificados; a integração Supabase↔GitHub é a hipótese mais provável, não um fato comprovado); aplicação **não implantada na Vercel**; **não homologada** com usuário real; **não liberada para uso real**.
 
+
+## 7. Etapa C — backup e restauração verificáveis (2026-12-14)
+
+Estado real, sem confundir os níveis: **IMPLEMENTADA** e **TESTADA** (PostgreSQL 17.12: 64 testes; Supabase local real, CLI 3.6.0: 52 verificações com Auth, TOTP, Storage e pg_cron reais; volume: 5 verificações; autoteste do verificador) no CI do GitHub, que passa a rodar também no próprio PR #111; **HOMOLOGADA** no escopo local/CI; **não INTEGRADA** (PR #111 aberto, sem merge, `main` intacta); **não IMPLANTADA** (scripts operacionais, sem migration nem deploy). Nenhuma execução no Supabase hospedado nem na Vercel. É backup lógico do Postgres, não backup integral do projeto Supabase: binários do Storage, Auth externo, Edge Functions, secrets e PITR ficam fora. Detalhes, SHAs, execuções de CI e pendências: `etapa_c/RELATORIO_FINAL_ETAPA_C.md` e `etapa_c/ESTADO_ETAPA_C.md`. Pendências externas: comparar papéis e extensões do hospedado (leitura), primeira conexão e primeiro backup no hospedado, e o merge, cada um só com autorização específica.
