@@ -226,3 +226,39 @@ Tabelas: `block_registry`, `closing_transitions`, `quota_locks`, `state_initial`
 ### 8.15 Ruleset — verificação reforçada e instruções ao responsável
 `tools/ruleset_check.py` agora aplica invariantes próprias (enforcement ativo, sem bypass, deleção e force-push bloqueados, PR obrigatório, **todo** agregador `resultado*` dos workflows exigido, fonte GitHub Actions, branch atualizada) além de comparar com `.github/rulesets/main.json`; `--autoteste` (12 casos, no CI) prova que cada violação é detectada. **Instruções (Settings → Rules → Rulesets → main → Edit):** (1) em "Require status checks to pass" adicionar `resultado-auditoria` e `resultado-etapa-c` com a fonte "GitHub Actions" (o `resultado` já existe); (2) marcar "Require branches to be up to date before merging"; (3) salvar; (4) rodar `python3 tools/ruleset_check.py` — esperado "IGUAL ao esperado". Prova de bloqueio: PR #113 (descartável, fechado) com erro deliberado ficou `blocked` com `resultado=failure`; com o ruleset corrigido, a falta ou falha de qualquer dos três agregadores também bloqueia. O PR #112 permanece aberto, sem merge.
 
+### 8.16 Arquitetura definitiva (diretriz de 2026-12-15) — ver ADR-0013
+Banco principal = `bortys-teste` (fonte oficial); desenvolvimento e homologação em Supabase/PostgreSQL local descartável com dados sintéticos; **sem segundo projeto hospedado**. Decisão registrada; **pendentes (não ativos):** desligar a aplicação automática de migrations ao merge; Preview sem as credenciais do banco principal. A seção 8.13 deixa de recomendar "Preview da `main` com homologação no hospedado": a homologação passa a ser local/CI. Estados: IMPLEMENTADO e TESTADO (isolamento do desenvolvimento); NÃO implantado (controle de migrations e Preview).
+
+### 8.17 Reconciliação das nove migrations posteriores a `89dcb5f`
+Fonte: repositório (SHA do blob git, commit de entrada) + registro hospedado levantado em 2026-12-15 (versão e nome idênticos nas 71; **a data/hora de aplicação e a origem exata não foram consultadas de novo porque a ferramenta do Supabase ficou indisponível nesta sessão: não verificado**). Todas entraram na `main` antes de 2026-12-15; origem presumida da aplicação: integração Supabase↔GitHub ao merge ou aplicação manual anterior (a distinção só se prova pelo histórico do painel).
+| Migration | Blob (git) | Entrou na main | Objetos | Compatível com app antiga (`89dcb5f`) | Rollback |
+|---|---|---|---|---|---|
+| 20261210001226 outbox_backoff_jitter | 056744e3e087 | 2026-12-09 | 1 função (substitui) | Sim (mesma assinatura) | Reaplicar a versão anterior da função |
+| 20261210122523 email_idempotency_window | 5954e69d4b24 | 2026-12-10 | 1 função + 1 coluna | Sim (coluna aditiva) | Coluna pode ficar; função anterior reaplicável |
+| 20261210122536 work_order_materials | 4ea4e8fb9c30 | 2026-12-10 | 3 tabelas, 7 funções | Sim (objetos novos não usados) | Drop das tabelas novas (sem dados reais) |
+| 20261210124417 email_retry_window_classification | 41a881b5e451 | 2026-12-10 | 1 função (substitui) | Sim | Reaplicar a anterior |
+| 20261210150000 custom_fields | bffbc09726ab | 2026-12-11 | 2 tabelas, 8 funções, 2 colunas | Sim (aditivo) | Drop de objetos novos |
+| 20261210160000 activity_presets | 978478e5d2da | 2026-12-11 | 4 tabelas, 2 funções | Sim | Drop de objetos novos |
+| 20261210170000 automation_rules | b56f96dc4ce9 | 2026-12-11 | 4 tabelas, 12 funções | Sim | Drop de objetos novos |
+| 20261211200000 customer_wallet | 8406b1c9d147 | 2026-12-12 | 3 tabelas, 35 funções, 7 `alter table`, 1 coluna | Sim (`schema_check`: só relações novas) | Drop reverso em ordem; alteração de tabelas existentes exige reversão própria |
+| 20261212000000 wallet_closure | 4fb10e02bf9e | 2026-12-12 | 1 tabela, 22 funções, 2 `alter table`, 1 coluna | Sim | Idem |
+**Resultado da comparação código × banco:** nomes e versões iguais (71 = 71) e, na Etapa A, o `drift_check` sem divergência. Nenhuma correção foi feita no hospedado. **Para fechar a reconciliação:** reexecutar, após a ferramenta voltar (ou com a 3A autorizada), a leitura de `supabase_migrations.schema_migrations` (datas) e o `drift_check` contra o hospedado.
+
+### 8.18 Matriz de compatibilidade e rollback (aplicação × banco)
+| Aplicação | Banco | Situação | Evidência |
+|---|---|---|---|
+| atual (`89dcb5f`, Production) | atual (71 migrations) | **É o estado real hoje** e está em operação sem erros de runtime em 7 dias | logs da Vercel (consulta de 2026-12-15) |
+| nova (`main`) | atual (71) | Compatível: a aplicação nova foi construída para essas migrations | CI da `main`, `schema_check`, e2e |
+| nova (`main`) | banco atualizado (futuro) | Só para migrations futuras: exige gate `migration_check`/`schema_check` e teste de atualização incremental antes | procedimento da ADR-0013 |
+| anterior (`89dcb5f`) | atualizado (71) | **Compatível (é o estado de hoje)**: mudanças do banco desde `89dcb5f` são aditivas (`schema_check gate 89dcb5f` e `migration_check gate 89dcb5f` sem problema) | gates executados em 2026-12-15 |
+**Rollback:** promover de volta `dpl_3b7q…` (`isRollbackCandidate`) não toca no banco e é viável porque a aplicação anterior já opera com o banco atual. **Limite:** a viabilidade vale enquanto as migrations forem aditivas; uma migration destrutiva exigiria plano de reversão de dados antes de qualquer publicação. Nada foi publicado.
+
+### 8.19 Desenho do limite de envios do login (NÃO aplicado)
+- **Endpoints:** POST em `/login`, `/convite`, `/canal`, `/compartilhados` (já em `log`). Considerar também o endpoint de recuperação de acesso quando existir.
+- **Identificação de IP:** chave por IP do cliente fornecido pela Vercel; atenção a NAT/CGNAT e redes móveis (muitos usuários legítimos por IP) e a redes de proxy: por isso começar generoso.
+- **Distribuição:** o limite por IP não detém ataque distribuído; complementar com limite por identificador (e-mail) no aplicativo e MFA para administradores.
+- **Falsos positivos:** começar com ação `log` observando 7 dias (já está), medir o 99º percentil de envios por IP/300 s em uso legítimo, definir o limite acima disso com folga, e só então mudar para 429; resposta 429 com mensagem clara e `Retry-After`.
+- **Monitoramento:** painel de firewall + alerta quando a regra dispara; revisar semanalmente no início.
+- **Testes:** (1) teste de integração que dispara N+1 envios e espera 429 apenas no último; (2) teste de que GET e rotas fora da lista não são afetados; (3) teste no Preview de que um usuário legítimo com um envio por vez nunca é bloqueado; (4) reversão: desativar a regra em um passo.
+- **Estado:** não aplicado; aguarda sua aprovação do desenho e autorização para alterar a configuração de Production.
+
