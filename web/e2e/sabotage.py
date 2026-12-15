@@ -642,6 +642,15 @@ SABOTAGES = [
      "whole(form.get(\"hold\"), 5, 1440)", "whole(form.get(\"hold\"), 0, 99999)", "unit"),
     ("reserva: ausência termina antes de começar", "src/lib/availability.ts",
      "reason.length > 120 || until < from", "reason.length > 120", "unit"),
+    ("prévia: o banco continua acessível no Preview", "src/lib/env.ts",
+     "  if (backendDisabled(source)) throw new BackendDisabledError();\n", "", "unit"),
+    ("prévia: e-mail ligado no Preview", "src/lib/env.ts",
+     "enabled: !off && source.EMAIL_SENDING?.trim() === \"on\",", "enabled: source.EMAIL_SENDING?.trim() === \"on\",", "unit"),
+    ("prévia: endereço do trabalhador vale no Preview", "src/lib/env.ts",
+     "const pick = (k: string) => (off ? undefined : source[k]?.trim() || undefined);\n  let appUrl",
+     "const pick = (k: string) => source[k]?.trim() || undefined;\n  let appUrl", "unit"),
+    ("prévia: envio no Preview deixa de ser recusado", "src/proxy.ts",
+     "{ status: 503, headers: { \"Content-Type\"", "{ status: 200, headers: { \"Content-Type\"", "unit"),
 ]
 
 
