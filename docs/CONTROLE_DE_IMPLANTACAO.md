@@ -165,3 +165,18 @@ Production e Preview compartilham o mesmo banco sintético: **não há isolament
 | Firewall do login em modo `log` (sem limite de taxa) | Moderado (Alto antes de acesso externo) | alteração depende de autorização específica |
 | Senha vazada (HIBP) desativada; sem alertas | Moderado | plano Pro (Auth) e alertas antes de acesso externo |
 | 6 tabelas internas sem RLS, 12 tabelas de `app` sem FORCE RLS | Baixo | sem permissão de API; revisar na auditoria de segurança |
+
+### 8.8 Testes do bloqueio de merge (GitHub)
+- **Incompleto:** PR #112 com checks em andamento: `mergeable_state = blocked` (o merge não foi tentado; a prova é o estado informado pelo GitHub).
+- **Falha real:** PR descartável #113 (erro de tipos proposital; fechada sem merge): execução com `resultado` **failure**, jobs `tipos, lint, testes…`, `ataques no navegador`, `ataques contra um Supabase descartável` e as 4 `sabotagens` vermelhos, `mergeable_state = blocked`.
+- **Aprovada:** PR #112 com os três agregadores `resultado`, `resultado-auditoria`, `resultado-etapa-c` em sucesso: `mergeable_state = clean`.
+- **Antes da correção** (main `667f81e` → merge da #111): dois checks com o nome `resultado` e nenhum exigindo a Etapa C.
+- **Não testável aqui (ruleset):** o bloqueio por `resultado-auditoria`/`resultado-etapa-c` só passa a valer depois que o responsável editar o ruleset (§8.2). O branch `teste-bloqueio-merge` ficou no remoto (a ferramenta não deleta branches): **excluir pelo GitHub**.
+
+### 8.9 Preparação do primeiro backup real (3A leitura e 3B backup) — nada foi executado
+- **Origem inequívoca:** projeto `bortys-teste`, ref `hexapzvbhqqlpuglbjla`, sa-east-1, PostgreSQL 17.12 (idêntico ao local; papéis e extensões idênticos: `etapa_c/ensaio/ci_resultados/COMPAT_LOCAL_X_HOSPEDADO.txt`). O outro projeto Supabase da conta (`IleConecta`) **não** é origem.
+- **Escopo do que será copiado** (lógico, não é backup integral do projeto): public, app, auth, metadados do storage, supabase_migrations, papéis/ACL/donos, extensões, lista de pg_cron. **Fora:** binários do Storage (hoje 0 buckets, 0 objetos), Edge Functions (0), secrets, configuração do Auth (MFA, SMTP, URLs, senha vazada), domínios e Vercel, senhas dos papéis, PITR (o plano atual não oferece).
+- **Pronto e testado localmente:** `etapa_c/backup_full.sh` (snapshot `pg_export_snapshot`, `INCOMPLETO` até o fim, SHA-256 e manifesto, cifra age), `restore_verify.sh` (destino descartável comprovado, verificação linha a linha), `verify.sql`; 64 testes PG17, 52 Supabase local real, volume 5, negativos.
+- **Roteiro:** `etapa_c/ROTEIRO_VALIDACAO_LOCAL.md` (3A: conexão pelo Session pooler com `PGSSLMODE=require` e `PGPASSFILE` 0600, só `select version()`, `pg_is_in_recovery()`, `current_user`, `pg_extension`, tamanho e `pg_export_snapshot()` sem ler tabelas).
+- **O que só o responsável pode fornecer (credenciais nunca em argumentos, logs nem repositório):** senha do banco (`PGPASSFILE`), par de chaves age (privada guardada fora da origem), local de armazenamento separado da origem. **Pergunta aberta que só a 3A responde:** o papel `postgres` do Supabase hospedado não é superusuário; ainda não está provado que ele lê `auth` e `storage` no `pg_dump`.
+- **Autorizações distintas:** 3A (conexão somente leitura) e 3B (primeiro backup, gera artefato sensível); nenhuma foi dada.
