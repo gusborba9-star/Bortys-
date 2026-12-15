@@ -1,6 +1,6 @@
 # Controle de implantação: código × banco × produção
 
-Atualizado em 2026-12-11 (após o merge da PR #102); **§6 atualizado em 2026-12-12** (medição pós-PR #107, com a origem das aplicações no banco). Só o que foi **medido** nesta data entra como fato; o resto está marcado. As tabelas dos §1 e §2 refletem 2026-12-11; o estado de 2026-12-12 está no §6.
+Atualizado em 2026-12-11 (após o merge da PR #102); **§8 (nivelamento de infraestrutura) em 2026-12-15**; **§6 atualizado em 2026-12-12** (medição pós-PR #107, com a origem das aplicações no banco). Só o que foi **medido** nesta data entra como fato; o resto está marcado. As tabelas dos §1 e §2 refletem 2026-12-11; o estado de 2026-12-12 está no §6.
 
 ## 1. Ambientes reais (não há homologação separada)
 
@@ -102,3 +102,163 @@ Estado por camada da carteira em 2026-12-12: código **integrado na `main`**; mi
 ## 7. Etapa C — backup e restauração verificáveis (2026-12-14)
 
 Estado real, sem confundir os níveis: **IMPLEMENTADA** e **TESTADA** (PostgreSQL 17.12: 64 testes; Supabase local real, CLI 3.6.0: 52 verificações com Auth, TOTP, Storage e pg_cron reais; volume: 5 verificações; autoteste do verificador) no CI do GitHub, que passa a rodar também no próprio PR #111; **HOMOLOGADA** no escopo local/CI; **não INTEGRADA** (PR #111 aberto, sem merge, `main` intacta); **não IMPLANTADA** (scripts operacionais, sem migration nem deploy). Nenhuma execução no Supabase hospedado nem na Vercel. É backup lógico do Postgres, não backup integral do projeto Supabase: binários do Storage, Auth externo, Edge Functions, secrets e PITR ficam fora. Detalhes, SHAs, execuções de CI e pendências: `etapa_c/RELATORIO_FINAL_ETAPA_C.md` e `etapa_c/ESTADO_ETAPA_C.md`. Pendências externas: comparar papéis e extensões do hospedado (leitura), primeira conexão e primeiro backup no hospedado, e o merge, cada um só com autorização específica.
+
+## 8. Nivelamento integrado GitHub × Vercel × Supabase (2026-12-14/15)
+
+Medido só em leitura (nada foi aplicado, implantado ou gravado no Supabase hospedado nem na Vercel). Níveis: **IMPLEMENTADO**, **TESTADO**, **HOMOLOGADO**, **INTEGRADO**, **IMPLANTADO** não se confundem.
+
+### 8.1 Inventário de ambientes (finalidade documentada)
+
+| Ambiente | Identificação | Finalidade (fonte) | Dados |
+|---|---|---|---|
+| Supabase `bortys-teste` | `hexapzvbhqqlpuglbjla`, sa-east-1, PG 17.12, ACTIVE_HEALTHY | banco **único e definitivo provisório** da Bortys (ADR-0012); recebe só dado sintético | 8 usuários de teste, 33 MB, Storage vazio (sem buckets), 0 Edge Functions, 8 jobs de pg_cron |
+| Supabase `IleConecta` | `filsjhnfrpnqukedlkhf`, us-east-1, PG 17.11 | **outro produto** (Ilê Conecta); fora do escopo da Bortys, **não tocado** | não inspecionado |
+| Vercel `bortys` | `prj_Yo1izBUEPHWGQU5QtSfJDkqkYlp9`, Next.js, Node 24, `gru1` | aplicação Bortys; `ssoProtection: all` (nada público); deploy automático só em `previa/**` (`web/vercel.json`) | variáveis `SUPABASE_URL`/`SUPABASE_PUBLISHABLE_KEY` em Production e em Preview, ambas apontando para o banco único (ADR-0012); nenhuma chave secreta |
+| Vercel `ile-conecta`, `tysvora` | outros produtos | fora do escopo; **não tocados** | — |
+| GitHub `gusborba9-star/Bortys-` | público; `main` protegida por ruleset | fonte única do código, CI e migrations | secret scanning e push protection ligados |
+
+Production e Preview compartilham o mesmo banco sintético: **não há isolamento entre eles**, por decisão registrada (ADR-0012). Dado real em Preview continua proibido até a separação de ambientes (itens obrigatórios do ADR-0012).
+
+### 8.2 GitHub: proteção da `main`
+- A leitura anterior ("required status checks: enforcement off") estava errada: a API de proteção clássica responde "Branch not protected" porque a proteção é um **ruleset** (id 28759445), **ativo**, sem bypass: bloqueia exclusão e force-push, exige PR e o check `resultado`.
+- **Falha real encontrada:** `app.yml` e `auditoria.yml` tinham, cada um, um job chamado `resultado`; o contexto exigido era ambíguo (dois checks com o mesmo nome) e **`etapa-c-validacao` não era exigido**, então uma falha dela não bloquearia o merge.
+- **Correção (PR #112):** agregadores com nome único por workflow: `resultado` (`app`, mantido para não quebrar a proteção atual), `resultado-auditoria` e `resultado-etapa-c` (novo; depende dos três jobs da Etapa C); `etapa-c-validacao` também roda em push na `main`. `tools/ci_governance_check.py` (na CI, com autoteste negativo de cada regra) garante agregadores únicos e completos com `if: always()`, actions por SHA de 40 hex, `permissions: contents: read`, sem filtro `paths` em pull_request e sem `latest`.
+- **Estado esperado do ruleset:** `.github/rulesets/main.json` (exige `resultado`, `resultado-auditoria` e `resultado-etapa-c`, GitHub Actions, com `strict_required_status_checks_policy` ligado; sem bypass; recuperação administrativa = editar o ruleset, ação auditada do dono). `tools/ruleset_check.py` compara o ruleset ativo com esse arquivo e com os nomes reais dos jobs (só leitura).
+- **NÃO aplicado:** a conexão desta sessão não tem permissão de escrita em rulesets (HTTP 403 do proxy). Hoje o ruleset ativo exige só `resultado` e `strict` desligado, então **a Etapa C ainda não é exigida para merge**. **Pendente do responsável (2 minutos):** Settings → Rules → Rulesets → `main` → Edit → em "Require status checks" acrescentar `resultado-auditoria` e `resultado-etapa-c` (fonte GitHub Actions) e ligar "Require branches to be up to date before merging"; depois `python3 tools/ruleset_check.py` deve imprimir "IGUAL ao esperado".
+- Não verificável por esta conexão (a ferramenta bloqueia a API de Actions/segredos/colaboradores): permissões padrão do `GITHUB_TOKEN` no repositório, aprovação de workflows de forks, lista de secrets e variáveis. Os workflows não usam secrets nem `GITHUB_TOKEN` com escrita (todos `contents: read`). **Pendente do responsável:** conferir em Settings → Actions → General que o padrão é "Read repository contents" e em Settings → Code security que Dependabot alerts está ligado (hoje desligado; o `dependabot.yml` agenda atualizações mensais, e a ferramenta não consegue ligar alertas).
+
+### 8.3 Supabase `bortys-teste` (somente leitura)
+- **Migrations:** repositório 71 = hospedado 71, versão e nome idênticos.
+- **Segurança (catálogo):** 0 funções `SECURITY DEFINER` sem `search_path`; 0 permissões de tabela para `anon`; RLS ligado em 135 das 141 tabelas de `public`/`app`; as 6 sem RLS são registros internos de `app` (`block_registry`, `closing_transitions`, `quota_locks`, `state_initial`, `state_transitions`, `write_grants`) sem nenhuma permissão para `anon`/`authenticated`; 0 chaves estrangeiras sem índice.
+- **Avisos do Supabase (4 grupos):** (a) `anon` executa 5 funções `SECURITY DEFINER` (`public_profile`, `public_booking_slots`, `public_booking_status`, `request_public_booking`, `request_public_contact`): **intencional** (perfil e agendamento públicos; cobertas por `test_public_*`, `test_isolation` e pelo registro de contratos); (b) `authenticated` executa funções `SECURITY DEFINER`: desenho do projeto (RPC com checagem de papel dentro da função; revisadas em `restore_reviewed_rpc_authenticated_execute`); (c) 95 tabelas com RLS e sem política: **intencional**, acesso só por RPC (negação por padrão); (d) **proteção contra senha vazada desativada** (Auth): configuração externa, pendente do responsável (recurso do plano Pro, ver §8.6).
+- **Migrations automáticas:** o ramo `main` do Supabase está ligado ao Git (`git_branch: main`); a integração aplica ao banco, sem passo manual, toda migration que entra na `main` (ADR-0012 e §6). Isso **contradiz** a regra "SQL em produção só com autorização específica" e não é controlável por API: **pendente do responsável**: desligar a aplicação automática no painel (Integrations → GitHub). Enquanto isso, a única barreira é o ciclo do §3 (CI verde e revisão antes do merge) e `tools/migration_check.py`.
+- **Logs (24 h):** 4.284 linhas de `postgres_logs`, todas de severidade LOG (0 ERROR/FATAL); alertas e retenção além do padrão não configurados.
+- **Auth/Storage/Edge:** 8 usuários sintéticos; sem buckets nem objetos; sem Edge Functions (a aplicação roda na Vercel); MFA/SMTP/URLs não são legíveis por esta conexão (não verificado).
+
+### 8.4 Vercel `bortys` (somente leitura)
+- Produção em `89dcb5f` (2026-12-09), **51 commits atrás da `main`** (era 33 em 2026-12-11); promoção só com autorização específica para o SHA (§3). Último deploy READY; **0 erros de runtime em 7 dias**.
+- Deploys da `main` desligados (`deploymentEnabled`), só `previa/**` publica sozinho: proteção contra publicação acidental confirmada. `ssoProtection: all`; sem domínio próprio (apenas `*.vercel.app`); **firewall: a regra "Limite de envios por IP" existe (POST em `/login`, `/convite`, `/canal`, `/compartilhados`), mas com ação `log` e sem limite de taxa, portanto NÃO bloqueia**; as regras gerais (SQLi, XSS, RCE) também estão só em `log`. `docs/onda-2/02-hospedagem.md` previa limite de 10 requisições por IP em 300 s com resposta 429. Passar para limite de taxa altera o comportamento do login: **depende de autorização específica** (e é obrigatório antes de acesso externo).
+- Variáveis: valores criptografados, não lidos; nenhuma chave secreta no frontend (a chave `PUBLISHABLE` é pública por desenho).
+
+### 8.5 Cadeia completa (o que está e o que não está comprovado)
+
+| Elo | Estado | Evidência |
+|---|---|---|
+| Alteração de código → workflows esperados | **INTEGRADO** | PR dispara `app`, `auditoria`, `etapa-c-validacao` sem filtro de caminhos |
+| Validação obrigatória bloqueia merge inválido | **parcial**: bloqueio por `resultado` TESTADO (§8.8); Etapa C e `strict` dependem da edição do ruleset | `tools/ruleset_check.py` |
+| `main` → rastreabilidade | **INTEGRADO** | merge `c762217`, PRs numerados, histórico linear de commits assinados por sessão |
+| Vercel identifica o commit certo | **INTEGRADO** | `githubCommitSha` nos deploys; produção em `89dcb5f` |
+| Preview × Production → banco | **não isolados** | mesmo banco sintético (ADR-0012) |
+| Migrations rastreáveis e controladas | **PARCIAL** | rastreáveis (71 = 71); **aplicação automática pela integração** (pendência do responsável) |
+| Auth/permissões | **TESTADO** (CI com Supabase local real) e **não homologado** no hospedado/Vercel | |
+| Logs entre app, infra e banco | disponíveis (Vercel runtime errors: 0 em 7 dias; Supabase: 0 ERROR em 24 h) | sem alertas configurados |
+| Recuperação | **IMPLEMENTADA e TESTADA** (Etapa C, local); **não executada no hospedado** | `etapa_c/`; 3A/3B pendentes |
+
+### 8.6 Riscos (criticidade)
+| Risco | Criticidade | Tratamento |
+|---|---|---|
+| Aplicação automática de migrations na `main` sem autorização específica | **Alto** | desligar no painel do Supabase (responsável); até lá, ciclo do §3 |
+| Sem backup real nem plano com cópia/PITR (Supabase gratuito); Etapa C nunca rodou no hospedado | **Alto** (crítico antes de dado real) | 3A/3B com autorização; plano Pro antes dos pilotos |
+| Preview e Production no mesmo banco; produção 51 commits atrás | Moderado | decisão do ADR-0012; promoção por SHA |
+| Etapa C não exigida para merge e `strict` desligado | **Alto** | nomes únicos e `main.json` prontos; edição do ruleset é do responsável (§8.2) |
+| Dependabot alerts desligado; permissões de Actions não verificáveis | Moderado | pendência do responsável |
+| Firewall do login em modo `log` (sem limite de taxa) | Moderado (Alto antes de acesso externo) | alteração depende de autorização específica |
+| Senha vazada (HIBP) desativada; sem alertas | Moderado | plano Pro (Auth) e alertas antes de acesso externo |
+| 6 tabelas internas sem RLS, 12 tabelas de `app` sem FORCE RLS | Baixo | sem permissão de API; revisar na auditoria de segurança |
+
+### 8.8 Testes do bloqueio de merge (GitHub)
+- **Incompleto:** PR #112 com checks em andamento: `mergeable_state = blocked` (o merge não foi tentado; a prova é o estado informado pelo GitHub).
+- **Falha real:** PR descartável #113 (erro de tipos proposital; fechada sem merge): execução com `resultado` **failure**, jobs `tipos, lint, testes…`, `ataques no navegador`, `ataques contra um Supabase descartável` e as 4 `sabotagens` vermelhos, `mergeable_state = blocked`.
+- **Aprovada:** PR #112 com os três agregadores `resultado`, `resultado-auditoria`, `resultado-etapa-c` em sucesso: `mergeable_state = clean`.
+- **Antes da correção** (main `667f81e` → merge da #111): dois checks com o nome `resultado` e nenhum exigindo a Etapa C.
+- **Não testável aqui (ruleset):** o bloqueio por `resultado-auditoria`/`resultado-etapa-c` só passa a valer depois que o responsável editar o ruleset (§8.2). O branch `teste-bloqueio-merge` ficou no remoto (a ferramenta não deleta branches): **excluir pelo GitHub**.
+
+### 8.9 Preparação do primeiro backup real (3A leitura e 3B backup) — nada foi executado
+- **Origem inequívoca:** projeto `bortys-teste`, ref `hexapzvbhqqlpuglbjla`, sa-east-1, PostgreSQL 17.12 (idêntico ao local; papéis e extensões idênticos: `etapa_c/ensaio/ci_resultados/COMPAT_LOCAL_X_HOSPEDADO.txt`). O outro projeto Supabase da conta (`IleConecta`) **não** é origem.
+- **Escopo do que será copiado** (lógico, não é backup integral do projeto): public, app, auth, metadados do storage, supabase_migrations, papéis/ACL/donos, extensões, lista de pg_cron. **Fora:** binários do Storage (hoje 0 buckets, 0 objetos), Edge Functions (0), secrets, configuração do Auth (MFA, SMTP, URLs, senha vazada), domínios e Vercel, senhas dos papéis, PITR (o plano atual não oferece).
+- **Pronto e testado localmente:** `etapa_c/backup_full.sh` (snapshot `pg_export_snapshot`, `INCOMPLETO` até o fim, SHA-256 e manifesto, cifra age), `restore_verify.sh` (destino descartável comprovado, verificação linha a linha), `verify.sql`; 64 testes PG17, 52 Supabase local real, volume 5, negativos.
+- **Roteiro:** `etapa_c/ROTEIRO_VALIDACAO_LOCAL.md` (3A: conexão pelo Session pooler com `PGSSLMODE=require` e `PGPASSFILE` 0600, só `select version()`, `pg_is_in_recovery()`, `current_user`, `pg_extension`, tamanho e `pg_export_snapshot()` sem ler tabelas).
+- **O que só o responsável pode fornecer (credenciais nunca em argumentos, logs nem repositório):** senha do banco (`PGPASSFILE`), par de chaves age (privada guardada fora da origem), local de armazenamento separado da origem. **Pergunta aberta que só a 3A responde:** o papel `postgres` do Supabase hospedado não é superusuário; ainda não está provado que ele lê `auth` e `storage` no `pg_dump`.
+- **Autorizações distintas:** 3A (conexão somente leitura) e 3B (primeiro backup, gera artefato sensível); nenhuma foi dada.
+
+### 8.10 Supabase 3A — diagnóstico somente leitura (preparado, testado local, NÃO executado no hospedado)
+- **Ferramenta:** `etapa_c/diagnostico_3a.sh` + `.sql`. Sessão forçada a somente leitura e conferida no servidor; sem leitura de linhas de negócio; veredito `OK` (0) ou `BLOQUEIO` (3). Testes D1–D4 no ensaio: papel mínimo conclui; `PGOPTIONS` tentando desligar o somente-leitura não funciona; papel insuficiente é barrado com os motivos; o papel mínimo não consegue gravar.
+- **Permissão mínima:** `LOGIN` + `BYPASSRLS` + membro de `pg_read_all_data` (sem superusuário, sem `CREATE`). No hospedado o papel `postgres` (não superusuário, `bypassrls`, membro de `pg_read_all_data`) tem SELECT em `auth.users`, `auth.identities`, `auth.refresh_tokens`, `auth.mfa_factors`, `storage.objects`, `storage.buckets` e `supabase_migrations.schema_migrations` (**privilégio comprovado por `has_table_privilege`; leitura por `pg_dump` ainda não comprovada, só a 3B/3A real comprova**). Não pedir chave `service_role` nem credencial administrativa da plataforma.
+- **Verificado hoje no hospedado (consultas somente leitura pela ferramenta do projeto, 2026-12-15):** migrations repo 71 = hospedado 71; nove papéis dinâmicos e extensões (btree_gist, pg_cron, pg_stat_statements, pgcrypto, plpgsql, supabase_vault, uuid-ossp) iguais ao local; 141 tabelas em public/app, 135 com RLS; 0 funções SECURITY DEFINER sem `search_path`; 0 grants de tabela para anon; storage 0 buckets/objetos; 8 usuários em auth; 0 large objects, 0 slots, 0 servidores externos, 0 segredos no vault; banco 33 MB; pg_cron 8 jobs.
+- **Diferenças do ensaio local (limitações conhecidas):** schemas de plataforma (`auth`, `storage`, `cron`, `vault`, `realtime`, `graphql*`) pertencem a `supabase_admin`, não ao usuário da cópia; existem event triggers da plataforma (`pgrst_*`, `issue_*`) e a publicação `supabase_realtime`, que o `pg_dump` lógico **não** restaura como objetos do usuário; a configuração de Auth (MFA, SMTP, provedores), Edge Functions, segredos e arquivos do Storage ficam fora (já declarado em `LEIAME_ESCOPO.md`). O restauro roda em destino descartável com `supabase_admin`, o que o hospedado não permite.
+- **Não verificado:** leitura efetiva por `pg_dump` no hospedado; lista de schemas expostos na API (`db_schemas`) por não ser legível por SQL; limite real de conexões do pooler para o dump.
+
+### 8.11 Supabase 3B — procedimento (NÃO executar sem autorização específica e escrita)
+**Pré-requisitos (responsável):** 3A revisada com `veredito|OK`; chave pública age (`age1…`; a privada fica só com ele, fora da origem e fora desta sessão); `PGPASSFILE` 0600 com o papel mínimo; pasta de destino fora do repositório e fora do banco de origem; data, executor e ambiente (`bortys-teste`) informados.
+**Passos:** (1) `diagnostico_3a.sh` imediatamente antes; (2) `backup_full.sh` com `BACKUP_AGE_RECIPIENT` público: cria `INCOMPLETO`, snapshot único, cifra tudo ao gravar, gera SHA-256 e manifesto (origem, data, versão do servidor, escopo, contagens); (3) só a remoção de `INCOMPLETO` marca como concluído; (4) cópia cifrada para local externo à origem; (5) conferir SHA-256 do que foi copiado; (6) `restore_verify.sh` em destino **descartável e selado** (nunca a origem), com `verify.sql` aprovando; (7) registrar o que foi e o que **não** foi preservado (Storage binário, Auth config, Edge Functions, segredos, PITR; a origem é Free, sem PITR).
+**Critério de aprovação:** `DADOS: APROVADO`, manifesto igual ao da origem, nenhum `INCOMPLETO`, hash conferido. Qualquer falha = backup inválido, nada é declarado como cópia. Sem a restauração aprovada a classificação continua TESTADO (local), nunca HOMOLOGADO.
+
+### 8.12 Seis tabelas `app.*` sem RLS — prova de ausência de acesso indevido (hospedado, somente leitura, 2026-12-15)
+Tabelas: `block_registry`, `closing_transitions`, `quota_locks`, `state_initial`, `state_transitions`, `write_grants`.
+- **Privilégios:** ACL padrão (somente o dono `postgres`); `has_table_privilege` falso para `anon`, `authenticated`, `service_role`, `authenticator` em select/insert/update/delete/truncate/references/trigger; 0 colunas legíveis por `anon`/`authenticated`; sem ACL padrão de objetos no schema `app`.
+- **Exposição de schema:** `anon` sem USAGE em `app`; `authenticated` e `bortys_worker` têm USAGE em `app` (necessário às funções), mas sem privilégio nas seis tabelas.
+- **Teste negativo:** bloco que assume cada papel (`anon`, `authenticated`, `service_role`, `authenticator`, `bortys_worker`) e tenta `select` em cada tabela: **30 de 30 tentativas negadas (`insufficient_privilege`)**; o bloco terminou em exceção proposital, portanto nada foi gravado.
+- **Conclusão:** sem acesso por papéis de API ou de aplicação; RLS seria defesa em profundidade, não correção de brecha. **Residual:** alguém com papel `postgres`/administrador (dono) lê as tabelas por desenho; uma migration futura que conceda privilégio a essas tabelas as exporia, por isso o item B (não bloqueador) é um teste de contrato que reprove qualquer grant em tabela sem RLS (registrado no Roadmap como melhoria, sem alterar o banco agora).
+
+### 8.13 Vercel `main` × Production (51 commits; Production = `89dcb5f`)
+**Classificação (`git diff 89dcb5f..origin/main`: 174 arquivos, +17.629/−151):**
+- **Documentação:** 33 arquivos em `docs/` (inclui Blueprint 1.3, Controle de Implantação, matriz de compatibilidade) — sem efeito em runtime.
+- **CI e ferramentas:** 3 workflows e 4 arquivos em `tools/`; `etapa_c/` (44 arquivos) — não entram no build da aplicação.
+- **Banco/migrations (9 novas):** jitter do outbox, janela de idempotência de e-mail, materiais da ordem de serviço, classificação de retry, campos personalizados, presets de atividade, regras de automação, carteira do cliente e fechamento da carteira. **Todas já estão aplicadas no hospedado** (repo 71 = hospedado 71); a Production atual roda contra um banco mais novo que ela.
+- **Aplicação (`web/src`, 44 arquivos):** 29 telas em `app/empresas`, camadas `lib/data`, `email`, `wallet`, `retry`, `payments`, `operations`, `materials`, `custom-fields`, i18n; 7 testes.
+- **Dependências/config:** `package.json`, `package-lock.json`, `vercel.json` e `next.config.ts` **sem alteração** → sem risco de build novo por dependência.
+- **Incompatibilidades:** `schema_check gate 89dcb5f` e `migration_check gate 89dcb5f`: somente mudanças aditivas/compatíveis, 0 problemas.
+- **Precisa de homologação funcional (não só de teste automatizado):** carteira (crédito, vale, sinal, pacote), materiais/baixa de estoque na OS, automações, campos personalizados e fluxos de e-mail com retry.
+**Sequência segura (nada foi publicado):** (1) fechar o ruleset (Etapa C exigida) e integrar o PR #112; (2) gerar um Preview da `main` em `previa/**` e rodar a homologação manual das cinco frentes acima com dados sintéticos; (3) conferir `drift_check` (código × banco) e `get_runtime_errors` do Preview; (4) **com autorização específica**, publicar um deploy de Production a partir de commit conhecido da `main`, em um único passo (como o app já é compatível com o banco, não há ordem de migration a respeitar); (5) validar em Production: login, tela inicial, uma venda sintética, carteira, e-mail; erros de runtime em 30 minutos; (6) **rollback:** promover de volta `dpl_3b7q…` (commit `89dcb5f`, candidato a rollback), sem tocar no banco (migrations são aditivas). **Critério de aprovação:** homologação das cinco frentes OK, 0 erros de runtime no Preview, CI verde, autorização escrita. Não publicar “os 51 de uma vez” sem a homologação: o que se publica é um único commit da `main` já homologado.
+
+### 8.14 Segurança e configurações pendentes
+| Item | Risco real | Correção | Dependências / impacto | Executável com segurança por mim? |
+|---|---|---|---|---|
+| Proteção contra senha vazada (Auth) | Médio: usuário pode escolher senha já vazada | Ligar no painel Auth | Recurso de plano Pro; nenhum impacto em dados | Não (painel + plano) |
+| Firewall: limite de envios em modo `log` | Médio: tentativas de força bruta em `/login`, `/convite`, `/canal`, `/compartilhados` não são barradas | Regra "Limite de envios por IP" com `rateLimit` 10 req/300 s e ação 429 (docs/onda-2/02-hospedagem.md), POST nas rotas citadas; regras CRS de `log` para `deny` só depois de observar falsos positivos | Pode bloquear usuário legítimo atrás de NAT; reversível pela própria regra | **Não sem sua autorização** (configuração de produção); payload pronto abaixo |
+| Dependabot alerts | Médio: vulnerabilidade de dependência não avisada | Ativar alertas e security updates em Settings → Code security | Gera PRs de atualização; `dependabot.yml` mensal já existe | Não (API bloqueada pelo proxy) |
+| Permissão padrão do `GITHUB_TOKEN` | Baixo: todos os workflows declaram `permissions: contents: read` e a regra G4 do `ci_governance_check` reprova qualquer desvio | Conferir Settings → Actions → "Read repository contents" | Sem impacto | Não verificável (API bloqueada) |
+| Auth MFA/SMTP | Médio: sem SMTP próprio o limite de e-mails do provedor é baixo e o MFA não é obrigatório | Configurar SMTP próprio e política de MFA para administradores | Depende do domínio e do provedor de e-mail | Não (painel + decisões) |
+| 6 tabelas sem RLS | Baixo, **provado** (seção 8.12) | Teste de contrato como melhoria B | Nenhum | Sim (já provado; teste de contrato fica no Roadmap) |
+| Aplicação automática de migrations ao merge (integração Supabase↔GitHub) | **Alto para a regra "SQL só com autorização"**: o merge aplica no hospedado | Desligar em Integrations → GitHub | Migrations passam a ser aplicadas por procedimento explícito | Não (painel) |
+**Payload do firewall (não aplicado):** regra de nome "Limite de envios por IP", condições `method = POST` e `path` casando `^/(login|convite|canal|compartilhados)(/.*)?$`, ação `rate_limit` com janela 300 s, limite 10 por IP, resposta 429, chave por IP.
+
+### 8.15 Ruleset — verificação reforçada e instruções ao responsável
+`tools/ruleset_check.py` agora aplica invariantes próprias (enforcement ativo, sem bypass, deleção e force-push bloqueados, PR obrigatório, **todo** agregador `resultado*` dos workflows exigido, fonte GitHub Actions, branch atualizada) além de comparar com `.github/rulesets/main.json`; `--autoteste` (12 casos, no CI) prova que cada violação é detectada. **Instruções (Settings → Rules → Rulesets → main → Edit):** (1) em "Require status checks to pass" adicionar `resultado-auditoria` e `resultado-etapa-c` com a fonte "GitHub Actions" (o `resultado` já existe); (2) marcar "Require branches to be up to date before merging"; (3) salvar; (4) rodar `python3 tools/ruleset_check.py` — esperado "IGUAL ao esperado". Prova de bloqueio: PR #113 (descartável, fechado) com erro deliberado ficou `blocked` com `resultado=failure`; com o ruleset corrigido, a falta ou falha de qualquer dos três agregadores também bloqueia. O PR #112 permanece aberto, sem merge.
+
+### 8.16 Arquitetura definitiva (diretriz de 2026-12-15) — ver ADR-0013
+Banco principal = `bortys-teste` (fonte oficial); desenvolvimento e homologação em Supabase/PostgreSQL local descartável com dados sintéticos; **sem segundo projeto hospedado**. Decisão registrada; **pendentes (não ativos):** desligar a aplicação automática de migrations ao merge; Preview sem as credenciais do banco principal. A seção 8.13 deixa de recomendar "Preview da `main` com homologação no hospedado": a homologação passa a ser local/CI. Estados: IMPLEMENTADO e TESTADO (isolamento do desenvolvimento); NÃO implantado (controle de migrations e Preview).
+
+### 8.17 Reconciliação das nove migrations posteriores a `89dcb5f`
+Fonte: repositório (SHA do blob git, commit de entrada) + registro hospedado levantado em 2026-12-15 (versão e nome idênticos nas 71; **a data/hora de aplicação e a origem exata não foram consultadas de novo porque a ferramenta do Supabase ficou indisponível nesta sessão: não verificado**). Todas entraram na `main` antes de 2026-12-15; origem presumida da aplicação: integração Supabase↔GitHub ao merge ou aplicação manual anterior (a distinção só se prova pelo histórico do painel).
+| Migration | Blob (git) | Entrou na main | Objetos | Compatível com app antiga (`89dcb5f`) | Rollback |
+|---|---|---|---|---|---|
+| 20261210001226 outbox_backoff_jitter | 056744e3e087 | 2026-12-09 | 1 função (substitui) | Sim (mesma assinatura) | Reaplicar a versão anterior da função |
+| 20261210122523 email_idempotency_window | 5954e69d4b24 | 2026-12-10 | 1 função + 1 coluna | Sim (coluna aditiva) | Coluna pode ficar; função anterior reaplicável |
+| 20261210122536 work_order_materials | 4ea4e8fb9c30 | 2026-12-10 | 3 tabelas, 7 funções | Sim (objetos novos não usados) | Drop das tabelas novas (sem dados reais) |
+| 20261210124417 email_retry_window_classification | 41a881b5e451 | 2026-12-10 | 1 função (substitui) | Sim | Reaplicar a anterior |
+| 20261210150000 custom_fields | bffbc09726ab | 2026-12-11 | 2 tabelas, 8 funções, 2 colunas | Sim (aditivo) | Drop de objetos novos |
+| 20261210160000 activity_presets | 978478e5d2da | 2026-12-11 | 4 tabelas, 2 funções | Sim | Drop de objetos novos |
+| 20261210170000 automation_rules | b56f96dc4ce9 | 2026-12-11 | 4 tabelas, 12 funções | Sim | Drop de objetos novos |
+| 20261211200000 customer_wallet | 8406b1c9d147 | 2026-12-12 | 3 tabelas, 35 funções, 7 `alter table`, 1 coluna | Sim (`schema_check`: só relações novas) | Drop reverso em ordem; alteração de tabelas existentes exige reversão própria |
+| 20261212000000 wallet_closure | 4fb10e02bf9e | 2026-12-12 | 1 tabela, 22 funções, 2 `alter table`, 1 coluna | Sim | Idem |
+**Resultado da comparação código × banco:** nomes e versões iguais (71 = 71) e, na Etapa A, o `drift_check` sem divergência. Nenhuma correção foi feita no hospedado. **Para fechar a reconciliação:** reexecutar, após a ferramenta voltar (ou com a 3A autorizada), a leitura de `supabase_migrations.schema_migrations` (datas) e o `drift_check` contra o hospedado.
+
+### 8.18 Matriz de compatibilidade e rollback (aplicação × banco)
+| Aplicação | Banco | Situação | Evidência |
+|---|---|---|---|
+| atual (`89dcb5f`, Production) | atual (71 migrations) | **É o estado real hoje** e está em operação sem erros de runtime em 7 dias | logs da Vercel (consulta de 2026-12-15) |
+| nova (`main`) | atual (71) | Compatível: a aplicação nova foi construída para essas migrations | CI da `main`, `schema_check`, e2e |
+| nova (`main`) | banco atualizado (futuro) | Só para migrations futuras: exige gate `migration_check`/`schema_check` e teste de atualização incremental antes | procedimento da ADR-0013 |
+| anterior (`89dcb5f`) | atualizado (71) | **Compatível (é o estado de hoje)**: mudanças do banco desde `89dcb5f` são aditivas (`schema_check gate 89dcb5f` e `migration_check gate 89dcb5f` sem problema) | gates executados em 2026-12-15 |
+**Rollback:** promover de volta `dpl_3b7q…` (`isRollbackCandidate`) não toca no banco e é viável porque a aplicação anterior já opera com o banco atual. **Limite:** a viabilidade vale enquanto as migrations forem aditivas; uma migration destrutiva exigiria plano de reversão de dados antes de qualquer publicação. Nada foi publicado.
+
+### 8.19 Desenho do limite de envios do login (NÃO aplicado)
+- **Endpoints:** POST em `/login`, `/convite`, `/canal`, `/compartilhados` (já em `log`). Considerar também o endpoint de recuperação de acesso quando existir.
+- **Identificação de IP:** chave por IP do cliente fornecido pela Vercel; atenção a NAT/CGNAT e redes móveis (muitos usuários legítimos por IP) e a redes de proxy: por isso começar generoso.
+- **Distribuição:** o limite por IP não detém ataque distribuído; complementar com limite por identificador (e-mail) no aplicativo e MFA para administradores.
+- **Falsos positivos:** começar com ação `log` observando 7 dias (já está), medir o 99º percentil de envios por IP/300 s em uso legítimo, definir o limite acima disso com folga, e só então mudar para 429; resposta 429 com mensagem clara e `Retry-After`.
+- **Monitoramento:** painel de firewall + alerta quando a regra dispara; revisar semanalmente no início.
+- **Testes:** (1) teste de integração que dispara N+1 envios e espera 429 apenas no último; (2) teste de que GET e rotas fora da lista não são afetados; (3) teste no Preview de que um usuário legítimo com um envio por vez nunca é bloqueado; (4) reversão: desativar a regra em um passo.
+- **Estado:** não aplicado; aguarda sua aprovação do desenho e autorização para alterar a configuração de Production.
+

@@ -1,4 +1,4 @@
-=== ENSAIO 2026-12-14T23:10:27Z · PostgreSQL 16.15 · repositório 7f286fe
+=== ENSAIO 2026-12-15T02:26:30Z · PostgreSQL 16.15 · repositório c7e0fe9
 B1    OK     backup completo termina | esperado: 0 | obtido: 0
 B2    OK     sem INCOMPLETO e com 10 arquivos cifrados (9 partes + manifesto) + SHA256SUMS + LEIAME | esperado: 10:0 | obtido: 10:0
 B3    OK     senha em linha de comando (psql/pg_dump/pg_restore) | esperado: 0 | obtido: 0
@@ -21,6 +21,10 @@ TM4   OK     papéis internos (pg_*) nunca entram no conjunto: grant pg_monitor 
 R3    OK     com os 8 jobs recriados iguais no destino: tudo aprovado (saída 0) | esperado: 0:1 | obtido: 0:1
 TM5   OK     restauração: os dois papéis existem no destino (criados SEM login) e as participações encadeadas foram reproduzidas | esperado: 2:2 | obtido: 2:2
 TM6   OK     verificação da origem inclui os dois papéis (cada um com a sua linha) e a participação de bortys_worker lista o grupo | esperado: 2:1 | obtido: 2:1
+D1    OK     3A com o papel MÍNIMO (login, pg_read_all_data, bypassrls; não superusuário): conclui com veredito OK e lê auth/storage | esperado: 0:1:1:true | obtido: 0:1:1:true
+D2    OK     3A: mesmo que o ambiente tente desligar o somente-leitura (PGOPTIONS), a sessão continua read-only | esperado: 0:1 | obtido: 0:1
+D3    OK     3A com papel insuficiente (sem leitura e sem BYPASSRLS): BLOQUEIO explícito (saída 3) nomeando o que falta | esperado: 3:1:1 | obtido: 3:1:1
+D4    OK     o papel mínimo NÃO consegue gravar (create/insert recusados) e o 3A não deixou nada para trás | esperado: 1:0 | obtido: 1:0
 R8    OK     destino com default privileges permissivos (como o Supabase local): restaurado igual à origem (saída 4 = só o cron) | esperado: 4:1 | obtido: 4:1
 RP1   OK     papel pré-existente com atributo divergente (bortys_worker com bypassrls): RECUSADO (saída 2), cita papel e atributo, nada restaurado e papel NÃO alterado | esperado: 2:1:0:t | obtido: 2:1:0:t
 RP2   OK     participação divergente em papel pré-existente (authenticator sem anon): RECUSADO (saída 2), cita papel e 'membros' | esperado: 2:1 | obtido: 2:1
@@ -64,4 +68,4 @@ N1    OK     backup com escritas concorrentes (login, tokens, auditoria, negóci
 N2    OK     a origem continuou mudando depois do snapshot (prova de que havia concorrência) | esperado: 1 | obtido: 1
 resultado: 50 ok, 0 falhas
 DET   OK     30+ alterações detectadas e controles iguais | esperado: 0 | obtido: 0
-=== RESUMO: 64 OK, 0 FALHA
+=== RESUMO: 68 OK, 0 FALHA
