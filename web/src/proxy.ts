@@ -24,22 +24,18 @@ export async function proxy(request: NextRequest) {
   // sorteado aqui, por cima do que o navegador tenha mandado
   const requestId = crypto.randomUUID();
 
-  const forwarded = () => {
+  const forwarded = (rewriteTo?: URL) => {
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
     headers.set("content-security-policy", csp);
     headers.set(CORRELATION_HEADER, requestId);
-    return NextResponse.next({ request: { headers } });
+    return rewriteTo ? NextResponse.rewrite(rewriteTo, { request: { headers } }) : NextResponse.next({ request: { headers } });
   };
 
   // Prévia sem banco: nenhuma sessão, nenhuma consulta. Leitura mostra a página explicativa; o resto é recusado.
   if (backendDisabled(process.env)) {
-    const headers = new Headers(request.headers);
-    headers.set("x-nonce", nonce);
-    headers.set("content-security-policy", csp);
-    headers.set(CORRELATION_HEADER, requestId);
     const off = READ_METHODS.has(request.method)
-      ? NextResponse.rewrite(new URL("/previa-sem-banco", request.url), { request: { headers } })
+      ? forwarded(new URL("/previa-sem-banco", request.url))
       : new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } });
     off.headers.set("Content-Security-Policy", csp);
     off.headers.set("Cache-Control", "private, no-store");
