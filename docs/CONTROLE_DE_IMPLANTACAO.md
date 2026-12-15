@@ -122,8 +122,9 @@ Production e Preview compartilham o mesmo banco sintético: **não há isolament
 ### 8.2 GitHub: proteção da `main`
 - A leitura anterior ("required status checks: enforcement off") estava errada: a API de proteção clássica responde "Branch not protected" porque a proteção é um **ruleset** (id 28759445), **ativo**, sem bypass: bloqueia exclusão e force-push, exige PR e o check `resultado`.
 - **Falha real encontrada:** `app.yml` e `auditoria.yml` tinham, cada um, um job chamado `resultado`; o contexto exigido era ambíguo (dois checks com o mesmo nome) e **`etapa-c-validacao` não era exigido**, então uma falha dela não bloquearia o merge.
-- **Correção (PR de nivelamento):** agregadores com nome único `resultado-app`, `resultado-auditoria`, `resultado-etapa-c` (novo; depende dos três jobs da Etapa C); `etapa-c-validacao` também roda em push na `main`; `tools/ci_governance_check.py` (rodado na CI, com autoteste negativo de cada regra) garante agregadores únicos e completos com `if: always()`, actions por SHA de 40 hex, `permissions: contents: read` e ausência de filtro `paths` em pull_request e de `latest`.
-- **Ruleset atualizado:** exige os três `resultado-*` (GitHub Actions), com `strict_required_status_checks_policy` ligado (a branch precisa estar atualizada com a `main`). Sem bypass; recuperação administrativa é editar o ruleset, ação auditada do dono do repositório.
+- **Correção (PR #112):** agregadores com nome único por workflow: `resultado` (`app`, mantido para não quebrar a proteção atual), `resultado-auditoria` e `resultado-etapa-c` (novo; depende dos três jobs da Etapa C); `etapa-c-validacao` também roda em push na `main`. `tools/ci_governance_check.py` (na CI, com autoteste negativo de cada regra) garante agregadores únicos e completos com `if: always()`, actions por SHA de 40 hex, `permissions: contents: read`, sem filtro `paths` em pull_request e sem `latest`.
+- **Estado esperado do ruleset:** `.github/rulesets/main.json` (exige `resultado`, `resultado-auditoria` e `resultado-etapa-c`, GitHub Actions, com `strict_required_status_checks_policy` ligado; sem bypass; recuperação administrativa = editar o ruleset, ação auditada do dono). `tools/ruleset_check.py` compara o ruleset ativo com esse arquivo e com os nomes reais dos jobs (só leitura).
+- **NÃO aplicado:** a conexão desta sessão não tem permissão de escrita em rulesets (HTTP 403 do proxy). Hoje o ruleset ativo exige só `resultado` e `strict` desligado, então **a Etapa C ainda não é exigida para merge**. **Pendente do responsável (2 minutos):** Settings → Rules → Rulesets → `main` → Edit → em "Require status checks" acrescentar `resultado-auditoria` e `resultado-etapa-c` (fonte GitHub Actions) e ligar "Require branches to be up to date before merging"; depois `python3 tools/ruleset_check.py` deve imprimir "IGUAL ao esperado".
 - Não verificável por esta conexão (a ferramenta bloqueia a API de Actions/segredos/colaboradores): permissões padrão do `GITHUB_TOKEN` no repositório, aprovação de workflows de forks, lista de secrets e variáveis. Os workflows não usam secrets nem `GITHUB_TOKEN` com escrita (todos `contents: read`). **Pendente do responsável:** conferir em Settings → Actions → General que o padrão é "Read repository contents" e em Settings → Code security que Dependabot alerts está ligado (hoje desligado; o `dependabot.yml` agenda atualizações mensais, e a ferramenta não consegue ligar alertas).
 
 ### 8.3 Supabase `bortys-teste` (somente leitura)
@@ -144,7 +145,7 @@ Production e Preview compartilham o mesmo banco sintético: **não há isolament
 | Elo | Estado | Evidência |
 |---|---|---|
 | Alteração de código → workflows esperados | **INTEGRADO** | PR dispara `app`, `auditoria`, `etapa-c-validacao` sem filtro de caminhos |
-| Validação obrigatória bloqueia merge inválido | **TESTADO** (teste negativo no §8.8) | ruleset com 3 contextos únicos |
+| Validação obrigatória bloqueia merge inválido | **parcial**: bloqueio por `resultado` TESTADO (§8.8); Etapa C e `strict` dependem da edição do ruleset | `tools/ruleset_check.py` |
 | `main` → rastreabilidade | **INTEGRADO** | merge `c762217`, PRs numerados, histórico linear de commits assinados por sessão |
 | Vercel identifica o commit certo | **INTEGRADO** | `githubCommitSha` nos deploys; produção em `89dcb5f` |
 | Preview × Production → banco | **não isolados** | mesmo banco sintético (ADR-0012) |
@@ -159,7 +160,7 @@ Production e Preview compartilham o mesmo banco sintético: **não há isolament
 | Aplicação automática de migrations na `main` sem autorização específica | **Alto** | desligar no painel do Supabase (responsável); até lá, ciclo do §3 |
 | Sem backup real nem plano com cópia/PITR (Supabase gratuito); Etapa C nunca rodou no hospedado | **Alto** (crítico antes de dado real) | 3A/3B com autorização; plano Pro antes dos pilotos |
 | Preview e Production no mesmo banco; produção 51 commits atrás | Moderado | decisão do ADR-0012; promoção por SHA |
-| Required checks ambíguos / Etapa C não exigida | era **Alto** | **corrigido** (§8.2) |
+| Etapa C não exigida para merge e `strict` desligado | **Alto** | nomes únicos e `main.json` prontos; edição do ruleset é do responsável (§8.2) |
 | Dependabot alerts desligado; permissões de Actions não verificáveis | Moderado | pendência do responsável |
 | Firewall do login em modo `log` (sem limite de taxa) | Moderado (Alto antes de acesso externo) | alteração depende de autorização específica |
 | Senha vazada (HIBP) desativada; sem alertas | Moderado | plano Pro (Auth) e alertas antes de acesso externo |

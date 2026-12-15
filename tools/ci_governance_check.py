@@ -2,7 +2,7 @@
 """Confere a governança dos workflows do GitHub Actions (a CI precisa ser fail-closed).
 
 Regras (cada violação é uma linha e reprova com saída 1; sem conteúdo de segredo):
-  G1 cada workflow tem exatamente um job agregador `resultado-*`; os nomes são únicos no repositório
+  G1 cada workflow tem exatamente um job agregador (`resultado` ou `resultado-*`); os nomes são únicos no repositório
      (dois checks com o mesmo nome deixam a proteção da main ambígua);
   G2 o agregador depende de TODOS os outros jobs do workflow e roda com `if: always()`;
   G3 toda action externa é fixada por SHA completo de 40 hex;
@@ -30,13 +30,13 @@ def _verificar(d, erros, nomes):
     for f in sorted(d.glob("*.yml")):
         w = yaml.safe_load(f.read_text(encoding="utf-8"))
         jobs = w.get("jobs") or {}
-        agg = {k: v for k, v in jobs.items() if k.startswith("resultado")}
+        agg = {k: v for k, v in jobs.items() if k == "resultado" or k.startswith("resultado-")}
         if len(agg) != 1:
             erros.append(f"G1 {f.name}: esperado 1 job agregador 'resultado-*', achei {len(agg)}")
         for k, v in agg.items():
             nome = v.get("name", k)
-            if nome != k or not nome.startswith("resultado-"):
-                erros.append(f"G1 {f.name}: agregador '{k}' deve ter name igual ao id e prefixo 'resultado-' (name='{nome}')")
+            if nome != k:
+                erros.append(f"G1 {f.name}: agregador '{k}' deve ter name igual ao id (name='{nome}')")
             if nome in nomes:
                 erros.append(f"G1 {f.name}: nome de check '{nome}' repetido em {nomes[nome]}")
             nomes[nome] = f.name
