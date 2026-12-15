@@ -409,12 +409,22 @@ def test_only_professionals_with_a_public_name_and_services_that_are_on_are_offe
 
 def test_the_offer_stops_at_the_maximum_advance_to_the_minute(db, shop):
     c = shop
+    # O limite (agora + 1 dia) só separa horários da mesma data se ainda restarem horários depois dele naquele dia. Perto do fim do
+    # dia local não restam, e a proteção seria indistinguível da fronteira por data (teste instável entre 23h e 24h em São Paulo).
+    # Por isso a empresa usa, só neste teste, um fuso fixo em que agora são ~12h: o resultado não depende mais do horário da execução.
+    shift = (12 - dt.datetime.now(dt.timezone.utc).hour) % 24
+    shift = shift - 24 if shift > 12 else shift
+    zone = "Etc/GMT" if shift == 0 else f"Etc/GMT{'-' if shift > 0 else '+'}{abs(shift)}"
+    tz = zoneinfo.ZoneInfo(zone)
+    db.admin("update public.tenants set timezone = %s where id = %s", [zone, c["tenant"]])
     db.run(c["owner"], "select public.set_agenda_hours(%s, %s, %s, %s)", [c["tenant"], c["unit"], c["res"], json.dumps(FULL_DAY)])
     db.run(c["owner"], "select public.set_public_booking_policy(%s, %s, 'book', 60, 0, 1, 5)", [c["tenant"], c["unit"]])
     limit = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)
-    offered = slots(db, c, resource=c["res"], d=day(1))["slots"]
+    tomorrow = (dt.datetime.now(tz) + dt.timedelta(days=1)).date()
+    after = (dt.datetime.now(tz) + dt.timedelta(days=2)).date()
+    offered = slots(db, c, resource=c["res"], d=tomorrow)["slots"]
     assert offered and all(dt.datetime.fromisoformat(x["starts_at"]) <= limit for x in offered)
-    assert slots(db, c, resource=c["res"], d=day(2))["slots"] == []
+    assert slots(db, c, resource=c["res"], d=after)["slots"] == []
 
 
 def test_the_key_must_be_long_and_plain_and_the_hold_follows_the_policy(db, shop):
