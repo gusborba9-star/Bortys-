@@ -3,6 +3,11 @@
  * precisam ser os mesmos. As permissões e os módulos nascem no banco e também têm tradução aqui.
  */
 export const EN = {
+  "Prévia sem banco · Bortys": "Preview without database · Bortys",
+  "Prévia sem banco de dados": "Preview without a database",
+  "Este endereço é uma prévia de revisão de código. Não está ligado a nenhum banco de dados, nem ao banco oficial: não há entrada, cadastro, dados nem envio de e-mail ou cobrança.": "This address is a code-review preview. It is not connected to any database, including the official one: there is no sign-in, sign-up, data, email or billing.",
+  "Indisponível aqui: entrar, telas de empresa, clientes, agenda, vendas, finanças, carteira, estoque, anexos, e-mail e pagamentos.": "Unavailable here: sign-in, company screens, customers, agenda, sales, finance, wallet, stock, attachments, email and payments.",
+  "A validação funcional (banco, permissões, módulos e integrações) é feita no ambiente isolado de desenvolvimento, com dados sintéticos.": "Functional validation (database, permissions, modules and integrations) is done in the isolated development environment, with synthetic data.",
   "Agendamento público": "Public booking",
   "Reserva de horário ou pedido de atendimento no perfil público, com disponibilidade real da agenda": "Time reservation or service request on the public profile, with real agenda availability",
   "A empresa está com muitas reservas em aberto agora. Tente novamente mais tarde.": "The business has many open reservations right now. Please try again later.",
@@ -116,6 +121,8 @@ export const EN = {
   "Unidades": "Units",
   "Sair": "Sign out",
   "Idioma e tema": "Language and theme",
+  "A última operação foi apenas simulada: nenhum registro foi salvo, ainda que a tela indique sucesso.": "The last operation was only simulated: no record was saved, even if the screen indicates success.",
+  "Demonstração: dados fictícios, nada é salvo e nenhuma operação é real.": "Demonstration: fictitious data, nothing is saved and no operation is real.",
   "Painel da Bortys": "Bortys console",
   "Segundo fator da equipe Bortys": "Second factor for the Bortys team",
   "Você ainda não tem acesso ativo a nenhuma conta. Peça um convite ao responsável.": "You do not have active access to any account yet. Ask the person in charge for an invitation.",
@@ -139,6 +146,9 @@ export const EN = {
   "situação desconhecida": "unknown status",
   "Página não encontrada": "Page not found",
   "Voltar ao início": "Back to home",
+  "Indisponível na demonstração": "Unavailable in the demonstration",
+  "Indisponível na demonstração · Bortys": "Unavailable in the demonstration · Bortys",
+  "Esta função não é simulada na demonstração. Nenhum dado foi lido, criado ou alterado.": "This function is not simulated in the demonstration. No data was read, created or changed.",
   "Voltar às contas": "Back to accounts",
   "Algo deu errado": "Something went wrong",
   "Não foi possível carregar esta página. Nada foi alterado.": "This page could not be loaded. Nothing was changed.",

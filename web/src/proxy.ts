@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/auth/cookies";
-import { readSupabaseEnv } from "@/lib/env";
+import { backendDisabled, previewSimulated, readSupabaseEnv } from "@/lib/env";
 import { CORRELATION_HEADER } from "@/lib/log";
 import { isProfilePath } from "@/lib/profile";
 import { contentSecurityPolicy } from "@/lib/security/headers";
@@ -24,13 +24,39 @@ export async function proxy(request: NextRequest) {
   // sorteado aqui, por cima do que o navegador tenha mandado
   const requestId = crypto.randomUUID();
 
-  const forwarded = () => {
+  const forwarded = (rewriteTo?: URL) => {
     const headers = new Headers(request.headers);
     headers.set("x-nonce", nonce);
     headers.set("content-security-policy", csp);
     headers.set(CORRELATION_HEADER, requestId);
-    return NextResponse.next({ request: { headers } });
+    return rewriteTo ? NextResponse.rewrite(rewriteTo, { request: { headers } }) : NextResponse.next({ request: { headers } });
   };
+
+  // Prévia simulada: sem sessão real e sem consulta. Páginas e ações de tela seguem; entradas de máquina (/api) são recusadas.
+  if (previewSimulated(process.env)) {
+    const sim = request.nextUrl.pathname.startsWith("/api/")
+      ? new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } })
+      : forwarded();
+    // envio de formulário: a tela seguinte avisa que a operação foi só simulada (vale por poucos segundos)
+    if (!READ_METHODS.has(request.method) && !request.nextUrl.pathname.startsWith("/api/")) {
+      sim.cookies.set("bortys-demo-op", "1", { maxAge: 20, path: "/", httpOnly: false, sameSite: "lax", secure: https });
+    }
+    sim.headers.set("Content-Security-Policy", csp);
+    sim.headers.set("Cache-Control", "private, no-store");
+    sim.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return sim;
+  }
+
+  // Prévia sem banco (BORTYS_BACKEND=off): nenhuma sessão, nenhuma consulta. Leitura mostra a página explicativa; o resto é recusado.
+  if (backendDisabled(process.env)) {
+    const off = READ_METHODS.has(request.method)
+      ? forwarded(new URL("/previa-sem-banco", request.url))
+      : new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } });
+    off.headers.set("Content-Security-Policy", csp);
+    off.headers.set("Cache-Control", "private, no-store");
+    off.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return off;
+  }
 
   let response = forwarded();
   const cacheHeaders: Record<string, string> = {};

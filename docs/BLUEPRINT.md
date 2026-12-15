@@ -1668,7 +1668,7 @@ FinOps deve apurar custo unitário por tenant, módulo, célula e operação, in
 - Identidade de workload separada da identidade humana solicitante.
 - Privilégio mínimo e credenciais de curta duração quando suportadas.
 - Segredos fora de código, logs, manifests públicos e arquivos exportados.
-- Segregação de ambientes e dados reais em desenvolvimento.
+- Segregação de ambientes e dados reais em desenvolvimento. Arquitetura de ambientes (ADR-0013): desenvolvimento em Supabase local descartável; Preview da Vercel como demonstração com API simulada e dados sintéticos, sem banco, sem rede e sem persistência; Production com o banco principal. Credenciais de Production nunca são lidas no Preview.
 - Políticas de região, residência e retenção.
 - Criptografia em trânsito e repouso; chaves dedicadas quando justificadas.
 - DLP e classificação de dados entre conectores, arquivos, IA e canais.

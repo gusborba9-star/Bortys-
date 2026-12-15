@@ -1,5 +1,29 @@
 export type SupabaseEnv = { url: string; publishableKey: string };
 
+/**
+ * PRÉVIA SEM BANCO. Em deploy de Preview da Vercel (VERCEL_ENV=preview) ou com BORTYS_BACKEND=off, o app NÃO se conecta a
+ * nenhum banco, mesmo que alguém cadastre SUPABASE_URL, a chave ou o endereço do trabalhador nessas variáveis. É a segunda
+ * barreira: a primeira é não cadastrar essas variáveis no Preview. Não existe volta automática para as de Production.
+ */
+export function backendDisabled(source: Record<string, string | undefined>): boolean {
+  return source.VERCEL_ENV?.trim() === "preview" || source.BORTYS_BACKEND?.trim() === "off";
+}
+
+/**
+ * Prévia com API simulada: só no Preview da Vercel e sem o desligamento total. Dados sintéticos, nenhuma rede.
+ * `BORTYS_BACKEND=off` vence: aí nem a simulação roda e a página explicativa é a única resposta.
+ */
+export function previewSimulated(source: Record<string, string | undefined>): boolean {
+  return source.VERCEL_ENV?.trim() === "preview" && source.BORTYS_BACKEND?.trim() !== "off";
+}
+
+export class BackendDisabledError extends Error {
+  constructor() {
+    super("Este ambiente é uma prévia sem banco de dados.");
+    this.name = "BackendDisabledError";
+  }
+}
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function jwtRole(key: string): string | undefined {
@@ -14,6 +38,8 @@ function jwtRole(key: string): string | undefined {
 
 /** Falha fechado: sem configuração válida não há app. A mensagem nunca repete o valor. */
 export function readSupabaseEnv(source: Record<string, string | undefined>): SupabaseEnv {
+  // antes de ler qualquer valor: na prévia nada daqui passa, ainda que as variáveis existam
+  if (backendDisabled(source)) throw new BackendDisabledError();
   const rawUrl = source.SUPABASE_URL?.trim();
   const publishableKey = source.SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!rawUrl || !publishableKey) {
@@ -48,7 +74,8 @@ export type EmailEnv = {
 
 /** Tudo opcional: ausência = envio desligado. Nunca lança nem repete valores. */
 export function readEmailEnv(source: Record<string, string | undefined>): EmailEnv {
-  const pick = (k: string) => source[k]?.trim() || undefined;
+  const off = backendDisabled(source);
+  const pick = (k: string) => (off ? undefined : source[k]?.trim() || undefined);
   let appUrl = pick("APP_URL");
   try {
     const u = appUrl ? new URL(appUrl) : undefined;
@@ -57,7 +84,7 @@ export function readEmailEnv(source: Record<string, string | undefined>): EmailE
     appUrl = undefined;
   }
   return {
-    enabled: source.EMAIL_SENDING?.trim() === "on",
+    enabled: !off && source.EMAIL_SENDING?.trim() === "on",
     cronSecret: pick("CRON_SECRET"),
     resendApiKey: pick("RESEND_API_KEY"),
     from: pick("EMAIL_FROM"),
@@ -70,6 +97,7 @@ export type PaymentsEnv = { enabled: boolean; cronSecret?: string; workerDatabas
 
 /** Só "on" liga o processamento; ausência = desligado. Nunca lança nem repete valores. */
 export function readPaymentsEnv(source: Record<string, string | undefined>): PaymentsEnv {
-  const pick = (k: string) => source[k]?.trim() || undefined;
-  return { enabled: source.PAYMENTS_PROCESSING?.trim() === "on", cronSecret: pick("CRON_SECRET"), workerDatabaseUrl: pick("BORTYS_WORKER_DATABASE_URL") };
+  const off = backendDisabled(source);
+  const pick = (k: string) => (off ? undefined : source[k]?.trim() || undefined);
+  return { enabled: !off && source.PAYMENTS_PROCESSING?.trim() === "on", cronSecret: pick("CRON_SECRET"), workerDatabaseUrl: pick("BORTYS_WORKER_DATABASE_URL") };
 }
