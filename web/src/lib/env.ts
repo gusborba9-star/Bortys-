@@ -9,6 +9,14 @@ export function backendDisabled(source: Record<string, string | undefined>): boo
   return source.VERCEL_ENV?.trim() === "preview" || source.BORTYS_BACKEND?.trim() === "off";
 }
 
+/**
+ * Prévia com API simulada: só no Preview da Vercel e sem o desligamento total. Dados sintéticos, nenhuma rede.
+ * `BORTYS_BACKEND=off` vence: aí nem a simulação roda e a página explicativa é a única resposta.
+ */
+export function previewSimulated(source: Record<string, string | undefined>): boolean {
+  return source.VERCEL_ENV?.trim() === "preview" && source.BORTYS_BACKEND?.trim() !== "off";
+}
+
 export class BackendDisabledError extends Error {
   constructor() {
     super("Este ambiente é uma prévia sem banco de dados.");

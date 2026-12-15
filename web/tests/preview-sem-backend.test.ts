@@ -47,13 +47,14 @@ describe("modo sem banco", () => {
   });
 });
 
-describe("proxy em Preview", () => {
+describe("proxy com BORTYS_BACKEND=off (desligamento total)", () => {
   const createServerClient = vi.fn();
   beforeEach(() => {
     createServerClient.mockClear();
     vi.resetModules();
     vi.doMock("@supabase/ssr", () => ({ createServerClient }));
     vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("BORTYS_BACKEND", "off");
     vi.stubEnv("SUPABASE_URL", VARS.SUPABASE_URL);
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", VARS.SUPABASE_PUBLISHABLE_KEY);
     vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("rede proibida na prévia"))));
@@ -102,6 +103,8 @@ describe("contrato do código: um único ponto lê credenciais de banco", () => 
     expect(external).toEqual([]);
     for (const f of [...files.filter((x) => /lib\/supabase\//.test(x)), files.find((x) => x.endsWith("src/proxy.ts"))!]) {
       expect(readFileSync(f, "utf8")).toContain("readSupabaseEnv");
+      // e todos desviam para a API simulada no Preview, antes de ler qualquer variável
+      if (/lib\/supabase\/(server|anon)\.ts$/.test(f)) expect(readFileSync(f, "utf8").indexOf("previewSimulated")).toBeLessThan(readFileSync(f, "utf8").indexOf("readSupabaseEnv(process.env)"));
     }
   });
 });

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/auth/cookies";
-import { backendDisabled, readSupabaseEnv } from "@/lib/env";
+import { backendDisabled, previewSimulated, readSupabaseEnv } from "@/lib/env";
 import { CORRELATION_HEADER } from "@/lib/log";
 import { isProfilePath } from "@/lib/profile";
 import { contentSecurityPolicy } from "@/lib/security/headers";
@@ -32,7 +32,18 @@ export async function proxy(request: NextRequest) {
     return rewriteTo ? NextResponse.rewrite(rewriteTo, { request: { headers } }) : NextResponse.next({ request: { headers } });
   };
 
-  // Prévia sem banco: nenhuma sessão, nenhuma consulta. Leitura mostra a página explicativa; o resto é recusado.
+  // Prévia simulada: sem sessão real e sem consulta. Páginas e ações de tela seguem; entradas de máquina (/api) são recusadas.
+  if (previewSimulated(process.env)) {
+    const sim = request.nextUrl.pathname.startsWith("/api/")
+      ? new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } })
+      : forwarded();
+    sim.headers.set("Content-Security-Policy", csp);
+    sim.headers.set("Cache-Control", "private, no-store");
+    sim.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return sim;
+  }
+
+  // Prévia sem banco (BORTYS_BACKEND=off): nenhuma sessão, nenhuma consulta. Leitura mostra a página explicativa; o resto é recusado.
   if (backendDisabled(process.env)) {
     const off = READ_METHODS.has(request.method)
       ? forwarded(new URL("/previa-sem-banco", request.url))

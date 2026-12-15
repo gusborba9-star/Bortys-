@@ -271,3 +271,14 @@ A conclusão anterior ("gates aditivos bastam") foi **revista**: os gates compar
 **Mudanças na Vercel que dependem de você (nada aplicado):** remover `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` do alvo **Preview** (manter Production); não criar variáveis com alvo "All Environments"; deixar Development vazio (o desenvolvimento local usa `.env.local` apontando ao Supabase local). **Risco:** remover sem o PR em vigor faz o Preview falhar com erro de configuração em vez de página explicativa; por isso a ordem é PR integrado → remover variáveis. **Reversão:** recadastrar as duas variáveis no alvo Preview (o código continuaria recusando o banco no Preview; para voltar a usá-lo seria preciso reverter o PR).
 **Homologação funcional:** no ambiente isolado (Supabase local descartável). Se a homologação pela Vercel for realmente necessária, a alternativa sem custo é um deploy com `BORTYS_BACKEND` ausente apontando para um Supabase local **acessível por túnel temporário do próprio computador** do desenvolvedor (não está disponível nesta sessão e não será proposta como rotina); sem banco hospedado novo e sem tocar o principal.
 
+### 8.21 Preview com API simulada (evolução do §8.20; padrão do Ilê Conecta)
+**Padrão do Ilê Conecta (leitura, sem tocar nada dele):** sem variáveis do Supabase o app usa dados sintéticos locais; os testes de interface simulam a API na rede (nenhuma chamada sai); sem segredos na CI. **Reaproveitado conceitualmente** no Bortys (renderização no servidor ⇒ simulação no ponto único que cria o cliente). Detalhes e limites no ADR-0013 (atualização de 2026-12-15).
+| Item | Estado |
+|---|---|
+| Identificação do ambiente | `previewSimulated()` (`VERCEL_ENV=preview` e `BORTYS_BACKEND` ≠ `off`) |
+| API simulada + dados sintéticos | `web/src/lib/preview/` (cliente e fixtures); telas cobertas: início, empresa, menu, módulos, clientes, catálogo; o resto responde `PREVIEW_UNSUPPORTED` |
+| Escrita | sucesso simulado, nada persiste; teste prova que os dados não mudam |
+| Rede / banco / Production | nenhum `fetch`, nenhum `createServerClient`, variáveis de Production ignoradas no Preview; `/api/*` recusado; e-mail e cobrança desligados |
+| Testes | `preview-simulada.test.ts` e `preview-sem-backend.test.ts`; 7 sabotagens novas |
+| Classificação | IMPLEMENTADO, TESTADO; HOMOLOGAÇÃO visual pendente do deploy de Preview; NÃO INTEGRADO |
+**Prática:** a cada grupo de validações, nivelar a stack (docs, contratos e ambientes) antes do próximo grupo.

@@ -3,11 +3,15 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { authCookieOptions } from "@/lib/auth/cookies";
-import { readSupabaseEnv } from "@/lib/env";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { previewSimulated, readSupabaseEnv } from "@/lib/env";
+import { createPreviewClient } from "@/lib/preview/client";
 import { CORRELATION_HEADER } from "@/lib/log";
 
 /** Um cliente por requisição, sempre com a identidade de quem pediu. Nunca com chave secreta. */
 export async function createClient() {
+  // Preview: API simulada com dados sintéticos; nenhuma variável de banco é lida
+  if (previewSimulated(process.env)) return createPreviewClient() as unknown as SupabaseClient;
   const { url, publishableKey } = readSupabaseEnv(process.env);
   const store = await cookies();
   const requestId = (await headers()).get(CORRELATION_HEADER);
