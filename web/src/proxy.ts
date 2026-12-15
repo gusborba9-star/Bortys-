@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { authCookieOptions } from "@/lib/auth/cookies";
-import { readSupabaseEnv } from "@/lib/env";
+import { backendDisabled, readSupabaseEnv } from "@/lib/env";
 import { CORRELATION_HEADER } from "@/lib/log";
 import { isProfilePath } from "@/lib/profile";
 import { contentSecurityPolicy } from "@/lib/security/headers";
@@ -31,6 +31,21 @@ export async function proxy(request: NextRequest) {
     headers.set(CORRELATION_HEADER, requestId);
     return NextResponse.next({ request: { headers } });
   };
+
+  // Prévia sem banco: nenhuma sessão, nenhuma consulta. Leitura mostra a página explicativa; o resto é recusado.
+  if (backendDisabled(process.env)) {
+    const headers = new Headers(request.headers);
+    headers.set("x-nonce", nonce);
+    headers.set("content-security-policy", csp);
+    headers.set(CORRELATION_HEADER, requestId);
+    const off = READ_METHODS.has(request.method)
+      ? NextResponse.rewrite(new URL("/previa-sem-banco", request.url), { request: { headers } })
+      : new NextResponse("previa_sem_banco", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8", "Retry-After": "0" } });
+    off.headers.set("Content-Security-Policy", csp);
+    off.headers.set("Cache-Control", "private, no-store");
+    off.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return off;
+  }
 
   let response = forwarded();
   const cacheHeaders: Record<string, string> = {};

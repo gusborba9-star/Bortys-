@@ -3,6 +3,11 @@
  * precisam ser os mesmos. As permissões e os módulos nascem no banco e também têm tradução aqui.
  */
 export const EN = {
+  "Prévia sem banco · Bortys": "Preview without database · Bortys",
+  "Prévia sem banco de dados": "Preview without a database",
+  "Este endereço é uma prévia de revisão de código. Não está ligado a nenhum banco de dados, nem ao banco oficial: não há entrada, cadastro, dados nem envio de e-mail ou cobrança.": "This address is a code-review preview. It is not connected to any database, including the official one: there is no sign-in, sign-up, data, email or billing.",
+  "Indisponível aqui: entrar, telas de empresa, clientes, agenda, vendas, finanças, carteira, estoque, anexos, e-mail e pagamentos.": "Unavailable here: sign-in, company screens, customers, agenda, sales, finance, wallet, stock, attachments, email and payments.",
+  "A validação funcional (banco, permissões, módulos e integrações) é feita no ambiente isolado de desenvolvimento, com dados sintéticos.": "Functional validation (database, permissions, modules and integrations) is done in the isolated development environment, with synthetic data.",
   "Agendamento público": "Public booking",
   "Reserva de horário ou pedido de atendimento no perfil público, com disponibilidade real da agenda": "Time reservation or service request on the public profile, with real agenda availability",
   "A empresa está com muitas reservas em aberto agora. Tente novamente mais tarde.": "The business has many open reservations right now. Please try again later.",

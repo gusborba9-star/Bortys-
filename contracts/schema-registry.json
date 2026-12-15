@@ -1,5 +1,5 @@
 {
-  "registryVersion": 34,
+  "registryVersion": 35,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -2190,6 +2190,7 @@
     {"kind": "screen", "ref": "web:/plataforma/incidentes", "fields": [], "functions": ["platform_incidents", "platform_incident_tenants", "platform_tenants", "platform_open_incident", "platform_incident_add_tenant", "platform_send_incident_notice", "platform_close_incident"]},
     {"kind": "screen", "ref": "web:/plataforma/fila", "fields": [], "functions": ["my_platform_role", "platform_queue", "platform_queue_events", "platform_replay_event"]},
     {"kind": "screen", "ref": "web:/preferencias", "fields": [], "functions": ["my_preferences", "set_my_preferences"]},
+    {"kind": "screen", "ref": "web:/previa-sem-banco", "fields": [], "functions": []},
     {"kind": "integration", "ref":"web:/api/worker/email", "fields":["email_queue_item.id","email_queue_item.tenant_id","email_queue_item.kind","email_queue_item.stage","email_queue_item.to_scope","email_queue_item.to_email","email_queue_item.dedupe_key","email_queue_item.status","email_queue_item.attempts","email_queue_item.next_attempt_at","email_queue_item.lease_token","email_queue_item.locked_until","email_queue_item.last_error","email_queue_item.created_at","email_queue_item.sent_at"], "functions":[]},
     {"kind": "integration", "ref":"web:/api/worker/payments", "fields":["payment_attempt.id","payment_attempt.status","payment_attempt.external_id","payment_attempt.lease_token","payment_attempt.attempts","fiscal_document.id","fiscal_document.status","fiscal_document.external_id","fiscal_document.lease_token","payment_event.status","payment_event.attempts"], "functions":[]},
     {"kind": "integration", "ref":"web:/api/webhooks/payments/[account]", "fields":["payment_event.provider_account_id","payment_event.provider_event_id","payment_event.event_type","payment_event.occurred_at","payment_event.payload","provider_account.id","provider_account.provider","provider_account.mode","provider_account.secret_ref"], "functions":[]},
