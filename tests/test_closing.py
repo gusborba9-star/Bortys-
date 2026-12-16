@@ -60,6 +60,13 @@ def accept(db, token, v, name="Maria Souza", consent=True, k=None, proposal_hash
     return j(db.one(None, ACCEPT, [token, name, proposal_hash or v["proposal_hash"], th, consent, k or key()], role="anon"))
 
 
+def accept_from(db, token, v, headers, name="Maria Souza", k=None):
+    """Aceita na mesma transação que recebe os cabeçalhos da requisição (é assim que o PostgREST entrega)."""
+    with db.session(None, role="anon") as conn:
+        conn.execute("select set_config('request.headers', %s, true)", [json.dumps(headers)])
+        return j(conn.execute(ACCEPT, [token, name, v["proposal_hash"], v["terms_hash"], True, k or key()]).fetchone()[0])
+
+
 def policy(db, a, acc=True, form=False, dep=False, auto=False, days=7):
     db.run(a["owner"], POLICY, [a["tenant"], acc, form, dep, auto, days])
 
@@ -168,11 +175,10 @@ def test_concurrent_acceptances_produce_exactly_one(db, a):
 
 def test_evidence_keeps_only_hashes_and_the_code_is_never_stored(db, a):
     p, lk, v = flow(db, a)
-    db.run(None, "select set_config('request.headers', %s, true)", ['{"x-forwarded-for": "203.0.113.9, 10.0.0.1", "user-agent": "Teste/1.0"}'], role="anon")
-    accept(db, lk["token"], v)
+    accept_from(db, lk["token"], v, {"x-forwarded-for": "203.0.113.9, 10.0.0.1", "user-agent": "Teste/1.0"})
     ev = db.admin("select evidence from public.acceptances where tenant_id = %s", [a["tenant"]])[0][0]
-    assert set(ev) == {"ip_hash", "ua_hash"}
-    assert "203.0.113" not in json.dumps(ev)
+    assert set(ev) == {"ip_hash", "ua_hash"} and ev["ip_hash"] and ev["ua_hash"]  # com cabeçalhos, os dois existem
+    assert "203.0.113" not in json.dumps(ev) and "Teste" not in json.dumps(ev)
     stored = db.admin("select token_hash from public.acceptance_links where tenant_id = %s", [a["tenant"]])[0][0]
     assert stored != lk["token"] and len(stored) == 64
     assert lk["token"] not in json.dumps(db.admin("select to_jsonb(l) from public.acceptance_links l")[0][0])
@@ -282,9 +288,11 @@ def test_deposit_gates_the_order_not_the_approval(db, a):
     assert res["quote_status"] == "approved"
     err = db.fails("55000", a["owner"], EFFECT, [a["tenant"], a["unit"], a["quote"], True, None])
     assert "deposit" in err
-    rec = db.one(a["owner"], "select public.open_receivable(%s, %s, 'quote', %s, 'deposit', 'Sinal', 3000, current_date + 5, null)",
-                 [a["tenant"], a["unit"], a["quote"]])
-    db.run(a["owner"], "select public.receive_receivable(%s, %s, %s, 3000, 'pix', current_date, %s, null)", [a["tenant"], a["unit"], str(rec), key()])
+    # o dia vale no fuso da empresa, não no do relógio do banco (depois das 21h em São Paulo a data UTC já é a de amanhã)
+    today = db.admin("select app.tenant_today(%s)", [a["tenant"]])[0][0]
+    rec = db.one(a["owner"], "select public.open_receivable(%s, %s, 'quote', %s, 'deposit', 'Sinal', 3000, %s::date + 5, null)",
+                 [a["tenant"], a["unit"], a["quote"], today])
+    db.run(a["owner"], "select public.receive_receivable(%s, %s, %s, 3000, 'pix', %s::date, %s, null)", [a["tenant"], a["unit"], str(rec), today, key()])
     out = j(db.one(a["owner"], EFFECT, [a["tenant"], a["unit"], a["quote"], True, None]))
     assert out["order_created"] and out["override"] is False
     st = j(db.one(a["owner"], STATUS, [a["tenant"], a["unit"], a["quote"]]))

@@ -305,7 +305,7 @@ begin
   exception when others then
     h := null;
   end;
-  ip := nullif(btrim(split_part(coalesce(h ->> 'x-forwarded-for', h ->> 'cf-connecting-ip', ''), ',', 1)), '');
+  ip := nullif(btrim(split_part(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-forwarded-for', ''), ',', 1)), '');  -- o cabeçalho da borda vem antes: o outro o cliente pode preencher
   ua := nullif(btrim(left(coalesce(h ->> 'user-agent', ''), 300)), '');
   return pg_catalog.jsonb_build_object(
     'ip_hash', case when ip is null then null else app.closing_text_hash(ip || ':' || p_tenant::text) end,
@@ -863,7 +863,7 @@ begin
   end if;
   if l.state <> 'active' or l.expires_at <= now() or p.state <> 'current'
      or not exists (select 1 from public.tenants t where t.id = l.tenant_id and t.status = 'active')
-     or not exists (select 1 from public.units u where u.tenant_id = l.tenant_id and u.id = l.unit_id and u.state = 'active')
+     or not exists (select 1 from public.units u where u.tenant_id = l.tenant_id and u.id = l.unit_id and u.state = 'active' and not u.account_blocked)
      or not app.feature_effective(l.tenant_id, 'sales.acceptance_link') then
     return v_unavailable;
   end if;

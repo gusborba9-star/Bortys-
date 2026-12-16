@@ -50,8 +50,31 @@ Assinatura eletrônica qualificada de terceiros e anexo de contrato em papel (de
 
 Implementado e testado em banco descartável: migration `20261215190000_closing`, 14 funções da equipe (termos, política, proposta, link, aceite e formalização assistidos, efetivação, painel, linha do tempo, resultado) e 2 funções sem login (`acceptance_view`, `acceptance_accept`, só para o papel anônimo). Nenhuma tela ainda; nada integrado nem aplicado ao banco hospedado.
 
-- Segurança: código de 244 bits, só o hash guardado; resposta idêntica para código inexistente, vencido, revogado ou proposta retirada; limite por link e global; aceite exige o hash da versão vista; tabelas somente de inclusão; evidência só em hash; ordem de trava única (orçamento, depois proposta) provada por teste de concorrência.
+- Segurança: código de 244 bits, só o hash guardado; resposta idêntica para código inexistente, vencido, revogado ou proposta retirada; limite por link e global; aceite exige o hash da versão vista; tabelas somente de inclusão; evidência só em hash (ver 8); ordem de trava única (orçamento, depois proposta) provada por teste de concorrência.
 - Residual 1: o limite global de requisições sem login (`acceptance:all`) segue o padrão do perfil público; proteção de borda (firewall) é decisão externa.
 - Residual 2: o aceite guarda o nome informado e hashes de rede como prova; a base legal e o prazo de retenção do registro de aceite entram na revisão do advogado (não foi alterado o fluxo de direitos do titular).
 - Residual 3: quem está logado também precisa abrir o Link de Aceite pela chave pública (a tela deve chamar sem sessão).
 - Fora de escopo: envio do link por canal externo, sinal pago pelo link, assinatura qualificada, telas.
+
+## 8. Auditoria de segurança do aceite público e do ciclo (2026-12-16)
+
+Cada item abaixo tem teste em `tests/test_closing_security.py` ou `tests/test_closing.py` (banco descartável, PG16 local e PG17 no CI).
+
+| Pergunta | Resposta e prova |
+|---|---|
+| Geração e entropia do token | Dois `gen_random_uuid()` concatenados: 64 hex, 244 bits aleatórios; formato e unicidade testados em 5 links por proposta. |
+| Armazenamento | Só `sha256(token)`; o token não aparece em nenhuma linha das 7 tabelas nem na auditoria; aparece uma única vez, na resposta de `create_acceptance_link`. |
+| Expiração e revogação | Vence com o orçamento ou em 1–30 dias (o menor); revogar, retirar ou substituir a proposta, efetivar ou encerrar a unidade fecham o link. Todas as respostas são `unavailable`, idênticas às de código inexistente. |
+| Força bruta e enumeração | Espaço de 2^244; limite de 60/min para códigos desconhecidos, 120/min por link e 3000/min global; a trava dos desconhecidos não bloqueia um link verdadeiro (testado). Busca por índice do hash: sem comparação de texto que revele prefixo. |
+| Isolamento entre empresas | O token resolve uma única proposta; todas as buscas seguem `tenant_id`; um aceite nunca aparece em outra empresa (teste com duas empresas). |
+| Proposta alterada | Termos novos geram outra versão e retiram o link antigo; o aceite exige o hash da versão vista (`changed` se divergir). |
+| Replay e concorrência | Chave de idempotência e unicidade por proposta: repetir devolve o aceite original, com outro nome ou outra chave também; 8 aceites simultâneos geram 1; aceite contra reemissão sem impasse; 6 efetivações simultâneas geram 1 OS. |
+| Exposição pública mínima | A página devolve o instantâneo da proposta (itens, total, nome do cliente como primeiro nome e inicial) e os hashes; nenhum identificador interno, nenhuma evidência. |
+| Privilégios das duas funções públicas | `SECURITY DEFINER`, `search_path` vazio, `EXECUTE` só para `anon`, nunca para `authenticated` nem `PUBLIC`; as 7 tabelas com RLS ligado e sem nenhum privilégio para `anon`, `authenticated` e `PUBLIC`. Teste de catálogo percorre toda função criada pela migration (lida do próprio arquivo). |
+| Funções internas | As `app.closing_*` não são executáveis pela API; o fluxo público só consegue gravar pela exceção nomeada (marca da transação + gravação nomeada da linha), usada uma vez, apenas `sent → approved` em orçamentos. |
+
+**Hash de IP e navegador (decisão honesta).** O que é guardado serve para correlacionar: o mesmo aparelho e a mesma rede que abriram o link aceitaram. O hash é separado por empresa (não cruza empresas) e nunca é devolvido por função alguma. Ele **não é anonimização**: um IPv4 tem só 2^32 valores e quem lê o banco poderia testá-los todos, então o dado continua sendo tratado como dado pessoal (base legal e prazo de retenção na revisão do advogado). Foi mantido sem segredo no banco, porque um segredo guardado no mesmo banco não protegeria contra quem lê o banco. Correção desta rodada: o IP vem primeiro do cabeçalho da borda (`cf-connecting-ip`), e só depois de `x-forwarded-for`, que o cliente consegue preencher.
+
+**Defeitos encontrados nesta validação e corrigidos:** (1) o teste de evidência passava sem provar nada (os cabeçalhos não chegavam à mesma transação, então os hashes saíam nulos); agora usa a mesma transação e exige os dois hashes. (2) o teste do sinal usava a data UTC do banco, mas a baixa vale no fuso da empresa; depois das 21h em São Paulo falhava. (3) o recurso novo não tinha tradução em inglês (falha no CI da web). (4) o aceite de conta bloqueada saía como erro técnico; agora responde `unavailable`. (5) a contagem de tabelas com guarda de conta mudou de 47 para 52 (as duas tabelas de configuração não levam a guarda).
+
+**Ciclo de ponta a ponta testado:** proposta → aceite → formalização → sinal (com pagamento recusado e depois aceito) → efetivação → OS única → execução → conclusão, com o histórico do aceite idêntico antes e depois e as tabelas de registro sem `update`/`delete`.
