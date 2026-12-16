@@ -63,6 +63,7 @@ create index document_links_unit_idx on public.document_links (tenant_id, unit_i
 
 create table public.document_link_events (
   tenant_id  uuid not null,
+  unit_id    uuid not null,
   link_id    uuid not null,
   seq        bigint generated always as identity,
   kind       text not null check (kind in ('link_created', 'link_opened', 'link_shared', 'link_revoked', 'link_unavailable',
@@ -72,9 +73,11 @@ create table public.document_link_events (
   data       jsonb not null default '{}'::jsonb,
   at         timestamptz not null default now(),
   primary key (tenant_id, seq),
-  foreign key (tenant_id, link_id) references public.document_links (tenant_id, id)
+  foreign key (tenant_id, link_id) references public.document_links (tenant_id, id),
+  foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
 );
 create index document_link_events_link_idx on public.document_link_events (tenant_id, link_id, seq);
+create index document_link_events_unit_idx on public.document_link_events (tenant_id, unit_id);
 
 create trigger a_guard before update or delete on public.document_links
   for each row execute function app.guard_closing_row('state', 'opened_at', 'view_count', 'blocked_count', 'blocked_at', 'share_count',
@@ -85,6 +88,7 @@ create trigger a_no_truncate before truncate on public.document_links for each s
 create trigger a_no_truncate before truncate on public.document_link_events for each statement execute function app.forbid_change();
 create trigger q_unit_state after insert or update or delete on public.document_links for each row execute function app.guard_unit_state();
 create trigger a0_account_gate before insert or update or delete on public.document_links for each row execute function app.gate_account_writes();
+create trigger q_unit_state after insert or update or delete on public.document_link_events for each row execute function app.guard_unit_state();
 create trigger a0_account_gate before insert or update or delete on public.document_link_events for each row execute function app.gate_account_writes();
 
 alter table public.document_links enable row level security;
@@ -101,8 +105,9 @@ alter table public.closing_events add constraint closing_events_kind_check check
 create function app.document_event(p_tenant uuid, p_link uuid, p_kind text, p_actor text, p_data jsonb default '{}'::jsonb) returns void
 language sql security definer set search_path = '' as
 $$
-  insert into public.document_link_events (tenant_id, link_id, kind, actor_kind, actor_user, data)
-  values (p_tenant, p_link, p_kind, p_actor, app.uid(), coalesce(p_data, '{}'::jsonb))
+  insert into public.document_link_events (tenant_id, unit_id, link_id, kind, actor_kind, actor_user, data)
+  select l.tenant_id, l.unit_id, l.id, p_kind, p_actor, app.uid(), coalesce(p_data, '{}'::jsonb)
+    from public.document_links l where l.tenant_id = p_tenant and l.id = p_link
 $$;
 revoke all on function app.document_event(uuid, uuid, text, text, jsonb) from public, anon, authenticated;
 
