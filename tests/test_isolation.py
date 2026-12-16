@@ -44,7 +44,7 @@ def test_anon_and_public_have_nothing(db):
     # a leitura pública e o envio do formulário de contato: as duas únicas, declaradas no registro de contratos
     assert sorted(f for (f,) in functions) == sorted(
         ["public_profile(text)", "request_public_contact(text,text,text,text,text,text,integer,boolean,text)",
-         "public_booking_slots(text,integer,uuid,date,integer)", "public_booking_status(text,text)",
+         "acceptance_accept(text,text,text,text,boolean,text)", "acceptance_view(text)", "public_booking_slots(text,integer,uuid,date,integer)", "public_booking_status(text,text)",
          "request_public_booking(text,integer,uuid,timestamp with time zone,text,text,text,text,boolean,text,text)"])
     assert db.admin("select has_schema_privilege('anon', 'app', 'usage')")[0][0] is False
 
@@ -70,7 +70,7 @@ def privileges(db, role):
 def test_roles_outside_the_model_have_no_privilege_at_all(db, role):
     """`service_role` ignora RLS: sem concessão, uma chave vazada não alcança o modelo."""
     tables, sequences, functions = privileges(db, role)
-    assert (tables, sequences, sorted(functions)) == ([], [], [("public_booking_slots",), ("public_booking_status",), ("public_profile",), ("request_public_booking",), ("request_public_contact",)] if role == "anon" else [])
+    assert (tables, sequences, sorted(functions)) == ([], [], [("acceptance_accept",), ("acceptance_view",), ("public_booking_slots",), ("public_booking_status",), ("public_profile",), ("request_public_booking",), ("request_public_contact",)] if role == "anon" else [])
     assert db.admin("select has_schema_privilege(%s, 'app', 'usage')", [role])[0][0] is False
 
 
@@ -140,7 +140,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "platform_provision_tenant", "platform_set_tenant_status", "platform_set_module_lifecycle",
         "platform_set_module_rollout", "platform_allow_module", "platform_set_entitlement", "platform_replay_event",
         "create_unit", "invite_member", "accept_invitation", "set_membership_status", "save_role", "assign_role",
-        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage", "platform_set_modality", "platform_modality_preview", "platform_tenant_modality", "platform_set_modality_limits", "platform_set_allowance", "platform_upsert_addon", "platform_grant_addon", "platform_revoke_addon", "platform_grant_credits", "platform_set_meter_terms", "my_usage", "platform_tenant_usage",
+        "unassign_role", "set_tenant_module", "platform_set_limits", "platform_usage", "save_closing_terms", "retire_closing_terms", "set_closing_policy", "issue_proposal", "withdraw_proposal", "create_acceptance_link", "revoke_acceptance_link", "record_assisted_acceptance", "record_formalization", "effectuate_closing", "closing_status", "closing_timeline", "closing_board", "closing_result", "platform_set_modality", "platform_modality_preview", "platform_tenant_modality", "platform_set_modality_limits", "platform_set_allowance", "platform_upsert_addon", "platform_grant_addon", "platform_revoke_addon", "platform_grant_credits", "platform_set_meter_terms", "my_usage", "platform_tenant_usage",
         "platform_shared_tax_roots", "create_legal_entity", "update_legal_entity", "set_unit_tax_id",
         "platform_schedule_reduction", "platform_apply_reduction", "platform_cancel_reduction",
         "account_capacity", "start_unit_closing", "reopen_unit", "reopen_unit_for_closing", "unit_pendings", "close_unit",
@@ -196,7 +196,7 @@ def test_function_surface_is_exactly_the_expected(db):
         "save_automation_rule", "set_automation_rule_enabled", "set_automation_task_status",
         "mark_automation_notification_read", "automation_dashboard",
         "upsert_supplier", "set_supplier_price", "set_stock_rule", "set_purchase_settings", "purchase_needs", "create_purchase_request", "add_purchase_quote", "compare_purchase_quotes", "create_purchase_order", "award_purchase_request", "cancel_purchase_request", "approve_purchase_order", "send_purchase_order", "close_purchase_order", "receive_purchase_order", "bill_purchase_receipt", "open_payable", "pay_payable", "reverse_payable_payment", "cancel_payable", "purchasing_overview", "payables_overview", "payables_report", "payables_integrity"]}
-    assert callable_by("anon") == {"public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
+    assert callable_by("anon") == {"public.acceptance_view", "public.acceptance_accept", "public.public_profile", "public.request_public_contact", "public.public_booking_slots", "public.public_booking_status", "public.request_public_booking"}
     assert callable_by("authenticated") == helpers | rpcs
     assert callable_by("bortys_worker") == {f"public.worker_{n}" for n in
                                             ["claim_events", "consume_once", "complete_event", "fail_event", "claim_emails", "finish_email",

@@ -1,6 +1,8 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
+  public.closing_events, public.formalizations, public.acceptances, public.acceptance_links, public.quote_proposals,
+  public.closing_policies, public.closing_terms,
   public.usage_ledger, public.usage_reservations, public.tenant_meter_terms, public.tenant_addons,
   public.tenant_modality_history, public.tenant_modality, public.addons, public.modality_allowances, public.usage_meters,
   public.modality_modules, public.modalities,
@@ -24,7 +26,10 @@ begin
   for f in
     select p.oid::regprocedure as sig from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and p.proname in ('platform_set_modality', 'platform_modality_preview', 'platform_tenant_modality', 'platform_set_modality_limits',
+      and p.proname in ('save_closing_terms', 'retire_closing_terms', 'set_closing_policy', 'issue_proposal', 'withdraw_proposal',
+        'create_acceptance_link', 'revoke_acceptance_link', 'record_assisted_acceptance', 'record_formalization', 'effectuate_closing',
+        'closing_status', 'closing_timeline', 'closing_board', 'closing_result', 'acceptance_view', 'acceptance_accept',
+        'platform_set_modality', 'platform_modality_preview', 'platform_tenant_modality', 'platform_set_modality_limits',
         'platform_set_allowance', 'platform_upsert_addon', 'platform_grant_addon', 'platform_revoke_addon', 'platform_grant_credits',
         'platform_set_meter_terms', 'my_usage', 'platform_tenant_usage', 'platform_provision_tenant', 'platform_set_tenant_status', 'platform_set_module_lifecycle',
         'platform_set_module_rollout', 'platform_allow_module', 'platform_set_entitlement',

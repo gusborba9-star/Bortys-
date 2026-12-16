@@ -29,7 +29,7 @@ def test_every_feature_is_on_by_default_so_nothing_changes_until_the_platform_de
     c = case
     assert {k: v[4] for k, v in status(db, c).items()} == {"channel.checkin": True, "channel.sentinel": True, "scheduling.reminders": False,
                                                                               "crm.attachments": True, "scheduling.field_visits": False, "crm.public_profile": False, "crm.public_contact": False,
-                                                                              "scheduling.public_booking": False}
+                                                                              "scheduling.public_booking": False, "sales.acceptance_link": True}
     # os lembretes dependem do módulo de agenda, que esta empresa não ligou: a origem diz isso
     assert status(db, c)["scheduling.reminders"][5] == "module"
     assert status(db, c)["channel.checkin"][5] == "default"

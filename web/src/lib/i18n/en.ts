@@ -4,6 +4,8 @@
  */
 export const EN = {
   "Agendamento público": "Public booking",
+  "Link de Aceite": "Acceptance link",
+  "Enviar a proposta por um link para o cliente ver e aceitar, com registro de qual versão foi aceita": "Send the proposal by a link so the customer can view and accept it, recording which version was accepted",
   "Reserva de horário ou pedido de atendimento no perfil público, com disponibilidade real da agenda": "Time reservation or service request on the public profile, with real agenda availability",
   "A empresa está com muitas reservas em aberto agora. Tente novamente mais tarde.": "The business has many open reservations right now. Please try again later.",
   "A empresa não pôde atender este horário.": "The business could not take this time.",

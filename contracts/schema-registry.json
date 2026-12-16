@@ -1,5 +1,5 @@
 {
-  "registryVersion": 35,
+  "registryVersion": 36,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -2010,6 +2010,119 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "resolved_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
       }
+    },
+    "acceptance_link": {
+      "table": "acceptance_links", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "proposal_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "token_hash": {"type": "text", "required": true, "classification": "sensitive"},
+        "state": {"type": "text", "required": false, "classification": "confidential"},
+        "expires_at": {"type": "timestamp with time zone", "required": true, "classification": "confidential"},
+        "opened_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "view_count": {"type": "integer", "required": false, "classification": "confidential"},
+        "revoked_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "revoked_reason": {"type": "text", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "acceptance": {
+      "table": "acceptances", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "proposal_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "link_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "channel": {"type": "text", "required": true, "classification": "confidential"},
+        "signer_name": {"type": "text", "required": true, "classification": "personal"},
+        "proposal_hash": {"type": "text", "required": true, "classification": "confidential"},
+        "terms_hash": {"type": "text", "required": false, "classification": "confidential"},
+        "evidence": {"type": "jsonb", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": false, "classification": "confidential"},
+        "accepted_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "accepted_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "closing_event": {
+      "table": "closing_events", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "seq": {"type": "bigint", "required": false, "classification": "confidential"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "quote_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "proposal_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "actor_kind": {"type": "text", "required": true, "classification": "confidential"},
+        "actor_user": {"type": "uuid", "required": false, "classification": "personal"},
+        "data": {"type": "jsonb", "required": false, "classification": "confidential"},
+        "at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "closing_policy": {
+      "table": "closing_policies", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "require_acceptance": {"type": "boolean", "required": false, "classification": "confidential"},
+        "require_formalization": {"type": "boolean", "required": false, "classification": "confidential"},
+        "require_deposit": {"type": "boolean", "required": false, "classification": "confidential"},
+        "auto_effectuate": {"type": "boolean", "required": false, "classification": "confidential"},
+        "link_days": {"type": "integer", "required": false, "classification": "confidential"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "changed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "closing_term": {
+      "table": "closing_terms", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "version": {"type": "integer", "required": true, "classification": "confidential"},
+        "title": {"type": "text", "required": true, "classification": "confidential"},
+        "body": {"type": "text", "required": true, "classification": "confidential"},
+        "body_hash": {"type": "text", "required": true, "classification": "confidential"},
+        "active": {"type": "boolean", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "formalization": {
+      "table": "formalizations", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "proposal_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "acceptance_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "terms_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "terms_hash": {"type": "text", "required": false, "classification": "confidential"},
+        "source": {"type": "text", "required": true, "classification": "confidential"},
+        "note": {"type": "text", "required": false, "classification": "confidential"},
+        "recorded_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "recorded_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
+    },
+    "quote_proposal": {
+      "table": "quote_proposals", "owner": "sales", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "quote_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "version": {"type": "integer", "required": true, "classification": "confidential"},
+        "state": {"type": "text", "required": false, "classification": "confidential"},
+        "terms_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "terms_hash": {"type": "text", "required": false, "classification": "confidential"},
+        "content": {"type": "jsonb", "required": true, "classification": "confidential"},
+        "content_hash": {"type": "text", "required": true, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
     }
   },
   "relations": [
@@ -2282,7 +2395,19 @@
     {"name": "usage_ledger_reservation_id_tenant_id_fkey", "from": "usage_ledger_entry", "to": "usage_reservation", "columns": ["reservation_id", "tenant_id"], "references": ["id", "tenant_id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "usage_ledger_tenant_id_fkey", "from": "usage_ledger_entry", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "usage_reservations_meter_key_fkey", "from": "usage_reservation", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
-    {"name": "usage_reservations_tenant_id_fkey", "from": "usage_reservation", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
+    {"name": "usage_reservations_tenant_id_fkey", "from": "usage_reservation", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "acceptance_links_tenant_id_unit_id_proposal_id_fkey", "from": "acceptance_link", "to": "quote_proposal", "columns": ["tenant_id", "unit_id", "proposal_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "acceptances_tenant_id_link_id_fkey", "from": "acceptance", "to": "acceptance_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "acceptances_tenant_id_unit_id_proposal_id_fkey", "from": "acceptance", "to": "quote_proposal", "columns": ["tenant_id", "unit_id", "proposal_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "closing_events_tenant_id_proposal_id_fkey", "from": "closing_event", "to": "quote_proposal", "columns": ["tenant_id", "proposal_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "closing_events_tenant_id_unit_id_quote_id_fkey", "from": "closing_event", "to": "quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "closing_policies_tenant_id_fkey", "from": "closing_policy", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "closing_terms_tenant_id_fkey", "from": "closing_term", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "formalizations_tenant_id_acceptance_id_fkey", "from": "formalization", "to": "acceptance", "columns": ["tenant_id", "acceptance_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "formalizations_tenant_id_terms_id_fkey", "from": "formalization", "to": "closing_term", "columns": ["tenant_id", "terms_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "formalizations_tenant_id_unit_id_proposal_id_fkey", "from": "formalization", "to": "quote_proposal", "columns": ["tenant_id", "unit_id", "proposal_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "quote_proposals_tenant_id_terms_id_fkey", "from": "quote_proposal", "to": "closing_term", "columns": ["tenant_id", "terms_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "quote_proposals_tenant_id_unit_id_quote_id_fkey", "from": "quote_proposal", "to": "quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
@@ -2368,6 +2493,7 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/automacoes", "functions": ["automation_dashboard", "save_automation_rule", "set_automation_rule_enabled", "set_automation_task_status", "mark_automation_notification_read"], "fields": ["customer.id", "unit.id"]},
     {"ref": "tenant-custom-field-definition-lifecycle", "kind": "workflow", "fields": ["field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "customer_asset.id", "customer_asset.tenant_id", "customer_asset.customer_id", "customer_asset.kind", "customer_asset.attributes", "customer_asset.attributes_versions", "work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.attributes", "work_order.attributes_versions"], "functions": ["field_definitions_list", "save_field_definition", "deactivate_field_definition"]},
     {"ref": "tenant-activity-preset-application", "kind": "workflow", "fields": ["applied_activity_preset.tenant_id", "applied_activity_preset.preset_key", "applied_activity_preset.applied_version", "applied_activity_preset.applied_at", "applied_activity_preset.applied_by", "activity_preset_item.tenant_id", "activity_preset_item.preset_key", "activity_preset_item.item_key", "activity_preset_item.entity_id", "activity_preset_item.created_by_preset", "activity_preset_item.introduced_version", "activity_preset_item.created_at", "activity_preset_recipe.tenant_id", "activity_preset_recipe.preset_key", "activity_preset_recipe.recipe_key", "activity_preset_recipe.service_item_id", "activity_preset_recipe.material_item_id", "activity_preset_recipe.created_by_preset", "activity_preset_recipe.introduced_version", "activity_preset_recipe.created_at", "field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "catalog_item.tenant_id", "catalog_item.id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active", "service_recipe.tenant_id", "service_recipe.id", "service_recipe.service_item_id", "service_recipe.material_item_id", "service_recipe.qty", "service_recipe.updated_at", "service_recipe.updated_by"], "functions": ["activity_presets_list", "apply_activity_preset"]},
-    {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/[item]/campos", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.tenant_id", "catalog_item.attributes", "catalog_item.attributes_versions"], "functions": ["field_definitions_list"]}
+    {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/[item]/campos", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.tenant_id", "catalog_item.attributes", "catalog_item.attributes_versions"], "functions": ["field_definitions_list"]},
+    {"kind": "workflow", "ref": "db:closing-acceptance-link", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept"]}
   ]
 }
