@@ -40,7 +40,7 @@ def test_link_generated_shared_and_accepted_without_simulating_any_sending(backe
     page.get_by_text("Termos salvos.").wait_for()
     # 1. emitir a proposta com esses termos
     page.goto(quote_url)
-    page.get_by_label("Termos", exact=True).select_option(label="Termos da revisão · versão 1")
+    page.locator("select[name=terms]").select_option(index=1)
     press(page, page.get_by_role("button", name="Emitir proposta"))
     page.get_by_text("Proposta emitida.").wait_for()
     assert backend.sql("select count(*) from public.quote_proposals where tenant_id = %s", [tenant])[0][0] == 1
