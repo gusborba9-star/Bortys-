@@ -134,6 +134,19 @@ button:disabled {
   color: var(--muted);
 }
 
+/* texto digitado (termos) com as quebras de linha que a empresa escreveu; sem estilo em linha, que a CSP recusa */
+.pre-wrap {
+  white-space: pre-wrap;
+}
+
+@media print {
+  /* o comprovante sai limpo: sem botões nem formulários */
+  button,
+  form {
+    display: none;
+  }
+}
+
 .error {
   color: var(--danger);
   font-weight: 600;

@@ -175,9 +175,9 @@ def test_concurrent_acceptances_produce_exactly_one(db, a):
 
 def test_evidence_keeps_only_hashes_and_the_code_is_never_stored(db, a):
     p, lk, v = flow(db, a)
-    accept_from(db, lk["token"], v, {"x-forwarded-for": "203.0.113.9, 10.0.0.1", "user-agent": "Teste/1.0"})
+    accept_from(db, lk["token"], v, {"x-bortys-client-ip": "203.0.113.9", "x-bortys-client-ua": "Teste/1.0"})
     ev = db.admin("select evidence from public.acceptances where tenant_id = %s", [a["tenant"]])[0][0]
-    assert set(ev) == {"ip_hash", "ua_hash"} and ev["ip_hash"] and ev["ua_hash"]  # com cabeçalhos, os dois existem
+    assert set(ev) == {"ip_hash", "ua_hash", "source"} and ev["ip_hash"] and ev["ua_hash"] and ev["source"] == "declared_by_app"
     assert "203.0.113" not in json.dumps(ev) and "Teste" not in json.dumps(ev)
     stored = db.admin("select token_hash from public.acceptance_links where tenant_id = %s", [a["tenant"]])[0][0]
     assert stored != lk["token"] and len(stored) == 64

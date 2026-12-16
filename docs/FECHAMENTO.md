@@ -44,7 +44,7 @@ HoneyBook/Dubsado/Bonsai juntam proposta, contrato e fatura num arquivo único; 
 
 ## 6. Fora desta entrega (registrado)
 
-Assinatura eletrônica qualificada de terceiros e anexo de contrato em papel (dependem de provedor e do módulo de anexos, hoje por cliente); envio do link por e-mail/WhatsApp (canais externos desligados); cobrança de sinal pelo link (provedor de pagamento externo); tela do cliente e do painel.
+Assinatura eletrônica qualificada de terceiros e anexo de contrato em papel (dependem de provedor e do módulo de anexos, hoje por cliente); envio do link por e-mail/WhatsApp pelo próprio Bortys (canais externos desligados); cobrança de sinal pelo link (próxima trilha, sobre os recebíveis). As telas do cliente e da equipe entraram na trilha 3 (ver §9).
 
 ## 7. Entregue (2026-12-15) e riscos residuais
 
@@ -53,7 +53,7 @@ Implementado e testado em banco descartável: migration `20261215190000_closing`
 - Segurança: código de 244 bits, só o hash guardado; resposta idêntica para código inexistente, vencido, revogado ou proposta retirada; limite por link e global; aceite exige o hash da versão vista; tabelas somente de inclusão; evidência só em hash (ver 8); ordem de trava única (orçamento, depois proposta) provada por teste de concorrência.
 - Residual 1: o limite global de requisições sem login (`acceptance:all`) segue o padrão do perfil público; proteção de borda (firewall) é decisão externa.
 - Residual 2: o aceite guarda o nome informado e hashes de rede como prova; a base legal e o prazo de retenção do registro de aceite entram na revisão do advogado (não foi alterado o fluxo de direitos do titular).
-- Residual 3: quem está logado também precisa abrir o Link de Aceite pela chave pública (a tela deve chamar sem sessão).
+- Residual 3 (resolvido na trilha 3): quem está logado também abre o Link de Aceite pela chave pública; a página usa um cliente sem sessão e sem cookie (testado).
 - Fora de escopo: envio do link por canal externo, sinal pago pelo link, assinatura qualificada, telas.
 
 ## 8. Auditoria de segurança do aceite público e do ciclo (2026-12-16)
@@ -73,8 +73,48 @@ Cada item abaixo tem teste em `tests/test_closing_security.py` ou `tests/test_cl
 | Privilégios das duas funções públicas | `SECURITY DEFINER`, `search_path` vazio, `EXECUTE` só para `anon`, nunca para `authenticated` nem `PUBLIC`; as 7 tabelas com RLS ligado e sem nenhum privilégio para `anon`, `authenticated` e `PUBLIC`. Teste de catálogo percorre toda função criada pela migration (lida do próprio arquivo). |
 | Funções internas | As `app.closing_*` não são executáveis pela API; o fluxo público só consegue gravar pela exceção nomeada (marca da transação + gravação nomeada da linha), usada uma vez, apenas `sent → approved` em orçamentos. |
 
-**Hash de IP e navegador (decisão honesta).** O que é guardado serve para correlacionar: o mesmo aparelho e a mesma rede que abriram o link aceitaram. O hash é separado por empresa (não cruza empresas) e nunca é devolvido por função alguma. Ele **não é anonimização**: um IPv4 tem só 2^32 valores e quem lê o banco poderia testá-los todos, então o dado continua sendo tratado como dado pessoal (base legal e prazo de retenção na revisão do advogado). Foi mantido sem segredo no banco, porque um segredo guardado no mesmo banco não protegeria contra quem lê o banco. Correção desta rodada: o IP vem primeiro do cabeçalho da borda (`cf-connecting-ip`), e só depois de `x-forwarded-for`, que o cliente consegue preencher.
+**Hash de IP e navegador (decisão honesta; a origem do endereço foi refeita na trilha 3, ver §9.3).** O que é guardado serve para correlacionar: o mesmo aparelho e a mesma rede que abriram o link aceitaram. O hash é separado por empresa (não cruza empresas) e nunca é devolvido por função alguma. Ele **não é anonimização**: um IPv4 tem só 2^32 valores e quem lê o banco poderia testá-los todos, então o dado continua sendo tratado como dado pessoal (base legal e prazo de retenção na revisão do advogado). Foi mantido sem segredo no banco, porque um segredo guardado no mesmo banco não protegeria contra quem lê o banco. Correção desta rodada: o IP vem primeiro do cabeçalho da borda (`cf-connecting-ip`), e só depois de `x-forwarded-for`, que o cliente consegue preencher.
 
 **Defeitos encontrados nesta validação e corrigidos:** (1) o teste de evidência passava sem provar nada (os cabeçalhos não chegavam à mesma transação, então os hashes saíam nulos); agora usa a mesma transação e exige os dois hashes. (2) o teste do sinal usava a data UTC do banco, mas a baixa vale no fuso da empresa; depois das 21h em São Paulo falhava. (3) o recurso novo não tinha tradução em inglês (falha no CI da web). (4) o aceite de conta bloqueada saía como erro técnico; agora responde `unavailable`. (5) a contagem de tabelas com guarda de conta mudou de 47 para 52 (as duas tabelas de configuração não levam a guarda).
 
 **Ciclo de ponta a ponta testado:** proposta → aceite → formalização → sinal (com pagamento recusado e depois aceito) → efetivação → OS única → execução → conclusão, com o histórico do aceite idêntico antes e depois e as tabelas de registro sem `update`/`delete`.
+
+## 9. Telas, Link de Aceite e segurança residual (trilha 3, 2026-12-16)
+
+### 9.1 O que a equipe e o cliente passam a ter
+
+- **Orçamento → seção Fechamento:** fases (Proposta, Aceite, Formalização, Pagamento, Efetivação, Conclusão) com "feito / agora / depois / não exigido"; emitir, reemitir (nova versão) e retirar a proposta; gerar o Link de Aceite; links da proposta com estado (ativo, vencido, revogado, usado, encerrado), aberturas, compartilhamento declarado e tentativas em link que já não vale; revogar com motivo; aceite assistido; formalização; efetivação (com motivo quando quem aprova passa por cima de uma exigência); histórico completo.
+- **Quadro de Fechamentos** (por empresa e unidade): o que pede ação vem primeiro (pedido de ajuste, aceito aguardando efetivação, link vencido visitado, aberto e parado, validade acabando); regras da empresa e termos versionados na mesma tela.
+- **Página do cliente `/aceite/<código>`** (sem login, uma coluna, `noindex`, sem `Referer`): proposta congelada, termos, aceite com nome e ciência, **pedido de ajuste** (recado curto, até 5 por proposta, sem alterar proposta nem aceite) e **comprovante** imprimível (nome, data, referência, versão). Tudo o que não vale (código malformado, inexistente, vencido, revogado, conta bloqueada, empresa suspensa) mostra a mesma página "indisponível".
+
+### 9.2 Três coisas diferentes, nunca misturadas
+
+| Estado | O que significa | Quem afirma |
+|---|---|---|
+| Link gerado | O código existe e foi mostrado uma única vez à equipe | O banco |
+| Link compartilhado | A equipe diz que copiou ou abriu o aplicativo dela (cópia, aparelho, WhatsApp, e-mail, mensagens, QR, outro). Fica no histórico como **declarado**. | A equipe |
+| Mensagem enviada pelo Bortys | **Não existe hoje.** Nenhum canal de envio está ligado e nada é simulado; a tela diz isso. | Ninguém (indisponível) |
+
+Copiar e compartilhar **não dependem de provedor externo**: é a área de transferência, o menu do aparelho e links `wa.me`, `mailto:` e `sms:` com um texto sem valor nem dado do cliente. Quando houver canal ligado, o envio entra como um quarto estado, com entrega verificável.
+
+### 9.3 Pendência B1: origem e confiança do endereço de rede
+
+- **Fato da arquitetura:** o navegador do cliente nunca fala com o banco; toda chamada sai do servidor do app (Vercel). O banco, por si, só vê o endereço da Vercel; qualquer cabeçalho de rede que a chamada traga é, para ele, informação de quem chamou.
+- **Fato da hospedagem:** a Vercel sobrescreve `x-forwarded-for` e `x-vercel-forwarded-for` na borda; o cliente não consegue forjá-los. Fora da Vercel (desenvolvimento, teste, outra hospedagem), esses cabeçalhos são do cliente.
+- **Decisão:** o banco **deixou de ler** `x-forwarded-for`, `cf-connecting-ip` e `user-agent`. O app declara dois cabeçalhos próprios (`x-bortys-client-ip`, `x-bortys-client-ua`), e **só** quando roda na Vercel (`VERCEL=1`) usa o endereço da borda; qualquer `x-bortys-*` que chegue de fora é ignorado. O banco guarda só os resumos, com `source = declared_by_app`.
+- **Provas:** teste de banco com `x-forwarded-for`, `cf-connecting-ip` e `user-agent` forjados (ignorados); teste de unidade do app (sem `VERCEL`, nenhum endereço; formato inválido descartado; `x-bortys-*` de fora ignorado); e teste de navegador contra o app compilado, com os quatro cabeçalhos forjados na requisição do cliente: o resumo de endereço fica vazio.
+- **Limite honesto:** é indício para correlação e auditoria, **não prova de identidade nem base de autorização**. Quem tem a chave pública do banco e chama a função direto pode declarar os cabeçalhos que quiser, mas só altera o **próprio** registro de aceite. Assinar a declaração do app exigiria um segredo configurado no ambiente (decisão externa, não aplicada).
+
+### 9.4 Pendência B2: proteção global contra abuso e firewall de borda
+
+- Já existe, no banco: limite por link (120/min), por códigos desconhecidos (60/min) e global (3000/min) na leitura; no aceite e no pedido de ajuste, limites equivalentes e menores por link; respostas idênticas; busca por índice do resumo.
+- **Risco residual:** o limite global é compartilhado; um atacante que o esgote derruba a leitura para todos os links durante o minuto. Mitigação correta é **por endereço, na borda** (regra de limite no firewall da Vercel para `/aceite/*`). **Não foi aplicada** e fica à espera de autorização específica. O banco não consegue limitar por endereço (só vê a Vercel).
+
+### 9.5 Pendências B3 e B4: dado pessoal e retenção
+
+- **Resumos de endereço e de navegador são potencialmente dado pessoal.** O espaço de IPv4 é pequeno: o resumo **não é anonimização**. Por isso a classificação de `acceptances.evidence` no registro de esquema passou de "confidencial" para "pessoal", o resumo é separado por empresa, nunca é devolvido por função alguma e a página do cliente informa o que é registrado.
+- **Revisão jurídica da retenção** (base legal e prazo dos registros de aceite e dos resumos): **pendência externa, que não bloqueia as telas.** Nenhum prazo foi inventado.
+
+### 9.6 Estado
+
+Implementado e testado em banco descartável, na web (unidade) e no navegador contra o app compilado. **Não integrado, não homologado, não implantado.** Migration `20261216100000_closing_screens` ainda não aplicada ao banco hospedado.

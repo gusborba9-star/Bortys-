@@ -13,6 +13,7 @@ R2 = "supabase/migrations/20261208200000_receivables_installments.sql"  # A1b (r
 A2 = "supabase/migrations/20261209100000_payments_a2.sql"  # A2 (recria app.guard_ledger e app.export_sections)
 A5 = "supabase/migrations/20261209212652_purchasing_payables.sql"  # A5 (recria app.export_sections e cash_report)
 CL = "supabase/migrations/20261215190000_closing.sql"  # Fechamento (recria app.enforce_state com a exceção nomeada do aceite)
+SC = "supabase/migrations/20261216100000_closing_screens.sql"  # telas do Fechamento (evidência declarada, links, pedido de ajuste, quadro)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
@@ -1913,3 +1914,16 @@ m('aceite: sem consentimento explícito', CL, "or p_key !~ '^[A-Za-z0-9_-]{22,64
 m('aceite: conta bloqueada recebe aceite', CL, "u.state = 'active' and not u.account_blocked)", "u.state = 'active')")
 m('aceite: sinal não condiciona a OS', CL, "  if pol.require_deposit and not v_dep then v_unmet_order := array_append(v_unmet_order, 'deposit'); end if;", "  null;")
 m('aceite: orçamento aprovado sem a gravação nomeada', CL, "       and app.closing_system_write(new.id) then\n      v_closing := true;", "       then\n      v_closing := true;")
+
+# Fechamento nas telas: cada proteção nova com a sua sabotagem
+m('telas: evidência lê o cabeçalho do cliente', SC, "ip := nullif(btrim(coalesce(h ->> 'x-bortys-client-ip', '')), '');", "ip := nullif(btrim(coalesce(h ->> 'x-forwarded-for', '')), '');")
+m('telas: evidência sem conferir o formato do endereço', SC, "  if ip is not null and ip !~ '^[0-9a-fA-F:.]{3,45}$' then ip := null; end if;\n", "")
+m('telas: compartilhar aceita qualquer forma', SC, "  if p_how is null or p_how not in ('copy', 'native_share', 'whatsapp_link', 'email_link', 'sms_link', 'qr', 'other') then", "  if false then")
+m('telas: compartilhar link vencido', SC, "  if not found or l.state <> 'active' or l.expires_at <= now() then\n    raise exception 'unknown or closed link'", "  if not found or l.state <> 'active' then\n    raise exception 'unknown or closed link'")
+m('telas: tentativa em link indisponível não conta', SC, "set blocked_count = blocked_count + 1,", "set blocked_count = blocked_count,")
+m('telas: pedido de ajuste sem limite', SC, "e.kind = 'change_requested') >= 5 then", "e.kind = 'change_requested') >= 5000 then")
+m('telas: pedido de ajuste depois do aceite', SC, "  if exists (select 1 from public.acceptances a where a.tenant_id = p.tenant_id and a.proposal_id = p.id) or q.status <> 'sent' then", "  if false then")
+m('telas: pedido de ajuste repetido duplica', SC, "  if exists (select 1 from public.closing_events e where e.tenant_id = p.tenant_id and e.proposal_id = p.id\n               and e.kind = 'change_requested' and e.data ->> 'key' = p_key) then", "  if false then")
+m('telas: regras e termos sem permissão de leitura', SC, "  if not app.module_enabled(p_tenant, 'sales') or not app.has_perm(p_tenant, 'quotes.read') then\n    raise exception 'permission quotes.read required'", "  if false then\n    raise exception 'permission quotes.read required'")
+m('telas: link devolve o código guardado', SC, "select l.id, l.proposal_id, p.version, l.created_at,", "select l.id, l.proposal_id, p.version, l.token_hash as token, l.created_at,")
+m('telas: quadro sem o sinal de ajuste pedido', SC, "when a.id is null and exists (select 1 from public.closing_events e where e.tenant_id = pr.tenant_id and e.proposal_id = pr.id and e.kind = 'change_requested') then 'change_requested'", "when false then 'change_requested'")
