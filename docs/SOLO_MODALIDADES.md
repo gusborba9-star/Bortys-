@@ -1,6 +1,6 @@
 # Solo: modalidades, medição de uso e análise competitiva
 
-Decisão de 2026-12-15. Hierarquia: **Bortys → Solo → Individual, Essencial, Operacional.** O nome PactFlow deixa de existir como produto: tudo pertence ao Bortys, e "Pacto" nomeia a capacidade nativa de formalizar uma proposta (ver `docs/onda-1/adr/ADR-0014-solo-modalidades.md`). Este documento não registra valores em reais, limites numéricos nem tamanhos de franquia: são decisão comercial da proprietária e entram pelas funções de catálogo, com motivo e auditoria.
+Decisão de 2026-12-15. Hierarquia: **Bortys → Solo → Individual, Essencial, Operacional.** O nome PactFlow deixa de existir como produto: tudo pertence ao Bortys; "Pacto" e "Link de Pacto" também deixaram de ser nomenclatura, e o conceito transversal passa a ser **Fechamento** (link externo: Link de Aceite) (ver `docs/onda-1/adr/ADR-0014-solo-modalidades.md`). Este documento não registra valores em reais, limites numéricos nem tamanhos de franquia: são decisão comercial da proprietária e entram pelas funções de catálogo, com motivo e auditoria.
 
 ## 1. O que já existia e foi reaproveitado (nada foi reconstruído)
 
@@ -25,7 +25,7 @@ Decisão de 2026-12-15. Hierarquia: **Bortys → Solo → Individual, Essencial,
 | Capacidade | Individual | Essencial | Operacional | Situação no código |
 |---|---|---|---|---|
 | Clientes e relacionamento | sim | sim | sim | existe (crm) |
-| Proposta/orçamento, aceite | sim | sim | sim | existe (sales); Pacto e Link de Pacto: trilha 2 |
+| Proposta/orçamento, aceite | sim | sim | sim | existe (sales); Fechamento e Link de Aceite: trilha 2 |
 | Ordem de serviço e execução | sim | sim | sim | existe (service) |
 | Financeiro (recebíveis, carteira) | sim | sim | sim | existe (finance) |
 | Agenda e reservas | não | sim | sim | existe (scheduling) |
@@ -42,11 +42,11 @@ Decisão de 2026-12-15. Hierarquia: **Bortys → Solo → Individual, Essencial,
 |---|---|---|---|
 | Jobber | degraus com usuários incluídos e complementos (rota, checklists, custos, recepcionista de IA); portal do cliente para aprovar e pagar | complemento vendável por capacidade; portal fecha o ciclo | complemento de módulo e de pacote já nascem no mesmo motor de direitos, com histórico e auditoria; cadeia proposta→OS→cobrança contínua |
 | Housecall Pro | degraus por nº de usuários, usuário extra por degrau, complementos (proposta, planos recorrentes) | limite de usuários é o eixo principal do preço | limites já aplicados no banco com recusa de redução que não cabe |
-| HoneyBook, Dubsado, Bonsai | ciclo proposta→contrato→fatura→pagamento com CRM leve; arquivo único de proposta+contrato+fatura | a continuidade sem redigitar é o valor percebido | Pacto e Link de Pacto vão além: ligam execução, evidência, custo e margem, com trilha auditável |
+| HoneyBook, Dubsado, Bonsai | ciclo proposta→contrato→fatura→pagamento com CRM leve; arquivo único de proposta+contrato+fatura | a continuidade sem redigitar é o valor percebido | Fechamento e Link de Aceite vão além: ligam execução, evidência, custo e margem, com trilha auditável |
 | Conta Azul (BR) | degraus por perfil (MEI a avançado), venda→cobrança→nota→baixa | adequação a MEI e cobrança nacional (Pix, boleto, NFS-e) | mesmo núcleo adaptável do MEI à empresa maior, sem trocar de produto |
 
 Diferenciais a preservar: carteira auditável, canal com Sentinela/SLA, direitos do titular e exportação, isolamento e auditoria no banco, núcleo adaptável único.
 
 ## 5. O que ainda depende de decisão ou de terceiros
 
-Valores, limites e franquias por modalidade (proprietária); provedor de IA para consumo real; cobrança de excedente (exige autorização contratual); entrega de alertas (e-mail desligado); Pacto e Link de Pacto (trilha 2, em seguida).
+Valores, limites e franquias por modalidade (proprietária); provedor de IA para consumo real; cobrança de excedente (exige autorização contratual); entrega de alertas (e-mail desligado); Fechamento e Link de Aceite (trilha 2, em seguida).
