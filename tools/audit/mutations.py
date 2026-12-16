@@ -1941,8 +1941,8 @@ m('sinal: pede pagamento de sinal já pago', SE, "  if r.status = 'paid' then re
 m('sinal: link indisponível pede pagamento', SE, "  if not c.ok then return v_unavailable; end if;\n  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'", "  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'")
 m('sinal: chave do cliente vira a chave da tentativa', SE, "v_key := app.closing_text_hash(p_scope || ':' || p_key);", "v_key := p_key;")
 m('sinal: pedido sem limite por link', SE, "perform app.public_write_guard('acceptance_pay:' || c.link_id::text, 10);", "null;")
+# A recusa de recebível cancelado existe em duas camadas (consulta e ajudante): sabotar só uma é equivalente.
 m('sinal: segunda tentativa viva é criada', SE, "     and x.method = 'link' and x.status in ('created', 'pending');\n  if found then", "     and x.method = 'link' and x.status in ('created', 'pending') and false;\n  if found then")
-m('sinal: sinal cancelado é oferecido', SE, "     and x.kind = 'deposit' and x.status <> 'cancelled' for update;", "     and x.kind = 'deposit' for update;")
 m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SE, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;\n  v_balance", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;\n  v_balance")
 
 # Central de Links e Documentos

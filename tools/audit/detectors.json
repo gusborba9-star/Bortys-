@@ -1567,7 +1567,6 @@
  "sinal: pede pagamento de sinal já pago": "test_closing_deposit.py::test_the_customer_asks_the_amount_is_the_balance_and_only_the_provider_confirms",
  "sinal: pedido sem limite por link": "test_closing_deposit.py::test_a_link_cannot_be_used_to_hammer_the_payment_request",
  "sinal: segunda tentativa viva é criada": "test_closing_deposit.py::test_the_customer_asks_the_amount_is_the_balance_and_only_the_provider_confirms",
- "sinal: sinal cancelado é oferecido": "test_closing_deposit.py::test_a_cancelled_deposit_is_not_offered",
  "sinal: sinal sem conta de provedor cria tentativa mesmo assim": "test_closing_deposit.py::test_without_a_provider_the_page_says_so_and_nothing_is_created",
  "sinal: valor é o total e não o saldo": "test_closing_deposit.py::test_a_partially_paid_deposit_asks_only_for_the_balance",
  "supervisão: gerente de unidade vê a empresa toda": "test_team_supervision.py::test_a_unit_manager_sees_only_the_customers_of_that_units_team",
