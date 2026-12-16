@@ -233,3 +233,23 @@ def test_a_blocked_account_takes_no_new_acceptance_and_keeps_what_was_accepted(d
         assert count(db, "acceptances", a) == 1
     finally:
         db.admin("select app.mark_account_blocked(%s, false)", [a["tenant"]])
+
+
+def test_the_acceptance_mark_alone_never_approves_a_quote_without_the_named_write(db, a):
+    """A exceção do aceite exige DUAS coisas: a marca da transação e a gravação nomeada da linha, criada só depois de registrar o aceite."""
+    send(db, a)
+    db.admin("create role bortys_futuro nologin bypassrls")
+    try:
+        db.admin("grant select, update on public.quotes to bortys_futuro")
+        db.admin("grant usage on schema app to bortys_futuro")
+        db.admin("grant execute on all functions in schema app to bortys_futuro")
+        for mark in ("on", "off"):
+            with pytest.raises(psycopg.Error) as err:
+                with db.session(None, role="bortys_futuro") as conn:
+                    conn.execute("select set_config('app.closing_system', %s, true)", [mark])
+                    conn.execute("update public.quotes set status = 'approved' where id = %s", [a["quote"]])
+            assert err.value.sqlstate == "42501" and "authentication required" in str(err.value)
+    finally:
+        db.admin("drop owned by bortys_futuro")
+        db.admin("drop role bortys_futuro")
+    assert quote_status(db, a) == "sent"

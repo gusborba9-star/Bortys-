@@ -12,6 +12,7 @@ R1 = "supabase/migrations/20261208120000_receivables.sql"  # A1 (recria app.expo
 R2 = "supabase/migrations/20261208200000_receivables_installments.sql"  # A1b (recria as funções de recebíveis e app.export_sections)
 A2 = "supabase/migrations/20261209100000_payments_a2.sql"  # A2 (recria app.guard_ledger e app.export_sections)
 A5 = "supabase/migrations/20261209212652_purchasing_payables.sql"  # A5 (recria app.export_sections e cash_report)
+CL = "supabase/migrations/20261215190000_closing.sql"  # Fechamento (recria app.enforce_state com a exceção nomeada do aceite)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
@@ -33,7 +34,7 @@ M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique
  'sem anti-dupla reserva': (B,"    where (status in ('held', 'confirmed', 'in_progress'))\n","    where (false)\n"),
  'estoque negativo': (B,"check (on_hand >= 0),","check (true),"),
  'orçamento editável': (B,"  if old.status <> 'draft' and\n","  if false and\n"),
- 'transições livres': (A2,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
+ 'transições livres': (CL,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
  'oráculo em linha de orçamento': ("supabase/migrations/20261210170000_automation_rules.sql","  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
  'agenda de outra unidade': (YM42,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
  'leitura aberta': (B,"    v_read := format(v_base, r.read_perm);\n","    v_read := case when r.tbl = 'messages' then 'true' else format(v_base, r.read_perm) end;\n"),
@@ -214,7 +215,7 @@ m('orçamento: cancela no encerramento comum', B, "  if v_state <> 'closing' or 
 m('orçamento: cancela com ordem', B, "  if v_status is distinct from 'approved' or exists (select 1 from public.work_orders\n       where tenant_id = p_tenant and quote_id = p_quote) then", "  if v_status is distinct from 'approved' then")
 m('orçamento: cancela o não aprovado', B, "  if v_status is distinct from 'approved' or exists (", "  if v_status is null or exists (")
 m('orçamento: sem registro do cancelamento', B, "  insert into public.quote_cancellations (tenant_id, unit_id, quote_id, reason, actor_id)\n  values (p_tenant, p_unit, p_quote, p_reason, app.uid()) returning id into v_id;\n", "  v_id := p_quote;\n")
-m('orçamento: aprovado cancelável por atualização direta', A2, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
+m('orçamento: aprovado cancelável por atualização direta', CL, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
 m('orçamento: aprovação forjável', B, "    new.approved_at := old.approved_at; new.approved_by := old.approved_by;", "    null;")
 m('orçamento: nasce com aprovação', B, "    new.approved_at := null; new.approved_by := null;\n", "    null;\n")
 m('orçamento: aprovação sem autor', B, "    new.approved_at := clock_timestamp(); new.approved_by := app.uid();", "    new.approved_at := clock_timestamp();")
@@ -371,7 +372,7 @@ m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks',
 
 m('administração do banco: qualquer papel', F, "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')", "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER') or true")
 m('administração do banco: conexão direta isenta', F, "session_user::text)::name,", "current_user::text)::name,")
-m('estado: papel novo dispensa identidade', A2, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
+m('estado: papel novo dispensa identidade', CL, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
 m('escrita: papel novo dispensa identidade', B, "    if not app.is_db_admin() then\n", "    if current_setting('role', true) in ('authenticated', 'anon') then\n")
 m('chave estrangeira sem índice no modelo base', F, "create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);\n", "")
 m('chave estrangeira sem índice nas operações', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "")
@@ -1905,3 +1906,10 @@ m('fechamento: reembolso ignorado na última unidade', WAL2, "  if v_before + v_
 # 'consumo sem teto do valor restante' é equivalente: o reembolso já é limitado ao valor proporcional da unidade, então o rateio nunca passa do que resta; o teto fica como defesa em profundidade
 m('fechamento: reembolso estornado continua contando', WAL2, "     and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id)\n$$;", "$$;")
 m('fechamento: disponível sem descontar o devolvido', WAL2, "greatest(q.total - q.consumed - q.refunded, 0)", "greatest(q.total - q.consumed, 0)")
+
+# Fechamento (aceite público): cada proteção nova com a sua sabotagem
+m('aceite: versão diferente da vista é aceita', CL, "  if p_proposal_hash <> p.content_hash or p_terms_hash is distinct from p.terms_hash then", "  if false then")
+m('aceite: sem consentimento explícito', CL, "or p_key !~ '^[A-Za-z0-9_-]{22,64}$' or coalesce(p_consent, false) is not true then\n    return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid');", "or p_key !~ '^[A-Za-z0-9_-]{22,64}$' then\n    return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid');")
+m('aceite: conta bloqueada recebe aceite', CL, "u.state = 'active' and not u.account_blocked)", "u.state = 'active')")
+m('aceite: sinal não condiciona a OS', CL, "  if pol.require_deposit and not v_dep then v_unmet_order := array_append(v_unmet_order, 'deposit'); end if;", "  null;")
+m('aceite: orçamento aprovado sem a gravação nomeada', CL, "       and app.closing_system_write(new.id) then\n      v_closing := true;", "       then\n      v_closing := true;")
