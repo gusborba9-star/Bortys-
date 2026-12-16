@@ -33,6 +33,8 @@ EXCLUDED = {
     "acceptances": "registro do aceite do cliente com evidência técnica em hash, preservado como prova",
     "formalizations": "registro dos termos acordados, preservado como prova",
     "closing_events": "linha do tempo técnica do fechamento",
+    "document_links": "credencial técnica dos links da Central (só o hash do código)",
+    "document_link_events": "linha do tempo técnica dos links da Central",
     "tenant_modality": "contrato comercial da empresa com a plataforma (modalidade), controle interno",
     "tenant_modality_history": "histórico contratual de trocas de modalidade, controle interno da plataforma",
     "tenant_addons": "complementos contratados, controle interno da plataforma",
