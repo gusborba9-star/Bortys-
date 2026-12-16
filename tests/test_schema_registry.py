@@ -167,7 +167,7 @@ def test_every_authenticated_public_security_definer_has_an_identity_or_domain_g
         "app.my_active_link", "app.my_membership", "app.uid()", "auth.uid()",
         "app.is_platform", "app.perm_tenants", "app.post_closure_begin",
         "app.is_responsible", "app.open_entry",
-        "app.set_block_release", "app.set_operation_release", "app.export_guard", "app.finance_gate", "app.stock_gate",
+        "app.set_block_release", "app.set_operation_release", "app.export_guard", "app.finance_gate", "app.stock_gate", "app.closing_gate", "app.document_gate", "app.outbox_gate",
     )
     missing = [name for name, body in rows if not any(token in body for token in guard_calls)]
     assert not missing, f"SECURITY DEFINER sem guarda reconhecida: {sorted(missing)}"
@@ -183,7 +183,7 @@ def test_all_public_security_definer_functions_are_non_anonymous_and_pin_search_
     assert definers, "expected public SECURITY DEFINER functions"
     # a única exceção é a leitura pública declarada no registro (anonymousFunctions); tudo o mais é fechado a anon
     anonymous = {fn for c in REG["consumers"] for fn in c.get("anonymousFunctions", [])}
-    assert anonymous == {"public_profile", "request_public_contact", "public_booking_slots", "public_booking_status", "request_public_booking"}
+    assert anonymous == {"acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment", "link_view", "link_pay", "link_message", "link_answer", "link_booking_slots", "link_booking_change", "link_booking_cancel", "public_profile", "request_public_contact", "public_booking_slots", "public_booking_status", "request_public_booking"}
     for name, _, anon_exec, config in definers:
         assert anon_exec == (name in anonymous), f"{name}: anon execution does not match the declared anonymous surface"
         assert 'search_path=""' in config, f"{name} has an implicit or unsafe search_path"

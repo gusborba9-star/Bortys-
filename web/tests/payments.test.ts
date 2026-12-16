@@ -4,7 +4,7 @@ import { simulatorAdapter, signSimulatorBody, SIMULATOR_SIGNATURE_HEADER } from 
 import { handleWebhook, MAX_BODY_BYTES, type PaymentsWebhookDb } from "@/lib/payments/webhook";
 import { runPaymentsBatch, type PaymentsWorkerDb, type ClaimedCharge, type ClaimedDocument } from "@/lib/payments/worker";
 import { adapterFor, resolveSecret } from "@/lib/payments/registry";
-import { modeAllowed } from "@/lib/payments/contract";
+import { modeAllowed, safeCheckoutUrl } from "@/lib/payments/contract";
 
 const SECRET = "segredo-de-teste";
 const ENV = { PAYMENTS_SIMULATOR_SECRET: SECRET };
@@ -138,7 +138,7 @@ describe("trabalhador", () => {
     const log: string[] = [];
     const db: PaymentsWorkerDb = {
       claimCharges: async () => charges,
-      chargeCreated: async (id, _l, ext) => void log.push(`created:${id}:${ext}`),
+      chargeCreated: async (id, _l, ext, _e, url) => void log.push(`created:${id}:${ext}${url ? ":" + url : ""}`),
       chargeFailed: async (id, _l, e) => void log.push(`failed:${id}:${e}`),
       process: async () => ({ applied: 2, stale: 1, issue: 0, retry: 0, dead: 0 }),
       scan: async () => 3,
@@ -153,6 +153,24 @@ describe("trabalhador", () => {
     const r = await runPaymentsBatch({ db, env: ENV, limit: 10 });
     expect(log).toEqual(["created:c1:sim_c1", "submitted:d1:simdoc_d1"]);
     expect(r).toMatchObject({ created: 1, submitted: 1, unsettled: 3, events: { applied: 2, stale: 1 } });
+  });
+  it("cobrança por link devolve o endereço https de pagamento; o que não é https nunca é repassado", async () => {
+    const { db, log } = fake([charge({ method: "link" })], []);
+    await runPaymentsBatch({ db, env: ENV, limit: 5 });
+    expect(log).toEqual(["created:c1:sim_c1:https://pagamento.simulado.invalid/c1"]);
+    for (const bad of ["http://x.example/p", "javascript:alert(1)", "https://x.example/ a", "https://x.example/\n", "https://" + "a".repeat(600), "", 5]) {
+      expect(safeCheckoutUrl(bad)).toBeNull();
+    }
+    expect(safeCheckoutUrl("https://pagar.example/abc?x=1")).toBe("https://pagar.example/abc?x=1");
+    const orig = simulatorAdapter.createCharge!;
+    simulatorAdapter.createCharge = async () => ({ externalId: "e1", expiresAt: null, checkoutUrl: "http://inseguro.example/p" });
+    try {
+      const unsafe = fake([charge({ method: "link" })], []);
+      await runPaymentsBatch({ db: unsafe.db, env: ENV, limit: 5 });
+      expect(unsafe.log).toEqual(["created:c1:e1"]);
+    } finally {
+      simulatorAdapter.createCharge = orig;
+    }
   });
   it("modo live, provedor desconhecido ou segredo ausente falham sem chamar o provedor", async () => {
     const { db, log } = fake([charge({ mode: "live" }), charge({ id: "c2", provider: "x" }), charge({ id: "c3" })], [doc({ mode: "live" })]);

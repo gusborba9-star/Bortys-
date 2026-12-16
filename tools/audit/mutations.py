@@ -12,7 +12,12 @@ R1 = "supabase/migrations/20261208120000_receivables.sql"  # A1 (recria app.expo
 R2 = "supabase/migrations/20261208200000_receivables_installments.sql"  # A1b (recria as funções de recebíveis e app.export_sections)
 A2 = "supabase/migrations/20261209100000_payments_a2.sql"  # A2 (recria app.guard_ledger e app.export_sections)
 A5 = "supabase/migrations/20261209212652_purchasing_payables.sql"  # A5 (recria app.export_sections e cash_report)
+CL = "supabase/migrations/20261215190000_closing.sql"  # Fechamento (recria app.enforce_state com a exceção nomeada do aceite)
+SC = "supabase/migrations/20261216100000_closing_screens.sql"  # telas do Fechamento (evidência declarada, links, pedido de ajuste, quadro)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
+SD = "supabase/migrations/20261216150000_closing_deposit_link.sql"  # sinal pelo Link de Aceite
+CC = "supabase/migrations/20261217100000_customer_channel_links.sql"  # canal do cliente (recria a cópia da empresa e a guarda de reservas)
+SE = "supabase/migrations/20261216200000_document_links.sql"  # Central de Links e Documentos (e o ajudante de cobrança que o sinal passou a usar)
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
  'pagamento: assinatura inválida aceita': (A2, '  if p_signature_ok is not true then\n', '  if false then\n'),
@@ -33,9 +38,9 @@ M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique
  'sem anti-dupla reserva': (B,"    where (status in ('held', 'confirmed', 'in_progress'))\n","    where (false)\n"),
  'estoque negativo': (B,"check (on_hand >= 0),","check (true),"),
  'orçamento editável': (B,"  if old.status <> 'draft' and\n","  if false and\n"),
- 'transições livres': (A2,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
+ 'transições livres': (CL,"  if v_perm is null then\n","  if v_perm is null then return new; end if;\n  if v_perm is null then\n"),
  'oráculo em linha de orçamento': ("supabase/migrations/20261210170000_automation_rules.sql","  perform app.require_write(v_line.tenant_id, 'quotes.write', v_line.unit_id);\n",""),
- 'agenda de outra unidade': (YM42,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
+ 'agenda de outra unidade': (CC,"    raise foreign_key_violation using message = 'resource does not belong to this unit';\n","    null;\n"),
  'leitura aberta': (B,"    v_read := format(v_base, r.read_perm);\n","    v_read := case when r.tbl = 'messages' then 'true' else format(v_base, r.read_perm) end;\n"),
  'total do cliente': (B,"  if old.status = 'draft' then\n    --","  if false then\n    --"),
  'estorno repetível': (B,"  unique (tenant_id, reverses_id),\n",""),
@@ -214,7 +219,7 @@ m('orçamento: cancela no encerramento comum', B, "  if v_state <> 'closing' or 
 m('orçamento: cancela com ordem', B, "  if v_status is distinct from 'approved' or exists (select 1 from public.work_orders\n       where tenant_id = p_tenant and quote_id = p_quote) then", "  if v_status is distinct from 'approved' then")
 m('orçamento: cancela o não aprovado', B, "  if v_status is distinct from 'approved' or exists (", "  if v_status is null or exists (")
 m('orçamento: sem registro do cancelamento', B, "  insert into public.quote_cancellations (tenant_id, unit_id, quote_id, reason, actor_id)\n  values (p_tenant, p_unit, p_quote, p_reason, app.uid()) returning id into v_id;\n", "  v_id := p_quote;\n")
-m('orçamento: aprovado cancelável por atualização direta', A2, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
+m('orçamento: aprovado cancelável por atualização direta', CL, "    if app.consume_grant('quotes', new.id, 'cancel_approved') then v_perm := 'quotes.approve'; end if;", "    v_perm := 'quotes.approve';")
 m('orçamento: aprovação forjável', B, "    new.approved_at := old.approved_at; new.approved_by := old.approved_by;", "    null;")
 m('orçamento: nasce com aprovação', B, "    new.approved_at := null; new.approved_by := null;\n", "    null;\n")
 m('orçamento: aprovação sem autor', B, "    new.approved_at := clock_timestamp(); new.approved_by := app.uid();", "    new.approved_at := clock_timestamp();")
@@ -371,7 +376,7 @@ m('decisão em encerrada sem RLS', F, "'operation_blocks', 'closed_unit_blocks',
 
 m('administração do banco: qualquer papel', F, "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER')", "(select n.nspowner from pg_catalog.pg_namespace n where n.nspname = 'app'), 'MEMBER') or true")
 m('administração do banco: conexão direta isenta', F, "session_user::text)::name,", "current_user::text)::name,")
-m('estado: papel novo dispensa identidade', A2, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
+m('estado: papel novo dispensa identidade', CL, "  if app.uid() is null and not app.is_db_admin()\n", "  if app.uid() is null and current_setting('role', true) in ('authenticated', 'anon')\n")
 m('escrita: papel novo dispensa identidade', B, "    if not app.is_db_admin() then\n", "    if current_setting('role', true) in ('authenticated', 'anon') then\n")
 m('chave estrangeira sem índice no modelo base', F, "create index role_assignments_unit_fk_idx on public.role_assignments (tenant_id, unit_id);\n", "")
 m('chave estrangeira sem índice nas operações', B, "create index stock_items_catalog_item_fk_idx on public.stock_items (tenant_id, catalog_item_id);\n", "")
@@ -1438,8 +1443,8 @@ m('exportação: seção desconhecida aceita', YM32, "  if not found then raise 
 m('exportação: página sem teto de linhas', YM32, 'p_limit > 1000 then', 'p_limit > 100000 then')
 YM34 = "supabase/migrations/20261206160000_customer_transfer.sql"
 YM35 = "supabase/migrations/20261206170000_company_features.sql"
-m('exportação: expõe o hash do token', WAL2, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
-m('exportação: expõe o CPF do responsável', WAL2, "'{cpf,declared_ip}'", "'{declared_ip}'")
+m('exportação: expõe o hash do token', CC, "('customer_links', 'uuid', '{token_hash}')", "('customer_links', 'uuid', '{}')")
+m('exportação: expõe o CPF do responsável', CC, "'{cpf,declared_ip}'", "'{declared_ip}'")
 m('exportação: página lê de todas as empresas', YM32, 'where t.tenant_id = $1 and %s order by %s limit', 'where (t.tenant_id = $1 or true) and %s order by %s limit')
 m('exportação: cursor repete a última linha', YM32, 't.id > $4::uuid)', 't.id >= $4::uuid)')
 m('exportação: cursor de linha repete a última', YM32, '(to_jsonb(t)::text collate "C") > $4::text', '(to_jsonb(t)::text collate "C") >= $4::text')
@@ -1447,7 +1452,7 @@ m('exportação: última página perdida', YM32, 'if jsonb_array_length(v_a) > p
 m('exportação: plano sem auditoria', YM32, "  perform app.audit(p_tenant, 'company_export_plan', 'tenants', p_tenant::text, null,\n    jsonb_build_object('sections', jsonb_array_length(v_sections)), 'cópia completa da empresa solicitada');\n", '')
 m('exportação: seção sem auditoria', YM32, '  if p_after is null then\n    perform app.audit(', '  if false then\n    perform app.audit(')
 m('exportação: audita cada página', YM32, '  if p_after is null then\n    perform app.audit(', '  if true then\n    perform app.audit(')
-m('exportação: credencial do convite na cópia', WAL2, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
+m('exportação: credencial do convite na cópia', CC, "    ('customers', 'uuid', '{}'),", "    ('channel_entries', 'uuid', '{}'),\n    ('customers', 'uuid', '{}'),")
 m('exportação: plano conta todas as empresas', YM32, "select count(*) from public.%I t where t.tenant_id = $1 %s', s.section,", "select count(*) from public.%I t where $1 is not null %s', s.section,")
 m('exportação: execução aberta ao anônimo', YM31, "public.company_export_page(uuid, text, text, integer) to authenticated;", "public.company_export_page(uuid, text, text, integer) to authenticated, anon;")
 
@@ -1522,7 +1527,7 @@ m('direitos: padrão sem motivo', YM35, "  perform app.require_reason(p_reason);
 m('direitos: padrão sem auditoria', YM35, "perform app.audit(null, 'platform_feature_default', ", "perform app.audit(null, 'platform_feature_default_x', ")
 m('direitos: execução aberta ao anônimo', YM35, "public.platform_set_feature_default(text, boolean, text) to authenticated;", "public.platform_set_feature_default(text, boolean, text) to authenticated, anon;")
 m('direitos: tabela de exceções legível pela empresa', YM35, "revoke all on public.features, public.tenant_features from public, anon, authenticated, bortys_worker;", "revoke all on public.features, public.tenant_features from public, anon, bortys_worker;")
-m('direitos: exceção some da cópia da empresa', WAL2, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
+m('direitos: exceção some da cópia da empresa', CC, "    ('tenant_entitlements', 'row', '{}'),\n    ('tenant_features', 'row', '{}'),", "    ('tenant_entitlements', 'row', '{}'),")
 
 # T-11: anexos tipados
 m('anexos: formato fora do tipo aceito', YM36, "if not found or p_mime is null or not (p_mime = any (k.mimes)) then", "if not found then")
@@ -1570,7 +1575,7 @@ m('anexos: trabalhador sem trava de execução', YM36, "public.worker_attachment
 m('anexos: tabela legível pela empresa', YM36, "revoke all on public.attachments from public, anon, authenticated, bortys_worker;", "revoke all on public.attachments from public, anon, bortys_worker;")
 m('anexos: catálogo de tipos legível pela empresa', YM36, "revoke all on public.attachment_kinds from public, anon, authenticated, bortys_worker;", "revoke all on public.attachment_kinds from public, anon, bortys_worker;")
 m('anexos: anônimo registra', YM36, "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated;", "public.customer_attachments(uuid, uuid), public.open_attachment(uuid, uuid), public.remove_attachment(uuid, uuid, text) to authenticated, anon;")
-m('anexos: chave de armazenamento na cópia', WAL2, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
+m('anexos: chave de armazenamento na cópia', CC, "('attachments', 'uuid', '{storage_key}')", "('attachments', 'uuid', '{}')")
 m('anexos: purga mantém arquivos já apagados', YM41, "  delete from public.attachments         where tenant_id = p_tenant and customer_id = p_customer and purged_at is not null;\n", "")
 
 # T-12: atendimento em campo
@@ -1622,7 +1627,7 @@ m('campo: confirmação repetida', YM37, "and guidance is not null and guidance_
 m('campo: lista do cliente mostra canceladas', YM37, "and v.status <> 'canceled'\n    order by v.scheduled_for desc, v.id limit 50;", "\n    order by v.scheduled_for desc, v.id limit 50;")
 m('campo: tabela legível pela empresa', YM37, "revoke all on public.field_visits from public, anon, authenticated, bortys_worker;", "revoke all on public.field_visits from public, anon, bortys_worker;")
 m('campo: anônimo agenda', YM37, "public.confirm_field_visit_guidance(uuid, uuid) from public, anon;", "public.confirm_field_visit_guidance(uuid, uuid) from public;")
-m('campo: visitas fora da cópia da empresa', WAL2, "    ('field_visits', 'uuid', '{}'),\n", "")
+m('campo: visitas fora da cópia da empresa', CC, "    ('field_visits', 'uuid', '{}'),\n", "")
 m('campo: purga mantém as visitas', YM41, "  delete from public.field_visits        where tenant_id = p_tenant and customer_id = p_customer;\n", "")
 
 m('perfil: anônimo executa a edição', YM38, "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated;", "grant execute on function public.save_public_profile(uuid, text, text, text, text, text, text, text, text, text, text, text, text, boolean, boolean),\n  public.publish_public_profile(uuid, boolean), public.set_public_services(uuid, uuid[]), public.my_public_profile(uuid) to authenticated, anon;")
@@ -1640,9 +1645,9 @@ m('perfil: serviços inativos', YM38, "c.id = any (v_items) and c.kind = 'servic
 m('perfil: serviços sem teto', YM38, "if cardinality(v_items) > 30 or", "if cardinality(v_items) > 3000 or")
 m('perfil: sem trava de truncate', YM38, "create trigger no_truncate before truncate on public.public_profiles\n  for each statement execute function app.forbid_change();", "")
 m('perfil: sem auditoria ao publicar', YM38, "case when p_published then 'public_profile_published' else 'public_profile_unpublished' end", "'public_profile_saved'")
-m('perfil: perfil fora da cópia da empresa', WAL2, "    ('public_profiles', 'row', '{}'),\n", "")
+m('perfil: perfil fora da cópia da empresa', CC, "    ('public_profiles', 'row', '{}'),\n", "")
 m('perfil: publicar sem contato', YM38, "  check (not published or phone is not null or whatsapp is not null or email is not null),\n", "")
-m('perfil: serviços fora da cópia da empresa', WAL2, "    ('public_profile_services', 'row', '{}'),\n", "")
+m('perfil: serviços fora da cópia da empresa', CC, "    ('public_profile_services', 'row', '{}'),\n", "")
 m('perfil: cor fora da lista no banco', YM39, "  if v_accent not in ('azul', 'verde', 'grafite', 'vinho', 'laranja') then\n    raise exception 'invalid accent' using errcode = '22023';\n  end if;\n", "")
 m('perfil: cor fora da lista na tabela', YM39, "check (accent in ('azul', 'verde', 'grafite', 'vinho', 'laranja'))", "")
 m('perfil: cor não chega à página', YM40, "'searchable', p.searchable, 'accent', p.accent,", "'searchable', p.searchable,")
@@ -1751,8 +1756,8 @@ m('reserva: sem limite por contato', WAL2, "      where r.tenant_id = v_tenant a
 m('reserva: canal sem o direito', WAL2, "    and app.feature_effective(p.tenant_id, 'scheduling.public_booking');\n  if v_tenant is null then\n    perform app.public_write_guard('public_booking:unknown', 60);", "    and true;\n  if v_tenant is null then\n    perform app.public_write_guard('public_booking:unknown', 60);")
 m('reserva: consulta de estado sem a chave', YM42, "  select * into r from public.public_contact_requests x where x.tenant_id = v_tenant and x.idempotency_key = p_key;\n  if not found then", "  select * into r from public.public_contact_requests x where x.tenant_id = v_tenant;\n  if not found then")
 m('reserva: vencida aparece como pendente', YM42, "case when b.status = 'held' and b.hold_expires_at <= now() then 'expired'", "case when false then 'expired'")
-m('reserva: guarda libera inserção sem condição', YM42, "(tg_op = 'INSERT' and new.status = 'held' and new.customer_id is null and new.source_channel = 'public_profile')", "(tg_op = 'INSERT')")
-m('reserva: guarda libera qualquer vencimento', YM42, "or (tg_op = 'UPDATE' and old.status = 'held' and old.source_channel = 'public_profile' and new.status = 'expired'", "or (tg_op = 'UPDATE' and new.status = 'expired'")
+m('reserva: guarda libera inserção sem condição', CC, "(tg_op = 'INSERT' and new.status = 'held' and new.customer_id is null and new.source_channel = 'public_profile')", "(tg_op = 'INSERT')")
+m('reserva: guarda libera qualquer vencimento', CC, "or (tg_op = 'UPDATE' and old.status = 'held' and old.source_channel = 'public_profile' and new.status = 'expired'", "or (tg_op = 'UPDATE' and new.status = 'expired'")
 m('reserva: confirmar não revalida', YM42, "    if not app.slot_fits(p_tenant, b.unit_id, r.item_id, b.resource_id, b.starts_at, b.id) then", "    if false then")
 m('reserva: confirmar cancelada', YM42, "    if b.status <> 'held' then raise exception 'the booking is no longer pending' using errcode = '22023'; end if;", "")
 m('reserva: confirmar repetida cria de novo', YM42, "    if b.status = 'confirmed' then\n      return pg_catalog.jsonb_build_object('booking_id', b.id, 'customer_id', b.customer_id, 'repeated', true);\n    end if;", "")
@@ -1788,8 +1793,8 @@ m('recebível: baixa grava saída no ledger', R2, "values (p_tenant, p_unit, v_i
 m('recebível: baixas editáveis', R1, "create trigger a_append_only before update on public.receivable_payments\n  for each row execute function app.guard_receivable_payment();", "")
 m('recebível: situação paga sem estar paga', R1, "  check ((status = 'paid') = (paid_cents = total_cents)),\n", "")
 m('recebível: duas cobranças ativas da mesma origem', R1, "create unique index receivables_one_per_source", "create index receivables_one_per_source")
-m('recebível: fora da cópia da empresa', WAL2, "    ('receivables', 'uuid', '{}'),\n", "")
-m('recebível: chave de repetição na cópia da empresa', WAL2, "('receivable_payments', 'uuid', '{idempotency_key}')", "('receivable_payments', 'uuid', '{}')")
+m('recebível: fora da cópia da empresa', CC, "    ('receivables', 'uuid', '{}'),\n", "")
+m('recebível: chave de repetição na cópia da empresa', CC, "('receivable_payments', 'uuid', '{idempotency_key}')", "('receivable_payments', 'uuid', '{}')")
 m('recebível: unidade de outro lugar alcança o recebível', R2, "  select * into r from public.receivables x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old", "  select * into r from public.receivables x where x.tenant_id = p_tenant and x.id = p_receivable for update;\n  if not found then raise exception 'unknown receivable' using errcode = '22023'; end if;\n  select * into v_old")
 
 # --- A1b: parcelas, histórico, reagendamento, cancelamento com motivo, relatório e conferência ---
@@ -1816,7 +1821,7 @@ m('histórico: baixa sem evento', R2, "  perform app.receivable_event(p_tenant, 
 m('histórico: estorno sem evento', R2, "  perform app.receivable_event(p_tenant, p_unit, r.id, 'payment_reversed', p.amount_cents, null, null, v_id, p_note);", "")
 m('histórico: cancelamento sem evento', R2, "  update public.receivables set status = 'cancelled', cancelled_at = now(), cancel_reason = btrim(p_reason)\n   where tenant_id = p_tenant and id = r.id;\n  perform app.receivable_event(p_tenant, p_unit, r.id, 'cancelled', r.total_cents, null, null, null, btrim(p_reason));\n  perform app.audit(p_tenant, 'receivable_cancelled'", "  update public.receivables set status = 'cancelled', cancelled_at = now(), cancel_reason = btrim(p_reason)\n   where tenant_id = p_tenant and id = r.id;\n  perform app.audit(p_tenant, 'receivable_cancelled'")
 m('histórico: eventos editáveis', R2, "create trigger a_append_only before update on public.receivable_events\n  for each row execute function app.guard_receivable_payment();", "")
-m('histórico: fora da cópia da empresa', WAL2, "    ('receivable_events', 'uuid', '{}'),\n", "")
+m('histórico: fora da cópia da empresa', CC, "    ('receivable_events', 'uuid', '{}'),\n", "")
 m('histórico: leitura sem permissão', R2, "create function public.receivable_history(p_tenant uuid, p_unit uuid, p_receivable uuid) returns jsonb\nlanguage plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if p_unit is null or not app.has_perm(p_tenant, 'finance.read', p_unit) or not app.module_enabled(p_tenant, 'finance') then", "create function public.receivable_history(p_tenant uuid, p_unit uuid, p_receivable uuid) returns jsonb\nlanguage plpgsql stable security definer set search_path = '' as\n$$\nbegin\n  if false then")
 m('histórico: de outra unidade', R2, "         where e.tenant_id = p_tenant and e.unit_id = p_unit and e.receivable_id = p_receivable), '[]'::jsonb);", "         where e.tenant_id = p_tenant and e.receivable_id = p_receivable), '[]'::jsonb);")
 m('orçamento cancelado: cobranças ficam abertas', R2, "  if new.status = 'cancelled' and old.status = 'approved' then\n    if exists", "  if false then\n    if exists")
@@ -1905,3 +1910,109 @@ m('fechamento: reembolso ignorado na última unidade', WAL2, "  if v_before + v_
 # 'consumo sem teto do valor restante' é equivalente: o reembolso já é limitado ao valor proporcional da unidade, então o rateio nunca passa do que resta; o teto fica como defesa em profundidade
 m('fechamento: reembolso estornado continua contando', WAL2, "     and not exists (select 1 from public.wallet_entries r where r.tenant_id = f.tenant_id and r.reverses_id = f.id)\n$$;", "$$;")
 m('fechamento: disponível sem descontar o devolvido', WAL2, "greatest(q.total - q.consumed - q.refunded, 0)", "greatest(q.total - q.consumed, 0)")
+
+# Fechamento (aceite público): cada proteção nova com a sua sabotagem
+m('aceite: versão diferente da vista é aceita', CL, "  if p_proposal_hash <> p.content_hash or p_terms_hash is distinct from p.terms_hash then", "  if false then")
+m('aceite: sem consentimento explícito', CL, "or p_key !~ '^[A-Za-z0-9_-]{22,64}$' or coalesce(p_consent, false) is not true then\n    return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid');", "or p_key !~ '^[A-Za-z0-9_-]{22,64}$' then\n    return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid');")
+m('aceite: conta bloqueada recebe aceite', CL, "u.state = 'active' and not u.account_blocked)", "u.state = 'active')")
+m('aceite: sinal não condiciona a OS', CL, "  if pol.require_deposit and not v_dep then v_unmet_order := array_append(v_unmet_order, 'deposit'); end if;", "  null;")
+m('aceite: orçamento aprovado sem a gravação nomeada', CL, "       and app.closing_system_write(new.id) then\n      v_closing := true;", "       then\n      v_closing := true;")
+
+# Fechamento nas telas: cada proteção nova com a sua sabotagem
+m('telas: evidência lê o cabeçalho do cliente', SC, "ip := nullif(btrim(coalesce(h ->> 'x-bortys-client-ip', '')), '');", "ip := nullif(btrim(coalesce(h ->> 'x-forwarded-for', '')), '');")
+m('telas: evidência sem conferir o formato do endereço', SC, "  if ip is not null and ip !~ '^[0-9a-fA-F:.]{3,45}$' then ip := null; end if;\n", "")
+m('telas: compartilhar aceita qualquer forma', SC, "  if p_how is null or p_how not in ('copy', 'native_share', 'whatsapp_link', 'email_link', 'sms_link', 'qr', 'other') then", "  if false then")
+m('telas: compartilhar link vencido', SC, "  if not found or l.state <> 'active' or l.expires_at <= now() then\n    raise exception 'unknown or closed link'", "  if not found or l.state <> 'active' then\n    raise exception 'unknown or closed link'")
+m('telas: tentativa em link indisponível não conta', SC, "set blocked_count = blocked_count + 1,", "set blocked_count = blocked_count,")
+m('telas: pedido de ajuste sem limite', SC, "e.kind = 'change_requested') >= 5 then", "e.kind = 'change_requested') >= 5000 then")
+m('telas: pedido de ajuste depois do aceite', SC, "  if exists (select 1 from public.acceptances a where a.tenant_id = p.tenant_id and a.proposal_id = p.id) or q.status <> 'sent' then", "  if false then")
+m('telas: pedido de ajuste repetido duplica', SC, "  if exists (select 1 from public.closing_events e where e.tenant_id = p.tenant_id and e.proposal_id = p.id\n               and e.kind = 'change_requested' and e.data ->> 'key' = p_key) then", "  if false then")
+m('telas: regras e termos sem permissão de leitura', SC, "  if not app.module_enabled(p_tenant, 'sales') or not app.has_perm(p_tenant, 'quotes.read') then\n    raise exception 'permission quotes.read required'", "  if false then\n    raise exception 'permission quotes.read required'")
+m('telas: link devolve o código guardado', SC, "select l.id, l.proposal_id, p.version, l.created_at,", "select l.id, l.proposal_id, p.version, l.token_hash as token, l.created_at,")
+m('telas: quadro sem o sinal de ajuste pedido', SC, "when a.id is null and exists (select 1 from public.closing_events e where e.tenant_id = pr.tenant_id and e.proposal_id = pr.id and e.kind = 'change_requested') then 'change_requested'", "when false then 'change_requested'")
+
+# Fechamento, sinal pelo link: cada proteção com a sua sabotagem
+m('sinal: endereço de pagamento aceita http', SD, "p_url !~ '^https://[^\\s\\x00-\\x1f\\x7f]+$' then", "p_url !~ '^https?://[^\\s\\x00-\\x1f\\x7f]+$' then")
+m('sinal: endereço gravado sem a concessão viva', SD, "  where id = p_id and status = 'created' and lease_token = p_lease;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout", "  where id = p_id;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout")
+m('sinal: endereço aparece antes de o provedor criar a cobrança', SD, "'checkout_url', case when a.status = 'pending' and", "'checkout_url', case when a.status in ('created', 'pending') and")
+
+# sinal pelo Link de Aceite: o corpo agora vive no ajudante comum da Central (SE); as sabotagens seguem o código vivo
+m('sinal: valor é o total e não o saldo', SE, "v_balance := r.total_cents - r.paid_cents;\n  v_amount :=", "v_balance := r.total_cents;\n  v_amount :=")
+m('sinal: pede pagamento de sinal já pago', SE, "  if r.status = 'paid' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'paid'); end if;\n  v_key", "  v_key")
+m('sinal: link indisponível pede pagamento', CC, "  if not c.ok then return v_unavailable; end if;\n  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'", "  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'")
+m('sinal: chave do cliente vira a chave da tentativa', SE, "v_key := app.closing_text_hash(p_scope || ':' || p_key);", "v_key := p_key;")
+m('sinal: pedido sem limite por link', CC, "perform app.public_write_guard('acceptance_pay:' || c.link_id::text, 10);", "null;")
+m('sinal: sinal cancelado é oferecido', SE, "  if r.status = 'cancelled' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_deposit'); end if;\n  if r.status = 'paid'", "  if r.status = 'paid'")
+# ligação kind↔poder↔assunto: a restrição do banco é a camada única (a função não repete)
+m('central: restrição kind-poder-assunto removida', CC, "check ((kind = 'charge_payment' and power = 'pay' and subject_type = 'receivable')\n", "check (true or (kind = 'charge_payment' and power = 'pay' and subject_type = 'receivable')\n")
+m('sinal: segunda tentativa viva é criada', SE, "     and x.method = 'link' and x.status in ('created', 'pending');\n  if found then", "     and x.method = 'link' and x.status in ('created', 'pending') and false;\n  if found then")
+m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SE, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;\n  v_balance", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;\n  v_balance")
+
+# Central de Links e Documentos
+m('central: link de cobrança aceita recado', SE, "if not c.ok or c.kind <> 'order_tracking' then return v_unavailable; end if;", "if not c.ok then return v_unavailable; end if;")
+m('central: link vencido vale', CC, "when l.expires_at <= now() then 'expired'\n    when not exists (select 1 from public.tenants", "when false then 'expired'\n    when not exists (select 1 from public.tenants")
+m('central: link revogado vale', CC, "when l.state <> 'active' then 'revoked'\n    when l.expires_at", "when false then 'revoked'\n    when l.expires_at")
+m('central: recurso desligado não esconde o link', CC, "when not app.feature_effective(l.tenant_id, case l.kind when 'charge_payment' then 'finance.charge_link' when 'order_tracking' then 'service.order_tracking'\n                                                         when 'order_response' then 'service.order_channel' when 'booking_change' then 'service.booking_link' else 'none.unknown' end) then 'unavailable'\n", "")
+m('central: unidade bloqueada não esconde o link', CC, "when not exists (select 1 from public.units u where u.tenant_id = l.tenant_id and u.id = l.unit_id and u.state = 'active' and not u.account_blocked) then 'unavailable'\n", "")
+m('central: valor parcial passa do saldo', SE, "else least(p_amount, v_balance) end;", "else p_amount end;")
+m('central: criar aceita valor acima do saldo', CC, "if p_amount is not null and p_amount > r.total_cents - r.paid_cents then", "if false then")
+m('central: criar aceita recebível encerrado', CC, "if r.status not in ('open', 'partial') then raise exception 'receivable is closed' using errcode = '55000'; end if;", "null;")
+m('central: criar aceita ordem cancelada', CC, "\n    if not found or w.status = 'cancelled' then raise exception 'unknown or cancelled work order'", "\n    if not found then raise exception 'unknown or cancelled work order'")
+m('central: recebível de outra unidade ou empresa', CC, "select * into r from public.receivables x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_subject for update;", "select * into r from public.receivables x where x.id = p_subject for update;")
+m('central: ordem de outra empresa', CC, "select * into w from public.work_orders x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_subject for update;", "select * into w from public.work_orders x where x.id = p_subject for update;")
+m('central: criar sem permissão', CC, "  perform app.document_gate(p_tenant, p_unit, p_kind, true);\n  perform app.require_feature", "  perform app.require_feature")
+m('central: ler a lista sem permissão do tipo', CC, "        perform app.document_gate(p_tenant, p_unit, k, false);\n        v_kinds", "        v_kinds")
+m('central: revogar com permissão de leitura', SE, "  perform app.document_gate(p_tenant, p_unit, l.kind, true);\n  if l.state = 'revoked' then return; end if;", "  perform app.document_gate(p_tenant, p_unit, l.kind, false);\n  if l.state = 'revoked' then return; end if;")
+m('central: revogar sem motivo', SE, "  perform app.require_reason(p_reason);\n  select * into l from public.document_links", "  select * into l from public.document_links")
+m('central: compartilhar link vencido', SE, "if not found or l.state <> 'active' or l.expires_at <= now() then raise exception 'unknown or closed link'", "if not found then raise exception 'unknown or closed link'")
+m('central: compartilhar vira enviado', SE, "pg_catalog.jsonb_build_object('how', p_how, 'declared', true)", "pg_catalog.jsonb_build_object('how', p_how)")
+m('central: mais de cinco links ativos por assunto', CC, "x.subject_id = p_subject and x.state = 'active'\n        and x.expires_at > now()) >= 5 then", "x.subject_id = p_subject and x.state = 'active'\n        and x.expires_at > now()) >= 500 then")
+m('central: recado repetido grava de novo', SE, "and e.kind = 'customer_message' and e.data ->> 'key' = p_key) then", "and e.kind = 'customer_message' and e.data ->> 'key' = p_key and false) then")
+m('central: recados sem limite', SE, "and e.kind = 'customer_message') >= 10 then", "and e.kind = 'customer_message') >= 100000 then")
+m('central: recado sem limite por link', SE, "perform app.public_write_guard('link_msg:' || c.link_id::text, 20);", "null;")
+m('central: cobrança sem limite por link', SE, "perform app.public_write_guard('link_pay:' || c.link_id::text, 10);", "null;")
+m('central: leitura sem limite por link', CC, "case when c.link_id is not null then 'link:' || c.link_id::text else 'link:unknown' end,\n                                case when c.link_id is not null then 120 else 60 end);", "'link:all2', 100000);")
+m('central: link morto não avisa a equipe', CC, "  if not c.ok then\n    perform app.document_link_blocked(c.tenant_id, c.link_id, c.why);\n    return v_unavailable;", "  if not c.ok then\n    return v_unavailable;")
+m('central: cobrança cancelada continua visível', CC, "    if not found or r.status = 'cancelled' then return v_unavailable; end if;\n    select * into a from public.payment_attempts", "    if not found then return v_unavailable; end if;\n    select * into a from public.payment_attempts")
+m('central: endereço de pagamento aparece antes de o provedor criar', CC, "'checkout_url', case when a.status = 'pending' and (a.expires_at is null or a.expires_at > now()) then a.checkout_url end,", "'checkout_url', case when a.status in ('created', 'pending') then a.checkout_url end,")
+m('central: visão da ordem mostra o recado dos outros links', CC, "'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id and e.kind = 'customer_message'))\n    || app.link_order_channel(", "'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.kind = 'customer_message'))\n    || app.link_order_channel(")
+m('central: visão geral mostra links de outra unidade', CC, "       where d.tenant_id = p_tenant and d.unit_id = p_unit\n         and ((d.kind", "       where d.tenant_id = p_tenant\n         and ((d.kind")
+m('central: visão geral ignora a permissão do tipo', CC, "and ((d.kind = 'charge_payment' and v_chg) or (d.kind in ('order_tracking', 'order_response') and v_ord) or (d.kind = 'booking_change' and v_bk))", "and true")
+
+# Canal do cliente (migration 20261217100000): andamento, pedidos, remarcação por link e fila de mensagens.
+m('canal: pedido aceita segunda resposta', CC, "  if r.state <> 'open' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'already_answered'); end if;", '  null;')
+m('canal: aprovação aceita resposta de informação', CC, "  if r.kind = 'approval' and p_decision = 'reply' or r.kind = 'information' and p_decision <> 'reply' then\n    return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid');\n  end if;", '  null;')
+m('canal: informação sem texto', CC, "  if r.kind = 'information' and length(v_text) < 3 then return pg_catalog.jsonb_build_object('ok', false, 'error', 'invalid'); end if;", '  null;')
+m('canal: remarcação sem antecedência', CC, "  if now() > b.starts_at - make_interval(mins => p.notice_min) then return pg_catalog.jsonb_build_object('ok', false, 'error', 'too_late'); end if;\n  if v_done >= p.max_reschedules", '  if v_done >= p.max_reschedules')
+m('canal: limite de remarcações', CC, '  if v_done >= p.max_reschedules then', '  if false then')
+m('canal: horário não oferecido', CC, '  if not exists (select 1 from app.booking_link_slots(c.tenant_id, c.unit_id, b.id,', '  if false and not exists (select 1 from app.booking_link_slots(c.tenant_id, c.unit_id, b.id,')
+m('canal: cancelar sem a regra da empresa', CC, '  if not p.allow_cancel then', '  if false then')
+m('canal: cancelar fora do prazo', CC, "  if now() > b.starts_at - make_interval(mins => p.notice_min) then return pg_catalog.jsonb_build_object('ok', false, 'error', 'too_late'); end if;\n  perform pg_catalog.set_config('app.booking_link', 'on', true);", "  perform pg_catalog.set_config('app.booking_link', 'on', true);")
+m('canal: remarcação sem histórico', CC, "  insert into public.booking_changes (tenant_id, unit_id, booking_id, kind, actor_kind, link_id, from_start, from_end, to_start, to_end)\n  values (b.tenant_id, b.unit_id, b.id, 'rescheduled', 'customer', c.link_id, v_old_start, v_old_end, p_new_start, p_new_start + v_dur);", '')
+m('canal: remarcação repetida muda de novo', CC, "  if exists (select 1 from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id\n               and e.kind = 'booking_rescheduled'", "  if false and exists (select 1 from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id\n               and e.kind = 'booking_rescheduled'")
+m('canal: link de reserva vale depois do horário', CC, 'least(now() + make_interval(days => coalesce(p_days, 14)), b.starts_at)', 'now() + make_interval(days => coalesce(p_days, 14))')
+m('canal: link de reserva sem confirmação', CC, "  if not found or b.status <> 'confirmed' or b.customer_id is null or b.starts_at <= now() then\n    raise exception 'the booking cannot be changed by link'", "  if not found then\n    raise exception 'the booking cannot be changed by link'")
+m('canal: opt-out ignorado ao enfileirar', CC, "  if app.outbound_opted_out(p_tenant, p_customer, p_channel) then v_status := 'blocked'; end if;", '')
+m('canal: opt-out ignorado ao enviar', CC, '    if app.outbound_opted_out(m.tenant_id, m.customer_id, m.channel) then', '    if false then')
+m('canal: link fechado ainda sai', CC, '    if m.link_id is not null and not exists (select 1 from public.document_links l where l.tenant_id = m.tenant_id', '    if false and m.link_id is not null and not exists (select 1 from public.document_links l where l.tenant_id = m.tenant_id')
+m('canal: limite diário de mensagens', CC, "x.created_at > now() - interval '24 hours') >= 30 then", "x.created_at > now() - interval '24 hours') >= 30000 then")
+m('canal: mensagem repetida entra de novo', CC, "  if found then return pg_catalog.jsonb_build_object('ok', true, 'state', 'duplicate'", "  if false then return pg_catalog.jsonb_build_object('ok', true, 'state', 'duplicate'")
+m('canal: sem recuo entre tentativas', CC, 'next_attempt_at = now() + make_interval(mins => m.attempts * m.attempts)', 'next_attempt_at = now()')
+m('canal: tentativas sem fim', CC, "  elsif p_outcome = 'permanent' or m.attempts >= m.max_attempts then", "  elsif p_outcome = 'permanent' then")
+m('canal: reprocessar sem limite', CC, "e.kind = 'requeued') >= 3 then", "e.kind = 'requeued') >= 3000 then")
+m('canal: reprocessar mensagem que não morreu', CC, "  if not found or m.status <> 'dead' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'not_dead'); end if;", "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'not_dead'); end if;")
+m('canal: entrega repetida muda o estado', CC, '  if m.status = p_outcome then return true; end if;\n', '')
+m('canal: lease vencido não volta', CC, "   where x.status = 'sending' and x.lease_until < now();", '   where false;')
+m('canal: relato com lease alheio', CC, "x.status = 'sending' and x.lease_token = p_lease for update;", "x.status = 'sending' for update;")
+m('canal: apagamento não limpa a resposta', CC, "set answer_text = case when r.answer_text is null then null else '[apagado]' end", 'set answer_text = r.answer_text')
+m('canal: apagamento não cancela a fila', CC, "set status = case when status in ('queued', 'sending') then 'cancelled' else status end,", "set status = status,")
+m('canal: apagamento mantém o assunto', CC, "subject = case when subject is null then null else '[apagado]' end", "subject = subject")
+m('canal: entrega relatada para cliente apagado', CC, "c.erased_at is not null) then return false; end if;\n  update public.outbound_messages set status = p_outcome", "c.erased_at is not null) then return false; end if;\n  update public.outbound_messages set status = p_outcome".replace('then return false', 'then null'))
+m('canal: transição de mensagem livre', CC, "    or (old.status = 'dead' and new.status = 'queued')) then", '    or true) then')
+m('canal: corpo da mensagem permanece', CC, "  if new.status not in ('queued', 'sending') then new.body := null; end if;", '')
+m('canal: documento de outro cliente', CC, "a.customer_id = w.customer_id and a.status = 'clean'", "a.status = 'clean'")
+m('canal: documento ainda sem varredura', CC, "a.customer_id = w.customer_id and a.status = 'clean'", 'a.customer_id = w.customer_id')
+m('canal: pedidos abertos sem limite', CC, "r.state = 'open' and r.expires_at > now()) >= 5 then", "r.state = 'open' and r.expires_at > now()) >= 5000 then")
+m('canal: pedido cancelado mantém o link', CC, "  update public.document_links set state = 'revoked', revoked_at = now(), revoked_reason = 'pedido cancelado'\n   where tenant_id = p_tenant and id = r.link_id and state = 'active';", '  null;')
+m('canal: conclusão sem a ordem concluída', CC, "  if p_kind = 'completion' and w.status <> 'done' then raise", '  if false then raise')
+m('canal: a reserva muda por link além do horário', CC, "     and (new.status = 'confirmed' or (new.starts_at, new.ends_at) is not distinct from (old.starts_at, old.ends_at)) then", '     and true then')
