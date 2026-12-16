@@ -26,6 +26,12 @@ EXCLUDED = {
     "post_closure_operations": "controle técnico de fechamento",
     "quota_events": "contagem técnica de uso",
     "module_allowlist": "liberação de módulos pela plataforma",
+    "tenant_modality": "contrato comercial da empresa com a plataforma (modalidade), controle interno",
+    "tenant_modality_history": "histórico contratual de trocas de modalidade, controle interno da plataforma",
+    "tenant_addons": "complementos contratados, controle interno da plataforma",
+    "tenant_meter_terms": "condições de franquia e excedente por empresa, controle interno da plataforma",
+    "usage_ledger": "ledger técnico de medição de uso, controle interno da plataforma",
+    "usage_reservations": "reservas técnicas de medição de uso, controle interno da plataforma",
 }
 
 
@@ -278,6 +284,11 @@ NO_TENANT = {
     "app.state_transitions": "catálogo técnico de estados",
     "app.worker_heartbeat": "controle técnico do trabalhador",
     "app.write_grants": "controle técnico de escrita",
+    "public.modalities": "catálogo global de modalidades comerciais",
+    "public.modality_modules": "catálogo global: módulos de cada modalidade",
+    "public.modality_allowances": "catálogo global: franquia de cada modalidade",
+    "public.usage_meters": "catálogo global de medidores de uso",
+    "public.addons": "catálogo global de complementos",
     "public.attachment_kinds": "catálogo global de tipos de anexo (formato, tamanho e retenção por tipo)",
     "public.features": "catálogo global de direitos (a exceção de cada empresa, tenant_features, sai na cópia)",
     "public.module_dependencies": "catálogo global de módulos",

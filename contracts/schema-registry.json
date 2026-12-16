@@ -1,5 +1,5 @@
 {
-  "registryVersion": 34,
+  "registryVersion": 35,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1876,6 +1876,140 @@
         "read_by": {"type": "uuid", "required": false, "classification": "internal"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"}
       }
+    },
+    "addon": {
+      "table": "addons", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "key": {"type": "text", "required": true, "classification": "internal"},
+        "kind": {"type": "text", "required": true, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "internal"},
+        "module_key": {"type": "text", "required": false, "classification": "internal"},
+        "meter_key": {"type": "text", "required": false, "classification": "internal"},
+        "quantity": {"type": "integer", "required": false, "classification": "internal"},
+        "active": {"type": "boolean", "required": false, "classification": "internal"}
+      }
+    },
+    "modality": {
+      "table": "modalities", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "key": {"type": "text", "required": true, "classification": "internal"},
+        "line": {"type": "text", "required": true, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "internal"},
+        "description": {"type": "text", "required": true, "classification": "internal"},
+        "sort_order": {"type": "integer", "required": true, "classification": "internal"},
+        "active": {"type": "boolean", "required": false, "classification": "internal"},
+        "max_units": {"type": "integer", "required": false, "classification": "internal"},
+        "max_members": {"type": "integer", "required": false, "classification": "internal"},
+        "max_legal_entities": {"type": "integer", "required": false, "classification": "internal"},
+        "changed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "modality_allowance": {
+      "table": "modality_allowances", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "modality_key": {"type": "text", "required": true, "classification": "internal"},
+        "meter_key": {"type": "text", "required": true, "classification": "internal"},
+        "included": {"type": "integer", "required": true, "classification": "internal"},
+        "changed_at": {"type": "timestamp with time zone", "required": false, "classification": "internal"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "modality_module": {
+      "table": "modality_modules", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "modality_key": {"type": "text", "required": true, "classification": "internal"},
+        "module_key": {"type": "text", "required": true, "classification": "internal"}
+      }
+    },
+    "tenant_addon": {
+      "table": "tenant_addons", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "addon_key": {"type": "text", "required": true, "classification": "confidential"},
+        "valid_from": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "valid_until": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "confidential"},
+        "revoked_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "tenant_meter_term": {
+      "table": "tenant_meter_terms", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "meter_key": {"type": "text", "required": true, "classification": "confidential"},
+        "franchise_override": {"type": "integer", "required": false, "classification": "confidential"},
+        "overage_cap": {"type": "integer", "required": false, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "confidential"},
+        "changed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "tenant_modality": {
+      "table": "tenant_modality", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "modality_key": {"type": "text", "required": true, "classification": "confidential"},
+        "since": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "tenant_modality_change": {
+      "table": "tenant_modality_history", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "from_modality": {"type": "text", "required": false, "classification": "confidential"},
+        "to_modality": {"type": "text", "required": true, "classification": "confidential"},
+        "reason": {"type": "text", "required": true, "classification": "confidential"},
+        "report": {"type": "jsonb", "required": true, "classification": "confidential"},
+        "changed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "changed_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "usage_ledger_entry": {
+      "table": "usage_ledger", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "meter_key": {"type": "text", "required": true, "classification": "confidential"},
+        "kind": {"type": "text", "required": true, "classification": "confidential"},
+        "bucket": {"type": "text", "required": true, "classification": "confidential"},
+        "grant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "delta": {"type": "integer", "required": true, "classification": "confidential"},
+        "cycle_start": {"type": "date", "required": false, "classification": "confidential"},
+        "expires_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "reservation_id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "ref": {"type": "text", "required": false, "classification": "confidential"},
+        "reason": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "created_by": {"type": "uuid", "required": false, "classification": "personal"}
+      }
+    },
+    "usage_meter": {
+      "table": "usage_meters", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "key": {"type": "text", "required": true, "classification": "internal"},
+        "name": {"type": "text", "required": true, "classification": "internal"},
+        "unit": {"type": "text", "required": true, "classification": "internal"},
+        "alert_pct": {"type": "integer", "required": false, "classification": "internal"}
+      }
+    },
+    "usage_reservation": {
+      "table": "usage_reservations", "owner": "platform", "version": 1, "sourceOfTruth": "bortys",
+      "fields": {
+        "id": {"type": "uuid", "required": false, "classification": "confidential"},
+        "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
+        "meter_key": {"type": "text", "required": true, "classification": "confidential"},
+        "quantity": {"type": "integer", "required": true, "classification": "confidential"},
+        "state": {"type": "text", "required": false, "classification": "confidential"},
+        "idempotency_key": {"type": "text", "required": true, "classification": "confidential"},
+        "ref": {"type": "text", "required": false, "classification": "confidential"},
+        "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
+        "resolved_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
+      }
     }
   },
   "relations": [
@@ -2128,7 +2262,27 @@
     {"name": "automation_tasks_tenant_id_unit_id_fkey", "from": "automation_task", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "automation_tasks_tenant_id_customer_id_fkey", "from": "automation_task", "to": "customer", "columns": ["tenant_id", "customer_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "automation_notifications_tenant_id_fkey", "from": "automation_notification", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
-    {"name": "automation_notifications_tenant_id_rule_id_fkey", "from": "automation_notification", "to": "automation_rule", "columns": ["tenant_id", "rule_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
+    {"name": "automation_notifications_tenant_id_rule_id_fkey", "from": "automation_notification", "to": "automation_rule", "columns": ["tenant_id", "rule_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "addons_meter_key_fkey", "from": "addon", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "addons_module_key_fkey", "from": "addon", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "modality_allowances_meter_key_fkey", "from": "modality_allowance", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "modality_allowances_modality_key_fkey", "from": "modality_allowance", "to": "modality", "columns": ["modality_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "modality_modules_modality_key_fkey", "from": "modality_module", "to": "modality", "columns": ["modality_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "modality_modules_module_key_fkey", "from": "modality_module", "to": "module", "columns": ["module_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_addons_addon_key_fkey", "from": "tenant_addon", "to": "addon", "columns": ["addon_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_addons_tenant_id_fkey", "from": "tenant_addon", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_meter_terms_meter_key_fkey", "from": "tenant_meter_term", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_meter_terms_tenant_id_fkey", "from": "tenant_meter_term", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_modality_history_from_modality_fkey", "from": "tenant_modality_change", "to": "modality", "columns": ["from_modality"], "references": ["key"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_modality_history_tenant_id_fkey", "from": "tenant_modality_change", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_modality_history_to_modality_fkey", "from": "tenant_modality_change", "to": "modality", "columns": ["to_modality"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_modality_modality_key_fkey", "from": "tenant_modality", "to": "modality", "columns": ["modality_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "tenant_modality_tenant_id_fkey", "from": "tenant_modality", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "one_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "usage_ledger_meter_key_fkey", "from": "usage_ledger_entry", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "usage_ledger_reservation_id_tenant_id_fkey", "from": "usage_ledger_entry", "to": "usage_reservation", "columns": ["reservation_id", "tenant_id"], "references": ["id", "tenant_id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
+    {"name": "usage_ledger_tenant_id_fkey", "from": "usage_ledger_entry", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "usage_reservations_meter_key_fkey", "from": "usage_reservation", "to": "usage_meter", "columns": ["meter_key"], "references": ["key"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "usage_reservations_tenant_id_fkey", "from": "usage_reservation", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
