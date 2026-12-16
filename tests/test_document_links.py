@@ -344,3 +344,60 @@ def test_the_message_count_of_one_link_never_includes_another_links_messages(db,
     assert message(db, first["token"], "recado para a primeira")["ok"]
     assert see(db, first["token"])["messages"] == 1
     assert see(db, second["token"])["messages"] == 0
+
+
+def test_each_kind_follows_its_own_permission_in_lists_overview_create_and_revoke(db, a):
+    rec = open_manual(db, a, 3000)
+    ord_ = order(db, a)
+    charge = make(db, a, "charge_payment", rec)
+    track = make(db, a, "order_tracking", ord_)
+    money, _, _ = db.member(a["tenant"], a["owner"], 821, ["finance.read"])
+    orders, _, _ = db.member(a["tenant"], a["owner"], 822, ["workorders.read"])
+    writer, _, _ = db.member(a["tenant"], a["owner"], 823, ["finance.read", "finance.write"])
+    nobody, _, _ = db.member(a["tenant"], a["owner"], 824, ["customers.read"])
+
+    def kinds(user):
+        return {r["kind"] for r in j(db.one(user, OVERVIEW, [a["tenant"], a["unit"], 50]))}
+
+    assert kinds(money) == {"charge_payment"}
+    assert kinds(orders) == {"order_tracking"}
+    assert kinds(a["owner"]) >= {"charge_payment", "order_tracking"}
+    with pytest.raises(Exception):
+        db.one(nobody, OVERVIEW, [a["tenant"], a["unit"], 50])
+    # a lista por tipo: quem não lê o tipo pedido é recusado; sem filtro vê só o que lê
+    assert {r["kind"] for r in j(db.one(money, LIST, [a["tenant"], a["unit"], None, None]))} == {"charge_payment"}
+    with pytest.raises(Exception):
+        db.one(money, LIST, [a["tenant"], a["unit"], "order_tracking", None])
+    with pytest.raises(Exception):
+        db.one(money, TIMELINE, [a["tenant"], a["unit"], track["link_id"]])
+    # só ler não cria, não compartilha, não revoga
+    with pytest.raises(Exception):
+        db.one(money, CREATE, [a["tenant"], a["unit"], "charge_payment", rec, None, None])
+    with pytest.raises(Exception):
+        db.run(money, SHARE, [a["tenant"], a["unit"], charge["link_id"], "copy"])
+    with pytest.raises(Exception):
+        db.run(money, REVOKE, [a["tenant"], a["unit"], charge["link_id"], "motivo qualquer"])
+    # escrever num tipo não dá poder sobre o outro
+    assert j(db.one(writer, CREATE, [a["tenant"], a["unit"], "charge_payment", rec, None, None]))["kind"] == "charge_payment"
+    with pytest.raises(Exception):
+        db.one(writer, CREATE, [a["tenant"], a["unit"], "order_tracking", ord_, None, None])
+    with pytest.raises(Exception):
+        db.run(writer, REVOKE, [a["tenant"], a["unit"], track["link_id"], "motivo qualquer"])
+    db.run(writer, REVOKE, [a["tenant"], a["unit"], charge["link_id"], "motivo qualquer"])
+
+
+def test_the_overview_and_lists_show_only_the_asked_unit(db, a):
+    rec = open_manual(db, a, 3000)
+    mine = make(db, a, "charge_payment", rec)
+    listed = j(db.one(a["owner"], OVERVIEW, [a["tenant"], a["unit"], 50]))
+    assert mine["link_id"] in {r["id"] for r in listed}
+    # a outra unidade da mesma empresa não vê o link da primeira, nem lista, nem histórico, nem revoga
+    other = j(db.one(a["owner"], OVERVIEW, [a["tenant"], a["unit2"], 50]))
+    assert mine["link_id"] not in {r["id"] for r in other}
+    assert j(db.one(a["owner"], LIST, [a["tenant"], a["unit2"], None, None])) == []
+    with pytest.raises(Exception):
+        db.one(a["owner"], TIMELINE, [a["tenant"], a["unit2"], mine["link_id"]])
+    with pytest.raises(Exception):
+        db.run(a["owner"], REVOKE, [a["tenant"], a["unit2"], mine["link_id"], "unidade errada"])
+    with pytest.raises(Exception, match="unknown receivable"):
+        db.one(a["owner"], CREATE, [a["tenant"], a["unit2"], "charge_payment", rec, None, None])

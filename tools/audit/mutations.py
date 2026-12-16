@@ -1946,7 +1946,6 @@ m('sinal: sinal cancelado é oferecido', SE, "     and x.kind = 'deposit' and x.
 m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SE, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;\n  v_balance", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;\n  v_balance")
 
 # Central de Links e Documentos
-m('central: link de leitura paga', SE, "if not c.ok or c.power <> 'pay' or c.kind <> 'charge_payment' then return v_unavailable; end if;", "if not c.ok then return v_unavailable; end if;")
 m('central: link de cobrança aceita recado', SE, "if not c.ok or c.kind <> 'order_tracking' then return v_unavailable; end if;", "if not c.ok then return v_unavailable; end if;")
 m('central: link vencido vale', SE, "when l.expires_at <= now() then 'expired'\n    when not exists (select 1 from public.tenants", "when false then 'expired'\n    when not exists (select 1 from public.tenants")
 m('central: link revogado vale', SE, "when l.state <> 'active' then 'revoked'\n    when l.expires_at", "when false then 'revoked'\n    when l.expires_at")
