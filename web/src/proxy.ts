@@ -4,6 +4,7 @@ import { authCookieOptions } from "@/lib/auth/cookies";
 import { readSupabaseEnv } from "@/lib/env";
 import { CORRELATION_HEADER } from "@/lib/log";
 import { isAcceptancePath } from "@/lib/closing";
+import { isLinkPath } from "@/lib/links";
 import { isProfilePath } from "@/lib/profile";
 import { contentSecurityPolicy } from "@/lib/security/headers";
 
@@ -64,7 +65,9 @@ export async function proxy(request: NextRequest) {
     // a página pública é de leitura, e o único envio sem sessão é o pedido de contato dela (protegido no banco)
     (isProfilePath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST")) ||
     // o Link de Aceite: um único segmento, leitura e os dois envios do cliente (aceitar e pedir ajuste), todos protegidos no banco
-    (isAcceptancePath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST"));
+    (isAcceptancePath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST")) ||
+    // a Central de Links: a página do cliente (cobrança e acompanhamento), com os envios dele protegidos no banco
+    (isLinkPath(pathname) && (READ_METHODS.has(request.method) || request.method === "POST"));
   if (!signedIn && !open) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
