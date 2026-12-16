@@ -47,6 +47,9 @@ def inbox(db, c, status="new", who="owner"):
 
 def reset_counters(db):
     db.admin("delete from app.rate_hits where actor = %s", [ZERO])
+    # o limite por minuto usa a janela do relógio: perto da virada do minuto o teste inseriria numa janela e chamaria em outra
+    # (falha intermitente observada no CI); espera a virada passar para a sequência caber inteira na mesma janela
+    db.admin("select pg_sleep(greatest(0, 62 - extract(second from clock_timestamp()))) where extract(second from clock_timestamp()) > 55")
 
 
 def count_all(db):
