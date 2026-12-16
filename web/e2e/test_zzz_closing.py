@@ -1,4 +1,4 @@
-"""Fechamento nas telas: da proposta ao Link de Aceite, o cliente sem login e o que a equipe vê depois."""
+"""Fechamento nas telas: da proposta ao Link de Aceite, o cliente sem login e o que a equipe vê depois. O nome começa com zzz de propósito: o fluxo do sinal deixa recebível e tentativa na empresa A, e os testes de cobrança (zz_payments) contam as tentativas dela, então este roda por último."""
 import re
 import uuid
 
@@ -144,6 +144,14 @@ def test_unavailable_links_are_uniform_and_tracked_and_changes_can_be_requested(
 
 def test_deposit_through_the_link_is_paid_only_by_the_signed_provider_event(backend, world, page, browser, app):
     prepare(backend, world)
+    try:
+        deposit_flow(backend, world, page, browser, app)
+    finally:
+        # o mundo do teste é compartilhado: a conta de teste deste fluxo não pode sobrar ativa para os testes seguintes
+        backend.sql("update public.provider_accounts set status = 'disabled' where provider = 'teste_fechamento'")
+
+
+def deposit_flow(backend, world, page, browser, app):
     marker, quote_url = staff_quote(page, backend, world)
     tenant = world["accounts"]["a"]["id"]
     press(page, page.get_by_role("button", name="Emitir proposta"))
@@ -185,7 +193,7 @@ def test_deposit_through_the_link_is_paid_only_by_the_signed_provider_event(back
         # com uma conta de provedor (simulador) o botão aparece
         unit = backend.sql("select unit_id::text, legal_entity_id::text from public.receivables where id = %s", [rec[0][0]])[0]
         backend.sql("""insert into public.provider_accounts (tenant_id, unit_id, legal_entity_id, provider, channel, mode, secret_ref, secret_fingerprint)
-                       values (%s, %s, %s, 'simulador', 'payments', 'simulator', 'cofre/simulador', %s) returning id""", [tenant, unit[0], unit[1], "a" * 16])
+                       values (%s, %s, %s, 'teste_fechamento', 'payments', 'simulator', 'cofre/simulador', %s) returning id""", [tenant, unit[0], unit[1], "a" * 16])
     customer.reload()
     with customer.expect_response(lambda r: r.request.method == "POST"):
         customer.get_by_role("button", name="Pagar o sinal").click()
