@@ -8,6 +8,7 @@ import { orders } from "@/lib/data/sales";
 import { isUuid } from "@/lib/invitations";
 import { getT } from "@/lib/preferences.server";
 import { ORDER_STEPS, orderStatusLabel, salesNotice } from "@/lib/sales";
+import { LinkMaker } from "../links/link-maker";
 import { createOrder, moveOrder } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +36,7 @@ export default async function OrdersPage({
     <main>
       <h1>{t("Ordens de serviço")}</h1>
       <p className="muted">{account.name}</p>
+      <p><Link href={`/empresas/${account.id}/links`}>{t("Links e documentos")}</Link></p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>
           {t(message.text)}
@@ -64,6 +66,12 @@ export default async function OrdersPage({
                   <button type="submit">{t(step.label)}</button>
                 </form>
               ))}
+              {r.status !== "cancelled" ? (
+                <details>
+                  <summary>{t("Link de acompanhamento para o cliente")}</summary>
+                  <LinkMaker tenant={account.id} unit={r.unit_id} subject={r.id} kind="order_tracking" company={account.name} days={30} />
+                </details>
+              ) : null}
             </li>
           ))}
         </ul>

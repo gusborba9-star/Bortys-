@@ -71,7 +71,9 @@ qo() { q "$O_DB_HOST" "$O_DB_PORT" "$1" "${2:-postgres}"; }; qd() { q "$D_DB_HOS
 # ---------------- 1. versões, migrations e isolamento ----------------
 INFO "origem: $(qo 'select version()' | cut -c1-60)"; INFO "destino: $(qd 'select version()' | cut -c1-60)"
 T V3 "mesma versão maior do servidor nos dois" "$(qo 'show server_version_num' | cut -c1-2)" "$(qd 'show server_version_num' | cut -c1-2)"
-T V4 "71 migrations do Bortys aplicadas na origem pela CLI" 71 "$(qo "select count(*) from supabase_migrations.schema_migrations where version like '2026%'")"
+NMIG="$(ls "$REPO"/supabase/migrations/2026*.sql | wc -l)"  # inventário do repositório: toda migration versionada tem de ter sido aplicada pela CLI (o número deixou de ser fixo)
+[ "$NMIG" -ge 71 ] || { echo "inventário de migrations menor que o da Etapa C (71): $NMIG" >&2; exit 2; }
+T V4 "todas as migrations do Bortys do repositório ($NMIG) aplicadas na origem pela CLI" "$NMIG" "$(qo "select count(*) from supabase_migrations.schema_migrations where version like '2026%'")"
 T V5 "destino sem migrations do Bortys" 0 "$(qd "select count(*) from information_schema.tables where table_schema in ('public','app')")"
 docker inspect "supabase_db_bortys-val-origem" --format '{{range .Mounts}}{{.Name}} {{.Source}}{{"\n"}}{{end}}' 2>/dev/null | sort > "$W/mo.txt"
 docker inspect "supabase_db_bortys-val-destino" --format '{{range .Mounts}}{{.Name}} {{.Source}}{{"\n"}}{{end}}' 2>/dev/null | sort > "$W/md.txt"

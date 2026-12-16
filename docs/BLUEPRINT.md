@@ -10,6 +10,8 @@
 > Este documento define o que a Bortys pretende ser, para quem existe, como deve ser estruturada e quais princípios não podem ser violados durante sua evolução. É uma especificação de direção, não uma afirmação de que funcionalidades já estejam implementadas.
 >
 > **Diretriz vigente (ADR-0011):** construir e homologar todo o escopo aprovado neste Blueprint e no Roadmap antes dos pilotos externos. A implementação segue dependências e ondas; a ativação por tenant é progressiva e governada pelo Control Center. MVP é marco técnico de integração, não redução do escopo total.
+>
+> **Diretriz permanente de superioridade funcional (2026-12-16):** cada capacidade é comparada com as melhores soluções maduras do mercado nos oito critérios de [SUPERIORIDADE_FUNCIONAL](SUPERIORIDADE_FUNCIONAL.md) e só é dada como pronta quando o fluxo é funcional, integrado, testado e resolve o problema real; o núcleo segue horizontal e adaptativo, e a profundidade por atividade vem de configuração e regras, sem fragmentar em produtos.
 
 ## 1. Definição do produto
 
@@ -3227,3 +3229,29 @@ A primeira entrega permite tarefas internas de acompanhamento e notificações i
 A capacidade só é considerada adaptativa quando dois segmentos materialmente diferentes operam com o mesmo esquema, as mesmas telas e os mesmos serviços de aplicação, diferenciando-se por definições e presets — sem alteração de código por cliente.
 
 Toda nova versão deve provar: isolamento entre empresas e unidades, preservação do histórico, aplicação idempotente, ausência de sobrescrita de personalizações, limites de execução e auditoria. A sequência de implementação é campos configuráveis → presets versionados → automações por evento.
+
+## 46. Central de Links e Documentos, Fechamento, Pagamentos e Acompanhamento externo do cliente
+
+Reconciliação com a implementação real (2026-12-16). Distingue o que **existe** (implementado e testado em banco descartável; nada implantado) do que é **desenho**.
+
+### 46.1 Princípio
+Todo ponto em que a empresa dá ao cliente um endereço para agir ou acompanhar passa por **um contrato único de link**, e não por soluções soltas: código aleatório de 256 bits com só o resumo guardado e mostrado uma vez; **classe de poder declarada** (ver, pagar, aceitar), nunca implícita; vencimento obrigatório; revogação com motivo; resposta idêntica para qualquer link que não valha; limites por link, por código desconhecido e global; compartilhamento **declarado** (nunca "mensagem enviada" enquanto não houver canal); histórico imutável. Um link nunca concede poder de outro tipo, e nunca dá acesso ao ambiente interno.
+
+### 46.2 Fechamento
+Proposta versionada com termos, Link de Aceite sem login, aceite (ou aceite assistido pela equipe), formalização, efetivação e ordem de serviço, cada passo separado: **Proposta, Aceite, Formalização, Pagamento, Efetivação e Conclusão não se confundem.** A regra de cada empresa define o que é exigido antes de efetivar. **Existe:** banco, telas da equipe e página pública do cliente. **Não existe:** envio ativo do link pelo Bortys (depende de canal externo).
+
+### 46.3 Pagamentos e integração financeira
+O ciclo de pagamento reutiliza **um** núcleo financeiro: recebíveis, tentativas de pagamento, eventos do provedor, conciliação. Sinal, saldo, parcial e cobrança avulsa são recebíveis; o link cria uma tentativa do núcleo e **só um evento assinado do provedor baixa o recebível** (nunca o navegador, nunca um redirecionamento). Não existe segundo motor, segunda estrutura de recebíveis nem confirmação paralela. **Existe:** provedor simulado e sandbox. **Depende de terceiros:** provedor real (credenciais, contrato, taxas) e as decisões comerciais de valores, políticas e condições, que não são definidas aqui.
+
+### 46.4 Central de Links e Documentos
+**Existe:** a tabela comum e a leitura única (`links_overview`) que reúne o Link de Aceite e os tipos novos; tipos construídos: cobrança (poder de pagar) e acompanhamento da ordem (somente leitura). **É desenho, não implementado:** agendamento por link, pedidos e documentos operacionais, evidências compartilháveis, canais de envio ativos. Detalhes e auditoria dos mecanismos existentes em [CENTRAL_DE_LINKS](CENTRAL_DE_LINKS.md).
+
+### 46.5 Acompanhamento externo do cliente
+Somente leitura e um recado curto: situação da ordem, contratação, serviços contratados, agendamento e resumo financeiro. Nunca custo, margem, equipe, notas internas, dados de outros clientes nem controles administrativos. Não é acesso externo ao sistema interno. **Não construído ainda:** anexos visíveis ao cliente, pedido de informação e aprovação dentro do acompanhamento.
+
+### 46.6 Modalidades do Solo
+Individual, Essencial e Operacional operam o ciclo completo (atendimento, proposta, aceite, pagamento, execução, materiais, resultado, relacionamento) sobre o mesmo motor de direitos; a diferença é qual módulo está concedido, nunca código separado. A auditoria do ciclo e as lacunas estão em [SOLO_CICLO](SOLO_CICLO.md) e [SOLO_MODALIDADES](SOLO_MODALIDADES.md). Preços, limites e franquias são decisão comercial e **não** estão definidos neste documento.
+
+### 46.7 Relação com o núcleo adaptativo
+A Central e o Fechamento não têm regra por segmento: o que varia (termos, política de sinal, tipos de item) vem de configuração e presets do núcleo adaptativo (seção 15), não de código por cliente.
+

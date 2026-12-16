@@ -4,13 +4,16 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { catalogItems, customerNames } from "@/lib/data/operations";
+import { closingOf, closingResult, closingSettings } from "@/lib/data/closing";
 import { quote } from "@/lib/data/sales";
 import { isUuid } from "@/lib/invitations";
 import { formatMoney } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
+import { closingNotice } from "@/lib/closing";
 import { QUOTE_STEPS, quoteStatusLabel, salesNotice } from "@/lib/sales";
 import { createOrder } from "../../ordens/actions";
 import { addLine, moveQuote, removeLine, sendQuote } from "../actions";
+import { ClosingSection } from "./closing-section";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT())("Orçamento · Bortys") };
@@ -32,8 +35,15 @@ export default async function QuotePage({
   if (!found) notFound();
   const { quote: q, lines, order } = found;
   const { aviso } = await searchParams;
-  const message = salesNotice(Array.isArray(aviso) ? aviso[0] : aviso);
-  const [names, items] = await Promise.all([customerNames(account.id, [q.customer_id]), catalogItems(account.id)]);
+  const code = Array.isArray(aviso) ? aviso[0] : aviso;
+  const message = salesNotice(code) ?? closingNotice(code);
+  const [names, items, closing, settings, result] = await Promise.all([
+    customerNames(account.id, [q.customer_id]),
+    catalogItems(account.id),
+    q.status === "draft" ? null : closingOf(account.id, q.unit_id, q.id),
+    q.status === "draft" ? null : closingSettings(account.id),
+    q.status === "approved" ? closingResult(account.id, q.unit_id, q.id) : null,
+  ]);
   const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const hidden = (
     <>
@@ -152,6 +162,27 @@ export default async function QuotePage({
           )
         ) : null}
       </section>
+      {closing ? (
+        <ClosingSection
+          t={t}
+          tenant={account.id}
+          unit={q.unit_id}
+          quote={q.id}
+          company={account.name}
+          quoteStatus={q.status}
+          status={closing.status}
+          links={closing.links}
+          timeline={closing.timeline}
+          terms={settings?.terms ?? []}
+          linkDays={settings?.policy.link_days ?? 7}
+          canApprove={settings?.can_edit ?? false}
+          canCharge={settings?.can_edit ?? false}
+          result={result}
+        />
+      ) : null}
+      <p>
+        <Link href={`/empresas/${account.id}/orcamentos/fechamentos`}>{t("Ver o quadro de fechamentos")}</Link>
+      </p>
     </main>
   );
 }

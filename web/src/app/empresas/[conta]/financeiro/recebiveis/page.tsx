@@ -25,6 +25,7 @@ import {
   statusLabel,
   STEPS,
 } from "@/lib/receivables";
+import { LinkMaker } from "../../links/link-maker";
 import { cancelReceivable, openReceivable, receivePayment, rescheduleReceivable, reversePayment } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -88,6 +89,7 @@ export default async function ReceivablesPage({
   return (
     <main>
       <h1>{t("Contas a receber")}</h1>
+      <p><Link href={`/empresas/${account.id}/links?unidade=${unit.id}`}>{t("Links e documentos")}</Link></p>
       <p className="muted">
         {account.name} · {unit.name} · <Link href={`/empresas/${account.id}/financeiro?unidade=${unit.id}`}>{t("Voltar ao financeiro")}</Link>
       </p>
@@ -230,6 +232,12 @@ export default async function ReceivablesPage({
                       </label>
                       <button type="submit">{t("Registrar baixa")}</button>
                     </form>
+                  ) : null}
+                  {r.status === "open" || r.status === "partial" ? (
+                    <details>
+                      <summary>{t("Link de cobrança")}</summary>
+                      <LinkMaker tenant={account.id} unit={unit.id} subject={r.id} kind="charge_payment" company={account.name} days={7} partial />
+                    </details>
                   ) : null}
                   {r.status === "open" || r.status === "partial" ? (
                     <form action={rescheduleReceivable} className="inline">
