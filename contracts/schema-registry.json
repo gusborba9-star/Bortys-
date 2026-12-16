@@ -1,5 +1,5 @@
 {
-  "registryVersion": 39,
+  "registryVersion": 40,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -2126,7 +2126,9 @@
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "closed_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"}
       }
-    }
+    },
+    "document_link": {"table": "document_links", "owner": "sales", "version": 1, "sourceOfTruth": "bortys", "fields": {"tenant_id": {"type": "uuid", "required": 1, "classification": "confidential"}, "unit_id": {"type": "uuid", "required": 1, "classification": "confidential"}, "id": {"type": "uuid", "required": 0, "classification": "confidential"}, "kind": {"type": "text", "required": 1, "classification": "confidential"}, "power": {"type": "text", "required": 1, "classification": "confidential"}, "subject_type": {"type": "text", "required": 1, "classification": "confidential"}, "subject_id": {"type": "uuid", "required": 1, "classification": "confidential"}, "token_hash": {"type": "text", "required": 1, "classification": "sensitive"}, "state": {"type": "text", "required": 0, "classification": "confidential"}, "expires_at": {"type": "timestamp with time zone", "required": 1, "classification": "confidential"}, "amount_cents": {"type": "bigint", "required": 0, "classification": "confidential"}, "opened_at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}, "view_count": {"type": "integer", "required": 0, "classification": "confidential"}, "blocked_count": {"type": "integer", "required": 0, "classification": "confidential"}, "blocked_at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}, "share_count": {"type": "integer", "required": 0, "classification": "confidential"}, "last_shared_how": {"type": "text", "required": 0, "classification": "confidential"}, "last_shared_at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}, "revoked_at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}, "revoked_reason": {"type": "text", "required": 0, "classification": "confidential"}, "created_by": {"type": "uuid", "required": 0, "classification": "personal"}, "created_at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}}},
+    "document_link_event": {"table": "document_link_events", "owner": "sales", "version": 1, "sourceOfTruth": "bortys", "fields": {"tenant_id": {"type": "uuid", "required": 1, "classification": "confidential"}, "link_id": {"type": "uuid", "required": 1, "classification": "confidential"}, "seq": {"type": "bigint", "required": 0, "classification": "confidential"}, "kind": {"type": "text", "required": 1, "classification": "confidential"}, "actor_kind": {"type": "text", "required": 1, "classification": "confidential"}, "actor_user": {"type": "uuid", "required": 0, "classification": "personal"}, "data": {"type": "jsonb", "required": 0, "classification": "confidential"}, "at": {"type": "timestamp with time zone", "required": 0, "classification": "confidential"}}}
   },
   "relations": [
     {"name": "receivable_payments_tenant_id_wallet_entry_id_fkey", "from": "receivable_payment", "to": "wallet_entry", "columns": ["tenant_id", "wallet_entry_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
@@ -2410,7 +2412,10 @@
     {"name": "formalizations_tenant_id_terms_id_fkey", "from": "formalization", "to": "closing_term", "columns": ["tenant_id", "terms_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
     {"name": "formalizations_tenant_id_unit_id_proposal_id_fkey", "from": "formalization", "to": "quote_proposal", "columns": ["tenant_id", "unit_id", "proposal_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
     {"name": "quote_proposals_tenant_id_terms_id_fkey", "from": "quote_proposal", "to": "closing_term", "columns": ["tenant_id", "terms_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": true, "validity": "record", "provenance": "database_constraint"},
-    {"name": "quote_proposals_tenant_id_unit_id_quote_id_fkey", "from": "quote_proposal", "to": "quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
+    {"name": "quote_proposals_tenant_id_unit_id_quote_id_fkey", "from": "quote_proposal", "to": "quote", "columns": ["tenant_id", "unit_id", "quote_id"], "references": ["tenant_id", "unit_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "document_links_tenant_id_fkey", "from": "document_link", "to": "tenant", "columns": ["tenant_id"], "references": ["id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "document_links_tenant_id_unit_id_fkey", "from": "document_link", "to": "unit", "columns": ["tenant_id", "unit_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"},
+    {"name": "document_link_events_tenant_id_link_id_fkey", "from": "document_link_event", "to": "document_link", "columns": ["tenant_id", "link_id"], "references": ["tenant_id", "id"], "cardinality": "many_to_one", "optional": false, "validity": "record", "provenance": "database_constraint"}
   ],
   "consumers": [
     {"kind": "automation", "ref": "state-machine", "fields": ["customer.status", "service_request.status", "quote.status", "booking.status", "work_order.status", "payment_reference.status", "conversation.status"]},
@@ -2499,6 +2504,9 @@
     {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/[item]/campos", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.tenant_id", "catalog_item.attributes", "catalog_item.attributes_versions"], "functions": ["field_definitions_list"]},
     {"kind": "workflow", "ref": "db:closing-acceptance-link", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/orcamentos/fechamentos", "fields": [], "functions": ["closing_board", "closing_settings", "save_closing_terms", "retire_closing_terms", "set_closing_policy"]},
-    {"kind": "screen", "ref": "web:/aceite/[codigo]", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment"]}
+    {"kind": "screen", "ref": "web:/aceite/[codigo]", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment"]},
+    {"kind": "workflow", "ref": "db:central-links-public", "fields": [], "functions": [], "anonymousFunctions": ["link_view", "link_pay", "link_message"]},
+    {"kind": "screen", "ref": "web:/link/[codigo]", "fields": [], "functions": [], "anonymousFunctions": ["link_view", "link_pay", "link_message"]},
+    {"kind": "screen", "ref": "web:/empresas/[conta]/links", "fields": [], "functions": ["links_overview", "document_links_list", "document_link_timeline", "create_document_link", "mark_document_link_shared", "revoke_document_link"]}
   ]
 }

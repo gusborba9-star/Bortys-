@@ -37,6 +37,8 @@ export default async function QuotesPage({
       <h1>{t("Orçamentos")}</h1>
       <p>
         <Link href={`/empresas/${account.id}/orcamentos/fechamentos`}>{t("Ver o quadro de fechamentos")}</Link>
+        {" · "}
+        <Link href={`/empresas/${account.id}/links`}>{t("Links e documentos")}</Link>
       </p>
       <p className="muted">{account.name}</p>
       {message ? (

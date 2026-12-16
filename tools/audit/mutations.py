@@ -16,6 +16,7 @@ CL = "supabase/migrations/20261215190000_closing.sql"  # Fechamento (recria app.
 SC = "supabase/migrations/20261216100000_closing_screens.sql"  # telas do Fechamento (evidência declarada, links, pedido de ajuste, quadro)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
 SD = "supabase/migrations/20261216150000_closing_deposit_link.sql"  # sinal pelo Link de Aceite
+SE = "supabase/migrations/20261216200000_document_links.sql"  # Central de Links e Documentos (e o ajudante de cobrança que o sinal passou a usar)
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
  'pagamento: assinatura inválida aceita': (A2, '  if p_signature_ok is not true then\n', '  if false then\n'),
@@ -1930,14 +1931,48 @@ m('telas: link devolve o código guardado', SC, "select l.id, l.proposal_id, p.v
 m('telas: quadro sem o sinal de ajuste pedido', SC, "when a.id is null and exists (select 1 from public.closing_events e where e.tenant_id = pr.tenant_id and e.proposal_id = pr.id and e.kind = 'change_requested') then 'change_requested'", "when false then 'change_requested'")
 
 # Fechamento, sinal pelo link: cada proteção com a sua sabotagem
-m('sinal: valor é o total e não o saldo', SD, "'link', r.total_cents - r.paid_cents, r.currency, v_key,", "'link', r.total_cents, r.currency, v_key,")
-m('sinal: pede pagamento de sinal já pago', SD, "  if r.status = 'paid' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'paid'); end if;\n", "")
-m('sinal: link indisponível pede pagamento', SD, "  if not c.ok then return v_unavailable; end if;\n  perform app.lock_tenant", "  perform app.lock_tenant")
 m('sinal: endereço de pagamento aceita http', SD, "p_url !~ '^https://[^\\s\\x00-\\x1f\\x7f]+$' then", "p_url !~ '^https?://[^\\s\\x00-\\x1f\\x7f]+$' then")
 m('sinal: endereço gravado sem a concessão viva', SD, "  where id = p_id and status = 'created' and lease_token = p_lease;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout", "  where id = p_id;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout")
-m('sinal: chave do cliente vira a chave da tentativa', SD, "v_key := app.closing_text_hash(c.link_id::text || ':' || p_key);", "v_key := p_key;")
-m('sinal: pedido sem limite por link', SD, "perform app.public_write_guard('acceptance_pay:' || c.link_id::text, 10);", "null;")
-m('sinal: segunda tentativa viva é criada', SD, "     and x.method = 'link' and x.status in ('created', 'pending');\n  if found then", "     and x.method = 'link' and x.status in ('created', 'pending') and false;\n  if found then")
-m('sinal: sinal cancelado é oferecido', SD, "     and x.kind = 'deposit' and x.status <> 'cancelled' for update;", "     and x.kind = 'deposit' for update;")
 m('sinal: endereço aparece antes de o provedor criar a cobrança', SD, "'checkout_url', case when a.status = 'pending' and", "'checkout_url', case when a.status in ('created', 'pending') and")
-m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SD, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;")
+
+# sinal pelo Link de Aceite: o corpo agora vive no ajudante comum da Central (SE); as sabotagens seguem o código vivo
+m('sinal: valor é o total e não o saldo', SE, "v_balance := r.total_cents - r.paid_cents;\n  v_amount :=", "v_balance := r.total_cents;\n  v_amount :=")
+m('sinal: pede pagamento de sinal já pago', SE, "  if r.status = 'paid' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'paid'); end if;\n  v_key", "  v_key")
+m('sinal: link indisponível pede pagamento', SE, "  if not c.ok then return v_unavailable; end if;\n  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'", "  perform app.lock_tenant(c.tenant_id);\n  select * into r from public.receivables x\n   where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote'")
+m('sinal: chave do cliente vira a chave da tentativa', SE, "v_key := app.closing_text_hash(p_scope || ':' || p_key);", "v_key := p_key;")
+m('sinal: pedido sem limite por link', SE, "perform app.public_write_guard('acceptance_pay:' || c.link_id::text, 10);", "null;")
+m('sinal: segunda tentativa viva é criada', SE, "     and x.method = 'link' and x.status in ('created', 'pending');\n  if found then", "     and x.method = 'link' and x.status in ('created', 'pending') and false;\n  if found then")
+m('sinal: sinal cancelado é oferecido', SE, "     and x.kind = 'deposit' and x.status <> 'cancelled' for update;", "     and x.kind = 'deposit' for update;")
+m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SE, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;\n  v_balance", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;\n  v_balance")
+
+# Central de Links e Documentos
+m('central: link de leitura paga', SE, "if not c.ok or c.power <> 'pay' or c.kind <> 'charge_payment' then return v_unavailable; end if;", "if not c.ok then return v_unavailable; end if;")
+m('central: link de cobrança aceita recado', SE, "if not c.ok or c.kind <> 'order_tracking' then return v_unavailable; end if;", "if not c.ok then return v_unavailable; end if;")
+m('central: link vencido vale', SE, "when l.expires_at <= now() then 'expired'\n    when not exists (select 1 from public.tenants", "when false then 'expired'\n    when not exists (select 1 from public.tenants")
+m('central: link revogado vale', SE, "when l.state <> 'active' then 'revoked'\n    when l.expires_at", "when false then 'revoked'\n    when l.expires_at")
+m('central: recurso desligado não esconde o link', SE, "when not app.feature_effective(l.tenant_id, case l.kind when 'charge_payment' then 'finance.charge_link' else 'service.order_tracking' end) then 'unavailable'\n", "")
+m('central: unidade bloqueada não esconde o link', SE, "when not exists (select 1 from public.units u where u.tenant_id = l.tenant_id and u.id = l.unit_id and u.state = 'active' and not u.account_blocked) then 'unavailable'\n", "")
+m('central: valor parcial passa do saldo', SE, "else least(p_amount, v_balance) end;", "else p_amount end;")
+m('central: criar aceita valor acima do saldo', SE, "if p_amount is not null and p_amount > r.total_cents - r.paid_cents then", "if false then")
+m('central: criar aceita recebível encerrado', SE, "if r.status not in ('open', 'partial') then raise exception 'receivable is closed' using errcode = '55000'; end if;", "null;")
+m('central: criar aceita ordem cancelada', SE, "if not found or w.status = 'cancelled' then raise exception 'unknown or cancelled work order'", "if not found then raise exception 'unknown or cancelled work order'")
+m('central: recebível de outra unidade ou empresa', SE, "select * into r from public.receivables x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_subject for update;", "select * into r from public.receivables x where x.id = p_subject for update;")
+m('central: ordem de outra empresa', SE, "select * into w from public.work_orders x where x.tenant_id = p_tenant and x.unit_id = p_unit and x.id = p_subject for update;", "select * into w from public.work_orders x where x.id = p_subject for update;")
+m('central: criar sem permissão', SE, "  perform app.document_gate(p_tenant, p_unit, p_kind, true);\n  perform app.require_feature", "  perform app.require_feature")
+m('central: ler a lista sem permissão do tipo', SE, "        perform app.document_gate(p_tenant, p_unit, k, false);\n        v_kinds", "        v_kinds")
+m('central: revogar com permissão de leitura', SE, "  perform app.document_gate(p_tenant, p_unit, l.kind, true);\n  if l.state = 'revoked' then return; end if;", "  perform app.document_gate(p_tenant, p_unit, l.kind, false);\n  if l.state = 'revoked' then return; end if;")
+m('central: revogar sem motivo', SE, "  perform app.require_reason(p_reason);\n  select * into l from public.document_links", "  select * into l from public.document_links")
+m('central: compartilhar link vencido', SE, "if not found or l.state <> 'active' or l.expires_at <= now() then raise exception 'unknown or closed link'", "if not found then raise exception 'unknown or closed link'")
+m('central: compartilhar vira enviado', SE, "pg_catalog.jsonb_build_object('how', p_how, 'declared', true)", "pg_catalog.jsonb_build_object('how', p_how)")
+m('central: mais de cinco links ativos por assunto', SE, "and x.expires_at > now()) >= 5 then", "and x.expires_at > now()) >= 500 then")
+m('central: recado repetido grava de novo', SE, "and e.kind = 'customer_message' and e.data ->> 'key' = p_key) then", "and e.kind = 'customer_message' and e.data ->> 'key' = p_key and false) then")
+m('central: recados sem limite', SE, "and e.kind = 'customer_message') >= 10 then", "and e.kind = 'customer_message') >= 100000 then")
+m('central: recado sem limite por link', SE, "perform app.public_write_guard('link_msg:' || c.link_id::text, 20);", "null;")
+m('central: cobrança sem limite por link', SE, "perform app.public_write_guard('link_pay:' || c.link_id::text, 10);", "null;")
+m('central: leitura sem limite por link', SE, "case when c.link_id is not null then 'link:' || c.link_id::text else 'link:unknown' end,\n                                case when c.link_id is not null then 120 else 60 end);", "'link:all2', 100000);")
+m('central: link morto não avisa a equipe', SE, "  if not c.ok then\n    perform app.document_link_blocked(c.tenant_id, c.link_id, c.why);\n    return v_unavailable;", "  if not c.ok then\n    return v_unavailable;")
+m('central: cobrança cancelada continua visível', SE, "    if not found or r.status = 'cancelled' then return v_unavailable; end if;\n    select * into a from public.payment_attempts", "    if not found then return v_unavailable; end if;\n    select * into a from public.payment_attempts")
+m('central: endereço de pagamento aparece antes de o provedor criar', SE, "'checkout_url', case when a.status = 'pending' and (a.expires_at is null or a.expires_at > now()) then a.checkout_url end,", "'checkout_url', case when a.status in ('created', 'pending') then a.checkout_url end,")
+m('central: visão da ordem mostra o recado dos outros links', SE, "'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id and e.kind = 'customer_message'));\nend $$;\nrevoke all on function public.link_view", "'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.kind = 'customer_message'));\nend $$;\nrevoke all on function public.link_view")
+m('central: visão geral mostra links de outra unidade', SE, "       where d.tenant_id = p_tenant and d.unit_id = p_unit\n         and ((d.kind", "       where d.tenant_id = p_tenant\n         and ((d.kind")
+m('central: visão geral ignora a permissão do tipo', SE, "and ((d.kind = 'charge_payment' and v_chg) or (d.kind = 'order_tracking' and v_ord))", "and true")
