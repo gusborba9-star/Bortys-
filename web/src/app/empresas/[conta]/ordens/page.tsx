@@ -58,6 +58,7 @@ export default async function OrdersPage({
               ) : null}
               {" "}
               · <Link href={`/empresas/${account.id}/ordens/${r.id}`} prefetch={false}>{t("Materiais e margem")}</Link>
+              · <Link href={`/empresas/${account.id}/ordens/${r.id}/canal`} prefetch={false}>{t("Canal com o cliente")}</Link>
               {(ORDER_STEPS[r.status] ?? []).map((step) => (
                 <form key={step.to} action={moveOrder} className="inline">
                   <input type="hidden" name="tenant" value={account.id} />
@@ -69,7 +70,7 @@ export default async function OrdersPage({
               {r.status !== "cancelled" ? (
                 <details>
                   <summary>{t("Link de acompanhamento para o cliente")}</summary>
-                  <LinkMaker tenant={account.id} unit={r.unit_id} subject={r.id} kind="order_tracking" company={account.name} days={30} />
+                  <LinkMaker tenant={account.id} unit={r.unit_id} subject={r.id} kind="order_tracking" company={account.name} days={30} customer={r.customer_id} />
                 </details>
               ) : null}
             </li>

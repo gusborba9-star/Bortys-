@@ -40,9 +40,9 @@ Mantido na tabela própria (`acceptance_links`), já validada. A Central o **lê
 
 ## 5. Pendências
 
-- Agendamento e confirmação por link, e pedidos/documentos operacionais, são os próximos tipos; **não existem**.
-- Evidências e documentos compartilháveis no acompanhamento da ordem: o desenho exige permissão por arquivo marcada como "visível ao cliente"; **ainda não construído**.
-- Pedido de informação e aprovação do cliente dentro do acompanhamento: **não construído** (hoje só há o recado).
-- Envio ativo (WhatsApp, e-mail, SMS) depende de canal externo desligado.
+O canal operacional (andamento da ordem, pedidos e respostas, documentos compartilhados, remarcação por link e fila de mensagens) foi construído sobre esta Central: ver [CANAL_DO_CLIENTE](CANAL_DO_CLIENTE.md). Continuam **pendentes**:
+
+- Download de documentos pelo cliente: depende de armazenamento privado e varredura de arquivos, não provisionados.
+- Envio ativo (WhatsApp, e-mail, SMS): depende de provedor, credenciais e contrato; a fila existe, nada é enviado.
 - Provedor de pagamento real: credenciais, taxas e contrato (decisão e ação externas); hoje só simulador e sandbox.
 - Vercel: regra de limite de taxa para `/aceite/*` e `/link/*` recomendada, **não aplicada** (exige autorização).

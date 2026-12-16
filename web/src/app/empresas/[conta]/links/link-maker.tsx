@@ -5,13 +5,14 @@ import { mailtoHref, smsHref, whatsappHref, type ShareHow } from "@/lib/closing"
 import { useT } from "@/lib/i18n/client";
 import { linkInviteText, type LinkKind } from "@/lib/links";
 import { createDocumentLink, markDocumentShared, type NewDocLink } from "./actions";
+import { QueueInvite } from "./queue-invite";
 
 /**
  * Gerar e compartilhar um link da Central (cobrança ou acompanhamento da ordem). Três coisas diferentes, ditas assim na tela:
  * link gerado (existe), link compartilhado (anotação da equipe, não prova de entrega) e mensagem enviada pelo Bortys (não existe:
  * nenhum canal de envio está ligado, e nada é simulado). O código só aparece aqui, uma vez.
  */
-export function LinkMaker(props: { tenant: string; unit: string; subject: string; kind: LinkKind; company: string; days: number; partial?: boolean }) {
+export function LinkMaker(props: { tenant: string; unit: string; subject: string; kind: LinkKind; company: string; days: number; partial?: boolean; customer?: string | null }) {
   const t = useT();
   const [state, action, pending] = useActionState<NewDocLink, FormData>(createDocumentLink, null);
   const [shared, setShared] = useState<ShareHow[]>([]);
@@ -86,6 +87,12 @@ export function LinkMaker(props: { tenant: string; unit: string; subject: string
             <a href={smsHref(text)} onClick={() => note("sms_link")}>{t("Abrir nas mensagens")}</a>
           </p>
           {copyFailed ? <p className="error" role="alert">{t("Não consegui copiar sozinho. O endereço está selecionado: copie à mão.")}</p> : null}
+          {props.customer ? (
+            <details>
+              <summary>{t("Colocar a mensagem na fila")}</summary>
+              <QueueInvite tenant={props.tenant} unit={props.unit} customer={props.customer} link={made.linkId} kind={props.kind} text={text} company={props.company} />
+            </details>
+          ) : null}
           <p className="muted">
             {shared.length > 0
               ? t("Anotado como compartilhado. É uma anotação sua: o Bortys não enviou nenhuma mensagem.")
