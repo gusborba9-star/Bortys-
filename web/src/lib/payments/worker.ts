@@ -1,9 +1,9 @@
-import { AdapterError, modeAllowed } from "./contract";
+import { AdapterError, modeAllowed, safeCheckoutUrl } from "./contract";
 import { adapterFor, resolveSecret } from "./registry";
 
 export type ClaimedCharge = {
   id: string; tenant_id: string; unit_id: string; account_id: string; provider: string; mode: string; secret_ref: string;
-  method: "pix" | "boleto" | "card"; amount_cents: string | number; currency: string; expires_at: string | Date | null; lease_token: string;
+  method: "pix" | "boleto" | "card" | "link"; amount_cents: string | number; currency: string; expires_at: string | Date | null; lease_token: string;
 };
 export type ClaimedDocument = {
   id: string; tenant_id: string; unit_id: string; account_id: string; provider: string; mode: string; secret_ref: string;
@@ -13,7 +13,7 @@ export type ClaimedDocument = {
 /** Interface mínima do banco: quem implementa é o pacote pg (ou um falso, nos testes). */
 export interface PaymentsWorkerDb {
   claimCharges(limit: number): Promise<ClaimedCharge[]>;
-  chargeCreated(id: string, lease: string, externalId: string, expiresAt: Date | null): Promise<void>;
+  chargeCreated(id: string, lease: string, externalId: string, expiresAt: Date | null, checkoutUrl?: string | null): Promise<void>;
   chargeFailed(id: string, lease: string, error: string): Promise<void>;
   process(limit: number): Promise<{ applied: number; stale: number; issue: number; retry: number; dead: number }>;
   scan(days: number): Promise<number>;
@@ -50,7 +50,8 @@ export async function runPaymentsBatch(opts: { db: PaymentsWorkerDb; env: Record
         method: c.method, amountCents: Number(c.amount_cents), currency: c.currency, reference: c.id,
         expiresAt: c.expires_at ? new Date(c.expires_at) : null,
       });
-      await opts.db.chargeCreated(c.id, c.lease_token, out.externalId, out.expiresAt);
+      // o endereço de pagamento é validado aqui e de novo no banco; um endereço recusado não derruba a cobrança já criada no provedor
+      await opts.db.chargeCreated(c.id, c.lease_token, out.externalId, out.expiresAt, safeCheckoutUrl(out.checkoutUrl));
       r.created += 1;
     } catch (e) {
       await opts.db.chargeFailed(c.id, c.lease_token, reason(e));

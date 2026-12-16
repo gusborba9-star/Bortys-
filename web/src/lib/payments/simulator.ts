@@ -48,7 +48,9 @@ export const simulatorAdapter: ProviderAdapter = {
   },
   async createCharge(_secret: string, request: ChargeRequest): Promise<ChargeResult> {
     if (request.amountCents <= 0) throw new AdapterError("invalid amount", false);
-    return { externalId: "sim_" + request.reference, expiresAt: request.expiresAt };
+    // o simulador não tem página de pagamento: o endereço é de um domínio reservado (`.invalid`), que nunca resolve
+    return { externalId: "sim_" + request.reference, expiresAt: request.expiresAt,
+             checkoutUrl: request.method === "link" ? `https://pagamento.simulado.invalid/${encodeURIComponent(request.reference)}` : undefined };
   },
   async submitDocument(_secret: string, request: DocumentRequest) {
     return { externalId: request.externalId ?? "simdoc_" + request.reference };

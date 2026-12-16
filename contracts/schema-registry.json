@@ -1,5 +1,5 @@
 {
-  "registryVersion": 37,
+  "registryVersion": 38,
   "classifications": ["public", "internal", "confidential", "personal", "sensitive"],
   "entities": {
     "audit_event": {
@@ -1366,7 +1366,7 @@
       }
     },
     "payment_attempt": {
-      "table": "payment_attempts", "owner": "finance", "version": 1, "sourceOfTruth": "bortys",
+      "table": "payment_attempts", "owner": "finance", "version": 2, "sourceOfTruth": "bortys",
       "fields": {
         "tenant_id": {"type": "uuid", "required": true, "classification": "confidential"},
         "unit_id": {"type": "uuid", "required": true, "classification": "confidential"},
@@ -1392,7 +1392,8 @@
         "next_attempt_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
         "last_error": {"type": "text", "required": false, "classification": "confidential"},
         "created_at": {"type": "timestamp with time zone", "required": false, "classification": "confidential"},
-        "created_by": {"type": "uuid", "required": false, "classification": "confidential"}
+        "created_by": {"type": "uuid", "required": false, "classification": "confidential"},
+        "checkout_url": {"type": "text", "required": false, "classification": "confidential"}
       }
     },
     "payment_dispute": {
@@ -2496,8 +2497,8 @@
     {"ref": "tenant-custom-field-definition-lifecycle", "kind": "workflow", "fields": ["field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "customer_asset.id", "customer_asset.tenant_id", "customer_asset.customer_id", "customer_asset.kind", "customer_asset.attributes", "customer_asset.attributes_versions", "work_order.id", "work_order.tenant_id", "work_order.unit_id", "work_order.attributes", "work_order.attributes_versions"], "functions": ["field_definitions_list", "save_field_definition", "deactivate_field_definition"]},
     {"ref": "tenant-activity-preset-application", "kind": "workflow", "fields": ["applied_activity_preset.tenant_id", "applied_activity_preset.preset_key", "applied_activity_preset.applied_version", "applied_activity_preset.applied_at", "applied_activity_preset.applied_by", "activity_preset_item.tenant_id", "activity_preset_item.preset_key", "activity_preset_item.item_key", "activity_preset_item.entity_id", "activity_preset_item.created_by_preset", "activity_preset_item.introduced_version", "activity_preset_item.created_at", "activity_preset_recipe.tenant_id", "activity_preset_recipe.preset_key", "activity_preset_recipe.recipe_key", "activity_preset_recipe.service_item_id", "activity_preset_recipe.material_item_id", "activity_preset_recipe.created_by_preset", "activity_preset_recipe.introduced_version", "activity_preset_recipe.created_at", "field_definition.id", "field_definition.tenant_id", "field_definition.entity", "field_definition.kind", "field_definition.field_key", "field_definition.label", "field_definition.field_type", "field_definition.required", "field_definition.options", "field_definition.version", "field_definition.active", "field_definition.created_at", "field_definition.created_by", "catalog_item.tenant_id", "catalog_item.id", "catalog_item.kind", "catalog_item.name", "catalog_item.price_cents", "catalog_item.duration_min", "catalog_item.buffer_before", "catalog_item.buffer_after", "catalog_item.active", "service_recipe.tenant_id", "service_recipe.id", "service_recipe.service_item_id", "service_recipe.material_item_id", "service_recipe.qty", "service_recipe.updated_at", "service_recipe.updated_by"], "functions": ["activity_presets_list", "apply_activity_preset"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/catalogo/[item]/campos", "fields": ["catalog_item.id", "catalog_item.name", "catalog_item.kind", "catalog_item.tenant_id", "catalog_item.attributes", "catalog_item.attributes_versions"], "functions": ["field_definitions_list"]},
-    {"kind": "workflow", "ref": "db:closing-acceptance-link", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change"]},
+    {"kind": "workflow", "ref": "db:closing-acceptance-link", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment"]},
     {"kind": "screen", "ref": "web:/empresas/[conta]/orcamentos/fechamentos", "fields": [], "functions": ["closing_board", "closing_settings", "save_closing_terms", "retire_closing_terms", "set_closing_policy"]},
-    {"kind": "screen", "ref": "web:/aceite/[codigo]", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change"]}
+    {"kind": "screen", "ref": "web:/aceite/[codigo]", "fields": [], "functions": [], "anonymousFunctions": ["acceptance_view", "acceptance_accept", "acceptance_request_change", "acceptance_deposit", "acceptance_request_payment"]}
   ]
 }

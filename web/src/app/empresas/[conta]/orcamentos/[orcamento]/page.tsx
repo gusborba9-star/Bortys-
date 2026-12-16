@@ -175,6 +175,7 @@ export default async function QuotePage({
           terms={settings?.terms ?? []}
           linkDays={settings?.policy.link_days ?? 7}
           canApprove={settings?.can_edit ?? false}
+          canCharge={settings?.can_edit ?? false}
         />
       ) : null}
       <p>

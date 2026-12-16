@@ -3,7 +3,7 @@ import type { ClosingTerms, TimelineEvent } from "@/lib/data/closing";
 import { formatDateTime } from "@/lib/i18n/format";
 import { formatMoney } from "@/lib/operations";
 import type { T } from "@/lib/i18n/translate";
-import { assistedAcceptance, effectuate, formalize, issueProposal, revokeLink, withdrawProposal } from "../closing-actions";
+import { assistedAcceptance, effectuate, formalize, issueProposal, openDeposit, revokeLink, withdrawProposal } from "../closing-actions";
 import { LinkPanel } from "./link-panel";
 
 const MARK: Record<string, string> = { done: "✓", now: "→", todo: "·", skip: "–" };
@@ -12,7 +12,7 @@ const STAGE_NOTE: Record<string, string> = { done: "feito", now: "agora", todo: 
 /** A seção "Fechamento" do orçamento: de onde está a proposta até o que falta para efetivar. O banco decide tudo; aqui só se mostra e se pede. */
 export function ClosingSection(props: {
   t: T; tenant: string; unit: string; quote: string; company: string; quoteStatus: string;
-  status: ClosingStatus; links: LinkRow[]; timeline: TimelineEvent[]; terms: ClosingTerms[]; linkDays: number; canApprove: boolean;
+  status: ClosingStatus; links: LinkRow[]; timeline: TimelineEvent[]; terms: ClosingTerms[]; linkDays: number; canApprove: boolean; canCharge: boolean;
 }) {
   const { t, tenant, unit, quote, status: s, links, timeline } = props;
   const when = (iso: string) => formatDateTime(t.locale, iso, "short");
@@ -184,6 +184,20 @@ export function ClosingSection(props: {
       ) : null}
       {s.payment.requested ? (
         <p className="muted">{t("Sinal cobrado: {paid} pagos de {total}.", { paid: formatMoney(s.payment.paid_cents), total: formatMoney(s.payment.total_cents) })}</p>
+      ) : s.effectuation.done && props.canCharge ? (
+        <form action={openDeposit} className="stack">
+          {base}
+          <p className="muted">{t("Cobrar um sinal: ele aparece no Link de Aceite, e o cliente paga por lá quando a empresa tem uma conta de pagamento configurada.")}</p>
+          <label>
+            {t("Valor do sinal")}
+            <input name="amount" inputMode="decimal" pattern="[0-9]{1,10}([.,][0-9]{1,2})?" required />
+          </label>
+          <label>
+            {t("Vence em")}
+            <input name="due" type="date" required />
+          </label>
+          <button type="submit">{t("Cobrar sinal")}</button>
+        </form>
       ) : null}
 
       <h3>{t("Histórico")}</h3>

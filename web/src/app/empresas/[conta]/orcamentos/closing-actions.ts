@@ -7,6 +7,7 @@ import {
   acceptanceUrl, closingNoticeFor, readAssisted, readPolicy, readShareHow, readTerms, safeOrigin,
 } from "@/lib/closing";
 import { readEmailEnv } from "@/lib/env";
+import { parseMoney } from "@/lib/operations";
 import { isUuid } from "@/lib/invitations";
 import { reportFailure } from "@/lib/report";
 import { backTo } from "@/lib/sales-actions";
@@ -178,4 +179,23 @@ export async function savePolicy(form: FormData): Promise<void> {
   });
   if (error) await reportFailure("set_closing_policy", error);
   backTo(input.tenant, "orcamentos/fechamentos", error ? closingNoticeFor(error.code) : "regras");
+}
+
+/**
+ * Abre o sinal do orçamento já efetivado: é o recebível do financeiro (`open_receivable`, tipo sinal), não um registro novo.
+ * O cliente o vê no Link de Aceite e, havendo conta de provedor, pode pagá-lo por lá.
+ */
+export async function openDeposit(form: FormData): Promise<void> {
+  await requireUser();
+  const ref = readQuoteRef(form);
+  if (!ref) return bad(form);
+  const cents = parseMoney(form.get("amount"));
+  const due = form.get("due");
+  if (cents === null || cents < 1 || typeof due !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(due)) return bad(form);
+  const { error } = await (await createClient()).rpc("open_receivable", {
+    p_tenant: ref.tenant, p_unit: ref.unit, p_source_type: "quote", p_source: ref.quote, p_kind: "deposit",
+    p_title: "Sinal", p_total: cents, p_due: due, p_customer: null,
+  });
+  if (error) await reportFailure("open_receivable", error);
+  return done(ref, error, "sinal");
 }

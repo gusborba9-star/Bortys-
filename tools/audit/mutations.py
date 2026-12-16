@@ -15,6 +15,7 @@ A5 = "supabase/migrations/20261209212652_purchasing_payables.sql"  # A5 (recria 
 CL = "supabase/migrations/20261215190000_closing.sql"  # Fechamento (recria app.enforce_state com a exceção nomeada do aceite)
 SC = "supabase/migrations/20261216100000_closing_screens.sql"  # telas do Fechamento (evidência declarada, links, pedido de ajuste, quadro)
 X = "supabase/migrations/20261201000009_no_self_access_change.sql"
+SD = "supabase/migrations/20261216150000_closing_deposit_link.sql"  # sinal pelo Link de Aceite
 
 M={ 'pagamento: evento duplicado reaplicado': (A2, "  exception\n    when unique_violation then return jsonb_build_object('accepted', true, 'duplicate', true);", '  exception\n    when unique_violation then null;'),
  'pagamento: assinatura inválida aceita': (A2, '  if p_signature_ok is not true then\n', '  if false then\n'),
@@ -1927,3 +1928,16 @@ m('telas: pedido de ajuste repetido duplica', SC, "  if exists (select 1 from pu
 m('telas: regras e termos sem permissão de leitura', SC, "  if not app.module_enabled(p_tenant, 'sales') or not app.has_perm(p_tenant, 'quotes.read') then\n    raise exception 'permission quotes.read required'", "  if false then\n    raise exception 'permission quotes.read required'")
 m('telas: link devolve o código guardado', SC, "select l.id, l.proposal_id, p.version, l.created_at,", "select l.id, l.proposal_id, p.version, l.token_hash as token, l.created_at,")
 m('telas: quadro sem o sinal de ajuste pedido', SC, "when a.id is null and exists (select 1 from public.closing_events e where e.tenant_id = pr.tenant_id and e.proposal_id = pr.id and e.kind = 'change_requested') then 'change_requested'", "when false then 'change_requested'")
+
+# Fechamento, sinal pelo link: cada proteção com a sua sabotagem
+m('sinal: valor é o total e não o saldo', SD, "'link', r.total_cents - r.paid_cents, r.currency, v_key,", "'link', r.total_cents, r.currency, v_key,")
+m('sinal: pede pagamento de sinal já pago', SD, "  if r.status = 'paid' then return pg_catalog.jsonb_build_object('ok', false, 'error', 'paid'); end if;\n", "")
+m('sinal: link indisponível pede pagamento', SD, "  if not c.ok then return v_unavailable; end if;\n  perform app.lock_tenant", "  perform app.lock_tenant")
+m('sinal: endereço de pagamento aceita http', SD, "p_url !~ '^https://[^\\s\\x00-\\x1f\\x7f]+$' then", "p_url !~ '^https?://[^\\s\\x00-\\x1f\\x7f]+$' then")
+m('sinal: endereço gravado sem a concessão viva', SD, "  where id = p_id and status = 'created' and lease_token = p_lease;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout", "  where id = p_id;\n  return found;\nend $$;\nrevoke all on function public.worker_payments_checkout")
+m('sinal: chave do cliente vira a chave da tentativa', SD, "v_key := app.closing_text_hash(c.link_id::text || ':' || p_key);", "v_key := p_key;")
+m('sinal: pedido sem limite por link', SD, "perform app.public_write_guard('acceptance_pay:' || c.link_id::text, 10);", "null;")
+m('sinal: segunda tentativa viva é criada', SD, "     and x.method = 'link' and x.status in ('created', 'pending');\n  if found then", "     and x.method = 'link' and x.status in ('created', 'pending') and false;\n  if found then")
+m('sinal: sinal cancelado é oferecido', SD, "     and x.kind = 'deposit' and x.status <> 'cancelled' for update;", "     and x.kind = 'deposit' for update;")
+m('sinal: endereço aparece antes de o provedor criar a cobrança', SD, "'checkout_url', case when a.status = 'pending' and", "'checkout_url', case when a.status in ('created', 'pending') and")
+m('sinal: sinal sem conta de provedor cria tentativa mesmo assim', SD, "  if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_provider'); end if;", "  if not found then select * into acc from public.provider_accounts x where x.tenant_id = r.tenant_id limit 1; end if;")

@@ -54,3 +54,24 @@ export async function requestChange(form: FormData): Promise<void> {
   if (result?.error === "unavailable") return back(token);
   return back(token, publicErrorCode(result?.error));
 }
+
+/**
+ * O cliente pede para pagar o sinal. O valor não vem daqui: o banco usa o saldo do recebível do orçamento deste link. Voltar do
+ * provedor não prova nada; o recebível só muda por evento assinado do provedor.
+ */
+export async function requestDepositPayment(form: FormData): Promise<void> {
+  const token = readToken(form.get("token"));
+  if (!token) return redirect("/");
+  const key = readKey(form.get("key"));
+  if (!key) return back(token, "invalido");
+  const { data, error } = await (await createAnonymousClient()).rpc("acceptance_request_payment", { p_token: token, p_key: key });
+  if (error) {
+    if (error.code === "53400") return back(token, "muitos");
+    await reportFailure("acceptance_request_payment", error);
+    return back(token, "falha");
+  }
+  const result = data as { ok?: boolean; error?: string } | null;
+  if (result?.ok === true) return back(token, "pagar");
+  if (result?.error === "unavailable") return back(token);
+  return back(token, publicErrorCode(result?.error));
+}

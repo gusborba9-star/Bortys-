@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import { PrintButton } from "@/components/print-button";
-import { publicNotice, readPublicView, readToken, type PublicView } from "@/lib/closing";
+import { publicNotice, readDeposit, readPublicView, readToken, type PublicView } from "@/lib/closing";
 import { formatDateTime } from "@/lib/i18n/format";
 import { formatMoney } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
 import { reportFailure } from "@/lib/report";
 import { createAnonymousClient } from "@/lib/supabase/anon";
-import { acceptProposal, requestChange } from "./actions";
+import { acceptProposal, requestChange, requestDepositPayment } from "./actions";
 
 /** Página sem login, para quem recebeu o link: nunca indexa, nunca manda a origem para outro site. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -44,6 +44,8 @@ export default async function AcceptancePage({ params, searchParams }: Params) {
   const view: PublicView | null = readPublicView(data);
   if (!view) return unavailable();
   const t = await getT();
+  // o sinal só aparece depois do aceite; a leitura falhar não derruba a proposta (o cliente continua vendo o comprovante)
+  const deposit = view.accepted ? readDeposit((await (await createAnonymousClient()).rpc("acceptance_deposit", { p_token: token })).data) : null;
   const { aviso } = await searchParams;
   const notice = publicNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   const p = view.proposal;
@@ -79,6 +81,37 @@ export default async function AcceptancePage({ params, searchParams }: Params) {
         <section className="card" aria-label={t("Termos")}>
           <h2>{p.terms.title}</h2>
           <p className="pre-wrap">{p.terms.body}</p>
+        </section>
+      ) : null}
+      {view.accepted && deposit && deposit.state !== "none" ? (
+        <section className="card" aria-label={t("Sinal")}>
+          <h2>{t("Sinal")}</h2>
+          {deposit.state === "paid" ? (
+            <p role="status">{t("O sinal está pago. Obrigado.")}</p>
+          ) : (
+            <>
+              <p>
+                {t("Valor a pagar")}: <strong>{formatMoney(deposit.amount_cents ?? 0)}</strong>
+                {deposit.state === "partial" ? <span className="muted"> ({t("já pago parte do total de {total}", { total: formatMoney(deposit.total_cents ?? 0) })})</span> : null}
+              </p>
+              {deposit.attempt?.live && deposit.attempt.checkout_url ? (
+                <p>
+                  <a href={deposit.attempt.checkout_url} rel="noopener noreferrer nofollow" target="_blank">{t("Ir para o pagamento")}</a>
+                </p>
+              ) : deposit.attempt?.live ? (
+                <p className="muted" role="status">{t("Preparando o seu pagamento. Atualize esta página em instantes.")}</p>
+              ) : deposit.provider === "ready" ? (
+                <form action={requestDepositPayment} className="stack">
+                  <input type="hidden" name="token" value={token} />
+                  <input type="hidden" name="key" value={randomUUID().replaceAll("-", "")} />
+                  <button type="submit">{t("Pagar o sinal")}</button>
+                </form>
+              ) : (
+                <p className="muted">{t("O pagamento online ainda não está disponível nesta empresa. Combine a forma de pagamento com ela.")}</p>
+              )}
+              <p className="muted">{t("O pagamento só é confirmado quando o provedor avisa a empresa. Voltar para esta página não confirma nada.")}</p>
+            </>
+          )}
         </section>
       ) : null}
       {view.accepted ? (
