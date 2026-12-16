@@ -2,9 +2,11 @@
 
 import { useActionState, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { linkInviteText } from "@/lib/links";
+import { QueueInvite } from "../../links/queue-invite";
 import { createBookingLink, type NewBookingLink } from "./actions";
 
-export function BookingLinkMaker(props: { tenant: string; unit: string; booking: string }) {
+export function BookingLinkMaker(props: { tenant: string; unit: string; booking: string; customer: string; company: string }) {
   const t = useT();
   const [state, action, pending] = useActionState<NewBookingLink, FormData>(createBookingLink, null);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -40,6 +42,10 @@ export function BookingLinkMaker(props: { tenant: string; unit: string; booking:
           <input ref={field} readOnly value={made.url} aria-label={t("Endereço do link")} onFocus={(e) => e.currentTarget.select()} />
           <p className="inline"><button type="button" onClick={copy}>{t("Copiar link")}</button></p>
           {copyFailed ? <p className="error" role="alert">{t("Não consegui copiar sozinho. O endereço está selecionado: copie à mão.")}</p> : null}
+          <details>
+            <summary>{t("Colocar a mensagem na fila")}</summary>
+            <QueueInvite tenant={props.tenant} unit={props.unit} customer={props.customer} link={made.linkId} kind="booking_change" text={linkInviteText("booking_change", props.company, made.url)} company={props.company} />
+          </details>
           <p className="muted">{t("O link nunca vale depois do início do horário. O Bortys não envia este link por conta própria.")}</p>
         </div>
       ) : null}

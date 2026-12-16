@@ -96,7 +96,7 @@ export default async function OrderChannelPage({
 
           <section className="card" aria-label={t("Pedidos ao cliente")}>
             <h2>{t("Pedidos ao cliente")}</h2>
-            {open ? <RequestMaker tenant={account.id} unit={head.unit_id} order={head.id} company={account.name} /> : null}
+            {open ? <RequestMaker tenant={account.id} unit={head.unit_id} order={head.id} company={account.name} customer={head.customer_id} /> : null}
             <ul className="stack">
               {channel.requests.map((r) => (
                 <li key={r.id} className="stack">

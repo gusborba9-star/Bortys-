@@ -52,3 +52,9 @@ Proposta → Aceite → Formalização → Pagamento (sinal e cobranças por lin
 - **Provedor de pagamento real**: credenciais, taxas e contrato.
 - Regra de limite de taxa da Vercel para `/aceite/*` e `/link/*`: recomendada, **não aplicada** (exige autorização).
 - Aplicar as migrations no banco hospedado, mesclar e implantar: **três autorizações distintas, não concedidas**.
+
+## Mensagem que leva o link (fila)
+
+Depois de gerar um link (cobrança, acompanhamento, aprovação, remarcação), a equipe pode colocar na fila a mensagem que o leva ao cliente
+(modelos `link_charge`, `link_tracking`, `link_approval`, `link_booking`). O código no texto precisa ser o do link ativo daquele cliente
+(o banco confere). Colocar na fila NÃO é enviar: nenhum provedor está ligado; o estado real fica na fila da ordem.

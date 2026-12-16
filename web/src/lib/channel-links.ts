@@ -95,3 +95,16 @@ export function readPolicy(form: FormData): BookingPolicy | null {
   if (notice === null || max === null) return null;
   return { notice_min: notice, max_reschedules: max, allow_cancel: form.get("allow_cancel") === "on" };
 }
+
+/** O modelo de mensagem que leva cada tipo de link; o banco confere que o código no texto é o do link ativo daquele cliente. */
+export const INVITE_TEMPLATE = {
+  charge_payment: "link_charge", order_tracking: "link_tracking", order_response: "link_approval", booking_change: "link_booking",
+} as const;
+export type InviteLinkKind = keyof typeof INVITE_TEMPLATE;
+export const readInviteKind = (v: unknown): InviteLinkKind | null => (typeof v === "string" && Object.hasOwn(INVITE_TEMPLATE, v) ? (v as InviteLinkKind) : null);
+
+/** O código de 64 hexadecimais dentro do texto da mensagem; sem ele (ou com mais de um diferente) a mensagem não vale. */
+export function tokenInText(text: string): string | null {
+  const found = [...new Set(text.match(/[0-9a-f]{64}/g) ?? [])];
+  return found.length === 1 ? found[0]! : null;
+}

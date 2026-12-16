@@ -97,7 +97,7 @@ export default async function BookingLinksPage({
               {future.map((b) => (
                 <li key={b.id} className="stack">
                   <span><strong>{when(b.starts_at)}</strong> · {names.get(b.customer_id as string) ?? ""}</span>
-                  <BookingLinkMaker tenant={account.id} unit={unit.id} booking={b.id} />
+                  <BookingLinkMaker tenant={account.id} unit={unit.id} booking={b.id} customer={b.customer_id as string} company={account.name} />
                 </li>
               ))}
               {future.length === 0 ? <li className="muted">{t("Nenhuma reserva confirmada e futura neste dia.")}</li> : null}

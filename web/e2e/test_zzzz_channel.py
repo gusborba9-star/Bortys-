@@ -49,6 +49,11 @@ def test_order_channel_update_approval_answer_and_queued_message(backend, world,
     card.wait_for()
     token = LINK.search(card.get_by_label("Endereço do link").input_value()).group(1)
     expect(card).to_contain_text("Ainda não enviado")
+    # a mensagem que leva o link entra na fila com o modelo do pedido; o corpo traz o código e some quando sair da fila
+    card.get_by_text("Colocar a mensagem na fila").click()
+    press(page, card.get_by_role("button", name="Colocar na fila"))
+    card.get_by_text("Nenhum provedor de envio está ligado: ela só sai quando houver um.").wait_for()
+    assert backend.sql("select template, status, position(%s in body) > 0, link_id is not null from public.outbound_messages where customer_id = %s", [token, person]) == [("link_approval", "queued", True, True)]
     assert backend.sql("select count(*) from public.document_links where token_hash = %s", [token])[0][0] == 0
     context = browser.new_context(base_url=app, viewport={"width": 375, "height": 700})
     customer = context.new_page()
@@ -74,7 +79,8 @@ def test_order_channel_update_approval_answer_and_queued_message(backend, world,
     page.get_by_label("Mensagem", exact=True).fill(f"Sua ordem {marker} foi atualizada.")
     press(page, page.get_by_role("button", name="Colocar na fila"))
     page.get_by_text("Nenhum provedor de envio está ligado: ela só sai quando houver um.").wait_for()
-    assert backend.sql("select status, attempts, sent_at is null from public.outbound_messages where customer_id = %s", [person]) == [("queued", 0, True)]
+    assert backend.sql("select template, status, attempts, sent_at is null from public.outbound_messages where customer_id = %s order by created_at", [person]) == [
+        ("link_approval", "queued", 0, True), ("order_update", "queued", 0, True)]
     expect(page.locator("main")).to_contain_text("Na fila")
     context.close()
 

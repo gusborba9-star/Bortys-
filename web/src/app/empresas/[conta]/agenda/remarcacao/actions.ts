@@ -11,7 +11,7 @@ import { publicOrigin } from "@/lib/public-origin";
 import { reportFailure } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
-export type NewBookingLink = { ok: true; url: string; expiresAt: string } | { ok: false; notice: string } | null;
+export type NewBookingLink = { ok: true; url: string; expiresAt: string; linkId: string } | { ok: false; notice: string } | null;
 
 /** Gera o link de remarcação de uma reserva confirmada e futura. O código aparece só aqui; nada é enviado. */
 export async function createBookingLink(_prev: NewBookingLink, form: FormData): Promise<NewBookingLink> {
@@ -24,10 +24,10 @@ export async function createBookingLink(_prev: NewBookingLink, form: FormData): 
     await reportFailure("create_booking_link", error);
     return { ok: false, notice: channelNoticeFor(error.code) };
   }
-  const made = data as { token?: string; expires_at?: string } | null;
+  const made = data as { token?: string; expires_at?: string; link_id?: string } | null;
   const origin = await publicOrigin();
-  if (!made?.token || !made.expires_at || !origin) return { ok: false, notice: "falha" };
-  return { ok: true, url: linkUrl(origin, made.token), expiresAt: made.expires_at };
+  if (!made?.token || !made.expires_at || !made.link_id || !origin) return { ok: false, notice: "falha" };
+  return { ok: true, url: linkUrl(origin, made.token), expiresAt: made.expires_at, linkId: made.link_id };
 }
 
 export async function savePolicy(form: FormData): Promise<void> {

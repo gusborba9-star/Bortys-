@@ -3,13 +3,14 @@
 import { useActionState, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { linkInviteText } from "@/lib/links";
+import { QueueInvite } from "../../../links/queue-invite";
 import { createRequest, type NewRequestLink } from "./actions";
 
 /**
  * Cria um pedido ao cliente (informação ou aprovação). O link de resposta aparece uma única vez, aqui. Gerar o link não é enviar:
  * a equipe copia ou compartilha, ou coloca uma mensagem na fila abaixo.
  */
-export function RequestMaker(props: { tenant: string; unit: string; order: string; company: string }) {
+export function RequestMaker(props: { tenant: string; unit: string; order: string; company: string; customer: string }) {
   const t = useT();
   const [state, action, pending] = useActionState<NewRequestLink, FormData>(createRequest, null);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -67,7 +68,10 @@ export function RequestMaker(props: { tenant: string; unit: string; order: strin
           <input ref={field} readOnly value={made.url} aria-label={t("Endereço do link")} onFocus={(e) => e.currentTarget.select()} />
           <p className="inline"><button type="button" onClick={copy}>{t("Copiar link")}</button></p>
           {copyFailed ? <p className="error" role="alert">{t("Não consegui copiar sozinho. O endereço está selecionado: copie à mão.")}</p> : null}
-          <p className="muted">{linkInviteText("order_response", props.company, made.url)}</p>
+          <details>
+            <summary>{t("Colocar a mensagem na fila")}</summary>
+            <QueueInvite tenant={props.tenant} unit={props.unit} customer={props.customer} link={made.linkId} kind="order_response" text={linkInviteText("order_response", props.company, made.url)} company={props.company} />
+          </details>
           <p className="muted">{t("Ainda não enviado. O Bortys não envia este link por conta própria: nenhum canal de envio está ligado.")}</p>
         </div>
       ) : null}

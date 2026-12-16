@@ -70,7 +70,7 @@ export default async function OrdersPage({
               {r.status !== "cancelled" ? (
                 <details>
                   <summary>{t("Link de acompanhamento para o cliente")}</summary>
-                  <LinkMaker tenant={account.id} unit={r.unit_id} subject={r.id} kind="order_tracking" company={account.name} days={30} />
+                  <LinkMaker tenant={account.id} unit={r.unit_id} subject={r.id} kind="order_tracking" company={account.name} days={30} customer={r.customer_id} />
                 </details>
               ) : null}
             </li>

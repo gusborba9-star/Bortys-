@@ -236,7 +236,7 @@ export default async function ReceivablesPage({
                   {r.status === "open" || r.status === "partial" ? (
                     <details>
                       <summary>{t("Link de cobrança")}</summary>
-                      <LinkMaker tenant={account.id} unit={unit.id} subject={r.id} kind="charge_payment" company={account.name} days={7} partial />
+                      <LinkMaker tenant={account.id} unit={unit.id} subject={r.id} kind="charge_payment" company={account.name} days={7} partial customer={r.customer_id} />
                     </details>
                   ) : null}
                   {r.status === "open" || r.status === "partial" ? (

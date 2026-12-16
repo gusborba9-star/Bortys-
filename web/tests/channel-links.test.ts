@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  channelNotice, channelNoticeFor, readChannel, readDays, readPolicy, readReason, readRequestKind, readTemplate, readText, readUpdateKind,
+  INVITE_TEMPLATE, readInviteKind, tokenInText, channelNotice, channelNoticeFor, readChannel, readDays, readPolicy, readReason, readRequestKind, readTemplate, readText, readUpdateKind,
 } from "../src/lib/channel-links";
 import { answerErrorCode, bookingErrorCode, linkInviteText, linkNotice, readLinkDay, readPublicLink } from "../src/lib/links";
 
@@ -93,5 +93,21 @@ describe("Canal do cliente: o que o cliente lê", () => {
       expect(text).toContain("Oficina");
       expect(text).toContain("https://x/link/abc");
     }
+  });
+});
+
+describe("Canal do cliente: mensagem que leva o link", () => {
+  const token = "ab".repeat(32);
+  it("cada tipo de link tem o seu modelo, e tipo desconhecido é recusado", () => {
+    expect(INVITE_TEMPLATE.order_response).toBe("link_approval");
+    expect(readInviteKind("booking_change")).toBe("booking_change");
+    for (const bad of ["acceptance", "", null, "toString", "__proto__"]) expect(readInviteKind(bad)).toBeNull();
+  });
+  it("o texto precisa trazer exatamente um código de link", () => {
+    expect(tokenInText(`Olá! https://x/link/${token}`)).toBe(token);
+    expect(tokenInText(`${token} e de novo ${token}`)).toBe(token);
+    expect(tokenInText("sem código nenhum")).toBeNull();
+    expect(tokenInText(`${token} ${"cd".repeat(32)}`)).toBeNull();
+    expect(tokenInText(`curto ${"ab".repeat(31)}`)).toBeNull();
   });
 });

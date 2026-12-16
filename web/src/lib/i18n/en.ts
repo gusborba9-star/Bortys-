@@ -2546,4 +2546,5 @@ export const EN = {
   "Dar ao cliente um link para ver, remarcar ou cancelar o próprio horário, dentro das regras da empresa": "Give the customer a link to view, reschedule or cancel their own appointment, within the company's rules",
   "Mensagens transacionais ao cliente": "Transactional messages to the customer",
   "Fila de mensagens ao cliente por e-mail, WhatsApp ou SMS, com tentativas, relato de entrega e opt-out": "Customer message queue by email, WhatsApp or SMS, with attempts, delivery reports and opt-out",
+  "Colocar a mensagem na fila": "Queue the message",
 } as const;
