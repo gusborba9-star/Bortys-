@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import { formatDateTime } from "@/lib/i18n/format";
-import { linkNotice, ORDER_STATUS_LABEL, readLinkToken, readPublicLink } from "@/lib/links";
+import { linkNotice, ORDER_STATUS_LABEL, readLinkDay, readLinkToken, readPublicLink, REQUEST_STATE_LABEL, TIMELINE_LABEL } from "@/lib/links";
 import { formatMoney } from "@/lib/operations";
 import { getT } from "@/lib/preferences.server";
 import { reportFailure } from "@/lib/report";
 import { createAnonymousClient } from "@/lib/supabase/anon";
-import { requestLinkPayment, sendLinkMessage } from "./actions";
+import { answerRequest, cancelBooking, changeBooking, requestLinkPayment, sendLinkMessage } from "./actions";
 
 /** Página sem login, para quem recebeu o link: nunca indexa, nunca manda a origem para outro site. */
 export async function generateMetadata(): Promise<Metadata> {
   return { title: "Bortys", robots: { index: false, follow: false }, referrer: "no-referrer" };
 }
 
-type Params = { params: Promise<{ codigo: string }>; searchParams: Promise<{ aviso?: string | string[] }> };
+type Params = { params: Promise<{ codigo: string }>; searchParams: Promise<{ aviso?: string | string[]; dia?: string | string[] }> };
 
 /** Uma resposta só para tudo o que não vale (código malformado, inexistente, vencido, revogado, recurso desligado, empresa suspensa). */
 async function unavailable() {
@@ -43,7 +43,7 @@ export default async function LinkPage({ params, searchParams }: Params) {
   const view = readPublicLink(data);
   if (!view) return unavailable();
   const t = await getT();
-  const { aviso } = await searchParams;
+  const { aviso, dia } = await searchParams;
   const notice = linkNotice(Array.isArray(aviso) ? aviso[0] : aviso);
   const when = (iso: string) => formatDateTime(t.locale, iso, "short");
   const day = (iso: string) => formatDateTime(t.locale, `${iso}T12:00:00Z`, "short");
@@ -99,6 +99,123 @@ export default async function LinkPage({ params, searchParams }: Params) {
     );
   }
 
+  if (view.kind === "order_response") {
+    const r = view.request;
+    const open = r.state === "open";
+    return (
+      <main className="stack">
+        <header>
+          <p className="muted">{view.company}</p>
+          <h1>{r.kind === "approval" ? t("Pedido de aprovação") : t("Pedido de informação")}</h1>
+          <p><strong>{r.title}</strong></p>
+        </header>
+        {banner}
+        <section className="card" aria-label={t("Pedido")}>
+          <p>{r.body}</p>
+          {r.amount_cents !== null ? <p><strong>{t("Valor")}: {formatMoney(r.amount_cents)}</strong></p> : null}
+          <p className="muted">{t(REQUEST_STATE_LABEL[r.state] ?? "Aguardando resposta")}{r.answered_at ? ` · ${when(r.answered_at)}` : ""}</p>
+          {r.answer ? <p>{t("Sua resposta")}: {r.answer}</p> : null}
+        </section>
+        {open ? (
+          <section className="card" aria-label={t("Responder")}>
+            <h2>{t("Responder")}</h2>
+            <form action={answerRequest} className="stack">
+              <input type="hidden" name="token" value={token} />
+              <input type="hidden" name="key" value={randomUUID().replaceAll("-", "")} />
+              <label>
+                {r.kind === "approval" ? t("Comentário (opcional)") : t("Sua resposta")}
+                <textarea name="text" rows={3} minLength={3} maxLength={500} required={r.kind === "information"} />
+              </label>
+              {r.kind === "approval" ? (
+                <p className="inline">
+                  <button type="submit" name="decision" value="approve">{t("Aprovar")}</button>
+                  <button type="submit" name="decision" value="decline">{t("Recusar")}</button>
+                </p>
+              ) : (
+                <>
+                  <input type="hidden" name="decision" value="reply" />
+                  <button type="submit">{t("Enviar resposta")}</button>
+                </>
+              )}
+            </form>
+            <p className="muted">{t("Esta resposta vale uma vez e fica registrada. Ela não paga nem altera mais nada.")}</p>
+          </section>
+        ) : null}
+        <p className="muted">{t("O link vale até {date}.", { date: when(view.expires_at) })}</p>
+      </main>
+    );
+  }
+
+  if (view.kind === "booking_change") {
+    const { booking: b, policy: p } = view;
+    const day = readLinkDay(Array.isArray(dia) ? dia[0] : dia);
+    let slotList: string[] = [];
+    if (p.can_reschedule && day) {
+      const got = await (await createAnonymousClient()).rpc("link_booking_slots", { p_token: token, p_from: day, p_days: 1 });
+      const out = got.data as { ok?: boolean; slots?: unknown } | null;
+      if (out?.ok === true && Array.isArray(out.slots)) slotList = (out.slots as unknown[]).filter((x): x is string => typeof x === "string");
+    }
+    const hhmm = (iso: string) => formatDateTime(t.locale, iso, "short");
+    return (
+      <main className="stack">
+        <header>
+          <p className="muted">{view.company}</p>
+          <h1>{t("Seu horário")}</h1>
+        </header>
+        {banner}
+        <section className="card" aria-label={t("Horário marcado")}>
+          <p><strong>{when(b.starts_at)}</strong></p>
+          {b.service ? <p>{b.service}</p> : null}
+          {b.resource ? <p className="muted">{b.resource}</p> : null}
+          <p className="muted">{b.state === "cancelled" ? t("Cancelado") : b.state === "confirmed" ? t("Confirmado") : t("Situação: {state}", { state: b.state })}</p>
+        </section>
+        {p.can_reschedule ? (
+          <section className="card" aria-label={t("Remarcar")}>
+            <h2>{t("Remarcar")}</h2>
+            <form method="get" className="inline">
+              <label>
+                {t("Dia")}
+                <input type="date" name="dia" defaultValue={day ?? ""} required />
+              </label>
+              <button type="submit">{t("Ver horários")}</button>
+            </form>
+            {day && slotList.length === 0 ? <p className="muted">{t("Nenhum horário livre neste dia.")}</p> : null}
+            {slotList.length > 0 ? (
+              <form action={changeBooking} className="stack">
+                <input type="hidden" name="token" value={token} />
+                <input type="hidden" name="key" value={randomUUID().replaceAll("-", "")} />
+                <label>
+                  {t("Novo horário")}
+                  <select name="slot" required>
+                    {slotList.map((x) => <option key={x} value={x}>{hhmm(x)}</option>)}
+                  </select>
+                </label>
+                <button type="submit">{t("Remarcar para este horário")}</button>
+              </form>
+            ) : null}
+            <p className="muted">{t("Remarcações restantes: {n}.", { n: String(p.reschedules_left) })}</p>
+          </section>
+        ) : null}
+        {p.can_cancel ? (
+          <section className="card" aria-label={t("Cancelar")}>
+            <h2>{t("Cancelar o horário")}</h2>
+            <form action={cancelBooking} className="stack">
+              <input type="hidden" name="token" value={token} />
+              <input type="hidden" name="key" value={randomUUID().replaceAll("-", "")} />
+              <label>
+                {t("Motivo (opcional)")}
+                <input name="reason" maxLength={300} />
+              </label>
+              <button type="submit">{t("Cancelar o horário")}</button>
+            </form>
+          </section>
+        ) : null}
+        {!p.can_reschedule && !p.can_cancel && b.state === "confirmed" ? <p className="muted">{t("Este horário não pode mais ser mudado por aqui. Fale com a empresa.")}</p> : null}
+        <p className="muted">{t("O link vale até {date}.", { date: when(view.expires_at) })}</p>
+      </main>
+    );
+  }
+
   return (
     <main className="stack">
       <header>
@@ -133,6 +250,36 @@ export default async function LinkPage({ params, searchParams }: Params) {
         <section className="card" aria-label={t("Pagamento")}>
           <h2>{t("Pagamento")}</h2>
           <p>{t("Total")}: {formatMoney(view.finance.total_cents)} · {t("Já pago")}: {formatMoney(view.finance.paid_cents)} · {t("Em aberto")}: {formatMoney(view.finance.open_cents)}</p>
+        </section>
+      ) : null}
+      {view.requests && view.requests.length > 0 ? (
+        <section className="card" aria-label={t("Pedidos da empresa")}>
+          <h2>{t("Pedidos da empresa")}</h2>
+          <ul className="stack">
+            {view.requests.map((r, i) => (
+              <li key={i}>{r.title} · <span className="muted">{t(REQUEST_STATE_LABEL[r.state] ?? "Aguardando resposta")}</span></li>
+            ))}
+          </ul>
+          <p className="muted">{t("Para responder, use o link do pedido que a empresa enviou.")}</p>
+        </section>
+      ) : null}
+      {view.documents && view.documents.length > 0 ? (
+        <section className="card" aria-label={t("Documentos")}>
+          <h2>{t("Documentos")}</h2>
+          <ul className="stack">
+            {view.documents.map((d, i) => (<li key={i}>{d.name} <span className="muted">· {when(d.shared_at)}</span></li>))}
+          </ul>
+          <p className="muted">{t("A empresa compartilhou estes documentos. Peça a ela o arquivo; o download direto por aqui ainda não está disponível.")}</p>
+        </section>
+      ) : null}
+      {view.timeline && view.timeline.length > 0 ? (
+        <section className="card" aria-label={t("Histórico")}>
+          <h2>{t("Histórico")}</h2>
+          <ul className="stack">
+            {view.timeline.map((e, i) => (
+              <li key={i}><span className="muted">{when(e.at)}</span> · <strong>{t(TIMELINE_LABEL[e.kind] ?? "Andamento")}</strong>{e.text ? `: ${e.text}` : ""}</li>
+            ))}
+          </ul>
         </section>
       ) : null}
       {view.status !== "cancelled" ? (

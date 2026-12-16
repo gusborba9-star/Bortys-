@@ -97,6 +97,8 @@ export default async function SchedulePage({
       ) : null}
       <p>
         <Link href={`/empresas/${account.id}/agenda/disponibilidade?unidade=${unit.id}`}>{t("Horários, equipe e reserva pública")}</Link>
+        {" · "}
+        <Link href={`/empresas/${account.id}/agenda/remarcacao?unidade=${unit.id}`}>{t("Remarcação por link")}</Link>
       </p>
       <p>
         <Link href={link(shift(day, -1))} prefetch={false}>{t("Dia anterior")}</Link> · <strong>{day}</strong> ·{" "}

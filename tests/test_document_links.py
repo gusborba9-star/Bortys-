@@ -226,7 +226,7 @@ def test_order_tracking_shows_progress_and_nothing_internal(db, a):
     lk = make(db, a, "order_tracking", o)
     v = see(db, lk["token"])
     assert v["ok"] and v["kind"] == "order_tracking" and v["status"] == "open"
-    assert set(v) <= {"ok", "kind", "company", "expires_at", "status", "created_at", "hired", "lines", "schedule", "finance", "messages"}
+    assert set(v) <= {"ok", "kind", "company", "expires_at", "status", "created_at", "hired", "lines", "schedule", "finance", "messages", "timeline", "requests", "documents"}
     db.run(a["owner"], "update public.work_orders set status = 'in_progress' where id = %s", [o])
     assert see(db, lk["token"])["status"] == "in_progress"
     k = key()
@@ -401,3 +401,15 @@ def test_the_overview_and_lists_show_only_the_asked_unit(db, a):
         db.run(a["owner"], REVOKE, [a["tenant"], a["unit2"], mine["link_id"], "unidade errada"])
     with pytest.raises(Exception, match="unknown receivable"):
         db.one(a["owner"], CREATE, [a["tenant"], a["unit2"], "charge_payment", rec, None, None])
+
+
+def test_the_table_itself_refuses_a_kind_with_the_wrong_power_or_subject(db, a):
+    """Camada única do vínculo tipo↔poder↔assunto: nem quem escreve direto no banco monta um link misto."""
+    rec = open_manual(db, a, 5000)
+    lk = make(db, a, "charge_payment", rec)
+    db.admin("alter table public.document_links disable trigger user")
+    try:
+        db.admin_fails("23514", "update public.document_links set power = 'view' where id = %s", [lk["link_id"]])
+        db.admin_fails("23514", "update public.document_links set kind = 'order_tracking' where id = %s", [lk["link_id"]])
+    finally:
+        db.admin("alter table public.document_links enable trigger user")

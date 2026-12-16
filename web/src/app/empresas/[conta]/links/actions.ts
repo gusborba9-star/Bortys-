@@ -1,27 +1,17 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { closingNoticeFor, readShareHow } from "@/lib/closing";
-import { readEmailEnv } from "@/lib/env";
 import { isUuid } from "@/lib/invitations";
-import { linkUrl, readLinkKind, safeOrigin } from "@/lib/links";
+import { publicOrigin } from "@/lib/public-origin";
+import { linkUrl, readLinkKind } from "@/lib/links";
 import { parseMoney } from "@/lib/operations";
 import { reportFailure } from "@/lib/report";
 import { backTo } from "@/lib/sales-actions";
 import { createClient } from "@/lib/supabase/server";
 
 export type NewDocLink = { ok: true; url: string; linkId: string; expiresAt: string; kind: string; company: string } | { ok: false; notice: string } | null;
-
-/** O endereço público: o APP_URL configurado ou, na falta, o do próprio pedido (https; http só na própria máquina). */
-async function publicOrigin(): Promise<string | null> {
-  const incoming = await headers();
-  const configured = safeOrigin(readEmailEnv(process.env).appUrl);
-  const host = incoming.get("x-forwarded-host") ?? incoming.get("host");
-  const proto = incoming.get("x-forwarded-proto") !== "https" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host ?? "") ? "http" : "https";
-  return configured ?? safeOrigin(host ? `${proto}://${host}` : null);
-}
 
 /**
  * Gera um link da Central. O código aparece uma única vez, na resposta; o banco só guarda o resumo dele. Nada é enviado a ninguém.

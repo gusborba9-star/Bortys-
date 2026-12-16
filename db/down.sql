@@ -1,6 +1,7 @@
 -- Desfaz todo o modelo. Apaga dados: usar SOMENTE em banco descartável de teste.
 -- Não é uma migração e nunca é aplicada no banco definitivo.
 drop table if exists
+  public.outbound_message_events, public.outbound_messages, public.booking_changes, public.booking_change_policy, public.order_shared_items, public.order_requests, public.order_updates,
   public.document_link_events, public.document_links, public.closing_events, public.formalizations, public.acceptances, public.acceptance_links, public.quote_proposals,
   public.closing_policies, public.closing_terms,
   public.usage_ledger, public.usage_reservations, public.tenant_meter_terms, public.tenant_addons,
@@ -28,7 +29,7 @@ begin
     where p.pronamespace = 'public'::regnamespace
       and p.proname in ('save_closing_terms', 'retire_closing_terms', 'set_closing_policy', 'issue_proposal', 'withdraw_proposal',
         'create_acceptance_link', 'revoke_acceptance_link', 'record_assisted_acceptance', 'record_formalization', 'effectuate_closing',
-        'closing_status', 'closing_timeline', 'closing_board', 'closing_links', 'mark_link_shared', 'closing_settings', 'closing_result', 'acceptance_view', 'acceptance_accept', 'acceptance_request_change', 'create_document_link', 'document_links_list', 'document_link_timeline', 'mark_document_link_shared', 'revoke_document_link', 'links_overview', 'link_view', 'link_pay', 'link_message', 'acceptance_deposit', 'acceptance_request_payment', 'worker_payments_checkout',
+        'closing_status', 'closing_timeline', 'closing_board', 'closing_links', 'mark_link_shared', 'closing_settings', 'closing_result', 'acceptance_view', 'acceptance_accept', 'acceptance_request_change', 'create_document_link', 'document_links_list', 'document_link_timeline', 'mark_document_link_shared', 'revoke_document_link', 'links_overview', 'link_view', 'link_pay', 'link_message', 'link_answer', 'link_booking_slots', 'link_booking_change', 'link_booking_cancel', 'publish_order_update', 'create_order_request', 'cancel_order_request', 'share_order_item', 'unshare_order_item', 'order_channel', 'set_booking_change_policy', 'booking_change_policy_get', 'create_booking_link', 'queue_customer_message', 'outbox_list', 'cancel_outbound_message', 'requeue_outbound_message', 'worker_outbox_claim', 'worker_outbox_report', 'worker_outbox_delivery', 'acceptance_deposit', 'acceptance_request_payment', 'worker_payments_checkout',
         'platform_set_modality', 'platform_modality_preview', 'platform_tenant_modality', 'platform_set_modality_limits',
         'platform_set_allowance', 'platform_upsert_addon', 'platform_grant_addon', 'platform_revoke_addon', 'platform_grant_credits',
         'platform_set_meter_terms', 'my_usage', 'platform_tenant_usage', 'platform_provision_tenant', 'platform_set_tenant_status', 'platform_set_module_lifecycle',

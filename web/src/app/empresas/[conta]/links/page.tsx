@@ -20,13 +20,16 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const EVENT: Record<string, string> = {
   link_created: "Link gerado", link_opened: "Aberto pelo cliente", link_shared: "Compartilhado (declarado pela equipe)",
   link_revoked: "Revogado", link_unavailable: "Tentativa de abrir um link que não vale", payment_requested: "Cliente pediu para pagar",
-  customer_message: "Recado do cliente",
+  customer_message: "Recado do cliente", request_answered: "Cliente respondeu ao pedido", booking_rescheduled: "Cliente remarcou o horário",
+  booking_cancelled: "Cliente cancelou o horário", message_queued: "Mensagem colocada na fila",
 };
 
 /** Onde está o assunto de cada tipo: a tela do dono do dado, nunca uma cópia dele aqui. */
 function subjectHref(tenant: string, r: OverviewRow): string {
   if (r.kind === "charge_payment") return `/empresas/${tenant}/financeiro/recebiveis`;
-  if (r.kind === "order_tracking") return `/empresas/${tenant}/ordens`;
+  if (r.kind === "order_tracking") return `/empresas/${tenant}/ordens/${r.subject}/canal`;
+  if (r.kind === "order_response") return `/empresas/${tenant}/ordens`;
+  if (r.kind === "booking_change") return `/empresas/${tenant}/agenda/remarcacao`;
   return `/empresas/${tenant}/orcamentos/${r.subject}`;
 }
 

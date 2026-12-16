@@ -31,9 +31,9 @@ create table public.document_links (
   tenant_id      uuid not null references public.tenants (id),
   unit_id        uuid not null,
   id             uuid not null default gen_random_uuid(),
-  kind           text not null check (kind in ('charge_payment', 'order_tracking')),
-  power          text not null check (power in ('view', 'pay')),
-  subject_type   text not null check (subject_type in ('receivable', 'work_order')),
+  kind           text not null check (kind in ('charge_payment', 'order_tracking', 'order_response', 'booking_change')),
+  power          text not null check (power in ('view', 'pay', 'respond', 'manage')),
+  subject_type   text not null check (subject_type in ('receivable', 'work_order', 'order_request', 'booking')),
   subject_id     uuid not null,
   token_hash     text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
   state          text not null default 'active' check (state in ('active', 'revoked')),
@@ -52,8 +52,11 @@ create table public.document_links (
   created_at     timestamptz not null default now(),
   primary key (tenant_id, id),
   -- o poder e o assunto vêm do tipo e de nenhum outro lugar: um link nunca ganha poder que o tipo não prevê
-  check ((kind = 'charge_payment') = (power = 'pay') and (kind = 'charge_payment') = (subject_type = 'receivable')
-         and (kind = 'order_tracking') = (power = 'view') and (kind = 'order_tracking') = (subject_type = 'work_order')),
+  -- escrito como OU plano (e não como IN de tuplas): a cópia restaurada precisa reproduzir exatamente a mesma definição
+  check ((kind = 'charge_payment' and power = 'pay' and subject_type = 'receivable')
+      or (kind = 'order_tracking' and power = 'view' and subject_type = 'work_order')
+      or (kind = 'order_response' and power = 'respond' and subject_type = 'order_request')
+      or (kind = 'booking_change' and power = 'manage' and subject_type = 'booking')),
   check (amount_cents is null or kind = 'charge_payment'),
   check ((state = 'revoked') = (revoked_at is not null)),
   foreign key (tenant_id, unit_id) references public.units (tenant_id, id)
@@ -67,7 +70,8 @@ create table public.document_link_events (
   link_id    uuid not null,
   seq        bigint generated always as identity,
   kind       text not null check (kind in ('link_created', 'link_opened', 'link_shared', 'link_revoked', 'link_unavailable',
-                                           'payment_requested', 'customer_message')),
+                                           'payment_requested', 'customer_message', 'request_answered', 'booking_rescheduled', 'message_queued',
+                                           'booking_cancelled')),
   actor_kind text not null check (actor_kind in ('staff', 'customer', 'system')),
   actor_user uuid,
   data       jsonb not null default '{}'::jsonb,
@@ -124,6 +128,16 @@ begin
        or not app.has_perm(p_tenant, case when p_write then 'workorders.write' else 'workorders.read' end, p_unit) then
       raise exception 'permission workorders required' using errcode = '42501';
     end if;
+  elsif p_kind = 'order_response' then
+    if not app.module_enabled(p_tenant, 'service')
+       or not app.has_perm(p_tenant, case when p_write then 'workorders.write' else 'workorders.read' end, p_unit) then
+      raise exception 'permission workorders required' using errcode = '42501';
+    end if;
+  elsif p_kind = 'booking_change' then
+    if not app.module_enabled(p_tenant, 'scheduling')
+       or not app.has_perm(p_tenant, case when p_write then 'schedule.write' else 'schedule.read' end, p_unit) then
+      raise exception 'permission schedule required' using errcode = '42501';
+    end if;
   else
     raise exception 'unknown link kind' using errcode = '22023';
   end if;
@@ -145,7 +159,8 @@ begin
     when l.expires_at <= now() then 'expired'
     when not exists (select 1 from public.tenants t where t.id = l.tenant_id and t.status = 'active') then 'unavailable'
     when not exists (select 1 from public.units u where u.tenant_id = l.tenant_id and u.id = l.unit_id and u.state = 'active' and not u.account_blocked) then 'unavailable'
-    when not app.feature_effective(l.tenant_id, case l.kind when 'charge_payment' then 'finance.charge_link' else 'service.order_tracking' end) then 'unavailable'
+    when not app.feature_effective(l.tenant_id, case l.kind when 'charge_payment' then 'finance.charge_link' when 'order_tracking' then 'service.order_tracking'
+                                                         when 'order_response' then 'service.order_channel' when 'booking_change' then 'service.booking_link' else 'none.unknown' end) then 'unavailable'
     else null end;
   return query select l.id, l.tenant_id, l.unit_id, l.kind, l.power, l.subject_id, l.amount_cents, l.expires_at, v_why is null, v_why;
 end $$;
@@ -216,7 +231,7 @@ begin
   perform app.lock_tenant(c.tenant_id);
   select * into r from public.receivables x
    where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.source_type = 'quote' and x.source_id = c.quote_id
-     and x.kind = 'deposit' and x.status <> 'cancelled' for update;
+     and x.kind = 'deposit' for update;
   if not found then return pg_catalog.jsonb_build_object('ok', false, 'error', 'no_deposit'); end if;
   v := app.link_payment_attempt(r, c.link_id::text, p_key, null, least(c.expires_at, now() + interval '3 days'));
   if v ->> 'state' = 'requested' then
@@ -237,6 +252,9 @@ $$
 declare
   v_days int; v_token text; v_id uuid; v_exp timestamptz; r public.receivables; w public.work_orders;
 begin
+  if p_kind is null or p_kind not in ('charge_payment', 'order_tracking') then
+    raise exception 'this kind is created by its own function' using errcode = '22023';
+  end if;
   perform app.document_gate(p_tenant, p_unit, p_kind, true);
   perform app.require_feature(p_tenant, case p_kind when 'charge_payment' then 'finance.charge_link' else 'service.order_tracking' end);
   perform app.lock_tenant(p_tenant);
@@ -278,7 +296,7 @@ $$
 declare v_kinds text[]; k text;
 begin
   v_kinds := '{}';
-  foreach k in array array['charge_payment', 'order_tracking'] loop
+  foreach k in array array['charge_payment', 'order_tracking', 'order_response', 'booking_change'] loop
     if p_kind is null or p_kind = k then
       begin
         perform app.document_gate(p_tenant, p_unit, k, false);
@@ -351,12 +369,13 @@ end $$;
 create function public.links_overview(p_tenant uuid, p_unit uuid, p_limit int default 100) returns jsonb
 language plpgsql security definer set search_path = '' as
 $$
-declare v_acc boolean; v_chg boolean; v_ord boolean; v_lim int := least(greatest(coalesce(p_limit, 100), 1), 200);
+declare v_acc boolean; v_chg boolean; v_ord boolean; v_bk boolean; v_lim int := least(greatest(coalesce(p_limit, 100), 1), 200);
 begin
   v_acc := p_unit is not null and app.module_enabled(p_tenant, 'sales') and app.has_perm(p_tenant, 'quotes.read', p_unit);
   v_chg := p_unit is not null and app.module_enabled(p_tenant, 'finance') and app.has_perm(p_tenant, 'finance.read', p_unit);
   v_ord := p_unit is not null and app.module_enabled(p_tenant, 'service') and app.has_perm(p_tenant, 'workorders.read', p_unit);
-  if not (v_acc or v_chg or v_ord) then raise exception 'permission required' using errcode = '42501'; end if;
+  v_bk := p_unit is not null and app.module_enabled(p_tenant, 'scheduling') and app.has_perm(p_tenant, 'schedule.read', p_unit);
+  if not (v_acc or v_chg or v_ord or v_bk) then raise exception 'permission required' using errcode = '42501'; end if;
   return coalesce((select pg_catalog.jsonb_agg(row_to_json(u)::jsonb order by u.created_at desc, u.id) from (
     select * from (
       select l.id, 'acceptance'::text as kind, 'accept'::text as power, p.quote_id as subject, null::bigint as amount_cents,
@@ -372,11 +391,22 @@ begin
              d.created_at, d.expires_at, d.view_count, d.blocked_count, d.share_count
         from public.document_links d
        where d.tenant_id = p_tenant and d.unit_id = p_unit
-         and ((d.kind = 'charge_payment' and v_chg) or (d.kind = 'order_tracking' and v_ord))
+         and ((d.kind = 'charge_payment' and v_chg) or (d.kind in ('order_tracking', 'order_response') and v_ord) or (d.kind = 'booking_change' and v_bk))
     ) x order by created_at desc, id limit v_lim) u), '[]'::jsonb);
 end $$;
 
 -- ───────────────────────── o cliente: uma porta de leitura, uma de pagamento, uma de recado ─────────────────────────
+
+-- Pontos de extensão do canal do cliente (a migration seguinte os redefine). Aqui nascem inertes: um tipo que ainda não tem
+-- leitura devolve "indisponível" e a ordem não ganha seção extra.
+create function app.link_view_ext(p_link uuid, p_tenant uuid, p_unit uuid, p_kind text, p_subject uuid, p_expires timestamptz, p_company text)
+returns jsonb language sql stable security definer set search_path = '' as
+$$ select pg_catalog.jsonb_build_object('ok', false, 'error', 'unavailable') $$;
+revoke all on function app.link_view_ext(uuid, uuid, uuid, text, uuid, timestamptz, text) from public, anon, authenticated;
+create function app.link_order_channel(p_link uuid, p_tenant uuid, p_unit uuid, p_order uuid) returns jsonb
+language sql stable security definer set search_path = '' as
+$$ select '{}'::jsonb $$;
+revoke all on function app.link_order_channel(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 
 create function public.link_view(p_token text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as
@@ -424,6 +454,9 @@ begin
         'expires_at', a.expires_at) end);
   end if;
 
+  if c.kind <> 'order_tracking' then
+    return app.link_view_ext(c.link_id, c.tenant_id, c.unit_id, c.kind, c.subject_id, c.expires_at, v_company);
+  end if;
   -- order_tracking: só o que o cliente já conhece ou precisa saber; nada de custo, margem, equipe, notas internas ou outros clientes
   select * into w from public.work_orders x where x.tenant_id = c.tenant_id and x.unit_id = c.unit_id and x.id = c.subject_id;
   if not found then return v_unavailable; end if;
@@ -447,7 +480,8 @@ begin
                        from pg_catalog.jsonb_array_elements(coalesce(v_lines, '[]'::jsonb)) e), '[]'::jsonb),
     'schedule', case when v_start is null then null else pg_catalog.jsonb_build_object('starts_at', v_start, 'ends_at', v_end) end,
     'finance', case when v_total = 0 then null else pg_catalog.jsonb_build_object('total_cents', v_total, 'paid_cents', v_paid, 'open_cents', greatest(v_total - v_paid, 0)) end,
-    'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id and e.kind = 'customer_message'));
+    'messages', (select count(*) from public.document_link_events e where e.tenant_id = c.tenant_id and e.link_id = c.link_id and e.kind = 'customer_message'))
+    || app.link_order_channel(c.link_id, w.tenant_id, w.unit_id, w.id);
 end $$;
 revoke all on function public.link_view(text) from public, authenticated;
 grant execute on function public.link_view(text) to anon;

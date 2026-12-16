@@ -58,6 +58,7 @@ export default async function OrdersPage({
               ) : null}
               {" "}
               · <Link href={`/empresas/${account.id}/ordens/${r.id}`} prefetch={false}>{t("Materiais e margem")}</Link>
+              · <Link href={`/empresas/${account.id}/ordens/${r.id}/canal`} prefetch={false}>{t("Canal com o cliente")}</Link>
               {(ORDER_STEPS[r.status] ?? []).map((step) => (
                 <form key={step.to} action={moveOrder} className="inline">
                   <input type="hidden" name="tenant" value={account.id} />
