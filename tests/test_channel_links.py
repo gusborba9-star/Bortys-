@@ -188,6 +188,10 @@ def test_shared_documents_are_clean_attachments_of_the_same_customer_and_show_no
                  [a["tenant"], att, customer or a["customer"], customer or a["customer"], name, "a" * 64, f"{a['tenant']}/{att}", status, status, a["owner"]])
         return att
     clean, dirty = attach(), attach("pending", name="suspeito.pdf")
+    other = str(uuid.uuid4())
+    db.admin("insert into public.customers (tenant_id, id, name) values (%s, %s, 'Outro cliente do mesmo balcão')", [a["tenant"], other])
+    foreign = attach(customer=other, name="alheio.pdf")                                                   # limpo, mas de outro cliente
+    db.fails("22023", a["owner"], SHARE, [a["tenant"], a["unit"], o, foreign])
     db.fails("22023", a["owner"], SHARE, [a["tenant"], a["unit"], o, dirty])
     db.fails("22023", a["owner"], SHARE, [a["tenant"], a["unit"], o, str(uuid.uuid4())])
     item = db.one(a["owner"], SHARE, [a["tenant"], a["unit"], o, clean])
@@ -426,6 +430,24 @@ def test_the_link_cannot_move_anything_but_time_and_cancellation(db, a, ag):
     out = see(db, lk["token"])
     assert out["booking"]["resource"] == "Dra. 0"
     assert db.admin("select resource_id from public.bookings where id = %s", [bid])[0][0] == uuid.UUID(res[0])
+    # com a chave do link ligada, a guarda só deixa passar horário ou cancelamento puro: cancelar E mexer no horário junto é recusado
+    # (a sonda roda com o papel do chamador anônimo, como as funções do link, e some ao fim)
+    db.admin("""create function public.zz_probe(p_id uuid, p_cancel boolean, p_move boolean) returns void language plpgsql security definer set search_path = '' as
+                $$ begin
+                  perform pg_catalog.set_config('app.booking_link', 'on', true);
+                  perform pg_catalog.set_config('app.public_booking', 'on', true);
+                  update public.bookings set status = case when p_cancel then 'cancelled' else status end,
+                         starts_at = case when p_move then starts_at + interval '1 hour' else starts_at end,
+                         ends_at = case when p_move then ends_at + interval '1 hour' else ends_at end where id = p_id;
+                end $$""")
+    db.admin("grant execute on function public.zz_probe(uuid, boolean, boolean) to anon")
+    try:
+        db.fails("42501", None, "select public.zz_probe(%s, true, true)", [bid], role="anon")
+        assert db.admin("select status, starts_at = %s from public.bookings where id = %s", [local(db, a, 3, 10), bid]) == [("confirmed", True)]
+        db.run(None, "select public.zz_probe(%s, false, true)", [bid], role="anon")       # só o horário: passa
+        assert db.admin("select starts_at = %s from public.bookings where id = %s", [local(db, a, 3, 10), bid])[0][0] is False
+    finally:
+        db.admin("drop function if exists public.zz_probe(uuid, boolean, boolean)")
 
 
 def test_booking_links_respect_company_unit_permission_and_the_feature_switch(db, a, b, ag):
@@ -589,6 +611,13 @@ def test_failures_retry_with_backoff_then_die_and_only_staff_can_reprocess(db, a
     kill()
     assert j(db.one(a["owner"], REQUEUE, [a["tenant"], a["unit"], m["id"], "Mais uma tentativa de recibo."]))["error"] == "limit"
     assert j(db.one(a["owner"], REQUEUE, [a["tenant"], a["unit"], str(uuid.uuid4()), "Texto do reenvio aqui."]))["error"] == "not_dead"
+    # só `dead` volta: uma mensagem que ainda está na fila ou já saiu não é reenfileirada
+    live = queue(db, a, "sms", "receipt", None, "Outro recibo disponível agora.")
+    assert j(db.one(a["owner"], REQUEUE, [a["tenant"], a["unit"], live["id"], "Texto novo do reenvio."]))["error"] == "not_dead"
+    assert status(db, live["id"])[0] == "queued"
+    # a tabela só aceita as transições declaradas: ninguém pula da fila direto para "enviada"
+    db.admin_fails("55000", "update public.outbound_messages set status = 'sent', provider_ref = 'x', sent_at = now(), body = null where id = %s", [live["id"]])
+    db.admin_fails("55000", "update public.outbound_messages set status = 'delivered', provider_ref = 'x', delivered_at = now(), body = null where id = %s", [live["id"]])
 
 
 def test_an_expired_lease_returns_the_message_to_the_queue_and_late_reports_are_ignored(db, a):
