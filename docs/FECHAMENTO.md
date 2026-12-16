@@ -118,3 +118,25 @@ Copiar e compartilhar **não dependem de provedor externo**: é a área de trans
 ### 9.6 Estado
 
 Implementado e testado em banco descartável, na web (unidade) e no navegador contra o app compilado. **Não integrado, não homologado, não implantado.** Migration `20261216100000_closing_screens` ainda não aplicada ao banco hospedado.
+
+## 10. Sinal pelo Link de Aceite (trilha 4)
+
+**O que já existia e foi reaproveitado (nada duplicado):** o sinal é o recebível `kind = deposit` do orçamento (A1); a cobrança é uma tentativa de pagamento (A2, método `link`) numa conta de provedor da unidade; a confirmação, a baixa, a taxa, o reembolso, a conciliação e a idempotência de eventos são do núcleo A2 (caixa de eventos, assinatura conferida pelo adaptador, valor e conta conferidos). O Fechamento só **lê** o pagamento.
+
+**O que a trilha acrescenta:**
+
+| Peça | O que faz |
+|---|---|
+| `acceptance_deposit(código)` (sem login, leitura) | Mostra ao cliente o saldo do sinal, o estado (`open`, `partial`, `paid`), se há provedor, e o endereço de pagamento **só** quando o provedor já criou a cobrança. Nenhum identificador interno. |
+| `acceptance_request_payment(código, chave)` (sem login) | O cliente pede para pagar. O **valor é o saldo do recebível**, nunca um número vindo do cliente. Uma tentativa viva por vez; repetição, duplo clique e outra aba não criam segunda. Limites por link, por código desconhecido e global; resposta uniforme para link que não vale. A chave do cliente não vira a chave da tentativa. |
+| `worker_payments_checkout` (só o trabalhador) | Grava o endereço de pagamento (https) com a concessão viva da tentativa. |
+| Tela do cliente | Mostra "Pagar o sinal" só com provedor ativo; sem provedor diz que o pagamento online não existe. Diz que voltar do provedor não confirma nada. |
+| Tela da equipe | "Cobrar sinal" no orçamento efetivado, pelo `open_receivable` existente (permissão financeira do banco). |
+
+**Regras que não mudam:** o navegador ou o redirecionamento **nunca** é prova de pagamento; só o evento do provedor, processado pelo núcleo A2, baixa o recebível. Valor, moeda, empresa, proposta e recebível são conferidos no banco. O modo `live` continua recusado. **Nenhum provedor, credencial ou taxa foi inventado:** a conta de teste é o simulador (domínio `.invalid`, que não resolve).
+
+**Estados que a tela distingue:** sinal cobrado (recebível aberto) → pedido do cliente (tentativa criada) → cobrança criada no provedor (endereço disponível) → confirmado pelo provedor (recebível pago). Cada um é um fato do banco, não da página.
+
+**Provas:** 14 testes de banco (feliz, parcial, valor errado, falsificação de evento, concorrência de 8, link revogado/vencido, sinal cancelado, vazamento de identificadores, endereço não-https, superfície de funções, isolamento entre empresas, limite por link), teste do trabalhador e da leitura no app, teste no navegador (cobrar sinal, pedir, endereço, recarregar não paga, evento sem assinatura recusado, evento assinado quita) e 11 sabotagens detectadas.
+
+**Pendências externas:** escolha e contratação do provedor real; credenciais; taxas e política de reembolso (decisão comercial); migration `20261216150000_closing_deposit_link` ainda **não aplicada** ao banco hospedado. Estado: **implementado e testado**; não integrado, não homologado, não implantado.

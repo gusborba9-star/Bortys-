@@ -44,7 +44,9 @@ export function withPgPaymentsDb<T>(url: string, fn: (db: PaymentsWorkerDb) => P
       async claimCharges(limit) {
         return (await c.query<ClaimedCharge>("select * from public.worker_payments_claim($1::int, 120)", [limit])).rows;
       },
-      async chargeCreated(id, lease, externalId, expiresAt) {
+      async chargeCreated(id, lease, externalId, expiresAt, checkoutUrl) {
+        // o endereço vai antes: `created` encerra a concessão
+        if (checkoutUrl) await c.query("select public.worker_payments_checkout($1::uuid, $2::uuid, $3::text)", [id, lease, checkoutUrl]);
         await c.query("select public.worker_payments_created($1::uuid, $2::uuid, $3::text, $4::timestamptz)", [id, lease, externalId, expiresAt]);
       },
       async chargeFailed(id, lease, error) {

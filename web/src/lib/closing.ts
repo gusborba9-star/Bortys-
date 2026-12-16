@@ -1,3 +1,4 @@
+import { safeCheckoutUrl } from "@/lib/payments/contract";
 import { isUuid } from "@/lib/invitations";
 import type { Message } from "@/lib/i18n/translate";
 
@@ -168,6 +169,7 @@ const NOTICES: Record<string, { text: Message; failed: boolean }> = {
   aceito: { text: "Aceite registrado.", failed: false },
   formalizado: { text: "Formalização registrada.", failed: false },
   efetivado: { text: "Orçamento efetivado.", failed: false },
+  sinal: { text: "Sinal cobrado.", failed: false },
   termos: { text: "Termos salvos.", failed: false },
   regras: { text: "Regras salvas.", failed: false },
   negado: { text: "Seu acesso não permite esta ação.", failed: true },
@@ -250,11 +252,31 @@ export const PUBLIC_NOTICES: Record<string, { text: Message; failed: boolean }> 
   falha: { text: "Não foi possível concluir agora. Tente de novo em instantes.", failed: true },
   ajuste: { text: "Pedido enviado. A empresa verá o seu recado.", failed: false },
   limite: { text: "O limite de pedidos de ajuste desta proposta foi atingido. Fale com a empresa.", failed: true },
+  pagar: { text: "Pedido registrado. Assim que o endereço de pagamento estiver pronto, ele aparece aqui.", failed: false },
+  sem_provedor: { text: "O pagamento online ainda não está disponível nesta empresa. Combine a forma de pagamento com ela.", failed: true },
+  pago: { text: "O sinal já está pago. Obrigado.", failed: false },
+  sem_sinal: { text: "Não há sinal a pagar por este link.", failed: true },
 };
 export const publicNotice = (code: unknown) =>
   typeof code === "string" && Object.hasOwn(PUBLIC_NOTICES, code) ? PUBLIC_NOTICES[code]! : null;
 export function publicErrorCode(error: unknown): string {
-  return error === "changed" ? "mudou" : error === "closed" ? "encerrada" : error === "expired" ? "vencida" : error === "limit" ? "limite" : "invalido";
+  return error === "changed" ? "mudou" : error === "closed" ? "encerrada" : error === "expired" ? "vencida" : error === "limit" ? "limite"
+    : error === "no_provider" ? "sem_provedor" : error === "paid" ? "pago" : error === "no_deposit" ? "sem_sinal" : "invalido";
+}
+
+/** O sinal como o cliente o vê: valor e estado vêm do recebível; o endereço de pagamento, do provedor. Nenhum id interno. */
+export type DepositView = {
+  ok: true; state: "none" | "open" | "partial" | "paid"; amount_cents?: number | string; total_cents?: number | string; currency?: string;
+  due_on?: string; provider?: "ready" | "missing";
+  attempt?: { status: string; live: boolean; checkout_url: string | null; expires_at: string | null } | null;
+};
+export function readDeposit(data: unknown): DepositView | null {
+  const d = data as Partial<DepositView> | null;
+  if (!d || d.ok !== true || !d.state || !["none", "open", "partial", "paid"].includes(d.state)) return null;
+  const url = d.attempt?.checkout_url;
+  // só endereço https chega ao link da página: o banco já recusa o resto, e aqui se confere de novo
+  if (d.attempt && url && !safeCheckoutUrl(url)) d.attempt = { ...d.attempt, checkout_url: null };
+  return d as DepositView;
 }
 
 /** Linha da proposta como o cliente a vê (o que o banco congelou). */

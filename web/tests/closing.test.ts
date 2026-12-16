@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptanceUrl, closingNotice, closingNoticeFor, inviteText, mailtoHref, publicErrorCode, rankBoard, readAssisted, readChange,
+  acceptanceUrl, closingNotice, closingNoticeFor, inviteText, mailtoHref, publicErrorCode, publicNotice, rankBoard, readAssisted, readChange, readDeposit,
   readKey, readPolicy, readShareHow, readSignerName, readTerms, readToken, safeOrigin, stageStates, whatsappHref, type BoardRow, type ClosingStatus,
 } from "../src/lib/closing";
 
@@ -99,5 +99,26 @@ describe("quadro e avisos", () => {
     expect([closingNoticeFor("42501"), closingNoticeFor("22023"), closingNoticeFor("55000"), closingNoticeFor("53400"), closingNoticeFor("XX000")]).toEqual(["negado", "invalido", "estado", "muitos", "falha"]);
     expect(publicErrorCode("changed")).toBe("mudou");
     expect(publicErrorCode("whatever")).toBe("invalido");
+  });
+});
+
+describe("sinal pelo link", () => {
+  it("lê o sinal sem aceitar estado desconhecido e descarta endereço que não seja https", () => {
+    expect(readDeposit(null)).toBeNull();
+    expect(readDeposit({ ok: false })).toBeNull();
+    expect(readDeposit({ ok: true, state: "qualquer" })).toBeNull();
+    expect(readDeposit({ ok: true, state: "none" })?.state).toBe("none");
+    const bad = readDeposit({ ok: true, state: "open", attempt: { status: "pending", live: true, checkout_url: "javascript:alert(1)", expires_at: null } });
+    expect(bad?.attempt?.checkout_url).toBeNull();
+    const good = readDeposit({ ok: true, state: "open", attempt: { status: "pending", live: true, checkout_url: "https://pagar.example/a", expires_at: null } });
+    expect(good?.attempt?.checkout_url).toBe("https://pagar.example/a");
+  });
+  it("os erros do banco viram avisos fixos, e nenhum texto livre volta para a URL", () => {
+    expect(publicErrorCode("no_provider")).toBe("sem_provedor");
+    expect(publicErrorCode("paid")).toBe("pago");
+    expect(publicErrorCode("no_deposit")).toBe("sem_sinal");
+    expect(publicNotice("pagar")?.failed).toBe(false);
+    expect(publicNotice("sem_provedor")?.failed).toBe(true);
+    expect(publicNotice("<script>")).toBeNull();
   });
 });

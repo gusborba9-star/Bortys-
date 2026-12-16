@@ -1,4 +1,4 @@
-"""Fechamento nas telas: da proposta ao Link de Aceite, o cliente sem login e o que a equipe vê depois."""
+"""Fechamento nas telas: da proposta ao Link de Aceite, o cliente sem login e o que a equipe vê depois. O nome começa com zzz de propósito: o fluxo do sinal deixa recebível e tentativa na empresa A, e os testes de cobrança (zz_payments) contam as tentativas dela, então este roda por último."""
 import re
 import uuid
 
@@ -6,6 +6,7 @@ from playwright.sync_api import expect
 
 from test_app import signed_in
 from test_sales import add_line, new_quote, start, url
+from test_stock_finance import prepare
 
 LINK = re.compile(r"/aceite/([0-9a-f]{64})$")
 
@@ -137,5 +138,94 @@ def test_unavailable_links_are_uniform_and_tracked_and_changes_can_be_requested(
     assert revoked == never == malformed and "indisponível" in revoked
     page.goto(quote_url)
     expect(page.locator("main")).to_contain_text("Cliente tentou abrir um link que já não vale")
+    context.close()
+    assert page.problems == []
+
+
+def test_deposit_through_the_link_is_paid_only_by_the_signed_provider_event(backend, world, page, browser, app):
+    prepare(backend, world)
+    try:
+        deposit_flow(backend, world, page, browser, app)
+    finally:
+        # o mundo do teste é compartilhado: a conta de teste deste fluxo não pode sobrar ativa para os testes seguintes
+        backend.sql("update public.provider_accounts set status = 'disabled' where provider = 'teste_fechamento'")
+
+
+def deposit_flow(backend, world, page, browser, app):
+    marker, quote_url = staff_quote(page, backend, world)
+    tenant = world["accounts"]["a"]["id"]
+    press(page, page.get_by_role("button", name="Emitir proposta"))
+    page.get_by_text("Proposta emitida.").wait_for()
+    press(page, page.get_by_role("button", name="Gerar Link de Aceite"))
+    card = page.get_by_role("status", name="Link gerado")
+    card.wait_for()
+    token = LINK.search(card.get_by_label("Endereço do Link de Aceite").input_value()).group(1)
+    context = browser.new_context(base_url=app, viewport={"width": 375, "height": 700})
+    customer = context.new_page()
+    customer.goto(f"/aceite/{token}")
+    customer.get_by_label("Seu nome completo").fill("Maria Souza")
+    customer.get_by_label("Li a proposta e os termos e aceito.").check()
+    with customer.expect_response(lambda r: r.request.method == "POST"):
+        customer.get_by_role("button", name="Aceitar", exact=True).click()
+    customer.get_by_role("heading", name="Proposta aceita").wait_for()
+    # sem sinal aberto a página não mostra seção de sinal
+    assert customer.get_by_role("heading", name="Sinal").count() == 0
+    # a equipe efetiva e cobra o sinal (recebível do financeiro)
+    page.goto(quote_url)
+    press(page, page.get_by_role("button", name="Efetivar orçamento"))
+    page.get_by_text("Orçamento efetivado.").first.wait_for()
+    form = page.locator("form", has=page.get_by_role("button", name="Cobrar sinal"))
+    form.get_by_label("Valor do sinal").fill("30,00")
+    form.get_by_label("Vence em").fill(backend.sql("select (app.tenant_today(%s) + 5)::text", [tenant])[0][0])
+    press(page, form.get_by_role("button", name="Cobrar sinal"))
+    page.get_by_text("Sinal cobrado.").first.wait_for()
+    rec = backend.sql("select id::text, status from public.receivables where tenant_id = %s and kind = 'deposit'", [tenant])
+    assert len(rec) == 1 and rec[0][1] == "open"
+    # sem conta de provedor: a página diz que o pagamento online não existe, e nada é fingido
+    customer.reload()
+    customer.get_by_role("heading", name="Sinal").wait_for()
+    expect(customer.locator("main")).to_contain_text("R$ 30,00")
+    # (o mundo do teste é compartilhado: outro teste pode já ter deixado uma conta de provedor da mesma empresa)
+    accounts = backend.sql("select count(*) from public.provider_accounts where tenant_id = %s and channel = 'payments' and status = 'active'", [tenant])[0][0]
+    if accounts == 0:
+        expect(customer.locator("main")).to_contain_text("O pagamento online ainda não está disponível")
+        assert customer.get_by_role("button", name="Pagar o sinal").count() == 0
+        # com uma conta de provedor (simulador) o botão aparece
+        unit = backend.sql("select unit_id::text, legal_entity_id::text from public.receivables where id = %s", [rec[0][0]])[0]
+        backend.sql("""insert into public.provider_accounts (tenant_id, unit_id, legal_entity_id, provider, channel, mode, secret_ref, secret_fingerprint)
+                       values (%s, %s, %s, 'teste_fechamento', 'payments', 'simulator', 'cofre/simulador', %s) returning id""", [tenant, unit[0], unit[1], "a" * 16])
+    customer.reload()
+    with customer.expect_response(lambda r: r.request.method == "POST"):
+        customer.get_by_role("button", name="Pagar o sinal").click()
+    customer.get_by_text("Pedido registrado.").wait_for()
+    expect(customer.locator("main")).to_contain_text("Preparando o seu pagamento")
+    attempts = backend.sql("select id::text, method, amount_cents, status from public.payment_attempts where receivable_id = %s", [rec[0][0]])
+    assert [(r[1], r[2], r[3]) for r in attempts] == [("link", 3000, "created")]
+    # o trabalhador cria a cobrança no provedor simulado e grava o endereço
+    claimed = backend.sql("select id::text, lease_token::text from public.worker_payments_claim(10, 60)")
+    lease = [r[1] for r in claimed if r[0] == attempts[0][0]][0]
+    backend.sql("select public.worker_payments_checkout(%s::uuid, %s::uuid, 'https://pagamento.simulado.invalid/e2e')", [attempts[0][0], lease])
+    backend.sql("select public.worker_payments_created(%s::uuid, %s::uuid, 'sim_e2e', null)", [attempts[0][0], lease])
+    customer.reload()
+    link = customer.get_by_role("link", name="Ir para o pagamento")
+    assert link.get_attribute("href") == "https://pagamento.simulado.invalid/e2e"
+    assert "noopener" in link.get_attribute("rel")
+    # voltar à página, recarregar ou repetir o pedido não paga nada
+    customer.reload()
+    expect(customer.locator("main")).not_to_contain_text("O sinal está pago")
+    assert backend.sql("select status, paid_cents from public.receivables where id = %s", [rec[0][0]]) == [("open", 0)]
+    # só o evento do provedor, com assinatura conferida, quita
+    acc = backend.sql("select provider_account_id::text from public.payment_attempts where id = %s", [attempts[0][0]])[0][0]
+    forged = backend.sql("select public.worker_payments_ingest(%s::uuid, 'e2e_forged', 'payment.confirmed', now(), %s::jsonb, false)::text",
+                         [acc, '{"attempt": "sim_e2e", "amount_cents": 3000}'])[0][0]
+    assert '"accepted": false' in forged
+    backend.sql("select public.worker_payments_process(10, 60)::text")
+    assert backend.sql("select status from public.receivables where id = %s", [rec[0][0]]) == [("open",)]
+    backend.sql("select public.worker_payments_ingest(%s::uuid, 'e2e_ok', 'payment.confirmed', now(), %s::jsonb, true)::text",
+                [acc, '{"attempt": "sim_e2e", "amount_cents": 3000, "fee_cents": 90}'])
+    backend.sql("select public.worker_payments_process(10, 60)::text")
+    customer.reload()
+    expect(customer.locator("main")).to_contain_text("O sinal está pago")
+    assert customer.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     context.close()
     assert page.problems == []
