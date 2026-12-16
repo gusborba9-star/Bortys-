@@ -1,7 +1,7 @@
 import "server-only";
 
 import { requireUser } from "@/lib/auth/session";
-import type { BoardRow, ClosingStatus, LinkRow } from "@/lib/closing";
+import { readResult, type BoardRow, type ClosingResult, type ClosingStatus, type LinkRow } from "@/lib/closing";
 import { readFailed } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,4 +52,13 @@ export async function closingSettings(tenant: string): Promise<{ policy: Closing
   if (error?.code === "42501") return null;
   if (error) throw await readFailed("closing_settings", error, "Não foi possível ler as regras de fechamento.");
   return data as { policy: ClosingPolicy; terms: ClosingTerms[]; can_edit: boolean };
+}
+
+/** Resultado do orçamento. Exige permissão financeira: sem ela (ou com o financeiro desligado) devolve `null` e a tela não mostra o bloco. */
+export async function closingResult(tenant: string, unit: string, quote: string): Promise<ClosingResult | null> {
+  await requireUser();
+  const { data, error } = await (await createClient()).rpc("closing_result", { p_tenant: tenant, p_unit: unit, p_quote: quote });
+  if (error?.code === "42501" || error?.code === "22023") return null;
+  if (error) throw await readFailed("closing_result", error, "Não foi possível ler o resultado do orçamento.");
+  return readResult(data);
 }
