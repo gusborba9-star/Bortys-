@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acceptanceUrl, closingNotice, closingNoticeFor, inviteText, mailtoHref, publicErrorCode, publicNotice, rankBoard, readAssisted, readChange, readDeposit,
+  acceptanceUrl, closingNotice, closingNoticeFor, inviteText, mailtoHref, publicErrorCode, publicNotice, rankBoard, readAssisted, readChange, readDeposit, readResult, resultReading,
   readKey, readPolicy, readShareHow, readSignerName, readTerms, readToken, safeOrigin, stageStates, whatsappHref, type BoardRow, type ClosingStatus,
 } from "../src/lib/closing";
 
@@ -120,5 +120,21 @@ describe("sinal pelo link", () => {
     expect(publicNotice("pagar")?.failed).toBe(false);
     expect(publicNotice("sem_provedor")?.failed).toBe(true);
     expect(publicNotice("<script>")).toBeNull();
+  });
+});
+
+describe("resultado do orçamento", () => {
+  const base = { quote_status: "approved", order_status: null, concluded: false, revenue_cents: 10000, billed_cents: 4000, paid_cents: 3000, open_cents: 1000, cost_cents: null, margin_cents: null, margin_pct: null };
+  it("só lê o que tem forma de resultado", () => {
+    expect(readResult(null)).toBeNull();
+    expect(readResult({})).toBeNull();
+    expect(readResult({ quote_status: "approved" })).toBeNull();
+    expect(readResult(base)?.paid_cents).toBe(3000);
+  });
+  it("ordem em andamento é resultado parcial, e margem só existe quando o banco a devolve", () => {
+    expect(resultReading(base)).toEqual({ partial: true, hasMargin: false, collectedPct: 75 });
+    expect(resultReading({ ...base, concluded: true, cost_cents: 2000, margin_cents: 8000, margin_pct: 80 })).toMatchObject({ partial: false, hasMargin: true });
+    expect(resultReading({ ...base, billed_cents: 0, paid_cents: 0 }).collectedPct).toBeNull();
+    expect(resultReading({ ...base, billed_cents: 100, paid_cents: 500 }).collectedPct).toBe(100);
   });
 });

@@ -140,3 +140,12 @@ Implementado e testado em banco descartável, na web (unidade) e no navegador co
 **Provas:** 14 testes de banco (feliz, parcial, valor errado, falsificação de evento, concorrência de 8, link revogado/vencido, sinal cancelado, vazamento de identificadores, endereço não-https, superfície de funções, isolamento entre empresas, limite por link), teste do trabalhador e da leitura no app, teste no navegador (cobrar sinal, pedir, endereço, recarregar não paga, evento sem assinatura recusado, evento assinado quita) e 11 sabotagens detectadas.
 
 **Pendências externas:** escolha e contratação do provedor real; credenciais; taxas e política de reembolso (decisão comercial); migration `20261216150000_closing_deposit_link` ainda **não aplicada** ao banco hospedado. Estado: **implementado e testado**; não integrado, não homologado, não implantado.
+
+## 11. Resultado do Fechamento nas telas (trilha 5)
+
+A função `closing_result` já existia e esperava uma tela. Agora o orçamento efetivado mostra, para quem tem permissão financeira, o **resultado**: valor do orçamento, cobrado, recebido (com a porcentagem do cobrado), em aberto e, quando o estoque está ligado e há permissão, custo de materiais e margem. Quem não tem a permissão (ou o financeiro desligado) simplesmente não vê o bloco.
+
+- **Verdade do número:** tudo vem do banco (recebíveis do orçamento e da ordem, custeio da ordem); a tela não calcula margem.
+- **Parcial é parcial:** com a ordem de serviço em andamento a tela diz "resultado parcial" (o custo pode mudar); só a ordem concluída chama o número de resultado do orçamento.
+- **Ciclo fechado:** o sinal pago pelo link (§10) aparece em "recebido" assim que o provedor confirma.
+- **Provas:** testes de unidade da leitura e do parcial/concluído, teste no navegador (sinal pago pelo evento do provedor → resultado mostra o recebido e "parcial"), função já coberta por testes de banco de permissão e isolamento. Estado: **implementado e testado**; não integrado, não homologado, não implantado.

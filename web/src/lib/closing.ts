@@ -294,3 +294,27 @@ export function readPublicView(data: unknown): PublicView | null {
   if (!d || d.ok !== true || typeof d.proposal_hash !== "string" || !d.proposal || !Array.isArray(d.proposal.lines)) return null;
   return d as PublicView;
 }
+
+/** Resultado do orçamento (receita, cobrado, recebido, custo, margem). Custo e margem só existem com estoque e permissão. */
+export type ClosingResult = {
+  quote_status: string; order_status: string | null; concluded: boolean;
+  revenue_cents: number | string; billed_cents: number | string; paid_cents: number | string; open_cents: number | string;
+  cost_cents: number | string | null; margin_cents: number | string | null; margin_pct: number | string | null;
+};
+export function readResult(data: unknown): ClosingResult | null {
+  const d = data as Partial<ClosingResult> | null;
+  if (!d || typeof d !== "object" || typeof d.quote_status !== "string" || d.revenue_cents === undefined || d.paid_cents === undefined) return null;
+  return d as ClosingResult;
+}
+/**
+ * O que o resultado diz de verdade: com a ordem em andamento o resultado é PARCIAL (o custo ainda pode subir); a margem só
+ * aparece quando o custo é conhecido. Nunca se calcula margem aqui: ela vem do banco.
+ */
+export function resultReading(r: ClosingResult): { partial: boolean; hasMargin: boolean; collectedPct: number | null } {
+  const billed = Number(r.billed_cents);
+  return {
+    partial: !r.concluded,
+    hasMargin: r.margin_cents !== null && r.margin_cents !== undefined,
+    collectedPct: billed > 0 ? Math.min(100, Math.round((Number(r.paid_cents) / billed) * 100)) : null,
+  };
+}

@@ -137,15 +137,6 @@
         "platform_tenant_usage"
       ],
       "status": "static_reviewed_guarded"
-    },
-    {
-      "category": "closing_staff",
-      "reason": "Resultado do Fechamento (receita, cobrado, custo e margem de um orçamento): exige módulo de vendas ligado, quotes.read e finance.read na unidade. As demais funções do Fechamento já têm consumidor registrado (tela do orçamento e quadro de Fechamentos); esta espera a tela de resultado, na trilha seguinte.",
-      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
-      "names": [
-        "closing_result"
-      ],
-      "status": "static_reviewed_guarded"
     }
   ]
 }

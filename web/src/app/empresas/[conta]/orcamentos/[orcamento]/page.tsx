@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
 import { myAccounts } from "@/lib/data/access";
 import { catalogItems, customerNames } from "@/lib/data/operations";
-import { closingOf, closingSettings } from "@/lib/data/closing";
+import { closingOf, closingResult, closingSettings } from "@/lib/data/closing";
 import { quote } from "@/lib/data/sales";
 import { isUuid } from "@/lib/invitations";
 import { formatMoney } from "@/lib/operations";
@@ -37,11 +37,12 @@ export default async function QuotePage({
   const { aviso } = await searchParams;
   const code = Array.isArray(aviso) ? aviso[0] : aviso;
   const message = salesNotice(code) ?? closingNotice(code);
-  const [names, items, closing, settings] = await Promise.all([
+  const [names, items, closing, settings, result] = await Promise.all([
     customerNames(account.id, [q.customer_id]),
     catalogItems(account.id),
     q.status === "draft" ? null : closingOf(account.id, q.unit_id, q.id),
     q.status === "draft" ? null : closingSettings(account.id),
+    q.status === "approved" ? closingResult(account.id, q.unit_id, q.id) : null,
   ]);
   const when = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const hidden = (
@@ -176,6 +177,7 @@ export default async function QuotePage({
           linkDays={settings?.policy.link_days ?? 7}
           canApprove={settings?.can_edit ?? false}
           canCharge={settings?.can_edit ?? false}
+          result={result}
         />
       ) : null}
       <p>

@@ -1,4 +1,4 @@
-import { ACTOR_LABEL, ATTENTION_LABEL, LINK_STATE_LABEL, SHARE_LABEL, STAGES, STAGE_LABEL, VIA_LABEL, ASSISTED_VIA, eventLabel, stageStates, type ClosingStatus, type LinkRow, type ShareHow } from "@/lib/closing";
+import { resultReading, ACTOR_LABEL, ATTENTION_LABEL, LINK_STATE_LABEL, SHARE_LABEL, STAGES, STAGE_LABEL, VIA_LABEL, ASSISTED_VIA, eventLabel, stageStates, type ClosingResult, type ClosingStatus, type LinkRow, type ShareHow } from "@/lib/closing";
 import type { ClosingTerms, TimelineEvent } from "@/lib/data/closing";
 import { formatDateTime } from "@/lib/i18n/format";
 import { formatMoney } from "@/lib/operations";
@@ -12,7 +12,7 @@ const STAGE_NOTE: Record<string, string> = { done: "feito", now: "agora", todo: 
 /** A seção "Fechamento" do orçamento: de onde está a proposta até o que falta para efetivar. O banco decide tudo; aqui só se mostra e se pede. */
 export function ClosingSection(props: {
   t: T; tenant: string; unit: string; quote: string; company: string; quoteStatus: string;
-  status: ClosingStatus; links: LinkRow[]; timeline: TimelineEvent[]; terms: ClosingTerms[]; linkDays: number; canApprove: boolean; canCharge: boolean;
+  status: ClosingStatus; links: LinkRow[]; timeline: TimelineEvent[]; terms: ClosingTerms[]; linkDays: number; canApprove: boolean; canCharge: boolean; result: ClosingResult | null;
 }) {
   const { t, tenant, unit, quote, status: s, links, timeline } = props;
   const when = (iso: string) => formatDateTime(t.locale, iso, "short");
@@ -199,6 +199,27 @@ export function ClosingSection(props: {
           <button type="submit">{t("Cobrar sinal")}</button>
         </form>
       ) : null}
+
+      {props.result && s.effectuation.done ? (() => {
+        const r = props.result!;
+        const read = resultReading(r);
+        return (
+          <>
+            <h3>{t("Resultado")}</h3>
+            <dl className="stack" aria-label={t("Resultado do orçamento")}>
+              <div><dt className="muted">{t("Valor do orçamento")}</dt><dd>{formatMoney(r.revenue_cents)}</dd></div>
+              <div><dt className="muted">{t("Cobrado")}</dt><dd>{formatMoney(r.billed_cents)}</dd></div>
+              <div><dt className="muted">{t("Recebido")}</dt><dd>{formatMoney(r.paid_cents)}{read.collectedPct !== null ? ` · ${read.collectedPct}%` : ""}</dd></div>
+              <div><dt className="muted">{t("Em aberto")}</dt><dd>{formatMoney(r.open_cents)}</dd></div>
+              {r.cost_cents !== null ? <div><dt className="muted">{t("Custo de materiais")}</dt><dd>{formatMoney(r.cost_cents)}</dd></div> : null}
+              {read.hasMargin ? (
+                <div><dt className="muted">{t("Margem")}</dt><dd>{formatMoney(r.margin_cents ?? 0)}{r.margin_pct !== null ? ` · ${Number(r.margin_pct)}%` : ""}</dd></div>
+              ) : null}
+            </dl>
+            <p className="muted">{read.partial ? t("Resultado parcial: a ordem de serviço ainda não foi concluída, então o custo pode mudar.") : t("Ordem de serviço concluída: este é o resultado do orçamento.")}</p>
+          </>
+        );
+      })() : null}
 
       <h3>{t("Histórico")}</h3>
       {timeline.length === 0 ? (

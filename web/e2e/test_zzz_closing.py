@@ -227,5 +227,14 @@ def deposit_flow(backend, world, page, browser, app):
     customer.reload()
     expect(customer.locator("main")).to_contain_text("O sinal está pago")
     assert customer.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    # a equipe vê o resultado do orçamento: recebido pelo provedor, ordem ainda não concluída, então parcial
+    page.goto(quote_url)
+    result = page.get_by_role("heading", name="Resultado")
+    result.wait_for()
+    summary = page.get_by_label("Resultado do orçamento")
+    expect(summary).to_contain_text("Recebido")
+    expect(summary).to_contain_text("R$ 30,00")
+    expect(summary).to_contain_text("Em aberto")
+    expect(page.locator("main")).to_contain_text("Resultado parcial")
     context.close()
     assert page.problems == []
