@@ -137,6 +137,28 @@
         "platform_tenant_usage"
       ],
       "status": "static_reviewed_guarded"
+    },
+    {
+      "category": "closing_staff",
+      "reason": "RPCs da equipe para o Fechamento (termos, política, proposta, Link de Aceite, aceite e formalização assistidos, efetivação, painel, linha do tempo e resultado); todas exigem módulo de vendas ligado e permissão por unidade (quotes.read/write/approve), gravam linha do tempo somente de inclusão e ainda não têm tela própria.",
+      "review_before": "negative_tests_and_registered_consumer_before_commercial_exposure",
+      "names": [
+        "save_closing_terms",
+        "retire_closing_terms",
+        "set_closing_policy",
+        "issue_proposal",
+        "withdraw_proposal",
+        "create_acceptance_link",
+        "revoke_acceptance_link",
+        "record_assisted_acceptance",
+        "record_formalization",
+        "effectuate_closing",
+        "closing_status",
+        "closing_timeline",
+        "closing_board",
+        "closing_result"
+      ],
+      "status": "static_reviewed_guarded"
     }
   ]
 }
