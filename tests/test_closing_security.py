@@ -114,23 +114,27 @@ def test_replay_and_forgery_never_change_what_was_accepted(db, a, b):
     assert db.admin("select signer_name from public.acceptances where tenant_id = %s", [a["tenant"]])[0][0] == "Maria Souza"
 
 
-def test_ip_and_browser_hashes_are_pseudonyms_for_correlation_not_anonymous_data(db, a, b):
-    """Contrato honesto: o hash de IP/navegador serve para correlacionar (o mesmo aparelho viu e aceitou), é separado por empresa
-    (não cruza empresas) e nunca é devolvido; mas NÃO é anonimização: IPv4 é enumerável, então segue sendo dado pessoal."""
+def test_network_evidence_is_only_what_the_app_server_declares_and_says_so(db, a, b):
+    """Contrato honesto. O app nunca chama o banco pelo navegador: quem chama é o servidor, que conhece o cliente. Cabeçalhos que o
+    chamador preenche (x-forwarded-for, cf-connecting-ip, user-agent) não valem nada para o banco; vale só o que o servidor
+    declara, e o registro diz isso. O hash serve para correlacionar e é dado pessoal: não é anonimização nem prova de identidade."""
     p, lk, v = flow(db, a)
-    headers = {"x-forwarded-for": "198.51.100.77, 10.0.0.1", "cf-connecting-ip": "203.0.113.9", "user-agent": "Teste/1.0"}
-    accept_from(db, lk["token"], v, headers)
+    forged = {"x-forwarded-for": "198.51.100.77, 10.0.0.1", "cf-connecting-ip": "198.51.100.78", "user-agent": "Forjado/9.9",
+              "x-bortys-client-ip": "203.0.113.9", "x-bortys-client-ua": "Teste/1.0"}
+    accept_from(db, lk["token"], v, forged)
     ev = db.admin("select evidence from public.acceptances where tenant_id = %s", [a["tenant"]])[0][0]
-    assert re.fullmatch(r"[0-9a-f]{64}", ev["ip_hash"]) and re.fullmatch(r"[0-9a-f]{64}", ev["ua_hash"])
-    # vale o cabeçalho da borda (o x-forwarded-for pode ser preenchido pelo cliente) e o hash não é o do IP puro
-    expected = db.admin("select app.closing_text_hash(%s)", [f"203.0.113.9:{a['tenant']}"])[0][0]
-    assert ev["ip_hash"] == expected
-    assert ev["ip_hash"] != db.admin("select encode(sha256(convert_to('203.0.113.9', 'UTF8')), 'hex')")[0][0]
+    assert re.fullmatch(r"[0-9a-f]{64}", ev["ip_hash"]) and re.fullmatch(r"[0-9a-f]{64}", ev["ua_hash"]) and ev["source"] == "declared_by_app"
+    assert ev["ip_hash"] == db.admin("select app.closing_text_hash(%s)", [f"203.0.113.9:{a['tenant']}"])[0][0]
+    assert ev["ua_hash"] == db.admin("select app.closing_text_hash(%s)", [f"Teste/1.0:{a['tenant']}"])[0][0]
+    for ignored in ("198.51.100.77", "198.51.100.78"):  # o que o chamador forja pelos cabeçalhos comuns não entra
+        assert ev["ip_hash"] != db.admin("select app.closing_text_hash(%s)", [f"{ignored}:{a['tenant']}"])[0][0]
+    assert ev["ip_hash"] != db.admin("select encode(sha256(convert_to('203.0.113.9', 'UTF8')), 'hex')")[0][0]  # não é o hash do IP puro
     assert ev["ip_hash"] != db.admin("select app.closing_text_hash(%s)", [f"203.0.113.9:{b['tenant']}"])[0][0]  # não cruza empresas
-    # sem cabeçalhos a evidência fica vazia, nunca inventada
+    # só cabeçalhos forjáveis, nada declarado: a evidência fica vazia, nunca inventada; valor que não é endereço é descartado
     p2, lk2, v2 = flow(db, b)
-    accept(db, lk2["token"], v2)
-    assert db.admin("select evidence from public.acceptances where tenant_id = %s", [b["tenant"]])[0][0] == {"ip_hash": None, "ua_hash": None}
+    accept_from(db, lk2["token"], v2, {"x-forwarded-for": "198.51.100.77", "cf-connecting-ip": "198.51.100.78", "user-agent": "Forjado/9.9",
+                                       "x-bortys-client-ip": "não é endereço; drop table"})
+    assert db.admin("select evidence from public.acceptances where tenant_id = %s", [b["tenant"]])[0][0] == {"ip_hash": None, "ua_hash": None, "source": None}
     # nenhuma função devolve a evidência: nem para a equipe, nem para o público
     for call in (STATUS, TIMELINE):
         out = db.one(a["owner"], call, [a["tenant"], a["unit"], a["quote"]])

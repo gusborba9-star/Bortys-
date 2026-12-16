@@ -10,6 +10,8 @@
 > Este documento define o que a Bortys pretende ser, para quem existe, como deve ser estruturada e quais princípios não podem ser violados durante sua evolução. É uma especificação de direção, não uma afirmação de que funcionalidades já estejam implementadas.
 >
 > **Diretriz vigente (ADR-0011):** construir e homologar todo o escopo aprovado neste Blueprint e no Roadmap antes dos pilotos externos. A implementação segue dependências e ondas; a ativação por tenant é progressiva e governada pelo Control Center. MVP é marco técnico de integração, não redução do escopo total.
+>
+> **Diretriz permanente de superioridade funcional (2026-12-16):** cada capacidade é comparada com as melhores soluções maduras do mercado nos oito critérios de [SUPERIORIDADE_FUNCIONAL](SUPERIORIDADE_FUNCIONAL.md) e só é dada como pronta quando o fluxo é funcional, integrado, testado e resolve o problema real; o núcleo segue horizontal e adaptativo, e a profundidade por atividade vem de configuração e regras, sem fragmentar em produtos.
 
 ## 1. Definição do produto
 

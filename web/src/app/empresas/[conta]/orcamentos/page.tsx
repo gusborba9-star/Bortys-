@@ -35,6 +35,9 @@ export default async function QuotesPage({
   return (
     <main>
       <h1>{t("Orçamentos")}</h1>
+      <p>
+        <Link href={`/empresas/${account.id}/orcamentos/fechamentos`}>{t("Ver o quadro de fechamentos")}</Link>
+      </p>
       <p className="muted">{account.name}</p>
       {message ? (
         <p role={message.failed ? "alert" : "status"} className={message.failed ? "error" : "ok"}>
