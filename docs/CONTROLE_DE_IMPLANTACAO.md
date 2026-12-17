@@ -2,6 +2,57 @@
 
 Atualizado em 2026-12-11 (após o merge da PR #102); **§6 atualizado em 2026-12-12** (medição pós-PR #107, com a origem das aplicações no banco). Só o que foi **medido** nesta data entra como fato; o resto está marcado. As tabelas dos §1 e §2 refletem 2026-12-11; o estado de 2026-12-12 está no §6.
 
+## 0. Estado medido em 2026-12-16 (fonte de verdade; os §1 a §6 abaixo são histórico até serem reconciliados)
+
+Medido por API do GitHub, Vercel e Supabase (somente leitura). Nada foi aplicado em produção nem no banco hospedado nesta medição.
+
+| Item | Valor medido | Evidência |
+|---|---|---|
+| Repositório | `gusborba9-star/Bortys-`, **público** por decisão do proprietário (2026-12-16): permanece público até a construção total; a mudança para privado foi adiada | `GET /repos/...` → `private: false`; decisão registrada aqui |
+| `main` | `c76221702d7850c3441d7235ccafdcbb6a180dab` (PR #111, 2026-12-14) | `GET /commits/main` |
+| Ruleset da `main` | id 28759445, ativo: bloqueia exclusão e não fast-forward, exige PR e o check agregador `resultado`; sem bypass | `GET /rulesets/28759445` |
+| Produção (Vercel `bortys`, `prj_Yo1izBUEPHWGQU5QtSfJDkqkYlp9`, equipe `team_YpETl8VTprdnelFt86Gjmll7`) | deployment `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA `89dcb5ff827c3fa8032a382f01fc3820492dfa18` ("Migrations: alinha versões... (#98)"), Next.js, Node 24.x, domínio `bortys.vercel.app`, proteção SSO ligada nos deployments | API da Vercel (get_project, list_deployments) |
+| Produção × `main` | produção está **51 commits atrás** da `main` (`ahead_by: 51`, 174 arquivos) e 74 atrás da ponta da cadeia (`4dde05b`) | `compare/89dcb5f...c762217` e `...4dde05b` |
+| Supabase `bortys-teste` (`hexapzvbhqqlpuglbjla`) | 71 migrations aplicadas, última `20261212000000`; a `main` tem exatamente essas 71 (nenhuma pendente, nenhuma extra) | `list_migrations` × `git ls-tree origin/main supabase/migrations` |
+| Migrations fora da `main` e não hospedadas | **seis** (a ordem de 2026-12-16 listava cinco; faltava `20261215190000_closing`): `20261215120000` (Solo, #116), `20261215190000` (Fechamento, #117), `20261216100000` (telas, #118), `20261216150000` (sinal, #119), `20261216200000` (Central de Links, #122), `20261217100000` (canal do cliente, #124) | introdução de cada arquivo por `git log --diff-filter=A`; nenhuma é ancestral da `main` |
+| Alertas de segurança do Supabase (hospedado) | 3 WARN + 1 INFO: 5 funções `SECURITY DEFINER` executáveis por `anon` (todas intencionais: `public_booking_slots`, `public_booking_status`, `public_profile`, `request_public_booking`, `request_public_contact`, cada uma com limite e validação no banco); 326 executáveis por `authenticated` (camada RPC, cada função confere tenant e permissão); 95 tabelas com RLS e sem política (negação total; o acesso é só por RPC); proteção contra senhas vazadas **desligada** | `get_advisors(security)` |
+| PostgreSQL | hospedado 17.12; CI em PostgreSQL 17 (suíte, proteções, Etapa C); desenvolvimento local em PostgreSQL 16 | `.github/workflows/*.yml`; `tools/test_db.sh` |
+
+### Cadeia de PRs abertos (bases e SHAs reais)
+
+| PR | Base ← cabeça | SHA | Papel |
+|---|---|---|---|
+| #116 | `main` ← `solo-modalidades` | `e196acf` | Solo: modalidades e medição |
+| #117 | `solo-modalidades` ← `fechamento` | `3bf8d6f` | Link de Aceite e Fechamento |
+| #118 | `fechamento` ← `fechamento-telas` | `b245009` | telas do Fechamento |
+| #119 | `fechamento-telas` ← `fechamento-sinal` | `94b05f5` | sinal pelo Link de Aceite |
+| #120 | `fechamento-sinal` ← `fechamento-resultado` | `b607fc0` | resultado do orçamento nas telas |
+| #122 | `fechamento-resultado` ← `central-links` | `a9b97c8` | Central de Links e Documentos |
+| #124 | `central-links` ← `canal-operacional` | `4dde05b` | Canal operacional do cliente |
+| #121, #123, #125 | `main` | — | rascunhos só de validação (não mesclar) |
+| #112, #114 | `main` / `infra-nivelamento` | `db6dd16`, `507a91a` | infraestrutura: agregadores de CI e Preview sem banco |
+| #115, #90, #70 | `main` | `03107d0`, `9465301`, `6d3492d` | documentação |
+
+A integração da cadeia é sequencial, de baixo para cima, e é decisão do proprietário. PR aberto ou CI verde **não** é integrado.
+
+### Decisão técnica registrada: PostgreSQL 16 local × 17 no CI
+
+A sandbox de desenvolvimento não alcança o repositório de pacotes do PostgreSQL 17 (host bloqueado pela rede), então os testes locais usam PG16 (`PG_BIN` permite apontar outro binário). A **autoridade é o CI em PG17** (todos os workflows instalam `postgresql-17`); nenhuma entrega é declarada TESTADA sem o CI verde no SHA final. Risco residual: diferença de comportamento entre 16 e 17 só aparece no CI, que é o gate.
+
+### Autoridade documental
+
+| Tipo de informação | Documento de referência |
+|---|---|
+| Visão, arquitetura e capacidades | `BLUEPRINT.md` |
+| Prioridades e backlog | `ROADMAP.md` |
+| Ordem e gates das ondas | `ROADMAP_ONDAS.md` |
+| Rastreabilidade capacidade → PR → migration → teste | `MATRIZ_CAPACIDADES.md` (e `MATRIZ_FECHAMENTO.md` para o fechamento das Ondas 1 a 3) |
+| Estados 1 a 8 e contagem | `PAINEL_DE_PROGRESSO.md` |
+| Estado de GitHub, Vercel e Supabase (código × banco × produção) | **este documento**, §0 |
+| Diferenciais e superioridade | `DIFERENCIAIS.md`, `SUPERIORIDADE_FUNCIONAL.md`, `COMPETITIVE_AUDIT.md` |
+
+Quando dois documentos divergirem sobre estado de infraestrutura, vale o §0 deste documento; sobre estado de capacidade, vale o painel.
+
 ## 1. Ambientes reais (não há homologação separada)
 
 | Ambiente | O que é | Estado medido (2026-12-11; o de 2026-12-12 está no §6) |

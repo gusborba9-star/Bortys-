@@ -2,6 +2,8 @@
 
 **Criada em 2026-12-09.** Fonte de verdade para o que falta fechar nas Ondas 1 a 3. Não substitui o [painel](PAINEL_DE_PROGRESSO.md) (estados 1 a 8) nem o [Roadmap](ROADMAP_ONDAS.md) (ordem e gates); aponta para eles e classifica cada pendência uma única vez.
 
+> **Estado atual (2026-12-16):** o estado de `main`, produção, banco hospedado, migrations pendentes e a cadeia de PRs está em [CONTROLE_DE_IMPLANTACAO §0](CONTROLE_DE_IMPLANTACAO.md) (`main` = `c762217`; produção em `89dcb5f`, 51 commits atrás; banco hospedado com 71 migrations, seis posteriores só em branches). Os números e snapshots abaixo são históricos e **não** descrevem o estado atual.
+
 > **Estado atual medido em 2026-12-12:** `main` = `02ec2c4f81e15af38578d000abfdcb93988d11c8` (PR #107; a PR #102, da Etapa 3 adaptativa, foi mergeada em 2026-12-11 às 19:22 UTC, e a PR #106, da carteira, em 2026-12-12 às 03:45 UTC); Supabase hospedado com 71 migrations, última `20261212000000`, esquema idêntico ao da `main` nas 8 categorias da impressão digital; produção (Vercel) ainda em `89dcb5ff827c3fa8032a382f01fc3820492dfa18`, 37 commits atrás da `main`; PR #108 (somente documentação) aberta. Medições e limites em [CONTROLE_DE_IMPLANTACAO](CONTROLE_DE_IMPLANTACAO.md) §6. As linhas do §1 abaixo são o **snapshot histórico de 2026-12-10** e não descrevem o estado de hoje onde divergem desta faixa.
 
 ## 1. Estado verificado (snapshot histórico de 2026-12-10)
