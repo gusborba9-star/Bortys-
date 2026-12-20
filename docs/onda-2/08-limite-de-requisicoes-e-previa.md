@@ -36,3 +36,9 @@ Todas começam em modo de registro. O plano gratuito limita as regras personaliz
 ## Limitações reais
 - A regra atual da Vercel ("Limite de envios por IP") só registra e não limita.
 - Retenção de registros de 1 hora no plano gratuito: a observação de 7 dias exige amostragem periódica ou drenagem de logs.
+
+## Como a Preview sem banco é homologada de verdade (2026-12-19)
+
+`web/vercel.json` só constrói na Vercel os ramos que casam com `previa/**` (o resto não gera deployment). O ramo desta entrega, `previa-sem-backend`, **não casa** com esse padrão e por isso nunca gerou uma Preview. A solução preserva os dois nomes: `previa/sem-backend` é um ramo espelho, sempre no mesmo commit de `previa-sem-backend` (a PR continua apontando para `previa-sem-backend`). Nenhum ramo foi apagado nem renomeado, e nenhuma variável da Vercel foi alterada.
+
+Homologação esperada na Preview resultante: (1) a faixa de demonstração aparece; (2) entrar com a sessão simulada funciona; (3) nenhuma gravação persiste (recarregar volta ao dado de fábrica); (4) nenhuma requisição sai para o domínio do Supabase (aba de rede); (5) ao esconder as variáveis `SUPABASE_*` o resultado é o mesmo. As variáveis `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` do alvo Preview **só podem ser removidas depois dessa homologação e com autorização específica**.

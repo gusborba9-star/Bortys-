@@ -14,6 +14,7 @@ from test_closing import UNAVAILABLE, j, key
 from test_custom_fields import order
 from test_document_links import expire, make, message, pay, see
 from test_payments_a2 import W
+from test_modules import lifecycle, rollout, toggle
 from test_public_profile import service
 
 UPDATE = "select public.publish_order_update(%s, %s, %s, %s, %s, %s)"
@@ -303,6 +304,24 @@ def test_the_customer_sees_only_their_own_appointment_and_the_rules(db, a, ag):
     # poder `manage`: não paga, não escreve recado, não responde pedido
     assert pay(db, lk["token"]) == UNAVAILABLE and message(db, lk["token"], "texto qualquer") == UNAVAILABLE
     assert answer(db, lk["token"], "approve") == UNAVAILABLE
+
+
+def test_the_internal_resource_name_never_reaches_the_customer_whatever_the_public_label_is(db, a, ag):
+    """Sem rótulo público o recurso não aparece (nunca o nome interno); rótulo vazio, curto, longo ou só de espaços nem entra no banco."""
+    item, res = ag
+    bid = book(db, a, item, res[0], local(db, a, 3, 10))
+    lk = blink(db, a, bid)
+    assert see(db, lk["token"])["booking"]["resource"] == "Dra. 0"
+    db.admin("update public.resources set public_label = null where id = %s", [res[0]])
+    v = see(db, lk["token"])
+    assert v["ok"] is True and v["booking"]["resource"] is None and "Sala 0" not in json.dumps(v)
+    for bad in ("", "   ", "a", "x" * 61):
+        with pytest.raises(psycopg.Error) as err:
+            db.admin("update public.resources set public_label = %s where id = %s", [bad, res[0]])
+        assert err.value.sqlstate == "23514", (bad, err.value)
+    db.admin("update public.resources set public_label = %s where id = %s", ["  Dra. Ana  ", res[0]])
+    assert see(db, lk["token"])["booking"]["resource"] == "Dra. Ana"
+    assert "Sala 0" not in json.dumps(see(db, lk["token"]))
 
 
 def test_a_link_only_exists_for_a_confirmed_future_booking_with_a_customer(db, a, ag):
@@ -723,3 +742,64 @@ def test_erasing_a_customer_leaves_nothing_queued_or_in_flight_and_scrubs_the_su
     assert db.admin("select count(*) from public.outbound_messages where customer_id = %s and subject is not null and subject <> '[apagado]'", [a["customer"]])[0][0] == 0
     assert db.one(None, O_DELIVERY, [first, "prov-z", "delivered"], **W) is False   # relato tardio de quem foi apagado não derruba o trabalhador
     assert status(db, first)[0] == "sent"
+
+
+# ───────────────────────── módulos, direitos e suspensão ─────────────────────────
+
+def _gated(db, a, module, attempt):
+    """`attempt()` cria algo novo pela equipe; precisa ser recusado enquanto o módulo estiver indisponível por qualquer motivo."""
+    def blocked():
+        with pytest.raises(psycopg.Error) as err:
+            attempt()
+        assert err.value.sqlstate == "42501", err.value
+    state = lambda: (db.admin("select count(*) from public.document_links where tenant_id = %s", [a["tenant"]])[0][0],
+                     db.admin("select count(*) from public.bookings where tenant_id = %s", [a["tenant"]])[0][0],
+                     db.admin("select count(*) from public.order_requests where tenant_id = %s", [a["tenant"]])[0][0])
+    before = state()
+    # 1) suspenso pela plataforma: bloqueia o novo e não destrói nada
+    rollout(db, module, "general", suspended=True)
+    blocked()
+    assert state() == before
+    rollout(db, module, "general")
+    # 2) direito vencido
+    db.platform("select public.platform_set_entitlement(%s, %s, now() - interval '1 minute', 'motivo de teste')", [a["tenant"], module])
+    blocked()
+    assert state() == before
+    db.platform("select public.platform_set_entitlement(%s, %s, null, 'motivo de teste')", [a["tenant"], module])
+    # 3) módulo regredido para `designed` (não liberado): some para a empresa, dados ficam
+    lifecycle(db, module, "designed")
+    blocked()
+    assert state() == before
+    for step in ("implemented", "tested", "security_reviewed", "homologated", "released"):
+        lifecycle(db, module, step)
+    rollout(db, module, "general")
+    # 4) a empresa desliga o módulo
+    toggle(db, a, module, False)
+    blocked()
+    assert state() == before
+    toggle(db, a, module, True)
+    # de volta ao normal, a criação funciona de novo
+    attempt()
+    assert state() != before
+
+
+def test_booking_links_follow_the_scheduling_module_entitlement_suspension_and_lifecycle(db, a, ag):
+    item, res = ag
+    bid = book(db, a, item, res[0], local(db, a, 3, 10))
+    _gated(db, a, "scheduling", lambda: blink(db, a, bid))
+
+
+def test_order_requests_follow_the_service_module_entitlement_suspension_and_lifecycle(db, a):
+    o = order(db, a, "in_progress")
+    _gated(db, a, "service", lambda: req(db, a, o))
+
+
+def test_without_the_entitlement_the_module_cannot_even_be_switched_on(db, a):
+    """Sem direito: bloqueado. O módulo liberado mas sem direito não liga (23514), e o que não está liberado nem aparece."""
+    o = order(db, a, "in_progress")
+    db.platform("select public.platform_set_entitlement(%s, 'service', now() - interval '1 minute', 'motivo de teste')", [a["tenant"]])
+    toggle(db, a, "service", False)
+    db.fails("23514", a["owner"], "select public.set_tenant_module(%s, 'service', true)", [a["tenant"]])
+    with pytest.raises(psycopg.Error) as err:
+        req(db, a, o)
+    assert err.value.sqlstate == "42501"

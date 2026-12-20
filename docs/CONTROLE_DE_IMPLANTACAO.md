@@ -2,7 +2,74 @@
 
 Atualizado em 2026-12-11 (após o merge da PR #102); **§6 atualizado em 2026-12-12** (medição pós-PR #107, com a origem das aplicações no banco). Só o que foi **medido** nesta data entra como fato; o resto está marcado. As tabelas dos §1 e §2 refletem 2026-12-11; o estado de 2026-12-12 está no §6.
 
-## 1. Ambientes reais (não há homologação separada)
+## 0. Estado medido em 2026-12-16 (fonte de verdade; os §1 a §6 abaixo são histórico até serem reconciliados)
+
+Medido por API do GitHub, Vercel e Supabase (somente leitura). Nada foi aplicado em produção nem no banco hospedado nesta medição.
+
+| Item | Valor medido | Evidência |
+|---|---|---|
+| Repositório | `gusborba9-star/Bortys-`, **público** por decisão do proprietário (2026-12-16): permanece público até a construção total; a mudança para privado foi adiada | `GET /repos/...` → `private: false`; decisão registrada aqui |
+| `main` | `c76221702d7850c3441d7235ccafdcbb6a180dab` (PR #111, 2026-12-14) | `GET /commits/main` |
+| Ruleset da `main` | id 28759445, ativo: bloqueia exclusão e não fast-forward, exige PR e o check agregador `resultado`; sem bypass | `GET /rulesets/28759445` |
+| Produção (Vercel `bortys`, `prj_Yo1izBUEPHWGQU5QtSfJDkqkYlp9`, equipe `team_YpETl8VTprdnelFt86Gjmll7`) | deployment `dpl_3b7qbx4Ydt4FCz7i4ock2bbt27Yp`, READY, SHA `89dcb5ff827c3fa8032a382f01fc3820492dfa18` ("Migrations: alinha versões... (#98)"), Next.js, Node 24.x, domínio `bortys.vercel.app`, proteção SSO ligada nos deployments | API da Vercel (get_project, list_deployments) |
+| Produção × `main` | produção está **51 commits atrás** da `main` (`ahead_by: 51`, 174 arquivos) e 74 atrás da ponta da cadeia (`4dde05b`) | `compare/89dcb5f...c762217` e `...4dde05b` |
+| Supabase `bortys-teste` (`hexapzvbhqqlpuglbjla`) | 71 migrations aplicadas, última `20261212000000`; a `main` tem exatamente essas 71 (nenhuma pendente, nenhuma extra) | `list_migrations` × `git ls-tree origin/main supabase/migrations` |
+| Migrations fora da `main` e não hospedadas | **seis** (a ordem de 2026-12-16 listava cinco; faltava `20261215190000_closing`): `20261215120000` (Solo, #116), `20261215190000` (Fechamento, #117), `20261216100000` (telas, #118), `20261216150000` (sinal, #119), `20261216200000` (Central de Links, #122), `20261217100000` (canal do cliente, #124) | introdução de cada arquivo por `git log --diff-filter=A`; nenhuma é ancestral da `main` |
+| Alertas de segurança do Supabase (hospedado) | 3 WARN + 1 INFO: 5 funções `SECURITY DEFINER` executáveis por `anon` (todas intencionais: `public_booking_slots`, `public_booking_status`, `public_profile`, `request_public_booking`, `request_public_contact`, cada uma com limite e validação no banco); 326 executáveis por `authenticated` (camada RPC, cada função confere tenant e permissão); 95 tabelas com RLS e sem política (negação total; o acesso é só por RPC); proteção contra senhas vazadas **desligada** | `get_advisors(security)` |
+| PostgreSQL | hospedado 17.12; CI em PostgreSQL 17 (suíte, proteções, Etapa C); desenvolvimento local em PostgreSQL 16 | `.github/workflows/*.yml`; `tools/test_db.sh` |
+
+### Cadeia de PRs abertos (bases e SHAs reais)
+
+| PR | Base ← cabeça | SHA | Papel |
+|---|---|---|---|
+| #116 | `main` ← `solo-modalidades` | `e196acf` | Solo: modalidades e medição |
+| #117 | `solo-modalidades` ← `fechamento` | `3bf8d6f` | Link de Aceite e Fechamento |
+| #118 | `fechamento` ← `fechamento-telas` | `b245009` | telas do Fechamento |
+| #119 | `fechamento-telas` ← `fechamento-sinal` | `94b05f5` | sinal pelo Link de Aceite |
+| #120 | `fechamento-sinal` ← `fechamento-resultado` | `b607fc0` | resultado do orçamento nas telas |
+| #122 | `fechamento-resultado` ← `central-links` | `a9b97c8` | Central de Links e Documentos |
+| #124 | `central-links` ← `canal-operacional` | `4dde05b` | Canal operacional do cliente |
+| #121, #123, #125 | `main` | — | rascunhos só de validação (não mesclar) |
+| #112, #114 | `main` / `infra-nivelamento` | `db6dd16`, `507a91a` | infraestrutura: agregadores de CI e Preview sem banco |
+| #115, #90, #70 | `main` | `03107d0`, `9465301`, `6d3492d` | documentação |
+
+A integração da cadeia é sequencial, de baixo para cima, e é decisão do proprietário. PR aberto ou CI verde **não** é integrado.
+
+### Decisão técnica registrada: PostgreSQL 16 local × 17 no CI
+
+A sandbox de desenvolvimento não alcança o repositório de pacotes do PostgreSQL 17 (host bloqueado pela rede), então os testes locais usam PG16 (`PG_BIN` permite apontar outro binário). A **autoridade é o CI em PG17** (todos os workflows instalam `postgresql-17`); nenhuma entrega é declarada TESTADA sem o CI verde no SHA final. Risco residual: diferença de comportamento entre 16 e 17 só aparece no CI, que é o gate.
+
+### Autoridade documental
+
+| Tipo de informação | Documento de referência |
+|---|---|
+| Visão, arquitetura e capacidades | `BLUEPRINT.md` |
+| Prioridades e backlog | `ROADMAP.md` |
+| Ordem e gates das ondas | `ROADMAP_ONDAS.md` |
+| Rastreabilidade capacidade → PR → migration → teste | `MATRIZ_CAPACIDADES.md` (e `MATRIZ_FECHAMENTO.md` para o fechamento das Ondas 1 a 3) |
+| Estados 1 a 8 e contagem | `PAINEL_DE_PROGRESSO.md` |
+| Estado de GitHub, Vercel e Supabase (código × banco × produção) | **este documento**, §0 |
+| Diferenciais e superioridade | `DIFERENCIAIS.md`, `SUPERIORIDADE_FUNCIONAL.md`, `COMPETITIVE_AUDIT.md` |
+
+Quando dois documentos divergirem sobre estado de infraestrutura, vale o §0 deste documento; sobre estado de capacidade, vale o painel.
+
+
+### 0.x Integração GitHub–Supabase: risco e procedimento (2026-12-19)
+
+- **Evidência (leitura, sem alteração):** a listagem de branches do projeto hospedado mostra o branch padrão `main` com `git_branch: "main"` e estado `FUNCTIONS_DEPLOYED`, criado em 2026-12-01. Isso indica que a integração com o GitHub está conectada a `main`. **Não confirmado no painel** (só o proprietário vê a opção "deploy to production").
+- **Risco:** se a opção estiver ativa, **mesclar em `main` uma PR com migration pode aplicá-la ao banco hospedado** (observado antes como ~36 s após merges). Logo, **autorização de merge de PR com migration = autorização de migration**, e as duas devem ser pedidas juntas, nunca separadas.
+- **Procedimento (não executado; depende do proprietário):** no painel do Supabase, Integrations → GitHub, desligar a aplicação automática em produção (ou trocar para o fluxo manual); só então liberar merges de PRs com migration. Enquanto isso não for confirmado, as seis migrations pendentes (`20261215120000`, `20261215190000_closing`, `20261216100000`, `20261216150000`, `20261216200000`, `20261217100000`, mais `20261218100000_booking_link_public_label`, que só corrige a função do link de agendamento e vem na PR #126) **não** devem chegar a `main`.
+- **Pendências do banco (só painel):** proteção contra senhas vazadas desligada.
+
+### 0.y Prévia sem banco: divergência de nome de ramo corrigida (2026-12-19)
+
+A Vercel só constrói a Prévia para `previa/**`; o ramo da PR #114 é `previa-sem-backend`. Criado o ramo espelho `previa/sem-backend` no mesmo commit (nada apagado ou renomeado). Variáveis da Vercel intactas. Ver `docs/onda-2/08-limite-de-requisicoes-e-previa.md`.
+
+### 0.z Ruleset: declarado × aplicado
+
+Declarado em `.github/rulesets/main.json` (não altera o ruleset externo). Aplicado (id 28759445, ativo): exige PR e o check `resultado`, bloqueia exclusão e non-fast-forward, sem bypass. Diferenças além disso: **não verificado** (a API de escrita e a de Actions são negadas); conferir no painel.
+
+## 1. Ambientes reais (não há homologação separada) — SNAPSHOT HISTÓRICO de 2026-12-11 (69 migrations, `main` = `1b137b8`); o estado atual está no §0
 
 | Ambiente | O que é | Estado medido (2026-12-11; o de 2026-12-12 está no §6) |
 |---|---|---|
@@ -63,7 +130,7 @@ Regras: nenhuma escrita em produção ou no banco hospedado sem a autorização 
 
 **Origem das migrations `150000`, `160000`, `170000` (investigado, sem causa fechada):** no registro do hospedado (`supabase_migrations.schema_migrations`) as 6 migrations anteriores aplicadas por `apply_migration` trazem `created_by` = e-mail da proprietária e versão gerada por carimbo de data. As três em questão têm `created_by` **vazio** e a **versão idêntica à do arquivo do repositório**, sem `idempotency_key`. Isso as distingue do caminho `apply_migration`: foram registradas por outro meio (aplicação direta com a versão do arquivo, p.ex. CLI ou SQL com inserção no registro). O conteúdo aplicado é equivalente ao do repositório (impressão digital do catálogo sem divergência). O registro não guarda quem nem de onde; não há como provar mais sem o log de auditoria do projeto (não acessível por aqui). Efeito prático: nenhum dano; regra daqui em diante: **toda aplicação usa `apply_migration` pelo nome exato e é anotada neste documento com data, versão do commit e resultado do `drift_check`**.
 
-## 6. Medição de 2026-12-12 e origem das aplicações das migrations da carteira
+## 6. Medição de 2026-12-12 e origem das aplicações das migrations da carteira — SNAPSHOT HISTÓRICO (`main` = `02ec2c4`, 37 commits à frente da produção); o estado atual está no §0
 
 Medido em 2026-12-12 (somente leitura; nada foi aplicado, implantado ou alterado nesta verificação).
 
