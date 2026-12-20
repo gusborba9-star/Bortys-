@@ -2,7 +2,7 @@
 
 **Versão:** 1.1
 
-****Estado atual (2026-12-16):** o estado de `main`, produção, banco hospedado, migrations pendentes e a cadeia de PRs está em [CONTROLE_DE_IMPLANTACAO §0](CONTROLE_DE_IMPLANTACAO.md) (`main` = `c762217`; produção em `89dcb5f`, 51 commits atrás; banco hospedado com 71 migrations, seis posteriores só em branches). Os números e snapshots abaixo são históricos e **não** descrevem o estado atual.
+**Estado atual (2026-12-16):** o estado de `main`, produção, banco hospedado, migrations pendentes e a cadeia de PRs está em [CONTROLE_DE_IMPLANTACAO §0](CONTROLE_DE_IMPLANTACAO.md) (`main` = `c762217`; produção em `89dcb5f`, 51 commits atrás; banco hospedado com 71 migrations, seis posteriores só em branches). Os números e snapshots abaixo são históricos e **não** descrevem o estado atual.
 
 **Status (reconciliado em 2026-12-06):** o status oficial, por capacidade e por onda, está em [PAINEL_DE_PROGRESSO.md](PAINEL_DE_PROGRESSO.md); este documento define apenas ordem e gates. Resumo: Ondas 1, 2 e 3 construídas e testadas na CI (PRs #1–#69 e entregas seguintes); nada homologado, liberado ou operacional; Ondas 5 e 6 não iniciadas; Onda 4 (pilotos) bloqueada por regra. Os PRs intitulados «Onda 4/4.1» (#47–#73) pertencem à trilha do canal do cliente, não à Onda 4 de pilotos. Nenhuma produção ou acesso externo liberado.
 

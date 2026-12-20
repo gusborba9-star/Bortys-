@@ -53,7 +53,23 @@ A sandbox de desenvolvimento não alcança o repositório de pacotes do PostgreS
 
 Quando dois documentos divergirem sobre estado de infraestrutura, vale o §0 deste documento; sobre estado de capacidade, vale o painel.
 
-## 1. Ambientes reais (não há homologação separada)
+
+### 0.x Integração GitHub–Supabase: risco e procedimento (2026-12-19)
+
+- **Evidência (leitura, sem alteração):** a listagem de branches do projeto hospedado mostra o branch padrão `main` com `git_branch: "main"` e estado `FUNCTIONS_DEPLOYED`, criado em 2026-12-01. Isso indica que a integração com o GitHub está conectada a `main`. **Não confirmado no painel** (só o proprietário vê a opção "deploy to production").
+- **Risco:** se a opção estiver ativa, **mesclar em `main` uma PR com migration pode aplicá-la ao banco hospedado** (observado antes como ~36 s após merges). Logo, **autorização de merge de PR com migration = autorização de migration**, e as duas devem ser pedidas juntas, nunca separadas.
+- **Procedimento (não executado; depende do proprietário):** no painel do Supabase, Integrations → GitHub, desligar a aplicação automática em produção (ou trocar para o fluxo manual); só então liberar merges de PRs com migration. Enquanto isso não for confirmado, as seis migrations pendentes (`20261215120000`, `20261215190000_closing`, `20261216100000`, `20261216150000`, `20261216200000`, `20261217100000`) **não** devem chegar a `main`.
+- **Pendências do banco (só painel):** proteção contra senhas vazadas desligada.
+
+### 0.y Prévia sem banco: divergência de nome de ramo corrigida (2026-12-19)
+
+A Vercel só constrói a Prévia para `previa/**`; o ramo da PR #114 é `previa-sem-backend`. Criado o ramo espelho `previa/sem-backend` no mesmo commit (nada apagado ou renomeado). Variáveis da Vercel intactas. Ver `docs/onda-2/08-limite-de-requisicoes-e-previa.md`.
+
+### 0.z Ruleset: declarado × aplicado
+
+Declarado em `.github/rulesets/main.json` (não altera o ruleset externo). Aplicado (id 28759445, ativo): exige PR e o check `resultado`, bloqueia exclusão e non-fast-forward, sem bypass. Diferenças além disso: **não verificado** (a API de escrita e a de Actions são negadas); conferir no painel.
+
+## 1. Ambientes reais (não há homologação separada) — SNAPSHOT HISTÓRICO de 2026-12-11 (69 migrations, `main` = `1b137b8`); o estado atual está no §0
 
 | Ambiente | O que é | Estado medido (2026-12-11; o de 2026-12-12 está no §6) |
 |---|---|---|
@@ -114,7 +130,7 @@ Regras: nenhuma escrita em produção ou no banco hospedado sem a autorização 
 
 **Origem das migrations `150000`, `160000`, `170000` (investigado, sem causa fechada):** no registro do hospedado (`supabase_migrations.schema_migrations`) as 6 migrations anteriores aplicadas por `apply_migration` trazem `created_by` = e-mail da proprietária e versão gerada por carimbo de data. As três em questão têm `created_by` **vazio** e a **versão idêntica à do arquivo do repositório**, sem `idempotency_key`. Isso as distingue do caminho `apply_migration`: foram registradas por outro meio (aplicação direta com a versão do arquivo, p.ex. CLI ou SQL com inserção no registro). O conteúdo aplicado é equivalente ao do repositório (impressão digital do catálogo sem divergência). O registro não guarda quem nem de onde; não há como provar mais sem o log de auditoria do projeto (não acessível por aqui). Efeito prático: nenhum dano; regra daqui em diante: **toda aplicação usa `apply_migration` pelo nome exato e é anotada neste documento com data, versão do commit e resultado do `drift_check`**.
 
-## 6. Medição de 2026-12-12 e origem das aplicações das migrations da carteira
+## 6. Medição de 2026-12-12 e origem das aplicações das migrations da carteira — SNAPSHOT HISTÓRICO (`main` = `02ec2c4`, 37 commits à frente da produção); o estado atual está no §0
 
 Medido em 2026-12-12 (somente leitura; nada foi aplicado, implantado ou alterado nesta verificação).
 
