@@ -867,7 +867,7 @@ begin
     return pg_catalog.jsonb_build_object('ok', true, 'kind', 'booking_change', 'company', p_company, 'expires_at', p_expires,
       'booking', pg_catalog.jsonb_build_object('starts_at', b.starts_at, 'ends_at', b.ends_at, 'state', b.status,
         'service', (select i.name from public.catalog_items i where i.tenant_id = p_tenant and i.id = v_item),
-        'resource', (select coalesce(x.public_label, x.name) from public.resources x where x.tenant_id = b.tenant_id and x.id = b.resource_id)),
+        'resource', (select nullif(pg_catalog.btrim(x.public_label), '') from public.resources x where x.tenant_id = b.tenant_id and x.id = b.resource_id)),
       'policy', pg_catalog.jsonb_build_object('notice_min', p.notice_min, 'reschedules_left', greatest(p.max_reschedules - v_done, 0),
         'can_reschedule', v_when and v_item is not null and v_done < p.max_reschedules,
         'can_cancel', v_when and p.allow_cancel));

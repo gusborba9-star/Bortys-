@@ -1,10 +1,11 @@
 import pg from "pg";
 import type { NormalizedEvent } from "./contract";
 import type { AccountInfo, PaymentsWebhookDb } from "./webhook";
+import { asWorker, type WorkerClient } from "../worker-role";
 import type { ClaimedCharge, ClaimedDocument, PaymentsWorkerDb } from "./worker";
 
 /** Conexão curta, por chamada: o papel do trabalhador só executa as funções worker_*. */
-async function withClient<T>(url: string, fn: (c: pg.Client) => Promise<T>): Promise<T> {
+async function withClient<T>(url: string, fn: (c: WorkerClient) => Promise<T>): Promise<T> {
   const client = new pg.Client({
     connectionString: url,
     ssl: /localhost|127\.0\.0\.1|[?&]host=\//.test(url) ? undefined : { rejectUnauthorized: true },
@@ -13,7 +14,7 @@ async function withClient<T>(url: string, fn: (c: pg.Client) => Promise<T>): Pro
   });
   await client.connect();
   try {
-    return await fn(client);
+    return await fn(asWorker(client));
   } finally {
     await client.end().catch(() => undefined);
   }
